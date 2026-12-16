@@ -27,3 +27,4 @@ Node 22.23.4 found one matching thread. Its header matched the thread, origin an
 ## Milestones
 
 - `81c5e38` reader and synthetic fixtures. Focused reader checks passed 7/7. Full verification pending.
+- `6e236a7` foreground stream and CLI. Loopback integration passed with two clients and a reconnect. Full CLI scenarios pending.

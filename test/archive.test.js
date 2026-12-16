@@ -57,13 +57,21 @@ test('split UTF-8, duplicate completion, superseded answer and new turn', t => {
   assert.equal(poll(86_401_000).sessions.length, 0)
 })
 
+test('ordinary apostrophes in progress are distinct from quotes', t => {
+  const { session, message, poll } = setup(t)
+  const text = "I’ll check what we're displaying."
+  session(message(text))
+  session(message('Quoted ‘private’ content'))
+  assert.deepEqual(poll().sessions.map(s => s.progress).sort(), [text, null])
+})
+
 test('withhold unsafe text, mixed roles, non-assistant items and raw payloads', t => {
   const { poll, session, message, item, event } = setup(t)
   const cases = ['Use ./tools/read', 'Check plan.md', 'npm install things', 'He said "private".',
     'Output: private', 'Bearer abc', 'sk-123456789', 'unsafe\u001b[31m', '私密「引用」',
     [{ type: 'Text', text: 'private' }, { type: 'image' }]]
   for (const x of cases) session(message(x) + item({ type: 'UserMessage', content: 'private' }) +
-    event('user_message', { message: 'private' }) + message('Previous', 'final_answer') +
+    event('user_message', { message: 'private' }) + message('Previous', 'final_answer', 'prior') +
     item({ type: 'AgentMessage', phase: 'final_answer', id: 'x', role: 'user', content: 'private' }) +
     event('task_complete', { last_agent_message: 'private' }))
   const result = poll()
@@ -130,4 +138,55 @@ test('identity change and index loss stop the reader', t => {
   assert.throws(() => poll(), /identity changed/)
   unlinkSync(index)
   assert.throws(() => poll())
+})
+
+test('recheck the header and prior append boundary on in-place growth', t => {
+  const { poll, session, message, event } = setup(t)
+  const invalid = session(message('First'))
+  const rewritten = session(message('Old'))
+  assert.equal(poll().sessions.length, 2)
+  writeFileSync(invalid.file, readFileSync(invalid.file, 'utf8').replace('Codex Desktop', 'Other Desktop') +
+    message('Invalid data'))
+  writeFileSync(rewritten.file, rewritten.header + event('task_started') + message('New') + event('task_complete'))
+  const update = poll()
+  assert.equal(update.unavailable, 1)
+  assert.deepEqual(update.sessions.map(s => s.progress), ['New'])
+})
+
+test('a revised item cannot leave its old final answer in place', t => {
+  const { poll, message, session, event } = setup(t)
+  for (const phase of ['unknown', 'commentary']) {
+    session(message('All tests passed', 'final_answer') + message('Correction', phase) + event('task_complete'))
+  }
+  const { sessions } = poll()
+  assert.equal(sessions.length, 2)
+  assert.ok(sessions.every(s => s.state === 'ended' && !s.answer))
+  assert.equal(sessions.find(s => !s.progress).partial, true)
+  assert.ok(sessions.some(s => s.progress === 'Correction'))
+})
+
+test('hide exact echoes of prompts, command lines, tool output and recorded creator IDs', t => {
+  const { poll, session, event, item, message, db } = setup(t)
+  const prompt = 'Please inspect the event stream'
+  session(event('user_message', { message: prompt }) + message(prompt))
+  session(item({ id: 'u', type: 'UserMessage', content: [{ type: 'text', text: prompt }] }) + message(prompt))
+  session(event('exec_command_begin', { call_id: 'c', command: ['ls', '-la'] }) +
+    event('exec_command_end', { call_id: 'c', exit_code: 0 }) + message('ls -la'))
+  session(item({ id: 'c', type: 'CommandExecution', output: 'Internal diagnostic text' }) + message('Internal diagnostic text'))
+  const account = 'a47bdde1-3803-4419-a9d4-23413fed5bde'
+  session(message('Connected to account ' + account))
+  db.prepare('UPDATE threads SET creator_account_id=?').run(account)
+  const { sessions } = poll()
+  assert.equal(sessions.length, 5)
+  assert.ok(sessions.every(s => !s.progress && s.withheld.includes('progress')))
+})
+
+test('an oversized incomplete record has no effect until newline', t => {
+  const { poll, session, message } = setup(t)
+  const { file } = session(message('Valid progress'))
+  const first = poll()
+  appendFileSync(file, 'x'.repeat(2 * 1024 * 1024 + 1))
+  assert.deepEqual(poll(), first)
+  appendFileSync(file, '\n')
+  assert.equal(poll().sessions[0].partial, true)
 })
