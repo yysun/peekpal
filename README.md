@@ -34,7 +34,9 @@ node /absolute/path/to/peekpal/bin/peekpal.js watch --sse
 
 The working directory must match the session's recorded project exactly. A separate worktree or subdirectory counts as a different project. If the snapshot is empty, check where you opened the Codex chat and whether it had activity in the last 24 hours.
 
-**Starting serve grants local read access for this run.** Ctrl+C in a viewer detaches it. Ctrl+C in the server stops observation for everyone. If a connection closes, restart the server if necessary and run watch again for a fresh snapshot. One foreground server occupies 127.0.0.1 port 4321. Only local clients with its random per-run credential can read `GET /events`. The CLI finds it in a project-specific owner-only temporary file. Normal shutdown removes it. After a forced kill, a new server in that project replaces it. No browser access is enabled.
+**Starting serve grants local read access for this run.** Ctrl+C in a viewer detaches it. Ctrl+C in the server stops observation for its viewers. If a connection closes, restart the server if necessary and run watch again for a fresh snapshot.
+
+The server listens on 127.0.0.1 port 4321 by default. To leave an existing server running, choose a free port and run `export PEEKPAL_PORT=24321` in both new terminals before starting serve and watch. Only local clients with the random per-run credential can read `GET /events`. The CLI finds it in an owner-only temporary file specific to the project and port. Normal shutdown removes it. After a forced kill, the next server for that project and port replaces it. No browser access is enabled.
 
 ## Reading the stream
 
@@ -52,7 +54,7 @@ The reader queries the local `~/.codex/state_5.sqlite` index read-only and follo
 
 No hooks, model calls or transcript store. Raw records pass through memory. The feed excludes user messages, reasoning and command payloads. It withholds entire assistant excerpts with recognized sensitive material, links, code fences or other unsafe content. Filtering can miss sensitive prose and omit useful answers. Treat both terminal output and any redirected copies as private. Check the original Codex chat for decisions and exact results.
 
-Run `npm test` for isolated reader and stream tests. Stop any live server before running `npm run test:e2e`, which exercises the CLI with a temporary archive on port 4321.
+Run `npm test` for isolated reader and stream tests. Run `PEEKPAL_PORT=24321 npm run test:e2e` to exercise the CLI with a temporary archive on a separate free port.
 
 ## Try the design
 

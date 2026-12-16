@@ -4,7 +4,11 @@ import { createServer } from 'node:http'
 import { isDeepStrictEqual } from 'node:util'
 
 export const host = '127.0.0.1'
-export const port = 4321
+const selected = process.env.PEEKPAL_PORT ?? '4321'
+if (!/^[1-9][0-9]{0,4}$/.test(selected) || Number(selected) > 65535) {
+  throw new RangeError('PEEKPAL_PORT must be a decimal port from 1 to 65535')
+}
+export const port = Number(selected)
 
 export function encode(id, event, data) {
   return 'id: ' + id + '\nevent: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'

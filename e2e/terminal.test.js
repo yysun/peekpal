@@ -1,15 +1,29 @@
 // Launch only the shipped CLI and an isolated Codex home on the real local port.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, readdirSync } from 'node:fs'
 import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { fixture } from '../fixtures/archive.js'
+import { port } from '../src/stream.js'
 
 const cli = fileURLToPath(new URL('../bin/peekpal.js', import.meta.url))
+
+test('invalid ports never start a listener or connect to a viewer', t => {
+  const { home, project } = fixture(t)
+  for (const value of ['0', '65536', '4321x', '127.0.0.1:4321']) {
+    const result = spawnSync(process.execPath, [cli, 'watch'], {
+      cwd: project, env: { HOME: home, TMPDIR: home, PEEKPAL_PORT: value },
+      encoding: 'utf8', timeout: 2000,
+    })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /PEEKPAL_PORT must be a decimal port/)
+    assert.equal(result.stdout, '')
+  }
+})
 
 test('serve and watch share private, scoped, current facts', { timeout: 25_000 }, async t => {
   const { home, project, message, event, item, db, session } = fixture(t)
@@ -24,7 +38,7 @@ test('serve and watch share private, scoped, current facts', { timeout: 25_000 }
   const children = []
   function run(...args) {
     const child = spawn(process.execPath, [cli, ...args], {
-      cwd: project, env: { HOME: home, TMPDIR: home }, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: project, env: { HOME: home, TMPDIR: home, PEEKPAL_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'],
     })
     children.push(child)
     child.out = ''
@@ -47,7 +61,8 @@ test('serve and watch share private, scoped, current facts', { timeout: 25_000 }
     await expect(server, /listening on/, 'err')
     const keys = () => readdirSync(home).filter(f => f.endsWith('.key'))
     assert.equal(keys().length, 1)
-    const forbidden = await fetch('http://127.0.0.1:4321/events')
+    assert.ok(keys()[0].endsWith(port === 4321 ? '.key' : '-' + port + '.key'))
+    const forbidden = await fetch('http://127.0.0.1:' + port + '/events')
     assert.equal(forbidden.status, 403)
     const text = run('watch')
     const raw = run('watch', '--sse')

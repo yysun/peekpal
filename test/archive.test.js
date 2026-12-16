@@ -141,6 +141,22 @@ test('FileChange counts operations separately from successful path entries, incr
   assert.deepEqual(reset.edits, { passed: 0, failed: 0 })
 })
 
+test('pending and declined changes suppress private echoes without recording edits', t => {
+  const { session, poll, event, message } = setup(t)
+  for (const [type, status] of [['item_started', 'inProgress'], ['item_completed', 'declined'], ['item_completed', 'inProgress']]) {
+    session(event(type, { item: { id: 'p', type: 'FileChange', status,
+      changes: { a: { type: 'add', content: 'Internal change text' } } } }) + message('Internal change text'))
+  }
+  const { sessions } = poll()
+  assert.equal(sessions.length, 3)
+  for (const s of sessions) {
+    assert.equal(s.progress, null)
+    assert.deepEqual(s.withheld, ['progress'])
+    assert.deepEqual(s.edits, { passed: 0, failed: 0 })
+    assert.equal(s.files.distinct, 0)
+  }
+})
+
 test('paired patches and FileChange share IDs in either order, with first outcome authoritative', t => {
   const { session, poll, item, event } = setup(t)
   const pair = (call_id, success) => event('patch_apply_begin', { call_id }) +

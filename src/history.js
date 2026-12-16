@@ -66,6 +66,19 @@ export class History {
     return true
   }
 
+  #excludePatch(item) {
+    this.#exclude(item.stdout)
+    this.#exclude(item.stderr)
+    const changes = item.changes
+    if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return
+    for (const [path, change] of Object.entries(changes)) {
+      this.#exclude(path)
+      this.#exclude(change?.move_path)
+      this.#exclude(change?.content)
+      this.#exclude(change?.unified_diff)
+    }
+  }
+
   #fileChange(item) {
     const { id, status, changes } = item
     const ok = status === 'completed'
@@ -74,17 +87,11 @@ export class History {
     const outcome = this.#completed.get(id)
     // A paired patch can arrive first. Its outcome stands, but the structured
     // item can still supply the file counts for that same successful edit.
-    const count = ok && outcome.kind === 'edit' && outcome.ok && !outcome.filesCounted
-    this.#exclude(item.stdout)
-    this.#exclude(item.stderr)
+    if (!ok || outcome.kind !== 'edit' || !outcome.ok || outcome.filesCounted) return recorded
     if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return recorded
     let counted = false
     for (const [path, change] of Object.entries(changes)) {
-      this.#exclude(path)
-      this.#exclude(change?.move_path)
-      this.#exclude(change?.content)
-      this.#exclude(change?.unified_diff)
-      if (!count || !path.trim()) continue
+      if (!path.trim()) continue
       switch (change?.type) {
         case 'add': this.#files.added++; break
         case 'update': this.#files.updated++; break
@@ -137,6 +144,7 @@ export class History {
     if (this.#state === 'active' && (!p.turn_id || p.turn_id === this.#turn)) {
       if (p.type === 'user_message') this.#exclude(p.message)
       if (p.item?.type === 'UserMessage') this.#exclude(plainText(p.item.content))
+      if (p.item?.type === 'FileChange') this.#excludePatch(p.item)
       if (p.item?.type === 'CommandExecution' || p.type === 'exec_command_begin' || p.type === 'exec_command_end') {
         const command = p.item ?? p
         this.#exclude(Array.isArray(command.command) ? command.command.join(' ') : command.command)

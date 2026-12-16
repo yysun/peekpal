@@ -12,7 +12,8 @@ import { watch } from '../src/viewer.js'
 
 const project = realpathSync(process.cwd())
 const hash = createHash('sha256').update(project).digest('hex')
-const file = join(tmpdir(), 'peekpal-' + process.getuid() + '-' + hash + '.key')
+const suffix = port === 4321 ? '' : '-' + port
+const file = join(tmpdir(), 'peekpal-' + process.getuid() + '-' + hash + suffix + '.key')
 
 function readKey() {
   const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
@@ -78,7 +79,7 @@ if (action === 'serve' && !mode && !rest.length) {
   try {
     await serve()
   } catch (error) {
-    console.error(error.code === 'EADDRINUSE' ? 'Port 4321 is in use. Stop the other server first.' :
+    console.error(error.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Choose another PEEKPAL_PORT.' :
       'Cannot start PeekPal. Check the local Codex Desktop archive, permissions and loopback access.')
     process.exitCode = 1
   }
