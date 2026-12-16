@@ -103,6 +103,59 @@ test('paired and structured evidence deduplicates by turn, counts failures and k
   assert.doesNotMatch(JSON.stringify(s), /private/)
 })
 
+test('FileChange counts operations separately from successful path entries, incrementally per turn', t => {
+  const { session, poll, item, event } = setup(t)
+  const edit = (id, status, changes) => item({ type: 'FileChange', id, status, changes,
+    stdout: 'Private tool text', stderr: 'Private error' })
+  const add = edit('one', 'completed', {
+    'Private-name': { type: 'add', content: 'Private contents' },
+    'Private-note': { type: 'update', unified_diff: 'Private diff' },
+  })
+  const { file } = session(add + add)
+  const first = poll()
+  assert.deepEqual(first.sessions[0].edits, { passed: 1, failed: 0 })
+  assert.deepEqual(first.sessions[0].files, { added: 1, updated: 1, deleted: 0, distinct: 2 })
+  const amend = edit('two', 'completed', {
+    'Private-name': { type: 'update', move_path: 'Private-target' },
+    'Private-old': { type: 'delete' },
+    'Private-unknown': { type: 'other' },
+    'Private-malformed': null,
+  })
+  appendFileSync(file, amend.slice(0, -1))
+  assert.deepEqual(poll(), first)
+  const failed = edit('three', 'failed', { rejected: { type: 'add' } })
+  appendFileSync(file, '\n' + amend + failed + failed +
+    edit('four', 'inProgress', {}) + edit('five', 'declined', {}) + edit('six', 'unknown', {}) +
+    event('item_completed', { turn_id: 'other', item: { type: 'FileChange', id: 'other', status: 'completed' } }))
+  const next = poll()
+  assert.deepEqual(next.sessions[0].edits, { passed: 2, failed: 1 })
+  assert.deepEqual(next.sessions[0].files, { added: 1, updated: 2, deleted: 1, distinct: 3 })
+  assert.deepEqual(first.sessions[0].files, { added: 1, updated: 1, deleted: 0, distinct: 2 })
+  assert.doesNotMatch(JSON.stringify(next), /Private|diff|move_path|stdout|stderr/)
+  assert.deepEqual(poll(), next)
+  appendFileSync(file, event('task_complete') + edit('late', 'completed', {}))
+  assert.deepEqual(poll().sessions[0].edits, next.sessions[0].edits)
+  appendFileSync(file, event('task_started', { turn_id: 'next' }))
+  const reset = poll().sessions[0]
+  assert.deepEqual(reset.files, { added: 0, updated: 0, deleted: 0, distinct: 0 })
+  assert.deepEqual(reset.edits, { passed: 0, failed: 0 })
+})
+
+test('paired patches and FileChange share IDs in either order, with first outcome authoritative', t => {
+  const { session, poll, item, event } = setup(t)
+  const pair = (call_id, success) => event('patch_apply_begin', { call_id }) +
+    event('patch_apply_end', { call_id, success })
+  const edit = id => item({ type: 'FileChange', id, status: 'completed', changes: { [id]: { type: 'add' } } })
+  const { file } = session(pair('a', true) + pair('b', false) + edit('c') + pair('c', true))
+  const first = poll().sessions[0]
+  assert.deepEqual(first.edits, { passed: 2, failed: 1 })
+  assert.equal(first.files.distinct, 1)
+  appendFileSync(file, edit('a') + edit('a') + edit('b') + edit('c'))
+  const next = poll().sessions[0]
+  assert.deepEqual(next.edits, first.edits)
+  assert.deepEqual(next.files, { added: 2, updated: 0, deleted: 0, distinct: 2 })
+})
+
 test('reject replaced headers and links, reset truncated files, keep index unchanged', t => {
   const { index, session, poll, event, message } = setup(t)
   const { file, header } = session(message('Earlier text'))

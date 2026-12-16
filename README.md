@@ -20,7 +20,19 @@ npm run --silent watch -- --sse   # exact id, event and data lines
 npm run --silent watch -- --json  # one JSON object per frame
 ```
 
-To monitor another project, run `node /absolute/path/to/peekpal/bin/peekpal.js serve` and `node /absolute/path/to/peekpal/bin/peekpal.js watch --sse` from that project's root. The working directory must match the session's recorded project exactly. A separate worktree or subdirectory counts as a different project.
+### Choose a project to track
+
+The directory where you start PeekPal selects the project. There is no registration step or saved project list. To switch projects, stop the current server with Ctrl+C. Open two terminals in the new project's root, set the path to your PeekPal checkout in each, and run one command per terminal.
+
+```sh
+# Terminal 1
+node /absolute/path/to/peekpal/bin/peekpal.js serve
+
+# Terminal 2
+node /absolute/path/to/peekpal/bin/peekpal.js watch --sse
+```
+
+The working directory must match the session's recorded project exactly. A separate worktree or subdirectory counts as a different project. If the snapshot is empty, check where you opened the Codex chat and whether it had activity in the last 24 hours.
 
 **Starting serve grants local read access for this run.** Ctrl+C in a viewer detaches it. Ctrl+C in the server stops observation for everyone. If a connection closes, restart the server if necessary and run watch again for a fresh snapshot. One foreground server occupies 127.0.0.1 port 4321. Only local clients with its random per-run credential can read `GET /events`. The CLI finds it in a project-specific owner-only temporary file. Normal shutdown removes it. After a forced kill, a new server in that project replaces it. No browser access is enabled.
 
@@ -30,7 +42,8 @@ Every client gets a `snapshot` of current sessions. Each `update` replaces only 
 
 - `state` is active, ended, interrupted or unknown. An open turn goes unknown after 30 seconds without recognized activity. A turn ending does not establish success. A quiet chat cannot establish that Codex needs input.
 - `updatedAt` is the last recognized activity. `progress` and `answer` contain the latest eligible assistant commentary and completed answer in this turn. A null value means unavailable. `withheld` names filtered fields. `partial` flags a gap in the history.
-- `commands` and `edits` count observed outcomes in this turn. Zeros mean no outcomes recorded. `tokens` is a cumulative session count when available. Repeated totals do not add up.
+- `commands` and `edits` count observed operations in this turn. Completed and failed `FileChange` items count once by ID, including when a paired patch reports the same operation. Declined and pending changes do not count. `tokens` is a cumulative session count when available. Repeated totals do not add up.
+- `files` counts recorded entries in successful `FileChange` items. Adding two files in one operation and updating one again gives two passed edits, two added entries, one updated entry, zero deleted entries and two distinct paths. Moves count as updates under their recorded path. All file counts reset each turn. The feed omits patch contents and paths. Shell writes and legacy patches without a matching structured item can leave file counts at zero even when files changed.
 - `loading` counts files catching up. `unavailable` counts eligible index entries without usable current evidence. The reader polls about two seconds after each pass and reads up to 8 MiB per file and 32 MiB per pass. Very large histories can take several passes. Records over 2 MiB can leave gaps.
 
 ## Privacy and coverage

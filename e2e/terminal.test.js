@@ -16,7 +16,11 @@ test('serve and watch share private, scoped, current facts', { timeout: 25_000 }
   session(message('Unrelated'), join(home, 'other', 'app'))
   const { file, id } = session(event('user_message', { message: 'Private prompt' }) +
     message('Checking warnings') + item({ type: 'CommandExecution', id: 'cmd', status: 'failed',
-      exit_code: 1, output: 'Private tool output' }))
+      exit_code: 1, output: 'Private tool output' }) +
+    item({ type: 'FileChange', id: 'one', status: 'completed', changes: {
+      'Private-A': { type: 'add', content: 'Private source' },
+      'Private-B': { type: 'update', unified_diff: 'Private diff' },
+    } }))
   const children = []
   function run(...args) {
     const child = spawn(process.execPath, [cli, ...args], {
@@ -55,24 +59,42 @@ test('serve and watch share private, scoped, current facts', { timeout: 25_000 }
     const first = JSON.parse(json.out)
     assert.equal(first.data.sessions.length, 1)
     assert.equal(first.data.sessions[0].progress, 'Checking warnings')
+    assert.deepEqual(first.data.sessions[0].edits, { passed: 1, failed: 0 })
+    assert.deepEqual(first.data.sessions[0].files, { added: 1, updated: 1, deleted: 0, distinct: 2 })
+    assert.match(text.out, /files 1 added, 1 updated, 0 deleted, 2 distinct/)
     assert.equal(raw.out, 'id: 1\nevent: snapshot\ndata: ' + JSON.stringify(first.data) + '\n\n')
+
+    const edit = item({ type: 'FileChange', id: 'two', status: 'completed', changes: {
+      'Private-A': { type: 'update', unified_diff: 'Private diff' },
+      'Private-C': { type: 'delete' },
+    } })
+    appendFileSync(file, edit.repeat(2))
+    await expect(text, /files 1 added, 2 updated, 1 deleted, 3 distinct/)
+    await expect(raw, /event: update/)
+    await expect(json, /"event":"update"/)
+    const update = JSON.parse(json.out.trim().split('\n')[1])
+    assert.deepEqual(update.data.sessions[0].edits, { passed: 2, failed: 0 })
+    assert.deepEqual(update.data.sessions[0].files, { added: 1, updated: 2, deleted: 1, distinct: 3 })
+    assert.equal(raw.out.split('\n\n')[1], 'id: 2\nevent: update\ndata: ' + JSON.stringify(update.data))
 
     const bytes = Buffer.from(message('Warnings fit ✓', 'final_answer', 'b'))
     const cut = bytes.indexOf('✓') + 1
+    const beforeSplit = raw.out
     appendFileSync(file, bytes.subarray(0, cut))
     await wait(2150)
-    assert.doesNotMatch(raw.out, /event: update/)
+    assert.equal(raw.out, beforeSplit)
     appendFileSync(file, Buffer.concat([bytes.subarray(cut), Buffer.from(event('task_complete').repeat(2))]))
     await expect(raw, /Warnings fit ✓/)
     await expect(json, /Warnings fit ✓/)
     await expect(text, /Answer +Warnings fit ✓/)
     const fresh = run('watch', '--sse')
     await expect(fresh, /Warnings fit ✓/)
-    assert.match(fresh.out, /^id: 2\nevent: snapshot/)
+    assert.match(fresh.out, /^id: 3\nevent: snapshot/)
+    assert.deepEqual(JSON.parse(fresh.out.split('\n')[2].slice(6)).sessions[0].files, update.data.sessions[0].files)
     db.prepare('UPDATE threads SET archived=1 WHERE id=?').run(id)
     await expect(raw, /"removed":\[1\]/)
     await expect(text, /#1 · removed/)
-    assert.equal(raw.out.match(/event: update/g)?.length, 2)
+    assert.equal(raw.out.match(/event: update/g)?.length, 3)
     assert.equal(raw.out.match(/Warnings fit ✓/g)?.length, 1)
     for (const child of children) {
       assert.doesNotMatch(child.out + child.err, /Unrelated|Private|rollout-|creator_account|Bearer/)

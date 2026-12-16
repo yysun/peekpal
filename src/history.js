@@ -31,9 +31,11 @@ export class History {
   #gap = false
   #messages = new Map()
   #calls = new Map()
-  #completed = new Set()
+  #completed = new Map()
   #commands
   #edits
+  #files
+  #paths = new Set()
   #echoes = new Set()
 
   // Compare exact short echoes without retaining prompts or command output.
@@ -57,15 +59,48 @@ export class History {
 
   #record(id, kind, ok) {
     if (this.#completed.has(id)) return false
-    this.#completed.add(id)
+    this.#completed.set(id, { kind, ok })
     this.#calls.delete(id)
     const counters = kind === 'command' ? this.#commands : this.#edits
     counters[ok ? 'passed' : 'failed']++
     return true
   }
 
+  #fileChange(item) {
+    const { id, status, changes } = item
+    const ok = status === 'completed'
+    if (!ok && status !== 'failed') return false
+    const recorded = this.#record(id, 'edit', ok)
+    const outcome = this.#completed.get(id)
+    // A paired patch can arrive first. Its outcome stands, but the structured
+    // item can still supply the file counts for that same successful edit.
+    const count = ok && outcome.kind === 'edit' && outcome.ok && !outcome.filesCounted
+    this.#exclude(item.stdout)
+    this.#exclude(item.stderr)
+    if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return recorded
+    let counted = false
+    for (const [path, change] of Object.entries(changes)) {
+      this.#exclude(path)
+      this.#exclude(change?.move_path)
+      this.#exclude(change?.content)
+      this.#exclude(change?.unified_diff)
+      if (!count || !path.trim()) continue
+      switch (change?.type) {
+        case 'add': this.#files.added++; break
+        case 'update': this.#files.updated++; break
+        case 'delete': this.#files.deleted++; break
+        default: continue
+      }
+      this.#paths.add(digest(path))
+      counted = true
+    }
+    if (counted) outcome.filesCounted = true
+    return recorded || counted
+  }
+
   #item(item) {
     if (!hasId(item?.id)) return false
+    if (item.type === 'FileChange') return this.#fileChange(item)
     if (item.type === 'AgentMessage') {
       const phase = item.phase
       // A revised item must never leave the earlier claim in its old slot.
@@ -120,6 +155,8 @@ export class History {
       this.#completed.clear()
       this.#commands = operations()
       this.#edits = operations()
+      this.#files = { added: 0, updated: 0, deleted: 0 }
+      this.#paths.clear()
       this.#gap = false
     } else {
       if (this.#state !== 'active' || p.turn_id !== this.#turn) return
@@ -164,6 +201,7 @@ export class History {
       answer: state === 'ended' ? display('answer', answer) : null,
       withheld, partial: this.#gap,
       commands: { ...this.#commands }, edits: { ...this.#edits },
+      files: { ...this.#files, distinct: this.#paths.size },
       tokens: Math.max(indexTokens ?? 0, this.#tokens ?? 0) || null,
     }
   }

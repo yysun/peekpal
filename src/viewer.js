@@ -20,6 +20,10 @@ function format(data, event) {
       const counts = s[key]
       if (counts.passed || counts.failed) facts.push(key + ' ' + counts.passed + ' passed, ' + counts.failed + ' failed')
     }
+    if (s.files?.distinct) {
+      const { added, updated, deleted, distinct } = s.files
+      facts.push('files ' + added + ' added, ' + updated + ' updated, ' + deleted + ' deleted, ' + distinct + ' distinct')
+    }
     if (s.tokens !== null) facts.push(s.tokens + ' session tokens')
     if (facts.length) lines.push('  ' + facts.join(' · '))
   }
