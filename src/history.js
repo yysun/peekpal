@@ -1,0 +1,131 @@
+// Keep only the latest turn's displayable facts. Never pass archive objects
+// to clients, even for unfamiliar item types or malformed corrections.
+const unsafe = [
+  /[\p{Cc}\p{Cf}]/u,
+  /[\x60\\/]|\w:[\\/]|(?:^|\s)~|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b/i,
+  /-----BEGIN|bearer\b|sk-[\w-]{8}|password|api[ _-]?key|secret|(?:access[ _-]?)?token\s*[:=]|authorization|cookie|[\w.+-]+@[\w.-]+/i,
+  /["“”‘’«»「」『』]|(?:^|\s)['>]|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s/i,
+]
+
+function excerpt(item) {
+  if (item.role !== undefined && item.role !== 'assistant') return null
+  let text = item.content
+  if (Array.isArray(text)) {
+    if (!text.every(p => ['Text', 'text', 'output_text'].includes(p?.type) && typeof p.text === 'string')) return null
+    text = text.map(p => p.text).join('\n')
+  }
+  if (typeof text !== 'string') return null
+  const value = text.trim().replace(/[\n\t]+/g, ' ')
+  if (!value || value.length > 1800 || unsafe.some(pattern => pattern.test(value))) return null
+  return value
+}
+
+const operations = () => ({ passed: 0, failed: 0 })
+const hasId = value => typeof value === 'string' && value.length > 0 && value.length <= 256
+
+export class History {
+  #turn
+  #state
+  #changed = 0
+  #tokens
+  #gap = false
+  #messages = new Map()
+  #calls = new Map()
+  #completed = new Set()
+  #commands
+  #edits
+
+  gap() {
+    this.#gap = true
+    this.#messages.clear()
+  }
+
+  #record(id, kind, ok) {
+    if (this.#completed.has(id)) return false
+    this.#completed.add(id)
+    this.#calls.delete(id)
+    const counters = kind === 'command' ? this.#commands : this.#edits
+    counters[ok ? 'passed' : 'failed']++
+    return true
+  }
+
+  #item(item) {
+    if (!hasId(item?.id)) return false
+    if (item.type === 'AgentMessage') {
+      const phase = item.phase
+      if (phase !== 'commentary' && phase !== 'final_answer') return false
+      const text = excerpt(item)
+      const last = this.#messages.get(phase)
+      if (last?.id === item.id && last.text === text) return false
+      this.#messages.set(phase, { id: item.id, text })
+      return true
+    }
+    if (item.type === 'CommandExecution' && Number.isInteger(item.exit_code)) {
+      const ok = item.exit_code === 0
+      if (item.status === (ok ? 'completed' : 'failed')) return this.#record(item.id, 'command', ok)
+    }
+    return false
+  }
+
+  consume(row) {
+    if (row?.type !== 'event_msg') return
+    const p = row.payload
+    const date = Date.parse(row.timestamp)
+    if (!p || !Number.isFinite(date)) return
+    if (p.type === 'token_count') {
+      const count = p.info?.total_token_usage?.total_tokens
+      if (Number.isSafeInteger(count) && count >= 0) this.#tokens = count
+      return
+    }
+    if (!hasId(p.turn_id) || date < this.#changed) return
+    if (p.type === 'task_started') {
+      if (p.turn_id === this.#turn) return
+      this.#turn = p.turn_id
+      this.#state = 'active'
+      this.#messages.clear()
+      this.#calls.clear()
+      this.#completed.clear()
+      this.#commands = operations()
+      this.#edits = operations()
+      this.#gap = false
+    } else {
+      if (this.#state !== 'active' || p.turn_id !== this.#turn) return
+      if (p.type === 'task_complete') this.#state = 'ended'
+      else if (p.type === 'turn_aborted') this.#state = 'interrupted'
+      else if (p.type === 'item_completed') {
+        if (!this.#item(p.item)) return
+      } else if (['exec_command_begin', 'exec_command_end', 'patch_apply_begin', 'patch_apply_end'].includes(p.type)) {
+        if (!hasId(p.call_id) || this.#completed.has(p.call_id)) return
+        const kind = p.type.startsWith('exec') ? 'command' : 'edit'
+        if (p.type.endsWith('_begin')) {
+          if (this.#calls.has(p.call_id)) return
+          this.#calls.set(p.call_id, kind)
+        } else {
+          if (this.#calls.get(p.call_id) !== kind) return
+          if (kind === 'command' ? !Number.isInteger(p.exit_code) : typeof p.success !== 'boolean') return
+          this.#record(p.call_id, kind, kind === 'command' ? p.exit_code === 0 : p.success)
+        }
+      } else return
+    }
+    this.#changed = date
+  }
+
+  project(id, now, indexTokens) {
+    const age = now - this.#changed
+    if (!this.#turn || age > 86_400_000 || age < 0) return null
+    const state = this.#state === 'active' && (age > 30_000 || this.#gap) ? 'unknown' : this.#state
+    const progress = this.#messages.get('commentary')
+    const answer = this.#messages.get('final_answer')
+    const withheld = []
+    if (progress?.text === null) withheld.push('progress')
+    if (answer?.text === null) withheld.push('answer')
+    return {
+      id, state, updatedAt: new Date(this.#changed).toISOString(),
+      progress: progress?.text ?? null,
+      answer: state === 'ended' ? answer?.text ?? null : null,
+      withheld, partial: this.#gap,
+      commands: { ...this.#commands }, edits: { ...this.#edits },
+      tokens: Math.max(indexTokens ?? 0, this.#tokens ?? 0) || null,
+    }
+  }
+}

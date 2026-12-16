@@ -1,0 +1,133 @@
+// Exercise the real read-only SQLite and incremental JSONL path on isolated files.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { appendFileSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { Archive } from '../src/archive.js'
+import { fixture } from '../fixtures/archive.js'
+
+function setup(t) {
+  const f = fixture(t)
+  const reader = new Archive(f.root, f.project)
+  return { ...f, poll: (age = 0) => reader.poll(f.now + age) }
+}
+
+test('only eligible project members appear, enter and leave', t => {
+  const { db, home, session, poll, message } = setup(t)
+  session(message('Another project'), join(home, 'another', 'app'))
+  for (const update of ["source='exec'", "thread_source='child'", "attached_thread_parent_id='x'",
+    "creator_user_id=NULL", "originator='CLI'", 'archived=1', 'recency_at=0']) {
+    db.prepare('UPDATE threads SET ' + update + ' WHERE id=?').run(session().id)
+  }
+  db.prepare('INSERT INTO thread_spawn_edges VALUES(?)').run(session().id)
+  assert.equal(poll().sessions.length, 0)
+  const first = session(message('One'))
+  assert.equal(poll().sessions[0].progress, 'One')
+  session(message('Two'))
+  assert.deepEqual(poll().sessions.map(s => s.progress), ['One', 'Two'])
+  db.prepare('UPDATE threads SET archived=1 WHERE id=?').run(first.id)
+  assert.deepEqual(poll().sessions.map(s => s.progress), ['Two'])
+})
+
+test('split UTF-8, duplicate completion, superseded answer and new turn', t => {
+  const { session, poll, message, event } = setup(t)
+  const { file } = session(message('Reviewing'))
+  const before = poll()
+  const change = Buffer.from(message('Ready ✓', 'commentary', 'b'))
+  const split = change.indexOf('✓') + 1
+  appendFileSync(file, change.subarray(0, split))
+  assert.deepEqual(poll(), before)
+  appendFileSync(file, change.subarray(split))
+  assert.equal(poll().sessions[0].progress, 'Ready ✓')
+  const end = event('task_complete', { last_agent_message: 'unsafe fallback' })
+  appendFileSync(file, message('Passed', 'final_answer', 'c') +
+    message('One check failed', 'final_answer', 'c') + end + end)
+  const result = poll()
+  assert.equal(result.sessions[0].answer, 'One check failed')
+  assert.equal(result.sessions[0].state, 'ended')
+  assert.deepEqual(poll(), result)
+  appendFileSync(file, event('task_started', { turn_id: 'new' }) + end)
+  const card = poll().sessions[0]
+  assert.equal(card.state, 'active')
+  assert.equal(card.answer, null)
+  assert.equal(card.progress, null)
+  assert.equal(poll(30_001).sessions[0].state, 'unknown')
+  appendFileSync(file, event('turn_aborted', { turn_id: 'new' }))
+  assert.equal(poll().sessions[0].state, 'interrupted')
+  assert.equal(poll(86_401_000).sessions.length, 0)
+})
+
+test('withhold unsafe text, mixed roles, non-assistant items and raw payloads', t => {
+  const { poll, session, message, item, event } = setup(t)
+  const cases = ['Use ./tools/read', 'Check plan.md', 'npm install things', 'He said "private".',
+    'Output: private', 'Bearer abc', 'sk-123456789', 'unsafe\u001b[31m', '私密「引用」',
+    [{ type: 'Text', text: 'private' }, { type: 'image' }]]
+  for (const x of cases) session(message(x) + item({ type: 'UserMessage', content: 'private' }) +
+    event('user_message', { message: 'private' }) + message('Previous', 'final_answer') +
+    item({ type: 'AgentMessage', phase: 'final_answer', id: 'x', role: 'user', content: 'private' }) +
+    event('task_complete', { last_agent_message: 'private' }))
+  const result = poll()
+  assert.equal(result.sessions.length, cases.length)
+  for (const s of result.sessions) {
+    assert.deepEqual(s.withheld, ['progress', 'answer'])
+    assert.equal(s.progress, null)
+    assert.equal(s.answer, null)
+  }
+  assert.doesNotMatch(JSON.stringify(result), /private|Previous|owner|account|rollout/)
+})
+
+test('paired and structured evidence deduplicates by turn, counts failures and keeps latest usage', t => {
+  const { session, poll, item, event } = setup(t)
+  const cmd = item({ type: 'CommandExecution', id: 'c', status: 'failed', exit_code: 1, output: 'private' })
+  const usage = event('token_count', { info: { total_token_usage: { total_tokens: 42 } } })
+  session(event('exec_command_begin', { call_id: 'c' }) + cmd + cmd +
+    event('exec_command_end', { call_id: 'c', exit_code: 1 }) +
+    item({ type: 'CommandExecution', id: 'bad', status: 'completed', exit_code: 1 }) +
+    event('exec_command_begin', { call_id: 'd' }) + event('exec_command_end', { call_id: 'd', exit_code: 0 }) +
+    event('patch_apply_begin', { call_id: 'p' }) + event('patch_apply_end', { call_id: 'p', success: true }) +
+    event('patch_apply_end', { call_id: 'unpaired', success: false }) + usage + usage + event('task_complete'))
+  const s = poll().sessions[0]
+  assert.deepEqual(s.commands, { passed: 1, failed: 1 })
+  assert.deepEqual(s.edits, { passed: 1, failed: 0 })
+  assert.equal(s.tokens, 42)
+  assert.equal(s.state, 'ended')
+  assert.equal(s.answer, null)
+  assert.doesNotMatch(JSON.stringify(s), /private/)
+})
+
+test('reject replaced headers and links, reset truncated files, keep index unchanged', t => {
+  const { index, session, poll, event, message } = setup(t)
+  const { file, header } = session(message('Earlier text'))
+  const original = readFileSync(index)
+  assert.equal(poll().sessions.length, 1)
+  writeFileSync(file, header + event('task_started'))
+  assert.equal(poll().sessions[0].progress, null)
+  writeFileSync(file, header.replace('Codex Desktop', 'Wrong') + event('task_started'))
+  assert.equal(poll().unavailable, 1)
+  renameSync(file, file + '.real')
+  symlinkSync(file + '.real', file)
+  assert.equal(poll().sessions.length, 0)
+  assert.deepEqual(readFileSync(index), original)
+})
+
+test('bounded backlog marks gaps and resumes at a fresh turn', t => {
+  const { session, poll, event, message } = setup(t)
+  const { file } = session(message('Old') + 'x'.repeat(9 * 1024 * 1024) + '\n')
+  assert.equal(poll().loading, 1)
+  const gap = poll().sessions[0]
+  assert.equal(gap.partial, true)
+  assert.equal(gap.progress, null)
+  assert.equal(gap.state, 'unknown')
+  appendFileSync(file, event('task_started', { turn_id: 'next' }))
+  assert.equal(poll().sessions[0].partial, false)
+})
+
+test('identity change and index loss stop the reader', t => {
+  const { db, session, poll, index } = setup(t)
+  session()
+  poll()
+  db.exec("UPDATE threads SET creator_user_id='another'")
+  assert.throws(() => poll(), /identity changed/)
+  unlinkSync(index)
+  assert.throws(() => poll())
+})
