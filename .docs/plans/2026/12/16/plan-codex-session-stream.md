@@ -19,7 +19,11 @@ Node 22.23.4 found one matching thread. Its header matched the thread, origin an
 
 ### 2. Observe real activity locally
 - [x] Implement the bounded reader, projection and synthetic archive tests under src and test. Cover matching and exclusion, stale and missing evidence, split and repeated records, corrections, failure evidence, identity and file changes.
-- [ ] Implement the HTTP stream and terminal client in the private npm package. Provide serve, watch, wire SSE and JSON inspection. Exercise auth, fanout, changes, cleanup and failure behavior.
-- [ ] Update README with the runnable commands, scope, data handling, limitations and recovery. Keep the CLI and current HTML replay independent.
+- [x] Implement the HTTP stream and terminal client in the private npm package. Provide serve, watch, wire SSE and JSON inspection. Exercise auth, fanout, changes, cleanup and failure behavior.
+- [x] Update README with the runnable commands, scope, data handling, limitations and recovery. Keep the CLI and current HTML replay independent.
 - [ ] Run the full unit and integration suite via npm test.
 - [ ] Run the terminal scenarios including a bounded live check against this project's Codex session. Use only safe selected evidence in reporting. Keep no capture.
+
+## Milestones
+
+- `81c5e38` reader and synthetic fixtures. Focused reader checks passed 7/7. Full verification pending.

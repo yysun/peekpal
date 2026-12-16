@@ -1,6 +1,45 @@
 # PeekPal
 
-Follow one project across several Codex sessions on a second monitor. See what changed, why it matters and how the work fits together. Each new sentence types in place while the other streams stay readable.
+Follow recent Codex Desktop sessions for one project from the terminal. The local server reads recorded activity and sends server-sent events (SSE). The separate second-monitor design still uses a scripted replay.
+
+## See your own Codex events
+
+Use Node.js 22.13+ with built-in SQLite on macOS. Tested with Node 22.23.4. No install or API key is needed. Node 22 may print an experimental SQLite warning on stderr.
+
+From this checkout, start the foreground reader in one terminal.
+
+```sh
+npm run serve
+```
+
+In another terminal in the **same directory**, choose a view.
+
+```sh
+npm run watch                # readable updates
+npm run --silent watch -- --sse   # exact id, event and data lines
+npm run --silent watch -- --json  # one JSON object per frame
+```
+
+To monitor another project, run `node /absolute/path/to/peekpal/bin/peekpal.js serve` and `node /absolute/path/to/peekpal/bin/peekpal.js watch --sse` from that project's root. The working directory must match the session's recorded project exactly. A separate worktree or subdirectory counts as a different project.
+
+**Starting serve grants local read access for this run.** Ctrl+C in a viewer detaches it. Ctrl+C in the server stops observation for everyone. If a connection closes, restart the server if necessary and run watch again for a fresh snapshot. One foreground server occupies 127.0.0.1 port 4321. Only local clients with its random per-run credential can read `GET /events`. The CLI finds it in a project-specific owner-only temporary file. Normal shutdown removes it. After a forced kill, a new server in that project replaces it. No browser access is enabled.
+
+## Reading the stream
+
+Every client gets a `snapshot` of current sessions. Each `update` replaces only the listed sessions and drops IDs in `removed`. Frame revisions and numeric session labels are local to the server run. No changes means no frames. The JSON mode wraps each event as `{id, event, data}`. Both modes share one poller.
+
+- `state` is active, ended, interrupted or unknown. An open turn goes unknown after 30 seconds without recognized activity. A turn ending does not establish success. A quiet chat cannot establish that Codex needs input.
+- `updatedAt` is the last recognized activity. `progress` and `answer` contain the latest eligible assistant commentary and completed answer in this turn. A null value means unavailable. `withheld` names filtered fields. `partial` flags a gap in the history.
+- `commands` and `edits` count observed outcomes in this turn. Zeros mean no outcomes recorded. `tokens` is a cumulative session count when available. Repeated totals do not add up.
+- `loading` counts files catching up. `unavailable` counts eligible index entries without usable current evidence. The reader polls about two seconds after each pass and reads up to 8 MiB per file and 32 MiB per pass. Very large histories can take several passes. Records over 2 MiB can leave gaps.
+
+## Privacy and coverage
+
+The reader queries the local `~/.codex/state_5.sqlite` index read-only and follows matching plain JSONL files under `~/.codex/sessions`. It requires one recorded Desktop creator pair and checks the archive and project again before publishing. It covers top-level interactive Desktop chats with both index recency and recognized activity within 24 hours. Archived, automated, spawned, older and cloud-only work can be absent. The format is version-specific. A changed identity or unavailable index stops the server. Check Codex Desktop and the selected project before restarting. Local archive ownership cannot verify the current ChatGPT login. Stop before changing accounts.
+
+No hooks, model calls or transcript store. Raw records pass through memory. The feed excludes user messages, reasoning and command payloads. It withholds entire assistant excerpts with recognized sensitive material, links, code fences or other unsafe content. Filtering can miss sensitive prose and omit useful answers. Treat both terminal output and any redirected copies as private. Check the original Codex chat for decisions and exact results.
+
+Run `npm test` for isolated reader and stream tests. Stop any live server before running `npm run test:e2e`, which exercises the CLI with a temporary archive on port 4321.
 
 ## Try the design
 

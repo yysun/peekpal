@@ -1,0 +1,14 @@
+{
+  "name": "peekpal",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "bin": { "peekpal": "./bin/peekpal.js" },
+  "scripts": {
+    "serve": "node bin/peekpal.js serve",
+    "watch": "node bin/peekpal.js watch",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node --test e2e/terminal.test.js"
+  }
+}
