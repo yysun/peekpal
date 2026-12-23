@@ -8,6 +8,7 @@
   "scripts": {
     "serve": "node bin/peekpal.js serve",
     "watch": "node bin/peekpal.js watch",
+    "prompt": "node bin/peekpal.js prompt",
     "test": "node --test test/*.test.js",
     "test:e2e": "node --test e2e/terminal.test.js"
   }

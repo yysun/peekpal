@@ -1,60 +1,45 @@
 # PeekPal
 
-Follow recent Codex Desktop sessions for one project from the terminal. The local server reads recorded activity and sends server-sent events (SSE). The separate second-monitor design still uses a scripted replay.
+PeekPal watches for local Codex Desktop session changes and publishes a project story over server-sent events (SSE). The separate second-monitor design still uses a scripted replay.
 
-## See your own Codex events
+## Start PeekPal
 
-Use Node.js 22.13+ with built-in SQLite on macOS. Tested with Node 22.23.4. No install or API key is needed. Node 22 may print an experimental SQLite warning on stderr.
-
-From this checkout, start the foreground reader in one terminal.
+Use Node.js 22.13+ on macOS and sign in to the Codex CLI with ChatGPT. Run these in two terminals in the same project directory.
 
 ```sh
 npm run serve
+npm run watch
 ```
 
-In another terminal in the **same directory**, choose a view.
+Use `npm run --silent watch -- --stories` to see the raw story SSE frames or `npm run --silent watch -- --json` for one JSON object per frame.
 
-```sh
-npm run watch                # readable updates
-npm run --silent watch -- --sse   # exact id, event and data lines
-npm run --silent watch -- --json  # one JSON object per frame
-```
+For a different project, start PeekPal from that project's root with `node /absolute/path/to/peekpal/bin/peekpal.js serve`. Start the viewer the same way with `watch` in the second terminal. Workspace matching is exact, including worktrees and subdirectories.
 
-### Choose a project to track
+Starting `serve` authorizes foreground narration through your existing Codex allowance. Its read-only tools can return recent project chat excerpts, Git changes, and project documents to Codex. Ctrl+C stops watching and cancels any active narration.
 
-The directory where you start PeekPal selects the project. There is no registration step or saved project list. To switch projects, stop the current server with Ctrl+C. Open two terminals in the new project's root, set the path to your PeekPal checkout in each, and run one command per terminal.
+## How narration starts
 
-```sh
-# Terminal 1
-node /absolute/path/to/peekpal/bin/peekpal.js serve
+Startup records a baseline of recently modified JSONL files by name and metadata. It makes zero model calls. PeekPal coalesces Codex WAL and JSONL notifications for 400 ms, then looks for new or replaced session files or a change in file size. A 15-second fallback scan catches missed notifications. WAL writes alone cause a check, and an unchanged scan starts no narration.
 
-# Terminal 2
-node /absolute/path/to/peekpal/bin/peekpal.js watch --sse
-```
+A changed session log can start one ephemeral `codex exec` run. When the runner is free, it starts after the filesystem refresh. PeekPal allows one run at a time, at least 20 seconds between starts, and a 60-second timeout. It folds changes received during a run into one pending candidate.
 
-The working directory must match the session's recorded project exactly. A separate worktree or subdirectory counts as a different project. If the snapshot is empty, check where you opened the Codex chat and whether it had activity in the last 24 hours.
+Codex starts with new chat excerpts and turn outcomes. It can request earlier messages for context. When a claim needs independent verification, Codex can request Git status and a document index or go straight to specific patches and documents. The first read opens no repository files. The last published update supplies context for workstreams without new activity. The chat tool checks each log's project, Desktop source, and creator metadata. The foreground server opens neither SQLite nor JSONL contents. Use the login that owns those chats, and restart PeekPal when switching accounts.
 
-**Starting serve grants local read access for this run.** Ctrl+C in a viewer detaches it. Ctrl+C in the server stops observation for its viewers. If a connection closes, restart the server if necessary and run watch again for a fresh snapshot.
+A candidate change can be routine progress or activity in another project. Codex decides whether the scoped evidence warrants a story. The last published story stays visible through skipped candidates and failed runs. The reader considers logs modified in the last 24 hours, returns bounded excerpts, and refuses mixed creator identities for the project.
 
-The server listens on 127.0.0.1 port 4321 by default. To leave an existing server running, choose a free port and run `export PEEKPAL_PORT=24321` in both new terminals before starting serve and watch. Only local clients with the random per-run credential can read `GET /events`. The CLI finds it in an owner-only temporary file specific to the project and port. Normal shutdown removes it. After a forced kill, the next server for that project and port replaces it. No browser access is enabled.
+`serve` prints a timing line per completed CLI attempt with login and execution times, tool timings and result sizes, and the turn completion time when Codex reports it. The line contains no message or document text.
 
-## Reading the stream
+## Story stream
 
-Every client gets a `snapshot` of current sessions. Each `update` replaces only the listed sessions and drops IDs in `removed`. Frame revisions and numeric session labels are local to the server run. No changes means no frames. The JSON mode wraps each event as `{id, event, data}`. Both modes share one poller.
+The authenticated `/stories` endpoint sends an initial `snapshot` with a `story` field once a story is available. A `story.updated` event carries `markdown` and the local `sourceRevision` of its filesystem candidate. Reconnecting returns the last published story. The stream carries stories only.
 
-- `state` is active, ended, interrupted or unknown. An open turn goes unknown after 30 seconds without recognized activity. A turn ending does not establish success. A quiet chat cannot establish that Codex needs input.
-- `updatedAt` is the last recognized activity. `progress` and `answer` contain the latest eligible assistant commentary and completed answer in this turn. A null value means unavailable. `withheld` names filtered fields. `partial` flags a gap in the history.
-- `commands` and `edits` count observed operations in this turn. Completed and failed `FileChange` items count once by ID, including when a paired patch reports the same operation. Declined and pending changes do not count. `tokens` is a cumulative session count when available. Repeated totals do not add up.
-- `files` counts recorded entries in successful `FileChange` items. Adding two files in one operation and updating one again gives two passed edits, two added entries, one updated entry, zero deleted entries and two distinct paths. Moves count as updates under their recorded path. All file counts reset each turn. The feed omits patch contents and paths. Shell writes and legacy patches without a matching structured item can leave file counts at zero even when files changed.
-- `loading` counts files catching up. `unavailable` counts eligible index entries without usable current evidence. The reader polls about two seconds after each pass and reads up to 8 MiB per file and 32 MiB per pass. Very large histories can take several passes. Records over 2 MiB can leave gaps.
+The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
 
-## Privacy and coverage
+## Saved prompt
 
-The reader queries the local `~/.codex/state_5.sqlite` index read-only and follows matching plain JSONL files under `~/.codex/sessions`. It requires one recorded Desktop creator pair and checks the archive and project again before publishing. It covers top-level interactive Desktop chats with both index recency and recognized activity within 24 hours. Archived, automated, spawned, older and cloud-only work can be absent. The format is version-specific. A changed identity or unavailable index stops the server. Check Codex Desktop and the selected project before restarting. Local archive ownership cannot verify the current ChatGPT login. Stop before changing accounts.
+Run `npm run --silent prompt` to print [the reusable project update prompt](prompts/project-update.md). In a Codex chat with project and chat-history access, the prompt asks Codex to inspect the sources directly.
 
-No hooks, model calls or transcript store. Raw records pass through memory. The feed excludes user messages, reasoning and command payloads. It withholds entire assistant excerpts with recognized sensitive material, links, code fences or other unsafe content. Filtering can miss sensitive prose and omit useful answers. Treat both terminal output and any redirected copies as private. Check the original Codex chat for decisions and exact results.
-
-Run `npm test` for isolated reader and stream tests. Run `PEEKPAL_PORT=24321 npm run test:e2e` to exercise the CLI with a temporary archive on a separate free port.
+Run `npm test` for the reader and story tests. Run `PEEKPAL_PORT=24321 npm run test:e2e` for the isolated watcher, fallback, and SSE tests.
 
 ## Try the design
 

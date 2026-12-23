@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "markdown": {
+      "type": ["string", "null"],
+      "description": "The complete project update in the Markdown format requested by PeekPal"
+    }
+  },
+  "required": ["markdown"],
+  "additionalProperties": false
+}

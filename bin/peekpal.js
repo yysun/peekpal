@@ -6,9 +6,12 @@ import { once } from 'node:events'
 import { constants, closeSync, fstatSync, openSync, readFileSync, realpathSync,
   renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { createFeed, host, port } from '../src/stream.js'
+import { join, resolve } from 'node:path'
+import { createStoryFeed, host, port } from '../src/stream.js'
 import { watch } from '../src/viewer.js'
+import { createStoryUpdates } from '../src/story-updates.js'
+import { sessionFiles } from '../src/session-files.js'
+import { startSessionWakeups } from '../src/session-wakeup.js'
 
 const project = realpathSync(process.cwd())
 const hash = createHash('sha256').update(project).digest('hex')
@@ -31,13 +34,21 @@ function readKey() {
 }
 
 async function serve() {
-  const { Archive } = await import('../src/archive.js')
+  const { summarizeWithCodex } = await import('../src/codex-story.js')
+  const root = resolve(process.env.CODEX_HOME || join(homedir(), '.codex'))
+  let seen = await sessionFiles(root)
+  let sourceRevision = 0
   const key = randomBytes(32).toString('hex')
-  const feed = createFeed(new Archive(join(homedir(), '.codex'), project), key)
-  feed.server.listen(port, host)
-  await once(feed.server, 'listening')
+  const feed = createStoryFeed(key)
+  const updates = createStoryUpdates({
+    summarize: (candidate, previous, signal) => summarizeWithCodex(project, root, candidate, previous, signal),
+    publish: feed.publish,
+    onError: error => console.error('PeekPal story unavailable. ' + error.message),
+  })
   const pending = file + '.' + randomBytes(8).toString('hex')
   try {
+    feed.server.listen(port, host)
+    await once(feed.server, 'listening')
     writeFileSync(pending, key, { mode: 0o600, flag: 'wx' })
     renameSync(pending, file)
   } catch (error) {
@@ -45,9 +56,13 @@ async function serve() {
     try { unlinkSync(pending) } catch {}
     throw error
   }
-  let timer
+  let stopWakeups
+  let stopped = false
   function stop() {
-    clearTimeout(timer)
+    if (stopped) return
+    stopped = true
+    stopWakeups?.()
+    updates.stop()
     try {
       if (readKey() === key) unlinkSync(file)
     } catch {
@@ -59,38 +74,47 @@ async function serve() {
   }
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
   for (const signal of signals) process.on(signal, stop)
-  function tick() {
-    try {
-      feed.poll()
-      timer = setTimeout(tick, 2000)
-    } catch {
-      console.error('Codex archive access or identity changed. Reading stopped. Check the archive and restart.')
-      process.exitCode = 1
-      stop()
+  stopWakeups = startSessionWakeups(root, async () => {
+    const next = await sessionFiles(root)
+    if (stopped) return
+    const changed = []
+    for (const [path, current] of next) {
+      const previous = seen.get(path)
+      const sameFile = previous?.identity === current.identity
+      if (sameFile && previous.size === current.size) continue
+      changed.push({ path, offset: sameFile && previous.size < current.size ? previous.size : 0 })
     }
-  }
-  timer = setTimeout(tick, 2000)
-  console.error('PeekPal listening on http://' + host + ':' + port + '/events · run peekpal watch in the same directory')
+    seen = next
+    if (changed.length) updates.observe({ sourceRevision: ++sourceRevision, files: [...next.keys()], changed })
+  }, error => {
+    console.error('Cannot scan Codex session files. ' + error.message)
+    process.exitCode = 1
+    stop()
+  })
+  console.error('PeekPal listening on http://' + host + ':' + port + '/stories · run peekpal watch in the same directory')
 }
 
 const [action, mode, ...rest] = process.argv.slice(2)
 process.stdout.on('error', error => process.exit(error.code === 'EPIPE' ? 0 : 1))
-if (action === 'serve' && !mode && !rest.length) {
+if (action === 'serve' && [undefined, '--stories'].includes(mode) && !rest.length) {
   try {
     await serve()
   } catch (error) {
     console.error(error.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Choose another PEEKPAL_PORT.' :
-      'Cannot start PeekPal. Check the local Codex Desktop archive, permissions and loopback access.')
+      'Cannot start PeekPal. ' + error.message)
     process.exitCode = 1
   }
-} else if (action === 'watch' && [undefined, '--json', '--sse'].includes(mode) && !rest.length) {
+} else if (action === 'watch' && [undefined, '--json', '--sse', '--stories'].includes(mode) && !rest.length) {
   try {
     await watch(readKey(), mode)
   } catch {
     console.error('Feed unavailable. Check serve in this directory, then reconnect with watch.')
     process.exitCode = 1
   }
+} else if (action === 'prompt' && !mode && !rest.length) {
+  const { storyInstructions } = await import('../src/story-prompt.js')
+  process.stdout.write(storyInstructions() + '\n')
 } else {
-  console.error('Usage: peekpal serve | peekpal watch [--sse | --json]')
+  console.error('Usage: peekpal serve | peekpal watch [--sse | --json | --stories] | peekpal prompt')
   if (action && action !== '--help') process.exitCode = 1
 }

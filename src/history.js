@@ -1,5 +1,4 @@
-// Keep only the latest turn's displayable facts. Never pass archive objects
-// to clients, even for unfamiliar item types or malformed corrections.
+// Keep the latest turn's displayable facts and identify completed operations.
 import { createHash } from 'node:crypto'
 
 const unsafe = [
@@ -37,6 +36,11 @@ export class History {
   #files
   #paths = new Set()
   #echoes = new Set()
+  #conversation
+
+  constructor(conversation) {
+    this.#conversation = conversation
+  }
 
   // Compare exact short echoes without retaining prompts or command output.
   #exclude(text) {
@@ -55,14 +59,16 @@ export class History {
   gap() {
     this.#gap = true
     this.#messages.clear()
+    this.#conversation?.gap()
   }
 
-  #record(id, kind, ok) {
+  #record(id, kind, ok, date) {
     if (this.#completed.has(id)) return false
     this.#completed.set(id, { kind, ok })
     this.#calls.delete(id)
     const counters = kind === 'command' ? this.#commands : this.#edits
     counters[ok ? 'passed' : 'failed']++
+    this.#conversation?.tool(kind, date, id, !ok)
     return true
   }
 
@@ -79,11 +85,11 @@ export class History {
     }
   }
 
-  #fileChange(item) {
+  #fileChange(item, date) {
     const { id, status, changes } = item
     const ok = status === 'completed'
     if (!ok && status !== 'failed') return false
-    const recorded = this.#record(id, 'edit', ok)
+    const recorded = this.#record(id, 'edit', ok, date)
     const outcome = this.#completed.get(id)
     // A paired patch can arrive first. Its outcome stands, but the structured
     // item can still supply the file counts for that same successful edit.
@@ -105,11 +111,16 @@ export class History {
     return recorded || counted
   }
 
-  #item(item) {
+  #item(item, date) {
     if (!hasId(item?.id)) return false
-    if (item.type === 'FileChange') return this.#fileChange(item)
+    if (item.type === 'FileChange') return this.#fileChange(item, date)
+    if (item.type === 'UserMessage' && (item.role === undefined || item.role === 'user')) {
+      this.#conversation?.user(item.content, date, 'item', item.id)
+    }
     if (item.type === 'AgentMessage') {
       const phase = item.phase
+      this.#conversation?.assistant(item.role === undefined || item.role === 'assistant' ? item.content : null,
+        phase, date, item.id)
       // A revised item must never leave the earlier claim in its old slot.
       for (const [previous, record] of this.#messages) {
         if (previous !== phase && record.id === item.id) this.#messages.delete(previous)
@@ -126,23 +137,42 @@ export class History {
     }
     if (item.type === 'CommandExecution' && Number.isInteger(item.exit_code)) {
       const ok = item.exit_code === 0
-      if (item.status === (ok ? 'completed' : 'failed')) return this.#record(item.id, 'command', ok)
+      if (item.status === (ok ? 'completed' : 'failed')) return this.#record(item.id, 'command', ok, date)
+    }
+    if (item.type === 'WebSearch' || (item.type === 'Extension' && item.kind === 'web.search')) {
+      this.#conversation?.tool('web', date, item.id, item.status === 'failed')
+    }
+    if (['completed', 'failed'].includes(item.status)) {
+      if (item.type === 'McpToolCall' || item.type === 'DynamicToolCall') {
+        this.#conversation?.tool('tool', date, item.id, item.status === 'failed')
+      } else if (item.type === 'CollabAgentToolCall') {
+        this.#conversation?.tool('agent', date, item.id, item.status === 'failed')
+      }
     }
     return false
   }
 
   consume(row) {
-    if (row?.type !== 'event_msg') return
-    const p = row.payload
-    const date = Date.parse(row.timestamp)
+    const p = row?.payload
+    const date = Date.parse(row?.timestamp)
     if (!p || !Number.isFinite(date)) return
+    if (row.type === 'response_item' && this.#state === 'active' && date >= this.#changed) {
+      this.#conversation?.response(p, date, this.#turn)
+    }
+    if (row.type !== 'event_msg') return
     if (p.type === 'token_count') {
       const count = p.info?.total_token_usage?.total_tokens
       if (Number.isSafeInteger(count) && count >= 0) this.#tokens = count
       return
     }
     if (this.#state === 'active' && (!p.turn_id || p.turn_id === this.#turn)) {
-      if (p.type === 'user_message') this.#exclude(p.message)
+      if (p.type === 'user_message') {
+        this.#exclude(p.message)
+        if (date >= this.#changed) this.#conversation?.user(p.message, date, 'event', p.id)
+      }
+      if (p.type === 'web_search_end' && date >= this.#changed && hasId(p.call_id)) {
+        this.#conversation?.tool('web', date, p.call_id)
+      }
       if (p.item?.type === 'UserMessage') this.#exclude(plainText(p.item.content))
       if (p.item?.type === 'FileChange') this.#excludePatch(p.item)
       if (p.item?.type === 'CommandExecution' || p.type === 'exec_command_begin' || p.type === 'exec_command_end') {
@@ -157,6 +187,7 @@ export class History {
       if (p.turn_id === this.#turn) return
       this.#turn = p.turn_id
       this.#state = 'active'
+      this.#conversation?.start()
       this.#messages.clear()
       this.#echoes.clear()
       this.#calls.clear()
@@ -171,7 +202,7 @@ export class History {
       if (p.type === 'task_complete') this.#state = 'ended'
       else if (p.type === 'turn_aborted') this.#state = 'interrupted'
       else if (p.type === 'item_completed') {
-        if (!this.#item(p.item)) return
+        if (!this.#item(p.item, date)) return
       } else if (['exec_command_begin', 'exec_command_end', 'patch_apply_begin', 'patch_apply_end'].includes(p.type)) {
         if (!hasId(p.call_id) || this.#completed.has(p.call_id)) return
         const kind = p.type.startsWith('exec') ? 'command' : 'edit'
@@ -181,7 +212,7 @@ export class History {
         } else {
           if (this.#calls.get(p.call_id) !== kind) return
           if (kind === 'command' ? !Number.isInteger(p.exit_code) : typeof p.success !== 'boolean') return
-          this.#record(p.call_id, kind, kind === 'command' ? p.exit_code === 0 : p.success)
+          this.#record(p.call_id, kind, kind === 'command' ? p.exit_code === 0 : p.success, date)
         }
       } else return
     }

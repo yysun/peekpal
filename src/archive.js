@@ -4,6 +4,7 @@ import { constants, openSync, closeSync, readSync, fstatSync, lstatSync, realpat
 import { join, basename } from 'node:path'
 import { createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { Conversation } from './conversation.js'
 import { History } from './history.js'
 
 const MiB = 1024 * 1024
@@ -80,17 +81,18 @@ function unchanged(fd, sample) {
 // oversized headers and skip oversized body records without growing memory.
 class Cursor {
   offset = 0
-  history = new History()
   #header
   #edge
   #skip = false
   #fragment = Buffer.alloc(0)
 
-  constructor(id, path, stamp, label) {
+  constructor(id, path, stamp, label, transcripts) {
     this.id = id
     this.path = path
     this.stamp = stamp
     this.label = label
+    this.conversation = transcripts ? new Conversation() : null
+    this.history = new History(this.conversation)
   }
 
   matches(path, s) {
@@ -167,9 +169,10 @@ export class Archive {
   #next = 1
   #cache = new Map()
 
-  constructor(root, project) {
+  constructor(root, project, { transcripts = false } = {}) {
     this.root = realpathSync(root)
     this.project = realpathSync(project)
+    this.transcripts = transcripts
   }
 
   #inventory(now) {
@@ -205,7 +208,7 @@ export class Archive {
             budget -= c.checkBytes
             if (!c.verifyAppend(fd)) c = undefined
           }
-          c ??= new Cursor(id, path, stamp, this.#next++)
+          c ??= new Cursor(id, path, stamp, this.#next++, this.transcripts)
           c.stamp = stamp
           const bytes = Math.min(stamp.size - c.offset, allowance)
           budget -= bytes
@@ -220,6 +223,7 @@ export class Archive {
     const finish = this.#inventory(now)
     this.#cache.clear()
     const sessions = []
+    const transcripts = new Map()
     let loading = 0
     for (const [id, c] of next) {
       const row = finish.get(id)
@@ -230,9 +234,14 @@ export class Archive {
         continue
       }
       const entry = c.history.project(c.label, now, row.tokens, this.#creators)
-      if (entry) sessions.push(entry)
+      if (entry) {
+        sessions.push(entry)
+        if (c.conversation) transcripts.set(c.label, c.conversation.snapshot(now))
+      }
     }
     sessions.sort((a, b) => a.id - b.id)
-    return { sessions, loading, unavailable: finish.size - loading - sessions.length }
+    const result = { sessions, loading, unavailable: finish.size - loading - sessions.length }
+    if (this.transcripts) result.transcripts = transcripts
+    return result
   }
 }

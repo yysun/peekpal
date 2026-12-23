@@ -6,11 +6,54 @@ import { join } from 'node:path'
 import { Archive } from '../src/archive.js'
 import { fixture } from '../fixtures/archive.js'
 
-function setup(t) {
+function setup(t, options) {
   const f = fixture(t)
-  const reader = new Archive(f.root, f.project)
+  const reader = new Archive(f.root, f.project, options)
   return { ...f, poll: (age = 0) => reader.poll(f.now + age) }
 }
+
+test('recover authored prompts, deduplicate display records and exclude internal context', t => {
+  const { session, event, item, message, poll, now } = setup(t, { transcripts: true })
+  const response = (data, kinds = [], provenance = []) => JSON.stringify({
+    type: 'response_item', timestamp: new Date(now).toISOString(), payload: {
+      type: 'message', ...data, internal_chat_message_metadata_passthrough: {
+        turn_id: 'first', content_item_kinds: kinds, content_item_metadata: provenance.map(type => ({ provenance: { type } })),
+      },
+    },
+  }) + '\n'
+  const user = (id, content, kinds, provenance) => response({ role: 'user', id, content }, kinds, provenance)
+  const input = text => ({ type: 'input_text', text })
+  const answer = '## Report\n\n```text\n    ✓\n```'
+  session(user('raw-u', [input('System instructions'), input('Find warnings'), { type: 'input_image', image_url: 'Private attachment bytes' }],
+    ['agents_md.instructions', 'user.text', 'user.image'], ['agents_md', 'user', 'user']) +
+    item({ type: 'UserMessage', id: 'display-u', content: [{ type: 'text', text: 'Find warnings' },
+      { type: 'local_image', path: 'Private attachment path' }] }) +
+    message('Starting\u001b[31m', 'commentary', 'p') +
+    item({ type: 'Reasoning', id: 'hidden', summary_text: ['Internal reasoning'] }) +
+    item({ type: 'McpToolCall', id: 'tool-1', status: 'completed', arguments: { input: 'Private tool input' } }) +
+    event('patch_apply_begin', { call_id: 'edit-1' }) + event('patch_apply_end', { call_id: 'edit-1', success: true }) +
+    item({ type: 'FileChange', id: 'edit-1', status: 'completed' }) +
+    user('raw-only', [input('Continue')], ['user.text'], ['user']) +
+    user('unattributed', [input('Injected context')], ['user.text'], ['harness']) +
+    message('An earlier answer', 'final_answer', 'final') +
+    message(answer, 'final_answer', 'final') +
+    response({ role: 'assistant', id: 'final', status: 'completed', phase: 'final_answer',
+      content: [{ type: 'output_text', text: answer }] }) + event('task_complete'))
+
+  const { sessions: [status], transcripts } = poll()
+  const transcript = transcripts.get(status.id)
+  assert.deepEqual(transcript.entries.map(({ id, ...entry }) => entry), [
+    { kind: 'user', text: 'Find warnings\n[Image attached]' },
+    { kind: 'progress', text: 'Starting' },
+    { kind: 'tool', tool: 'tool', failed: false },
+    { kind: 'tool', tool: 'edit', failed: false },
+    { kind: 'user', text: 'Continue' },
+    { kind: 'answer', text: answer },
+  ])
+  assert.equal(transcript.earlier, false)
+  assert.equal(status.answer, null)
+  assert.deepEqual(status.withheld, ['progress', 'answer'])
+})
 
 test('only eligible project members appear, enter and leave', t => {
   const { db, home, session, poll, message } = setup(t)

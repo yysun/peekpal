@@ -1,44 +1,47 @@
-// Launch only the shipped CLI and an isolated Codex home on the real local port.
+// Run the shipped story-only CLI on a real local port with disposable chats.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { fixture } from '../fixtures/archive.js'
 import { port } from '../src/stream.js'
+import { storyHome } from '../fixtures/story-home.js'
 
 const cli = fileURLToPath(new URL('../bin/peekpal.js', import.meta.url))
+const noWatch = fileURLToPath(new URL('../fixtures/no-fs-wakeups.js', import.meta.url))
 
-test('invalid ports never start a listener or connect to a viewer', t => {
-  const { home, project } = fixture(t)
-  for (const value of ['0', '65536', '4321x', '127.0.0.1:4321']) {
-    const result = spawnSync(process.execPath, [cli, 'watch'], {
-      cwd: project, env: { HOME: home, TMPDIR: home, PEEKPAL_PORT: value },
-      encoding: 'utf8', timeout: 2000,
-    })
-    assert.equal(result.status, 1)
-    assert.match(result.stderr, /PEEKPAL_PORT must be a decimal port/)
-    assert.equal(result.stdout, '')
+function setup(t, { missNotifications = false } = {}) {
+  const fixture = storyHome(t)
+  const { home, root, project, env, chat, user, agent, event } = fixture
+  env.PEEKPAL_PORT = String(port)
+  if (missNotifications) env.NODE_OPTIONS = '--import ' + noWatch
+  const readme = join(project, 'README.md')
+  writeFileSync(readme, '# PeekPal fixture documentation\n')
+  for (const args of [['init', '-q'], ['add', 'README.md']]) {
+    const git = spawnSync('git', args, { cwd: project, env, encoding: 'utf8' })
+    assert.equal(git.status, 0, git.stderr)
   }
-})
-
-test('serve and watch share private, scoped, current facts', { timeout: 25_000 }, async t => {
-  const { home, project, message, event, item, db, session } = fixture(t)
-  session(message('Unrelated'), join(home, 'other', 'app'))
-  const { file, id } = session(event('user_message', { message: 'Private prompt' }) +
-    message('Checking warnings') + item({ type: 'CommandExecution', id: 'cmd', status: 'failed',
-      exit_code: 1, output: 'Private tool output' }) +
-    item({ type: 'FileChange', id: 'one', status: 'completed', changes: {
-      'Private-A': { type: 'add', content: 'Private source' },
-      'Private-B': { type: 'update', unified_diff: 'Private diff' },
-    } }))
+  appendFileSync(readme, 'New working copy note\n')
+  const wal = join(root, 'state_5.sqlite-wal')
+  writeFileSync(wal, 'not a SQLite WAL')
+  chat(user('Previous request') + agent('Existing baseline result', 'final_answer') + event('task_complete'))
+  chat(user('Outside project') + agent('Outside project', 'final_answer') + event('task_complete'), join(home, 'outside'))
   const children = []
+  t.after(async () => {
+    for (const child of children) {
+      if (child.exitCode === null && child.signalCode === null) {
+        const done = once(child, 'exit')
+        child.kill()
+        await done
+      }
+    }
+  })
   function run(...args) {
     const child = spawn(process.execPath, [cli, ...args], {
-      cwd: project, env: { HOME: home, TMPDIR: home, PEEKPAL_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: project, env, stdio: ['ignore', 'pipe', 'pipe'],
     })
     children.push(child)
     child.out = ''
@@ -47,85 +50,88 @@ test('serve and watch share private, scoped, current facts', { timeout: 25_000 }
     child.stderr.setEncoding('utf8').on('data', data => { child.err += data })
     return child
   }
-  async function expect(child, pattern, key = 'out') {
-    const end = Date.now() + 5500
-    while (!pattern.test(child[key])) {
-      if (child.exitCode !== null || Date.now() > end) {
-        assert.fail('Missing ' + pattern + ' in ' + child[key] + ' ' + child.err)
-      }
-      await wait(25)
-    }
-  }
-  try {
-    const server = run('serve')
-    await expect(server, /listening on/, 'err')
-    const keys = () => readdirSync(home).filter(f => f.endsWith('.key'))
-    assert.equal(keys().length, 1)
-    assert.ok(keys()[0].endsWith(port === 4321 ? '.key' : '-' + port + '.key'))
-    const forbidden = await fetch('http://127.0.0.1:' + port + '/events')
-    assert.equal(forbidden.status, 403)
-    const text = run('watch')
-    const raw = run('watch', '--sse')
-    const json = run('watch', '--json')
-    await expect(text, /Checking warnings/)
-    await expect(raw, /\n\n/)
-    await expect(json, /\n/)
-    assert.match(text.out, /commands 0 passed, 1 failed/)
-    const first = JSON.parse(json.out)
-    assert.equal(first.data.sessions.length, 1)
-    assert.equal(first.data.sessions[0].progress, 'Checking warnings')
-    assert.deepEqual(first.data.sessions[0].edits, { passed: 1, failed: 0 })
-    assert.deepEqual(first.data.sessions[0].files, { added: 1, updated: 1, deleted: 0, distinct: 2 })
-    assert.match(text.out, /files 1 added, 1 updated, 0 deleted, 2 distinct/)
-    assert.equal(raw.out, 'id: 1\nevent: snapshot\ndata: ' + JSON.stringify(first.data) + '\n\n')
+  return { ...fixture, wal, run }
+}
 
-    const edit = item({ type: 'FileChange', id: 'two', status: 'completed', changes: {
-      'Private-A': { type: 'update', unified_diff: 'Private diff' },
-      'Private-C': { type: 'delete' },
-    } })
-    appendFileSync(file, edit.repeat(2))
-    await expect(text, /files 1 added, 2 updated, 1 deleted, 3 distinct/)
-    await expect(raw, /event: update/)
-    await expect(json, /"event":"update"/)
-    const update = JSON.parse(json.out.trim().split('\n')[1])
-    assert.deepEqual(update.data.sessions[0].edits, { passed: 2, failed: 0 })
-    assert.deepEqual(update.data.sessions[0].files, { added: 1, updated: 2, deleted: 1, distinct: 3 })
-    assert.equal(raw.out.split('\n\n')[1], 'id: 2\nevent: update\ndata: ' + JSON.stringify(update.data))
-
-    const bytes = Buffer.from(message('Warnings fit ✓', 'final_answer', 'b'))
-    const cut = bytes.indexOf('✓') + 1
-    const beforeSplit = raw.out
-    appendFileSync(file, bytes.subarray(0, cut))
-    await wait(2150)
-    assert.equal(raw.out, beforeSplit)
-    appendFileSync(file, Buffer.concat([bytes.subarray(cut), Buffer.from(event('task_complete').repeat(2))]))
-    await expect(raw, /Warnings fit ✓/)
-    await expect(json, /Warnings fit ✓/)
-    await expect(text, /Answer +Warnings fit ✓/)
-    const fresh = run('watch', '--sse')
-    await expect(fresh, /Warnings fit ✓/)
-    assert.match(fresh.out, /^id: 3\nevent: snapshot/)
-    assert.deepEqual(JSON.parse(fresh.out.split('\n')[2].slice(6)).sessions[0].files, update.data.sessions[0].files)
-    db.prepare('UPDATE threads SET archived=1 WHERE id=?').run(id)
-    await expect(raw, /"removed":\[1\]/)
-    await expect(text, /#1 · removed/)
-    assert.equal(raw.out.match(/event: update/g)?.length, 3)
-    assert.equal(raw.out.match(/Warnings fit ✓/g)?.length, 1)
-    for (const child of children) {
-      assert.doesNotMatch(child.out + child.err, /Unrelated|Private|rollout-|creator_account|Bearer/)
+async function expect(child, pattern, key = 'out', timeout = 5500) {
+  const end = Date.now() + timeout
+  while (!pattern.test(child[key])) {
+    if (child.exitCode !== null || Date.now() > end) {
+      assert.fail('Missing ' + pattern + ' in ' + child[key] + ' ' + child.err)
     }
-    const done = once(server, 'exit')
-    server.kill('SIGTERM')
-    assert.deepEqual(await done, [0, null])
-    assert.equal(keys().length, 0)
-    await expect(raw, /Feed unavailable/, 'err')
-  } finally {
-    for (const child of children) {
-      if (child.exitCode === null && child.signalCode === null) {
-        const done = once(child, 'exit')
-        child.kill()
-        await done
-      }
-    }
+    await wait(25)
   }
+}
+
+test('invalid ports never start a listener or connect to a viewer', t => {
+  const { env, project } = storyHome(t)
+  for (const value of ['0', '65536', '4321x', '127.0.0.1:4321']) {
+    const result = spawnSync(process.execPath, [cli, 'watch'], {
+      cwd: project, env: { ...env, PEEKPAL_PORT: value }, encoding: 'utf8', timeout: 2000,
+    })
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /PEEKPAL_PORT must be a decimal port/)
+    assert.equal(result.stdout, '')
+  }
+})
+
+test('startup and WAL-only signals stay quiet; a changed project log triggers a story', { timeout: 15_000 }, async t => {
+  const { home, root, env, chat, user, agent, event, wal, run } = setup(t)
+  const server = run('serve')
+  await expect(server, /listening on/, 'err')
+  const stories = run('watch', '--stories')
+  await expect(stories, /event: snapshot/)
+  assert.equal(stories.out, 'id: 1\nevent: snapshot\ndata: {}\n\n')
+  for (const path of ['/events', '/conversation', '/stories']) {
+    const rejected = await fetch('http://127.0.0.1:' + port + path)
+    assert.equal(rejected.status, 403)
+  }
+
+  appendFileSync(wal, '\nWAL-only wakeup')
+  await wait(2400)
+  assert.equal(existsSync(env.PEEKPAL_TEST_EXEC_CALLS), false)
+  chat(user('Verify the working copy') + agent('Watcher result', 'final_answer') + event('task_complete'))
+  await expect(stories, /event: story.updated[\s\S]*PeekPal · Watcher result/)
+  assert.equal(readFileSync(env.PEEKPAL_TEST_EXEC_CALLS, 'utf8'), 'exec\n')
+  assert.match(readFileSync(wal, 'utf8'), /^not a SQLite WAL/)
+  assert.ok(!readdirSync(root).includes('state_5.sqlite'))
+
+  const viewer = run('watch', '--json')
+  await expect(viewer, /"event":"snapshot"/)
+  assert.equal(JSON.parse(viewer.out.trim()).data.story.markdown, '# PeekPal · Watcher result')
+  assert.doesNotMatch(stories.out + server.err, /Existing baseline result|Outside project|App Server/)
+  const closed = once(server, 'close')
+  server.kill('SIGTERM')
+  await closed
+  assert.equal(readdirSync(home).filter(file => file.endsWith('.key')).length, 0)
+})
+
+test('missed notifications recover on the fallback; Codex can skip routine progress', { timeout: 55_000 }, async t => {
+  const { env, chat, user, agent, event, run } = setup(t, { missNotifications: true })
+  const server = run('serve')
+  await expect(server, /listening on/, 'err')
+  const stories = run('watch', '--stories')
+  await expect(stories, /event: snapshot/)
+  const work = chat(user('Check the panel') + agent('Routine progress'))
+  await wait(800)
+  assert.equal(existsSync(env.PEEKPAL_TEST_EXEC_CALLS), false)
+  async function untilResult(pattern) {
+    const end = Date.now() + 23_000
+    while (Date.now() < end) {
+      if (existsSync(env.PEEKPAL_TEST_RESULT_LOG) && pattern.test(readFileSync(env.PEEKPAL_TEST_RESULT_LOG, 'utf8'))) return
+      assert.equal(server.exitCode, null, server.err)
+      await wait(40)
+    }
+    assert.fail('Expected narration decision did not arrive. ' + server.err)
+  }
+  await untilResult(/^skip\n$/)
+  assert.equal(readFileSync(env.PEEKPAL_TEST_EXEC_CALLS, 'utf8'), 'exec\n')
+  assert.doesNotMatch(stories.out, /event: story.updated/)
+  await expect(server, /PeekPal story timing .*"tools":\[\{"name":"read_project_update","ms":\d+,"bytes":\d+\}\]/, 'err')
+
+  work.append(agent('Fallback result', 'final_answer') + event('task_complete'))
+  await untilResult(/^skip\nstory\n$/)
+  await expect(stories, /event: story.updated[\s\S]*PeekPal · Fallback result/)
+  assert.equal(readFileSync(env.PEEKPAL_TEST_EXEC_CALLS, 'utf8'), 'exec\nexec\n')
+  await expect(server, /PeekPal story timing \{"revision":2,.*"tools":\[\{"name":"read_project_update","ms":\d+,"bytes":\d+\}\]/, 'err')
 })

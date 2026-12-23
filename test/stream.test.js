@@ -1,60 +1,84 @@
-// Two real loopback clients consume one reader. Rejected requests must
-// see no state, even if they know the project URL.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { get } from 'node:http'
-import { createFeed, host } from '../src/stream.js'
+import { setTimeout as wait } from 'node:timers/promises'
+import { createStoryFeed, encode, host, storiesPath } from '../src/stream.js'
+import { createStoryUpdates } from '../src/story-updates.js'
 
-test('authorize, share, suppress duplicates, reconnect and stop on loss', { timeout: 8000 }, async t => {
-  let polls = 0
-  let state = { sessions: [{ id: 1 }, { id: 2 }], loading: 0, unavailable: 0 }
-  const feed = createFeed({ poll() {
-    polls++
-    if (!state) throw new Error('lost')
-    return state
-  } }, 'test')
+test('story SSE authenticates, shares published stories and restores the latest on reconnect', async t => {
+  const feed = createStoryFeed('test')
   t.after(() => feed.close())
   feed.server.listen(0, host)
   await once(feed.server, 'listening')
   const port = feed.server.address().port
   async function connect(headers = {}) {
-    const req = get({ host, port, path: '/events', headers: { authorization: 'Bearer test', ...headers } })
-    const [res] = await once(req, 'response')
-    return res
+    const request = get({ host, port, path: storiesPath, headers: { authorization: 'Bearer test', ...headers } })
+    const [response] = await once(request, 'response')
+    return response
   }
   for (const headers of [{ authorization: '' }, { authorization: 'Bearer wrong' },
     { host: 'other' }, { origin: 'https://example.com' }]) {
-    const res = await connect(headers)
-    assert.equal(res.statusCode, 403)
+    const response = await connect(headers)
+    assert.equal(response.statusCode, 403)
     let body = ''
-    for await (const chunk of res) body += chunk
+    for await (const chunk of response) body += chunk
     assert.equal(body, '')
   }
   const viewers = await Promise.all([connect(), connect()])
-  const frames = viewers.map(() => [])
-  for (const [i, res] of viewers.entries()) {
-    res.setEncoding('utf8')
-    res.on('data', data => frames[i].push(data))
-    if (!frames[i].length) await once(res, 'data')
-    assert.match(frames[i][0], /id: 1\nevent: snapshot/)
-  }
-  assert.equal(polls, 1)
-  feed.poll()
-  state = { ...state, sessions: [{ id: 2 }, { id: 3 }] }
-  const next = viewers.map(res => once(res, 'data'))
-  feed.poll()
-  await Promise.all(next)
-  assert.equal(polls, 3)
-  assert.equal(frames[0].length, 2)
-  assert.deepEqual(frames[0], frames[1])
-  assert.match(frames[0][1], /id: 2\nevent: update\ndata: {"sessions":\[{"id":3}\],"removed":\[1\]/)
+  for (const response of viewers) response.setEncoding('utf8')
+  assert.deepEqual(await Promise.all(viewers.map(res => once(res, 'data'))),
+    [[encode(1, 'snapshot', {})], [encode(1, 'snapshot', {})]])
+  const next = viewers.map(response => once(response, 'data'))
+  const story = { sourceRevision: 2, markdown: '# PeekPal · Project update' }
+  feed.publish(story)
+  assert.deepEqual(await Promise.all(next),
+    [[encode(2, 'story.updated', story)], [encode(2, 'story.updated', story)]])
   const newcomer = await connect()
-  const [snapshot] = await once(newcomer, 'data')
-  assert.equal(snapshot.toString(), 'id: 2\nevent: snapshot\ndata: ' + JSON.stringify(state) + '\n\n')
-  assert.equal(polls, 3)
-  const closed = [...viewers, newcomer].map(res => new Promise(resolve => res.on('close', resolve)))
-  state = null
-  assert.throws(() => feed.poll(), /lost/)
-  await Promise.all(closed)
+  newcomer.setEncoding('utf8')
+  assert.deepEqual(await once(newcomer, 'data'), [encode(2, 'snapshot', { story })])
+})
+
+test('candidates start immediately, join the pending run, and can produce no story', async t => {
+  const jobs = []
+  const published = []
+  const updates = createStoryUpdates({
+    intervalMs: 30,
+    summarize: (candidate, previous, signal) => new Promise(resolve => jobs.push({ candidate, previous, signal, resolve })),
+    publish: story => published.push(story),
+  })
+  t.after(() => updates.stop())
+  async function until(predicate) {
+    const deadline = Date.now() + 2000
+    while (!predicate() && Date.now() < deadline) await wait(5)
+    assert.ok(predicate())
+  }
+
+  await wait(40)
+  assert.equal(jobs.length, 0)
+  const observe = (sourceRevision, path, offset) => updates.observe({
+    sourceRevision, files: ['one', 'two'], changed: [{ path, offset }],
+  })
+  observe(1, 'one', 10)
+  assert.equal(jobs.length, 1)
+  observe(2, 'one', 20)
+  observe(3, 'two', 30)
+  assert.equal(jobs.length, 1)
+  jobs[0].resolve(null)
+  await until(() => jobs.length === 2)
+  assert.equal(jobs[1].candidate.sourceRevision, 3)
+  assert.deepEqual(jobs[1].candidate.changed, [{ path: 'one', offset: 20 }, { path: 'two', offset: 30 }])
+  assert.equal(jobs[1].previous, null)
+  assert.deepEqual(published, [])
+  jobs[1].resolve('# A meaningful result')
+  await until(() => published.length === 1)
+  assert.deepEqual(published[0], { sourceRevision: 3, markdown: '# A meaningful result' })
+  observe(3, 'two', 30)
+  await wait(60)
+  assert.equal(jobs.length, 2)
+  observe(4, 'two', 40)
+  assert.equal(jobs[2].previous, '# A meaningful result')
+  updates.stop()
+  assert.equal(jobs[2].signal.aborted, true)
+  jobs[2].resolve('# Late response')
 })
