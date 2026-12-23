@@ -2,6 +2,8 @@
 
 23 December 2026 · Story `live-activity`
 
+Superseded in part on 23 December 2026: the operator then asked for activity in Living Type, so it now shows these events. See its [README](../../../../../godot/README.md).
+
 `/stories` is silent until a model has written a story. A viewer cannot tell whether Claude or Codex is working, thinking, running something or finished, or what the turn is using. The operator asked for live activity covering tool calls, Git changes when work is done, thinking tokens, token use, elapsed time and a cost estimate.
 
 ## Acceptance

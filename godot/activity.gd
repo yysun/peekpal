@@ -69,7 +69,8 @@ func snapshot(active: Array) -> void:
 		for r in d.running: t.running[r.tool] = r.kind
 
 func cost(total: Dictionary) -> String:
-	return "" if total.get("costUsd") == null else "≈ $%.2f" % total.costUsd
+	if total.get("costUsd") == null: return ""
+	return "< $0.01" if total.costUsd > 0.0 and total.costUsd < 0.01 else "≈ $%.2f" % total.costUsd
 
 func receive(event: String, d: Dictionary) -> void:
 	if event == "git.changed":
@@ -78,7 +79,8 @@ func receive(event: String, d: Dictionary) -> void:
 		var u: Dictionary = d.uncommitted
 		if u.files > 0: parts.append("%d file%s changed  +%d −%d" % [u.files, "" if u.files == 1 else "s", u.added, u.deleted])
 		if d.untracked != null and d.untracked > 0: parts.append("%d new" % d.untracked)
-		flow_in("  ·  ".join(parts) if not parts.is_empty() else "working copy clean", GIT, false); return
+		if parts.is_empty(): parts.append("working copy clean" if d.untracked == 0 else "many new files")
+		flow_in("  ·  ".join(parts), GIT, false); return
 	if not d.has("turn"): return
 	var t: Dictionary = turns[d.turn] if turns.has(d.turn) else begin(d, 0.0)
 	t.touched = clock
@@ -110,8 +112,11 @@ func show_meter(total: Dictionary) -> void:
 func _process(d: float) -> void:
 	clock += d
 	var current = null
+	# A closed app never reports its end. After 15 quiet minutes, forget the turn, as the server does.
+	for id in turns.keys():
+		if clock - turns[id].touched >= 900.0: turns.erase(id)
 	for t in turns.values():
-		if clock - t.touched < 900.0 and (current == null or t.touched >= current.touched): current = t
+		if current == null or t.touched >= current.touched: current = t
 	var line := rest if clock < rest_until else ""
 	var phrase := line
 	if current != null:
