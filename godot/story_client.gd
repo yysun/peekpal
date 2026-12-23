@@ -1,6 +1,8 @@
 # Connects to `peekpal serve`: same loopback host, bearer key file and SSE frames as `peekpal watch`.
 extends Node
 signal story(markdown: String)
+signal active(turns: Array)
+signal activity(event: String, data: Dictionary)
 signal connected(up: bool)
 var project := ""
 var port := 4321
@@ -54,10 +56,14 @@ func parse() -> void:
 		if buf[i] == 10 and buf[i + 1] == 10:
 			var frame := buf.slice(0, i).get_string_from_utf8()
 			buf = buf.slice(i + 2); i = 0
+			var event := ""
 			for l in frame.split("\n"):
+				if l.begins_with("event: "): event = l.substr(7)
 				if l.begins_with("data: "):
 					var data = JSON.parse_string(l.substr(6))
 					if data is Dictionary:
 						var s = data.get("story", data)
 						if s is Dictionary and s.get("markdown") is String: story.emit(s.markdown)
+						if event == "snapshot": active.emit(data.get("active", []))
+						elif event != "story.updated": activity.emit(event, data)
 		else: i += 1

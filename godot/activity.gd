@@ -1,0 +1,137 @@
+# What Claude and Codex are doing right now, in words only. The top line is the present. The river below is the recent past.
+extends Node2D
+const LEFT := 96.0
+const RIGHT := 1824.0
+const RIVER := 960.0
+const APP := {"claude": Color(1.0, 0.62, 0.42), "codex": Color(0.45, 0.72, 1.0)}
+const NOW := {"command": "running a command", "edit": "editing", "read": "reading", "search": "searching", "web": "on the web", "agent": "working with a helper", "tool": "using a tool"}
+const PAST := {"command": "command", "edit": "edit", "read": "read", "search": "search", "web": "web", "agent": "helper", "tool": "tool"}
+const PLAIN := Color(0.62, 0.70, 0.82)
+const FAILED := Color(1.0, 0.36, 0.38)
+const THOUGHT := Color(0.76, 0.52, 1.0)
+const GIT := Color(0.36, 0.95, 0.62)
+var clock := 0.0
+var busy := 0.0
+var font: Font
+var turns := {}
+var words: Array = []
+var status: Label
+var meter: Label
+var rest := "" # The line that stays after a turn ends.
+var rest_until := 0.0
+var shown := ""
+
+func word(text: String, size: int, c: Color) -> Label:
+	var l := Label.new(); l.text = text; l.add_theme_font_override("font", font); l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", c)
+	var m := ShaderMaterial.new(); m.shader = load("res://word.gdshader"); m.set_shader_parameter("born", clock); l.material = m
+	add_child(l); return l
+
+func _ready() -> void:
+	z_index = 4
+	status = word("", 36, PLAIN); status.position = Vector2(LEFT, 30)
+	meter = word("", 27, Color(0.56, 0.63, 0.74)); meter.position = Vector2(LEFT, 37)
+	meter.size = Vector2(RIGHT - LEFT, 38); meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+func short(n: float) -> String:
+	if n >= 999500.0: return "%.1fM" % (n / 1e6)
+	return "%.1fk" % (n / 1e3) if n >= 1000.0 else str(int(n))
+
+func span(seconds: float) -> String:
+	var s := int(maxf(seconds, 0.0))
+	if s >= 3600: return "%dh %02dm" % [s / 3600, s / 60 % 60]
+	return "%dm %02ds" % [s / 60, s % 60] if s >= 60 else "%ds" % s
+
+# Repeats of the newest word become a count, so a burst of quick tools stays readable.
+func flow_in(text: String, c: Color, countable := true) -> void:
+	if countable and not words.is_empty():
+		var last: Dictionary = words[-1]
+		if last.text == text and last.label.position.x > RIGHT - 480.0:
+			last.n += 1; last.label.text = "%s ×%d" % [text, last.n]
+			last.label.material.set_shader_parameter("born", clock); return
+	var l := word(text, 31, c); l.material.set_shader_parameter("fade_left", 1.0)
+	var x := RIGHT - l.get_minimum_size().x
+	if not words.is_empty(): x = maxf(x, words[-1].label.position.x + words[-1].label.get_minimum_size().x + 42.0)
+	l.position = Vector2(x, RIVER)
+	words.append({"label": l, "text": text, "n": 1})
+
+func begin(d: Dictionary, elapsed: float) -> Dictionary:
+	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock}
+	return turns[d.turn]
+
+func reset() -> void:
+	turns.clear(); rest = ""
+
+func snapshot(active: Array) -> void:
+	reset()
+	for d in active:
+		var t := begin(d, d.total.elapsedMs / 1000.0)
+		for r in d.running: t.running[r.tool] = r.kind
+
+func cost(total: Dictionary) -> String:
+	return "" if total.get("costUsd") == null else "≈ $%.2f" % total.costUsd
+
+func receive(event: String, d: Dictionary) -> void:
+	if event == "git.changed":
+		var parts: Array[String] = []
+		if d.commits > 0: parts.append("%d commit%s" % [d.commits, "" if d.commits == 1 else "s"])
+		var u: Dictionary = d.uncommitted
+		if u.files > 0: parts.append("%d file%s changed  +%d −%d" % [u.files, "" if u.files == 1 else "s", u.added, u.deleted])
+		if d.untracked != null and d.untracked > 0: parts.append("%d new" % d.untracked)
+		flow_in("  ·  ".join(parts) if not parts.is_empty() else "working copy clean", GIT, false); return
+	if not d.has("turn"): return
+	var t: Dictionary = turns[d.turn] if turns.has(d.turn) else begin(d, 0.0)
+	t.touched = clock
+	if d.has("total"):
+		t.total = d.total; t.since = clock - d.total.elapsedMs / 1000.0
+	match event:
+		"tool.started": t.running[d.tool] = d.kind
+		"tool.finished":
+			t.running.erase(d.tool)
+			flow_in(PAST.get(d.kind, "tool") + ("" if d.ok else " failed"), PLAIN if d.ok else FAILED)
+		"model.replied":
+			if d.tokens.thinking != null and d.tokens.thinking > 0: flow_in("thought  " + short(d.tokens.thinking), THOUGHT, false)
+		"turn.finished":
+			turns.erase(d.turn)
+			var n := int(d.total.tools.finished)
+			var ending: String = {"completed": "finished", "interrupted": "was interrupted", "stopped": "stopped early"}.get(d.outcome, "moved on")
+			rest = "%s %s  ·  %s  ·  %d tool%s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0), n, "" if n == 1 else "s"]
+			rest_until = clock + 90.0
+			show_meter(d.total)
+
+func show_meter(total: Dictionary) -> void:
+	if total.is_empty(): meter.text = ""; return
+	var k: Dictionary = total.tokens
+	var parts: Array[String] = [short(k.input + k.cacheRead + k.cacheWrite + k.output) + " tokens"]
+	if k.thinking != null and k.thinking > 0: parts.append(short(k.thinking) + " thinking")
+	if cost(total) != "": parts.append(cost(total))
+	meter.text = "    ".join(parts)
+
+func _process(d: float) -> void:
+	clock += d
+	var current = null
+	for t in turns.values():
+		if clock - t.touched < 900.0 and (current == null or t.touched >= current.touched): current = t
+	var line := rest if clock < rest_until else ""
+	var phrase := line
+	if current != null:
+		var doing: String = NOW.get(current.running.values()[-1], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
+		phrase = "%s is %s" % [current.app.capitalize(), doing]
+		line = "%s  ·  %s" % [phrase, span(clock - current.since)]
+		if turns.size() > 1: line += "   +%d more" % (turns.size() - 1)
+		show_meter(current.total)
+	elif line == "": meter.text = ""
+	if phrase != shown:
+		shown = phrase; status.material.set_shader_parameter("born", clock)
+		status.add_theme_color_override("font_color", APP.get(current.app, PLAIN) if current != null else PLAIN)
+	if status.text != line: status.text = line
+	status.material.set_shader_parameter("width", status.get_minimum_size().x)
+	status.material.set_shader_parameter("sweep", 1.0 if current != null else 0.0)
+	busy = lerpf(busy, 1.0 if current != null else 0.0, 1.0 - exp(-d * 1.5))
+	# Words drift into the past, faster while newer ones are still waiting off screen.
+	if not words.is_empty():
+		var end: float = words[-1].label.position.x + words[-1].label.get_minimum_size().x
+		var speed := (16.0 if current == null else 30.0) + maxf(0.0, end - RIGHT) * 1.6
+		for w in words: w.label.position.x -= speed * d
+		if words[0].label.position.x < -500.0: words.pop_front().label.queue_free()
+	for c in get_children(): c.material.set_shader_parameter("clock", clock)

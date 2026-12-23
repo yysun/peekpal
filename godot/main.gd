@@ -9,6 +9,7 @@ const TexW := 256
 const HOLD := 1.9
 var clock := 0.0
 var client: Node
+var act: Node2D
 var mats: Array[ShaderMaterial] = []
 var blocks := {}
 var names: Array[Label] = []
@@ -55,13 +56,17 @@ func _ready() -> void:
 	sv = SubViewport.new(); sv.transparent_bg = true; sv.disable_3d = true; add_child(sv)
 	context = plain(28, Color(0.60, 0.66, 0.76)); foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 1022)
 	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
+	act = load("res://activity.gd").new(); act.font = sans; add_child(act)
 	client = load("res://story_client.gd").new()
 	client.project = arg("project", OS.get_environment("PWD")); client.port = int(arg("port", "4321"))
 	client.connected.connect(func(up):
 		awake_to = 1.0 if up else 0.0
+		if not up: act.reset()
 		foot.text = ("live  ·  127.0.0.1:%d/stories%s" % [client.port, arg("note", "")]) if up else "disconnected  ·  last story shown  ·  reconnecting"
 		print("CONNECTED " if up else "DISCONNECTED ", snappedf(clock, 0.1)))
 	client.story.connect(func(m): print("STORY ", snappedf(clock, 0.1), " ", m.get_slice("\n", 0)); queue.append(m))
+	client.active.connect(act.snapshot)
+	client.activity.connect(func(event, data): print("ACTIVITY ", snappedf(clock, 0.1), " ", event); act.receive(event, data))
 	add_child(client)
 
 func plain(size: int, c: Color) -> Label:
@@ -193,4 +198,4 @@ func _process(d: float) -> void:
 			nib = target if nib_on < 0.05 else nib.lerp(target, 1.0 - exp(-d * 16.0)); on = 1.0
 	nib_on = lerpf(nib_on, on, 1.0 - exp(-d * 7.0)); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0))
 	for m in mats:
-		m.set_shader_parameter("clock", clock); m.set_shader_parameter("nib", nib); m.set_shader_parameter("nib_on", nib_on); m.set_shader_parameter("awake", awake)
+		m.set_shader_parameter("clock", clock); m.set_shader_parameter("nib", nib); m.set_shader_parameter("nib_on", nib_on); m.set_shader_parameter("awake", awake); m.set_shader_parameter("busy", act.busy)
