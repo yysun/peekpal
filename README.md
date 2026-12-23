@@ -24,7 +24,7 @@ Chat excerpts go only to Ollama at 127.0.0.1. Ctrl+C stops watching and cancels 
 ## Which chats count
 
 - **Claude Code:** main chats under `~/.claude/projects`, or `CLAUDE_CONFIG_DIR`. Claude's working folder moves with every `cd`, so each turn belongs to the folder it started in. Subfolders of the project count. PeekPal keeps what you typed and what Claude replied. It skips tool payloads, thinking, notifications, summaries and subagents. Claude Code does not save every mid-task update as chat text, so expect a story when a turn finishes.
-- **Codex Desktop:** chats whose workspace is exactly this folder. Worktrees and subdirectories are separate projects. Mixed creator identities for the project are refused.
+- **Codex Desktop:** chats whose workspace is exactly this folder. Worktrees and subdirectories are separate projects. Mixed creator identities for the project are refused. Chats hosted by ChatGPT are not shown live, in replay or in reports, even when they edit files here.
 
 Both cover logs modified in the last 24 hours. A project worked on in both apps gets one story.
 
