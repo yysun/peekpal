@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
 
-export async function fakeOllama(t, respond) {
+export async function fakeOllama(t, respond, workstreams) {
   const calls = []
   const server = createServer(async (req, res) => {
     const body = JSON.parse(await text(req))
@@ -13,7 +13,7 @@ export async function fakeOllama(t, respond) {
     const answer = sessions.flatMap(session => session.messages).findLast(entry => entry.appended && entry.kind === 'answer')
     const reply = respond ? respond(body, calls.length) : { status: 200, story: answer
       ? { meaningful: true, headline: answer.text, context: 'A fixture project.',
-          workstreams: [{ name: 'Fixture', changed: answer.text, open: 'Complete.' }] }
+          workstreams: workstreams ?? [{ name: 'Fixture', changed: answer.text, open: 'Complete.' }] }
       : { meaningful: false, headline: '', workstreams: [] } }
     res.writeHead(reply.status ?? 200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ message: { content: reply.raw ?? JSON.stringify(reply.story) }, prompt_eval_count: 1, eval_count: 1 }))
