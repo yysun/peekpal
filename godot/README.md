@@ -2,13 +2,13 @@
 
 A Godot 4.8 viewer for `peekpal serve`. The writing is the whole picture. When a story changes, the old sentence breaks into light and lands as the new one. Unchanged passages stay still.
 
-The top line shows what Claude or Codex is doing now, with tokens, thinking and an estimated API cost. Finished tools drift along the bottom into the past: red for a failure, violet for thinking, green for Git changes. The dust brightens while work is under way. These are the [live activity events](../README.md#live-activity), so they need no model and arrive before any story.
+The top line shows what Claude or Codex is doing now, with tokens, thinking and an estimated API cost. Finished tools drift along the bottom into the past: red for a failure, violet for thinking, green for Git changes. The dust brightens while work is under way. While someone is working, a warm light also crosses the title. These are the [live activity events](../README.md#live-activity), so they need no model and arrive before any story.
 
 It reads the same `/stories` stream and temporary key as `peekpal watch`, and never starts narration itself.
 
 ## Replay
 
-Open Living Type after some time away and it first replays what this project's chats did since live activity was last on screen, up to a week back. Then it goes live. The time being replayed leads the top line. A replay takes at most about 90 seconds, so quiet gaps shrink. Above 900 events it shows finished turns only. Stories and Git changes are not replayed.
+Open Living Type after some time away and it first replays what this project's chats did since live activity was last on screen, up to a week back. Then it goes live. The time being replayed leads the top line. A replay takes at most about 90 seconds, so quiet gaps shrink. Above 900 events it shows finished turns and stories only. The story on screen is the one from that time. Stories are saved from 23 December 2026 on. Before that, the screen says so. Git changes are not replayed.
 
 The controls at the bottom right go back an hour, a day or a week. During a replay they pause it, move through it and skip to live. The keys are **1**, **2** and **3** to go back, **Space** to pause or play, and **Escape** for live.
 

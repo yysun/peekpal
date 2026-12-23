@@ -1,5 +1,6 @@
 // The private history of what the chats did: ids, folders, model names, fixed kinds and numbers.
-// Never save text, commands or tool names here. Totals and costs are worked out when read.
+// Never save chat text, commands or tool names here. Totals and costs are worked out when read.
+// The one exception is the stories PeekPal itself wrote, which the operator chose to keep.
 import { createHash } from 'node:crypto'
 import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -11,15 +12,17 @@ import { creator, isMainChat, readBytes, sessionId } from './read-story-chats.js
 import { allSessionFiles } from './session-files.js'
 
 const MiB = 1024 * 1024
-const version = 1
+const version = 2
 const schema = `
   CREATE TABLE files (path TEXT PRIMARY KEY, identity TEXT NOT NULL, size INTEGER NOT NULL, time REAL NOT NULL,
     state TEXT NOT NULL, folder TEXT, owner TEXT, unreadable INTEGER NOT NULL) STRICT;
   CREATE TABLE events (id INTEGER PRIMARY KEY, app TEXT NOT NULL, chat TEXT NOT NULL, turn TEXT NOT NULL,
     event TEXT NOT NULL, at INTEGER NOT NULL, source TEXT NOT NULL, facts TEXT NOT NULL,
     UNIQUE (app, event, source)) STRICT;
-  CREATE INDEX events_by_turn ON events (app, turn, at);
-  PRAGMA user_version = ${version};`
+  CREATE INDEX events_by_turn ON events (app, turn, at);`
+const stories = `
+  CREATE TABLE stories (id INTEGER PRIMARY KEY, project TEXT NOT NULL, at INTEGER NOT NULL, markdown TEXT NOT NULL) STRICT;
+  CREATE INDEX stories_by_project ON stories (project, at);`
 
 export function storePath() {
   return join(resolve(process.env.PEEKPAL_HOME || join(homedir(), '.peekpal')), 'usage.sqlite')
@@ -39,13 +42,16 @@ export function openStore({ write = false } = {}) {
   const db = new DatabaseSync(path)
   try {
     db.exec('PRAGMA busy_timeout = 10000')
-    if (!write) db.exec('PRAGMA query_only = ON')
-    if (write) {
+    const current = () => db.prepare('PRAGMA user_version').get().user_version
+    if (current() < version) {
       transaction(db, () => {
-        if (db.prepare('PRAGMA user_version').get().user_version === 0) db.exec(schema)
+        // Checked again, because another process may have done this while we waited.
+        if (current() === 0) db.exec(schema)
+        if (current() < version) db.exec(stories + ` PRAGMA user_version = ${version};`)
       })
     }
-    if (db.prepare('PRAGMA user_version').get().user_version !== version) {
+    if (!write) db.exec('PRAGMA query_only = ON')
+    if (current() !== version) {
       throw new Error('The usage store was made by another PeekPal version')
     }
     return db
@@ -183,6 +189,21 @@ export function* savedEvents(db) {
   for (const row of db.prepare('SELECT * FROM events ORDER BY app, turn, at, id').iterate()) yield parsed(row)
 }
 
+export function saveStory(project, markdown, at = Date.now()) {
+  const db = openStore({ write: true })
+  try {
+    db.prepare('INSERT INTO stories (project, at, markdown) VALUES (?, ?, ?)').run(project, at, markdown)
+  } finally {
+    db.close()
+  }
+}
+
+// The story that was on screen at a given time.
+export function storyAt(db, project, at = Date.now()) {
+  return db.prepare('SELECT markdown FROM stories WHERE project = ? AND at <= ? ORDER BY at DESC, id DESC LIMIT 1')
+    .get(project, at)?.markdown ?? null
+}
+
 export const historyLimit = 50_000
 
 // Live rules decide the project: Claude turns may start in a subfolder, Codex chats may not.
@@ -194,7 +215,9 @@ export function readUsageHistory(db, project, since) {
         OR (s.app = 'claude' AND substr(s.facts ->> 'folder', 1, length($prefix)) = $prefix))
       AND EXISTS (SELECT 1 FROM events r WHERE r.app = s.app AND r.turn = s.turn AND r.at > $since)
     ORDER BY e.at, e.id`).all({ $project: project, $prefix: project + sep, $since: since }).map(parsed)
-  const events = rebuildEvents(rows, since)
+  const written = db.prepare('SELECT at, markdown FROM stories WHERE project = ? AND at > ? ORDER BY at, id').all(project, since)
+    .map(({ at, markdown }) => ({ event: 'story.updated', data: { at: new Date(at).toISOString(), markdown } }))
+  const events = [...rebuildEvents(rows, since), ...written].sort((a, b) => a.data.at.localeCompare(b.data.at))
   const skipped = Math.max(0, events.length - historyLimit)
-  return { skipped, events: events.slice(skipped) }
+  return { story: storyAt(db, project, since), skipped, events: events.slice(skipped) }
 }

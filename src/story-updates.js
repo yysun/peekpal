@@ -1,10 +1,9 @@
-export function createStoryUpdates({ summarize, publish, onError, intervalMs = 20_000, quietMs = 2000 }) {
+export function createStoryUpdates({ summarize, publish, onError, story = null, intervalMs = 20_000, quietMs = 2000 }) {
   let latest
   let attempted = 0
   let lastStart = -Infinity
   let timer
   let active
-  let story = null
   let stopped = false
 
   function schedule() {

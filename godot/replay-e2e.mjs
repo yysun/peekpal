@@ -17,17 +17,21 @@ const reply = (id, content, stop_reason, at) => claudeRow('assistant', [content]
 const tool = (id, name) => ({ type: 'tool_use', id, name, input: {} })
 const result = (id, at, is_error = false) => claudeRow('user', [{ type: 'tool_result', tool_use_id: id, is_error, content: 'x' }], at)
 const says = { type: 'text', text: 'Done' }
-claudeChat(user('Watched', ago(50)) + reply('w1', says, 'end_turn', ago(49)))
+claudeChat(user('Watched', ago(80)) + reply('w1', says, 'end_turn', ago(79)))
 claudeChat(user('Missed', ago(9)) + reply('a1', tool('a', 'Bash'), 'tool_use', ago(8.9)) + result('a', ago(8.5), true) +
   reply('a2', tool('b', 'Edit'), 'tool_use', ago(8.4)) + result('b', ago(8.3)) + reply('a3', says, 'end_turn', ago(8)))
 const long = claudeChat(user('Running', ago(5)) + reply('r1', tool('c', 'Bash'), 'tool_use', ago(4.9)))
 const visits = join(home, 'visits.cfg'), id = createHash('sha256').update(project).digest('hex')
-const last = Date.now() / 1000 - 20 * 60
+const last = Date.now() / 1000 - 90 * 60
 writeFileSync(visits, `[visits]\n\n${id}=${last}\n`)
+process.env.PEEKPAL_HOME = join(home, '.peekpal')
+const { saveStory } = await import(P + '/src/usage-store.js')
+saveStory(project, '# Before the visit', Date.now() - 100 * 60_000)
+saveStory(project, '# Missed story', Date.now() - 8 * 60_000)
 const server = spawn(process.execPath, [P + '/bin/peekpal.js', 'serve'], { cwd: project, env, stdio: 'inherit' })
 await wait(1500)
 const viewer = spawn(process.env.GODOT ?? '/Applications/Godot.app/Contents/MacOS/Godot', ['--headless', '--path', import.meta.dirname, ...process.argv.slice(2), '--',
-  '--project=' + project, '--port=' + port, '--visits=' + visits, '--press=1', '--quit=50'], { env: { ...env, HOME: process.env.HOME } })
+  '--project=' + project, '--port=' + port, '--visits=' + visits, '--press=1', '--longest=14', '--quit=55'], { env: { ...env, HOME: process.env.HOME } })
 let out = ''
 viewer.stdout.on('data', data => { out += data }); viewer.stderr.on('data', data => { out += data })
 const done = new Promise(r => viewer.on('exit', r))
@@ -40,12 +44,17 @@ const visit = Number(readFileSync(visits, 'utf8').split('=')[1]); cleanup.forEac
 console.log(out)
 const [first, second] = out.split('LIVE ').slice(0, 2)
 const names = text => [...text.matchAll(/^REPLAY \S+ (\S+)/gm)].map(match => match[1])
-const missed = ['turn.started', 'model.replied', 'tool.started', 'tool.finished', 'model.replied', 'tool.started', 'tool.finished', 'model.replied', 'turn.finished']
-assert.deepEqual(names(first), [...missed, 'turn.started', 'model.replied', 'tool.started'])
+const watched = ['turn.started', 'model.replied', 'turn.finished']
+const missed = ['turn.started', 'model.replied', 'tool.started', 'tool.finished', 'model.replied', 'tool.started', 'tool.finished', 'model.replied', 'turn.finished', 'story.updated']
+assert.deepEqual(names(first), [...watched, ...missed, 'turn.started', 'model.replied', 'tool.started'])
 assert.match(first, /^ACTIVITY \S+ tool.started/m) // New work reached live during the replay, and only there.
 assert.match(second, /^1$/m) // One turn is live, not a second copy of it.
-// An hour back adds the watched turn and the newest work.
-assert.deepEqual(names(second), ['turn.started', 'model.replied', 'turn.finished', ...names(first), 'model.replied', 'tool.started'])
+// An hour back leaves out the oldest turn and adds the newest work. It is the shorter replay, and must not rush to its end.
+assert.deepEqual(names(second), [...names(first).slice(3), 'model.replied', 'tool.started'])
+const times = [...second.matchAll(/^REPLAY (\S+)/gm)].map(match => Number(match[1]))
+assert.ok(times.at(-1) - times[0] > 3)
+assert.deepEqual([...out.matchAll(/^PAST (.*)/gm)].map(match => match[1]), ['# Before the visit', '# Missed story', '# Before the visit', '# Missed story'])
+assert.match(first, /^STORY \S+ # Missed story/m) // The server kept it across its restart.
 assert.ok(visit > last + 60)
 assert.doesNotMatch(out, /SCRIPT ERROR/)
 console.log('replay check passed')

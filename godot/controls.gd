@@ -23,7 +23,7 @@ func button(text: String, tip: String, pressed: Callable) -> Button:
 
 func _ready() -> void:
 	z_index = 5; alignment = BoxContainer.ALIGNMENT_END; add_theme_constant_override("separation", 12)
-	position = Vector2(860, 1006); size = Vector2(964, 42)
+	position = Vector2(860, 1026); size = Vector2(964, 42)
 	title = Label.new(); title.text = "Replay"; title.add_theme_font_override("font", font); title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", QUIET); add_child(title)
 	for code in replay.BACK: back.append(button(replay.BACK[code][0], "Replay the %s (%s)" % [replay.BACK[code][0], OS.get_keycode_string(code)], replay.key.bind(code)))
@@ -42,4 +42,6 @@ func _process(_d: float) -> void:
 	play.visible = replay.playing; line.visible = replay.playing; live.visible = busy
 	play.text = "Play" if replay.paused else "Pause"
 	if replay.playing:
+		# A smaller maximum would push the old value back through seek, so clear it first.
+		line.set_value_no_signal(0.0)
 		line.max_value = maxf(replay.length, 0.1); line.set_value_no_signal(replay.spot)

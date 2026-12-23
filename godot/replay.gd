@@ -2,8 +2,11 @@
 # Speed, gaps, the last visit and going back are decided here.
 extends Node
 signal note(text: String)
+signal story(markdown: String)
+signal lived # The past has left the screen.
 const BACK := {KEY_1: ["last hour", 3600.0], KEY_2: ["last day", 86400.0], KEY_3: ["last week", 604800.0]}
-const LONGEST := 85.0 # Seconds on screen, however much there is.
+const READING := 6.0 # A story needs this long to be written and read.
+var longest := 85.0 # Seconds on screen, however much there is.
 const READABLE := 900 # More events than this cannot be read in that time.
 var client: Node
 var live: Node2D
@@ -12,6 +15,7 @@ var file := "user://visits.cfg"
 var clock := 0.0
 var queue: Array = [] # [seconds, event, data], all of it, so the viewer can move back and forth
 var next := 0
+var opening := "" # The story on screen when the replay begins.
 var spot := 0.0 # Where playback is, in seconds on screen.
 var length := 0.0
 var paused := false
@@ -47,7 +51,9 @@ func save_visit() -> void:
 	saved = clock
 
 func show_past(on: bool) -> void:
+	var was := playing
 	playing = on; paused = false; past.visible = on; live.visible = not on
+	if was and not on: lived.emit()
 
 func ask(since: float, auto: bool) -> void:
 	# Going back in the middle of a replay leaves missed work unseen.
@@ -88,22 +94,25 @@ func answered(data: Dictionary) -> void:
 	if not events.is_empty() and events.size() > READABLE and not events.any(func(e): return e.event == "turn.finished"): events = events.slice(-READABLE)
 	if events.is_empty(): go_live("earlier activity unavailable" if bad else ""); return
 	past.clear(); past.endings = events.size() > READABLE
-	if past.endings: events = events.filter(func(e): return e.event == "turn.finished")
-	var t := 0.0
+	if past.endings: events = events.filter(func(e): return e.event == "turn.finished" or e.event == "story.updated")
+	var t := READING
 	var before := 0.0
 	for e in events:
 		var at := unix(e.data.at)
 		if before > 0.0: t += clampf((at - before) / 20.0, 0.0, 1.2)
 		before = at; queue.append([t, e.event, e.data])
-	var squeeze := minf(1.0, LONGEST / maxf(t, 0.001))
-	for q in queue: q[0] = 0.6 + q[0] * squeeze
+		if e.event == "story.updated": t += READING
+	var squeeze := minf(1.0, longest / t)
+	for q in queue: q[0] *= squeeze
 	# Leave the last line readable before going live.
-	next = 0; spot = 0.0; length = queue[-1][0] + 2.5
+	next = 0; spot = 0.0; length = t * squeeze + 2.5
 	var extra := "  ·  finished turns only" if past.endings else ""
 	if data.get("skipped", 0) > 0: extra += "  ·  %d earlier events left out" % data.skipped
 	if bad: extra += "  ·  may be incomplete"
 	note.emit("replaying earlier activity" + extra)
 	show_past(true)
+	opening = data.story if data.get("story") is String else "# No story was saved from this time"
+	story.emit(opening)
 
 func key(code: int) -> void:
 	if not client.up: return
@@ -127,7 +136,10 @@ func _process(d: float) -> void:
 
 func show_event(q: Array) -> void:
 	if seen.has(signature(q[1], q[2])): return
-	past.prefix = local(q[2].at); past.receive(q[1], q[2])
+	past.prefix = local(q[2].at)
+	if q[1] == "story.updated":
+		if not past.quiet: story.emit(q[2].markdown)
+	else: past.receive(q[1], q[2])
 	if not past.quiet: print("REPLAY ", snappedf(clock, 0.1), " ", q[1])
 
 # Rebuild the picture at that moment. Only the last few events enter the river.
@@ -140,6 +152,8 @@ func seek(to: float) -> void:
 		if next >= until - 6: past.quiet = false
 		show_event(queue[next]); next += 1
 	past.quiet = false
+	var told := queue.slice(0, until).filter(func(q): return q[1] == "story.updated")
+	story.emit(told[-1][2].markdown if not told.is_empty() else opening)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and client != null and client.up and not waiting and not playing and not incomplete: save_visit()

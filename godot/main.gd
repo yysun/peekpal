@@ -18,6 +18,7 @@ var names: Array[Label] = []
 var columns := 0
 var pressed := false
 var queue: Array[String] = []
+var live_story := ""
 var busy_until := 0.0
 var working := false
 var schedule: Array = []
@@ -58,7 +59,7 @@ func _ready() -> void:
 	points(5200, "dust.gdshader", 0)
 	var g := ColorRect.new(); g.size = Vector2(1920, 1080); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.material = shade("nib.gdshader"); g.z_index = 3; add_child(g)
 	sv = SubViewport.new(); sv.transparent_bg = true; sv.disable_3d = true; add_child(sv)
-	context = plain(28, Color(0.60, 0.66, 0.76)); foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 1022)
+	context = plain(28, Color(0.60, 0.66, 0.76)); foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 1036)
 	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
 	act = load("res://activity.gd").new(); act.font = sans; add_child(act)
 	past = load("res://activity.gd").new(); past.font = sans; past.visible = false; add_child(past)
@@ -69,11 +70,17 @@ func _ready() -> void:
 		if not up: act.reset(); foot.text = "disconnected  ·  last story shown  ·  reconnecting"
 		replay.connected(up)
 		print("CONNECTED " if up else "DISCONNECTED ", snappedf(clock, 0.1)))
-	client.story.connect(func(m): print("STORY ", snappedf(clock, 0.1), " ", m.get_slice("\n", 0)); queue.append(m))
+	client.story.connect(func(m):
+		print("STORY ", snappedf(clock, 0.1), " ", m.get_slice("\n", 0))
+		live_story = m
+		if not replay.playing: queue.append(m))
 	client.active.connect(act.snapshot)
 	client.activity.connect(func(event, data): print("ACTIVITY ", snappedf(clock, 0.1), " ", event); act.receive(event, data); replay.received(event, data))
 	replay = load("res://replay.gd").new(); replay.client = client; replay.live = act; replay.past = past
-	replay.file = arg("visits", replay.file); client.history.connect(replay.answered)
+	replay.file = arg("visits", replay.file); replay.longest = float(arg("longest", str(replay.longest))); client.history.connect(replay.answered)
+	# A replay can pass several stories while one is still being written, so only the newest waits.
+	replay.story.connect(func(m): print("PAST ", m.get_slice("\n", 0)); queue.assign([m]))
+	replay.lived.connect(func(): if live_story != "": queue.assign([live_story]))
 	replay.note.connect(func(text):
 		foot.text = text if replay.waiting or text.begins_with("replaying") else "live  ·  127.0.0.1:%d%s%s" % [client.port, arg("note", ""), "  ·  " + text if text != "" else ""]
 		foot.add_theme_color_override("font_color", AMBER if replay.waiting or text.begins_with("replaying") else Color(0.36, 0.42, 0.52)))
@@ -229,6 +236,9 @@ func _process(d: float) -> void:
 			var q: Dictionary = s[3]; var t: float = clampf((clock - s[0]) / (s[1] - s[0]), 0, 0.9999) * float(q.lines)
 			var target: Vector2 = s[2] + Vector2(fposmod(t, 1.0) * q.right, (floorf(t) + 0.58) * q.lh)
 			nib = target if nib_on < 0.05 else nib.lerp(target, 1.0 - exp(-d * 16.0)); on = 1.0
+	# The title is alive only while someone is working now, not in a replay.
+	if blocks.has("head"):
+		for l in blocks.head.pair: l.material.set_shader_parameter("sweep", 0.0 if past.visible else act.busy)
 	nib_on = lerpf(nib_on, on, 1.0 - exp(-d * 7.0)); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0))
 	for m in mats:
 		m.set_shader_parameter("clock", clock); m.set_shader_parameter("nib", nib); m.set_shader_parameter("nib_on", nib_on); m.set_shader_parameter("awake", awake); m.set_shader_parameter("busy", past.busy if past.visible else act.busy)

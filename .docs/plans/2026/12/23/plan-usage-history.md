@@ -23,6 +23,8 @@
 10. **Export in a child process.** `serve` runs `peekpal export` as a child at startup and before each history answer. A request never relies on an export that was already running when it arrived, because that run may have passed a chat that changed since. It waits for one follow-up run, shared by every request that is waiting. SQLite waits for a busy store. If export fails, the answer comes from what is saved, with `stale: true`.
 11. **Two activity views, no handover.** Living Type connects to live first and feeds a hidden live view throughout. It then asks for history and plays it in a second view, skipping any event the live view has already received when its turn to play comes (same app, event, time and tool or outcome). At the end it swaps views. Open turns, numbering and new work during playback therefore need no merging and no second request.
 12. **Living Type owns time.** While live is on screen and connected it saves the time per project in `user://` every few seconds. After a `stale` answer or a failed request it keeps the old time and says history is incomplete, until a complete answer arrives. A gap under a minute is not replayed. The automatic start is at most a week back. Quiet gaps shrink and the whole playback fits 90 s. Above 900 events it plays finished turns only. Clickable controls, with keys, go back an hour, a day or a week, pause, move through the replay and skip to live. The operator asked for them after finding the keys alone too hidden.
+13. **Stories are kept by `serve`.** Table `stories(project, at, markdown)`, store version 2. Opening a version 1 store upgrades it in place and keeps its events. Older PeekPal code then refuses the store, but no release has it. The last story also seeds the next update, so unchanged passages keep their words. Stories are kept until the store is deleted.
+14. **Replay shows the newest story that is due.** Several can pass while one is being written. Each gets 6 s before the replay is squeezed to its limit.
 
 ## Risks
 
@@ -71,3 +73,6 @@
 - The operator saw columns overlap after a story grew from three to four. Text kept its first size and place. Fixed in `godot/main.gd` and checked in pictures for three, four and two columns.
 - Replay controls were clicked with real mouse events on this project's saved history: go back, pause, move both ways, play and live.
 - One replay run got no usable history and gave no reason. It did not happen again in 400 client requests or 669 server requests. Both sides now report why.
+- It then happened again with a reason: the history connection was refused while live worked. Living Type now tries six times. Checked against a server that starts late and one that never starts.
+- The second code review found that a shorter replay after a longer one ran straight to its end. Fixed in `godot/controls.gd`. The replay check now plays the shorter one second.
+- Stories: 57 of 57 unit tests and 6 of 6 terminal cases passed. The live title and a replayed story were checked in pictures.

@@ -40,7 +40,7 @@ A small local model can misread a chat. Check the chat before acting on a story.
 
 ## Story stream
 
-The authenticated `/stories` endpoint sends an initial `snapshot` with a `story` field once a story is available. A `story.updated` event carries `markdown` and the local `sourceRevision` of its filesystem candidate. Reconnecting returns the last published story. Live activity uses the same connection. `id` counts every event, and missed events are not replayed.
+The authenticated `/stories` endpoint sends an initial `snapshot` with a `story` field once a story is available. A `story.updated` event carries `markdown` and the local `sourceRevision` of its filesystem candidate. Reconnecting returns the last published story. So does restarting `serve`, which continues from the last story it saved for the project. Live activity uses the same connection. `id` counts every event, and missed events are not replayed.
 
 ### Live activity
 
@@ -78,12 +78,12 @@ npm run --silent report
 
 `export` saves the activity of every project's Claude Code and Codex Desktop chats to `~/.peekpal/usage.sqlite`, including compressed and archived Codex chats. It skips chats that have not changed and adds only new events. The first run can take a minute. `report` shows turns, time, tools, failures, tokens and estimated cost by project and week, and tokens and cost by model. Set `PEEKPAL_HOME` to use another folder.
 
-- **What is saved:** project folders, chat file paths, ids, model names, tool kinds, times and counts. No messages, commands or tool names. Only you can read the file. Deleting it is safe, but chats whose files are gone cannot be saved again.
+- **What is saved:** project folders, chat file paths, ids, model names, tool kinds, times and counts, plus every story `serve` writes. Stories are a model's summaries of your chats, so treat the file as private. It holds no chat messages, commands or tool names. Only you can read the file. Deleting it is safe, but stories, and chats whose files are gone, cannot be saved again.
 - **Deleted chats** stay in the history if they were saved first. `serve` also saves when it starts and when a viewer asks for history.
 - **Left out:** subagents, and Codex chats that do not record who created them. `export` counts the second group.
 - **Time** runs from the start to the end of each turn, including waiting for you. Turns can overlap.
 
-`serve` answers `GET /history?since=2026-12-23T10:00:00Z` with this project's saved events later than that UTC time, as `{since, stale, skipped, events}`. It needs the same key as `/stories`. Events look like [live activity](#live-activity), with totals for the whole turn. Their `session`, `turn` and `tool` numbers hold only within one answer. `stale` means the latest export failed. `skipped` counts older events left out above 50,000. Stories and Git changes are not in the history.
+`serve` answers `GET /history?since=2026-12-23T10:00:00Z` with this project's saved events later than that UTC time, as `{since, stale, story, skipped, events}`. It needs the same key as `/stories`. Events look like [live activity](#live-activity), with totals for the whole turn. Their `session`, `turn` and `tool` numbers hold only within one answer. `stale` means the latest export failed. `skipped` counts older events left out above 50,000. `story` is the one on screen at that time, or null. Later ones are `story.updated` events with `at` and `markdown`. Git changes are not in the history.
 
 The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. Set `PEEKPAL_OLLAMA_PORT` if Ollama does not use 11434. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
 

@@ -8,6 +8,7 @@ uniform float lines = 1.0;
 uniform bool leaving = false;
 uniform vec2 at;
 uniform float awake = 1.0;
+uniform float sweep = 0.0; // Warm light crossing a live title. The letters stay put.
 varying vec2 lp;
 void vertex(){ lp = VERTEX; }
 void fragment(){
@@ -16,5 +17,8 @@ void fragment(){
 	float a = leaving ? 1.0 - smoothstep(0.0, 0.28, t) : smoothstep(1.45, 1.95, t);
 	// The light that is writing also falls on settled words nearby. They never move.
 	vec2 d = at + lp - nib; float l = nib_on * exp(-dot(d, d) / 30000.0);
+	float beam = fract(clock * 0.15) * (width + 900.0) - 450.0;
+	float warm = sweep * exp(-pow((lp.x + lp.y * 0.25 - beam) / 170.0, 2.0));
+	COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.66, 0.30) * 1.35, warm * 0.85);
 	COLOR.rgb *= (1.0 + l * 0.55) * mix(0.4, 1.0, awake); COLOR.a *= a;
 }

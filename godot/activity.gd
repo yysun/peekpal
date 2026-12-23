@@ -2,7 +2,7 @@
 extends Node2D
 const LEFT := 96.0
 const RIGHT := 1824.0
-const RIVER := 960.0
+const RIVER := 948.0
 const APP := {"claude": Color(1.0, 0.62, 0.42), "codex": Color(0.45, 0.72, 1.0)}
 const NOW := {"command": "running a command", "edit": "editing", "read": "reading", "search": "searching", "web": "on the web", "agent": "working with a helper", "tool": "using a tool"}
 const PAST := {"command": "command", "edit": "edit", "read": "read", "search": "search", "web": "web", "agent": "helper", "tool": "tool"}

@@ -13,7 +13,9 @@ PeekPal forgets all activity when the server stops. The operator cannot see wher
 - [ ] **History by start time.** `serve` returns this project's saved activity since a time the viewer gives, up to now, with correct running totals for turns already under way at that time, including work done while `serve` was off and chats whose files are gone. It needs the same key as the live stream. The live stream does not change.
 - [ ] **Replay in Living Type.** On connecting, Living Type plays what happened since live activity was last on screen, then goes live without losing or repeating activity, even if a turn runs throughout. Playback takes at most 90 seconds. When there is too much to read, it shows finished turns only and says so. A first visit goes straight to live. Visible controls let the viewer go back to an earlier start, pause, move through the replay and skip to live at any time. The screen says when it shows the past. Speed, gaps, last visit and choices belong to Living Type, not the server.
 - [ ] **Faithful.** The store keeps every fact needed to rebuild the live turn, tool and reply events in order with their times, durations, outcomes and running totals. A check compares a rebuilt sequence with the live one.
-- [ ] **Privacy.** The store is readable only by its owner. It holds project folders, chat file paths, ids, model names, fixed kinds and numbers. It holds no prompt, reply, reasoning, command, tool name or tool output.
+- [ ] **Stories.** `serve` saves each story it publishes for its project. After a restart it shows the last one and continues from it. History includes the story on screen at the start time and every later one, and replay shows the story from that time or says that none was saved. A failed save does not stop live stories. The operator chose this after a restart left the screen empty.
+- [ ] **Live title.** While Claude or Codex is working, light crosses the story title. It rests when idle and during a replay. The operator asked for this.
+- [ ] **Privacy.** The store is readable only by its owner. It holds project folders, chat file paths, ids, model names, fixed kinds and numbers. Beyond the stories PeekPal wrote, it holds no text: no prompt, reply, reasoning, command, tool name or tool output.
 - [ ] **Visible gaps.** Export reports rows and chats it could not read, and main Codex chats it refused for lacking the creator identity the existing check needs. The report counts turns without token data, so a changed log format does not pass unnoticed.
 - [ ] **Existing behaviour.** Stories, live events and `watch` do not change. `serve` does no export work in its own process. If the store fails, stories and live activity keep working.
 
@@ -23,7 +25,7 @@ PeekPal forgets all activity when the server stops. The operator cannot see wher
 
 ## Non-goals
 
-Saving or replaying stories or Git changes, a replay command, message text, subagent activity, filters, exports to other formats, and scheduled runs. Stories and Git changes are not in the chat files, so they cannot be recovered later from logs. Replay shows activity but no story text. Whether `serve` should start saving stories is a separate decision for the operator.
+Saving or replaying Git changes, a replay command, message text, subagent activity, filters, exports to other formats, and scheduled runs. Stories from before they were saved, and Git changes, are not in the chat files and cannot be recovered.
 
 ## Trial
 

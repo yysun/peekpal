@@ -14,7 +14,7 @@ import { sessionFiles } from '../src/session-files.js'
 import { createStoryFeed } from '../src/stream.js'
 import { createUsageHistory } from '../src/usage-history.js'
 import { summarize } from '../src/usage-report.js'
-import { exportUsage, openStore, readUsageHistory, savedEvents, storePath } from '../src/usage-store.js'
+import { exportUsage, openStore, readUsageHistory, savedEvents, saveStory, storePath, storyAt } from '../src/usage-store.js'
 import { storyHome } from '../fixtures/story-home.js'
 
 const cli = fileURLToPath(new URL('../bin/peekpal.js', import.meta.url))
@@ -159,7 +159,7 @@ test('history rebuilds exactly what a live viewer saw', async t => {
   own.append(claudeUser('[Request interrupted by user]')); await scan()
   await save()
   assert.ok(seen.length > 14)
-  assert.deepEqual(open(db => readUsageHistory(db, project, 0)), { skipped: 0, events: seen })
+  assert.deepEqual(open(db => readUsageHistory(db, project, 0)), { story: null, skipped: 0, events: seen })
 
   // Starting inside a turn leaves out what was watched, and keeps the whole turn's totals.
   const middle = Date.parse(seen[2].data.at)
@@ -262,4 +262,30 @@ test('a chat forked in the middle of a turn keeps the rest of that turn', async 
   assert.deepEqual(events.map(({ event, data: { turn, outcome } }) => [event, turn, outcome]), [
     ['turn.started', 1, undefined], ['model.replied', 1, undefined], ['tool.started', 1, undefined], ['turn.started', 2, undefined],
     ['tool.finished', 1, undefined], ['model.replied', 1, undefined], ['turn.finished', 1, 'completed']])
+})
+
+test('stories are kept per project and come back with the history', async t => {
+  const { project, save, open, claudeChat, claudeUser, reply, says } = setup(t)
+  const now = Date.now()
+  saveStory(project, '# First', now - 5000)
+  saveStory(project, '# Second', now + 60_000)
+  saveStory(project + '-other', '# Elsewhere', now - 1000)
+  claudeChat(claudeUser('Go') + reply('m1', [says('Done')], 'end_turn'))
+  await save()
+  const { story, events } = open(db => readUsageHistory(db, project, now - 1000))
+  assert.deepEqual([story, events.map(({ event }) => event)], ['# First', ['turn.started', 'model.replied', 'turn.finished', 'story.updated']])
+  assert.deepEqual(events[3].data, { at: new Date(now + 60_000).toISOString(), markdown: '# Second' })
+  assert.deepEqual(open(db => [storyAt(db, project, now), storyAt(db, project, now - 6000), storyAt(db, project + '-none')]), ['# First', null, null])
+})
+
+test('a store from before stories were kept is upgraded with its history', async t => {
+  const { save, events, open, project, claudeChat, claudeUser } = setup(t)
+  claudeChat(claudeUser('Go'))
+  await save()
+  const db = new DatabaseSync(storePath())
+  db.exec('DROP TABLE stories; PRAGMA user_version = 1')
+  db.close()
+  assert.equal(events().length, 1)
+  saveStory(project, '# New')
+  assert.equal(open(db => storyAt(db, project)), '# New')
 })

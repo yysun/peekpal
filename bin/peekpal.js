@@ -73,9 +73,27 @@ async function serve() {
   const reportGit = createGitReports(project)
   const history = createUsageHistory(project, { onError: error => console.error('PeekPal history is incomplete. ' + error.message) })
   const feed = createStoryFeed(key, activity.active, history.read)
+  // Pick up the last story, so a restart does not leave the screen empty or start it over.
+  const store = await import('../src/usage-store.js')
+  let story = null
+  try {
+    const db = store.openStore()
+    try { story = store.storyAt(db, project) } finally { db.close() }
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('PeekPal cannot read the last story. ' + error.message)
+  }
+  if (story) feed.publish({ sourceRevision: 0, markdown: story })
   const updates = createStoryUpdates({
+    story,
     summarize: (candidate, previous, signal) => summarizeWithOllama(project, homes, candidate, previous, signal),
-    publish: feed.publish,
+    publish: data => {
+      feed.publish(data)
+      try {
+        store.saveStory(project, data.markdown)
+      } catch (error) {
+        console.error('PeekPal could not save this story. ' + error.message)
+      }
+    },
     onError: error => console.error('PeekPal story unavailable. ' + error.message),
   })
   // Activity is an extra. If it fails, say so once and keep the stories going.

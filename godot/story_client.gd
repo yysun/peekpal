@@ -18,6 +18,8 @@ var since := ""
 var past_buf := PackedByteArray()
 var past_sent := false
 var patience := 0.0
+var tries := 0
+var pause := 0.0
 
 func key_path() -> String:
 	var out := []
@@ -30,8 +32,17 @@ func drop() -> void:
 	up = false; http = null; past = null; retry = 1.0
 
 func ask(from: String) -> void:
-	since = from; past_buf.clear(); past_sent = false; patience = 180.0
+	since = from; patience = 180.0; tries = 0; open_history()
+
+func open_history() -> void:
+	past_buf.clear(); past_sent = false; pause = 0.0
 	past = HTTPClient.new(); past.connect_to_host("127.0.0.1", port)
+
+# A new connection is sometimes refused for a moment even though live is fine. Asking again is harmless.
+func failed() -> void:
+	tries += 1
+	if tries < 6: pause = 0.3 * tries
+	else: answer({})
 
 func answer(data: Dictionary) -> void:
 	if data.is_empty(): print("HISTORY FAILED status %d, code %d, %d bytes" % [past.get_status(), past.get_response_code(), past_buf.size()])
@@ -39,6 +50,10 @@ func answer(data: Dictionary) -> void:
 
 func poll_history(d: float) -> void:
 	patience -= d
+	if pause > 0.0:
+		pause -= d
+		if pause <= 0.0: open_history()
+		return
 	past.poll()
 	match past.get_status():
 		HTTPClient.STATUS_CONNECTED:
@@ -55,7 +70,7 @@ func poll_history(d: float) -> void:
 				past_buf.append_array(c)
 		HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_REQUESTING, HTTPClient.STATUS_RESOLVING:
 			if patience < 0.0: answer({})
-		_: answer({})
+		_: failed()
 
 func _process(d: float) -> void:
 	if past != null: poll_history(d)
