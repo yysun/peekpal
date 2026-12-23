@@ -1,0 +1,63 @@
+# Connects to `peekpal serve`: same loopback host, bearer key file and SSE frames as `peekpal watch`.
+extends Node
+signal story(markdown: String)
+signal connected(up: bool)
+var project := ""
+var port := 4321
+var http: HTTPClient
+var buf := PackedByteArray()
+var up := false
+var asked := false
+var retry := 0.0
+var key := ""
+
+func key_path() -> String:
+	var out := []
+	OS.execute("/usr/bin/id", ["-u"], out)
+	var suffix := "" if port == 4321 else "-%d" % port
+	return OS.get_environment("TMPDIR").path_join("peekpal-%s-%s%s.key" % [out[0].strip_edges(), project.sha256_text(), suffix])
+
+func drop() -> void:
+	if up: connected.emit(false)
+	up = false; http = null; retry = 1.0
+
+func _process(d: float) -> void:
+	if http == null:
+		retry -= d
+		if retry > 0: return
+		var p := key_path()
+		key = FileAccess.get_file_as_string(p) if FileAccess.file_exists(p) else ""
+		if key.length() != 64: retry = 1.0; return
+		http = HTTPClient.new(); asked = false; buf.clear()
+		http.connect_to_host("127.0.0.1", port)
+	http.poll()
+	match http.get_status():
+		HTTPClient.STATUS_CONNECTED:
+			if asked: drop(); return
+			asked = true
+			http.request(HTTPClient.METHOD_GET, "/stories", ["Authorization: Bearer " + key])
+		HTTPClient.STATUS_BODY:
+			if http.get_response_code() != 200: drop(); return
+			if not up: up = true; connected.emit(true)
+			while http != null:
+				var c := http.read_response_body_chunk()
+				if c.is_empty(): break
+				buf.append_array(c)
+			parse()
+		HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_REQUESTING, HTTPClient.STATUS_RESOLVING: pass
+		_: drop()
+
+func parse() -> void:
+	# Split on bytes so a multi-byte character cut by a chunk boundary survives.
+	var i := 0
+	while i + 1 < buf.size():
+		if buf[i] == 10 and buf[i + 1] == 10:
+			var frame := buf.slice(0, i).get_string_from_utf8()
+			buf = buf.slice(i + 2); i = 0
+			for l in frame.split("\n"):
+				if l.begins_with("data: "):
+					var data = JSON.parse_string(l.substr(6))
+					if data is Dictionary:
+						var s = data.get("story", data)
+						if s is Dictionary and s.get("markdown") is String: story.emit(s.markdown)
+		else: i += 1

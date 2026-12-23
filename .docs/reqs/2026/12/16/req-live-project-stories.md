@@ -2,6 +2,8 @@
 
 16 December 2026 · Story `live-project-stories`
 
+Superseded in part by [local stories](../../../../done/2026/12/23/local-stories.md). Evidence now includes Claude Code chats, and narration runs on local Ollama whenever `serve` runs.
+
 **One screen, one large project card, one story writing itself live.** Someone working across several Codex chats currently has to scan the grid and connect updates. A glance at a second monitor should reveal what the project is trying to achieve, what just changed and why it matters.
 
 ## What the viewer sees

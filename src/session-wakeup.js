@@ -3,10 +3,11 @@ import { join } from 'node:path'
 
 const databaseSignal = /^(?:state|thread_history|turn_metadata)_\d+\.sqlite(?:-wal)?$/
 
-export function startSessionWakeups(root, refresh, onError,
+export function startSessionWakeups({ codexHome: root, claudeHome }, refresh, onError,
   { debounceMs = 400, fallbackMs = 15_000 } = {}) {
   let rootWatch
   let sessionsWatch
+  let claudeWatch
   let interval
   let timer
   let running = false
@@ -90,6 +91,20 @@ export function startSessionWakeups(root, refresh, onError,
         // A new Codex home may not have created its sessions directory yet.
       }
     }
+    if (!claudeWatch) {
+      try {
+        const watcher = watch(join(claudeHome, 'projects'), { recursive: true, persistent: false }, (event, name) => {
+          if (!name || name.endsWith('.jsonl')) request()
+        })
+        claudeWatch = watcher
+        watcher.on('error', () => {
+          watcher.close()
+          if (claudeWatch === watcher) claudeWatch = undefined
+        })
+      } catch {
+        // Claude Code may not be installed. The fallback will look again.
+      }
+    }
     try {
       for (const name of readdirSync(root)) installWal(name)
     } catch {
@@ -101,6 +116,7 @@ export function startSessionWakeups(root, refresh, onError,
     stopped = true
     rootWatch?.close()
     sessionsWatch?.close()
+    claudeWatch?.close()
     for (const watcher of walWatches.values()) watcher.close()
     walWatches.clear()
     clearInterval(interval)

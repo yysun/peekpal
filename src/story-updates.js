@@ -1,4 +1,4 @@
-export function createStoryUpdates({ summarize, publish, onError, intervalMs = 20_000 }) {
+export function createStoryUpdates({ summarize, publish, onError, intervalMs = 20_000, quietMs = 2000 }) {
   let latest
   let attempted = 0
   let lastStart = -Infinity
@@ -28,6 +28,8 @@ export function createStoryUpdates({ summarize, publish, onError, intervalMs = 2
     lastStart = performance.now()
     try {
       const markdown = await summarize(candidate, story, job.signal)
+      // Undefined means the model never ran, so another project's activity cannot hold up a story here.
+      if (markdown === undefined) lastStart -= Math.max(0, intervalMs - quietMs)
       if (!stopped && markdown && markdown !== story) {
         story = markdown
         publish({ sourceRevision: candidate.sourceRevision, markdown })

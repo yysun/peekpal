@@ -17,9 +17,9 @@ function hasFileEvidence(path) {
   return isDocument(path) || sourceFile.test(path) || projectManifest.test(path)
 }
 
-function git(project, args, maxBuffer = 128 * KiB, paths = ['.']) {
+function git(project, args, maxBuffer = 128 * KiB) {
   return new Promise(resolve => {
-    execFile('git', ['--no-optional-locks', '--literal-pathspecs', ...args, '--', ...paths],
+    execFile('git', ['--no-optional-locks', '--literal-pathspecs', ...args, '--', '.'],
       { cwd: project, timeout: 2000, maxBuffer, encoding: 'buffer' },
       (error, stdout) => resolve({ error, stdout }))
   })
@@ -30,9 +30,9 @@ async function gitText(project, ...args) {
   return error ? null : stdout.toString('utf8')
 }
 
-async function patch(project, args, { paths, limit = 64 * KiB } = {}) {
+async function patch(project, args) {
   const { error, stdout } = await git(project, ['diff', '--patch', '--relative', '--no-renames', '--no-color',
-    '--no-ext-diff', '--no-textconv', '--submodule=short', ...args], limit, paths)
+    '--no-ext-diff', '--no-textconv', '--submodule=short', ...args], 64 * KiB)
   if (error && error.code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return null
   const shortened = Boolean(error)
   const text = new TextDecoder().decode(stdout, { stream: shortened })
@@ -148,12 +148,4 @@ export async function readProjectOverview(project) {
       discoveryIncomplete: tracked === null || untracked === null,
       overview: overviewDocument ? collectFiles(project, [overviewDocument], KiB, 1).entries[0] : undefined },
   } }
-}
-
-export async function readProjectFiles(project, paths) {
-  const [stagedDiff, unstagedDiff] = await Promise.all([
-    patch(project, ['--cached'], { paths, limit: 10 * KiB }),
-    patch(project, [], { paths, limit: 10 * KiB }),
-  ])
-  return { stagedDiff, unstagedDiff, files: collectFiles(project, paths.filter(hasFileEvidence), 12 * KiB, paths.length) }
 }

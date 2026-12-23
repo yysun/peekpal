@@ -91,24 +91,6 @@ export function storyChatDigest(snapshot, hasPrevious) {
     appendedEvidence: snapshot.appendedEvidence }
 }
 
-export function storyChatHistory(snapshot, { session, before, query }) {
-  const match = snapshot.sessions.find(entry => entry.id === session)
-  if (!match) return { session, unavailable: true }
-  const history = match.entries.filter(entry => visible(entry) && (before === undefined || entry.id < before))
-  const matching = query ? history.filter(entry => entry.text.toLowerCase().includes(query.toLowerCase())) : history
-  const messages = []
-  let budget = 14 * 1024
-  for (const entry of matching.toReversed()) {
-    const message = { id: entry.id, ...excerpt(entry, 2400) }
-    const bytes = Buffer.byteLength(JSON.stringify(message))
-    if (bytes > budget || messages.length === 20) break
-    budget -= bytes
-    messages.unshift(message)
-  }
-  return { session, messages, historyIncomplete: Boolean(match.partial || match.earlier),
-    ...(matching.length > messages.length && { olderBefore: messages[0].id }) }
-}
-
 export async function buildStoryPrompt(project, snapshot) {
   const evidence = {
     projectName: basename(project),

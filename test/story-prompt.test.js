@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { buildStoryPrompt } from '../src/story-prompt.js'
-import { readProjectFiles, readProjectOverview } from '../src/project-evidence.js'
+import { readProjectOverview } from '../src/project-evidence.js'
 
 test('story prompt exports scoped Git evidence, current docs, and earlier decisions', async t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'peekpal-story-')))
@@ -65,8 +65,4 @@ test('story prompt exports scoped Git evidence, current docs, and earlier decisi
   assert.ok(update.evidence.unstagedChanges.some(entry => entry.path === 'package.json'))
   assert.ok(update.paths.has('package.json'))
   assert.ok(!update.paths.has('outside.md'))
-  const selected = await readProjectFiles(project, ['package.json', '.docs/done/current.md'])
-  assert.match(selected.unstagedDiff.text, /node bin\/peekpal.js serve/)
-  assert.doesNotMatch(selected.unstagedDiff.text, /src\/reader.js/)
-  assert.ok(selected.files.entries.some(entry => entry.text.includes('verified in a local replay')))
 })

@@ -3,14 +3,25 @@ import { join } from 'node:path'
 
 const day = 86_400_000
 
-export async function sessionFiles(root, now = Date.now()) {
-  let entries
+async function list(path, options) {
   try {
-    entries = await readdir(join(root, 'sessions'), { recursive: true, withFileTypes: true })
+    return await readdir(path, { ...options, withFileTypes: true })
   } catch (error) {
-    if (error.code === 'ENOENT') return new Map()
+    if (error.code === 'ENOENT') return []
     throw error
   }
+}
+
+// Claude keeps main chats one level down. Deeper files belong to subagents and tools.
+async function claudeEntries(root) {
+  const folders = (await list(join(root, 'projects'))).filter(entry => entry.isDirectory())
+  return (await Promise.all(folders.map(entry => list(join(entry.parentPath, entry.name))))).flat()
+}
+
+export async function sessionFiles({ codexHome, claudeHome }, now = Date.now()) {
+  const entries = (await Promise.all([
+    list(join(codexHome, 'sessions'), { recursive: true }), claudeEntries(claudeHome),
+  ])).flat()
   const files = await Promise.all(entries.filter(entry => entry.isFile() && entry.name.endsWith('.jsonl'))
     .map(async entry => {
       const path = join(entry.parentPath, entry.name)

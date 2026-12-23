@@ -34,14 +34,17 @@ function readKey() {
 }
 
 async function serve() {
-  const { summarizeWithCodex } = await import('../src/codex-story.js')
-  const root = resolve(process.env.CODEX_HOME || join(homedir(), '.codex'))
-  let seen = await sessionFiles(root)
+  const { summarizeWithOllama } = await import('../src/ollama-story.js')
+  const homes = {
+    codexHome: resolve(process.env.CODEX_HOME || join(homedir(), '.codex')),
+    claudeHome: resolve(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')),
+  }
+  let seen = await sessionFiles(homes)
   let sourceRevision = 0
   const key = randomBytes(32).toString('hex')
   const feed = createStoryFeed(key)
   const updates = createStoryUpdates({
-    summarize: (candidate, previous, signal) => summarizeWithCodex(project, root, candidate, previous, signal),
+    summarize: (candidate, previous, signal) => summarizeWithOllama(project, homes, candidate, previous, signal),
     publish: feed.publish,
     onError: error => console.error('PeekPal story unavailable. ' + error.message),
   })
@@ -74,8 +77,8 @@ async function serve() {
   }
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
   for (const signal of signals) process.on(signal, stop)
-  stopWakeups = startSessionWakeups(root, async () => {
-    const next = await sessionFiles(root)
+  stopWakeups = startSessionWakeups(homes, async () => {
+    const next = await sessionFiles(homes)
     if (stopped) return
     const changed = []
     for (const [path, current] of next) {
@@ -87,7 +90,7 @@ async function serve() {
     seen = next
     if (changed.length) updates.observe({ sourceRevision: ++sourceRevision, files: [...next.keys()], changed })
   }, error => {
-    console.error('Cannot scan Codex session files. ' + error.message)
+    console.error('Cannot scan chat files. ' + error.message)
     process.exitCode = 1
     stop()
   })

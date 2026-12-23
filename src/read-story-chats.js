@@ -9,7 +9,7 @@ const day = 86_400_000
 const sessionId = /-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$/i
 const decoder = new TextDecoder('utf8', { fatal: true })
 
-function readBytes(fd, offset, length) {
+export function readBytes(fd, offset, length) {
   const bytes = Buffer.alloc(length)
   let size = 0
   while (size < length) {

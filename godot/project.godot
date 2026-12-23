@@ -1,0 +1,11 @@
+config_version=5
+[application]
+config/name="PeekPal Living Type"
+run/main_scene="res://main.tscn"
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+[rendering]
+viewport/hdr_2d=true
+environment/defaults/default_clear_color=Color(0.004, 0.005, 0.011, 1)

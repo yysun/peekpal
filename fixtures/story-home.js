@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { delimiter, join } from 'node:path'
+import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 
 export function storyHome(t) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'peekpal-story-test-')))
@@ -12,12 +11,9 @@ export function storyHome(t) {
   const folder = join(root, 'sessions', ...new Date().toISOString().slice(0, 10).split('-'))
   mkdirSync(folder, { recursive: true })
   mkdirSync(project)
-  const shim = join(home, 'codex')
-  writeFileSync(shim, '#!/bin/sh\nexec "$PEEKPAL_TEST_NODE" "$PEEKPAL_TEST_CODEX" "$@"\n', { mode: 0o700 })
+  mkdirSync(join(home, '.claude', 'projects'), { recursive: true })
   const env = {
-    HOME: home, CODEX_HOME: root, TMPDIR: home, PATH: home + delimiter + process.env.PATH,
-    PEEKPAL_TEST_NODE: process.execPath, PEEKPAL_TEST_CODEX: fileURLToPath(new URL('./fake-codex.js', import.meta.url)),
-    PEEKPAL_TEST_EXEC_CALLS: join(home, 'exec-calls'), PEEKPAL_TEST_RESULT_LOG: join(home, 'exec-results'),
+    HOME: home, CODEX_HOME: root, CLAUDE_CONFIG_DIR: join(home, '.claude'), TMPDIR: home, PATH: process.env.PATH,
   }
   const event = (type, data = {}) => JSON.stringify({ timestamp: new Date().toISOString(),
     type: 'event_msg', payload: { type, turn_id: 'test-turn', ...data } }) + '\n'
@@ -34,5 +30,20 @@ export function storyHome(t) {
     writeFileSync(file, JSON.stringify(header) + '\n' + event('task_started') + body)
     return { file, append: lines => appendFileSync(file, lines) }
   }
-  return { home, root, project, env, chat, user, agent, event }
+  // Claude Code writes one row per content block and keeps the working folder on each row.
+  const claudeHome = join(home, '.claude')
+  const claudeRow = (type, content, fields = {}, message = {}) => JSON.stringify({ type, uuid: randomUUID(),
+    timestamp: new Date().toISOString(), cwd: project, isSidechain: false,
+    message: { role: type, content, ...message }, ...fields }) + '\n'
+  const claudeUser = (text, fields) => claudeRow('user', [{ type: 'text', text }], { origin: { kind: 'human' }, ...fields })
+  const claudeSays = (text, stop_reason = 'end_turn', fields) =>
+    claudeRow('assistant', [{ type: 'text', text }], fields, { stop_reason })
+  function claudeChat(body, folder = '-project') {
+    const parent = join(claudeHome, 'projects', folder)
+    mkdirSync(parent, { recursive: true })
+    const file = join(parent, randomUUID() + '.jsonl')
+    writeFileSync(file, body)
+    return { file, append: lines => appendFileSync(file, lines) }
+  }
+  return { home, root, project, env, chat, user, agent, event, claudeHome, claudeChat, claudeRow, claudeUser, claudeSays }
 }
