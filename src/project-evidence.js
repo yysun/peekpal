@@ -25,7 +25,7 @@ function git(project, args, maxBuffer = 128 * KiB) {
   })
 }
 
-async function gitText(project, ...args) {
+export async function gitText(project, ...args) {
   const { error, stdout } = await git(project, args)
   return error ? null : stdout.toString('utf8')
 }

@@ -20,7 +20,7 @@ export function readBytes(fd, offset, length) {
   return bytes.subarray(0, size)
 }
 
-function owner(path, project, root, now) {
+export function owner(path, project, root, now) {
   const id = sessionId.exec(basename(path))?.[1]
   if (!id || !path.startsWith(root + sep) || realpathSync(path) !== path) return null
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)

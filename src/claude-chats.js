@@ -7,10 +7,10 @@ import { readBytes } from './read-story-chats.js'
 
 const MiB = 1024 * 1024
 const day = 86_400_000
-const editTools = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
+export const editTools = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 const injected = /<(system-reminder|local-command-[a-z]+|ide_[a-z]+)>[\s\S]*?<\/\1>/g
 
-function typed(row) {
+export function typed(row) {
   const { content } = row.message
   if (Array.isArray(content) && content.some(part => part?.type === 'tool_result')) return null
   const text = (typeof content === 'string' ? content
