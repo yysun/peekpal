@@ -27,7 +27,10 @@ export function storyHome(t) {
     const file = join(folder, 'rollout-test-' + id + '.jsonl')
     const header = { type: 'session_meta', payload: { id, cwd, source: 'vscode', originator: 'Codex Desktop',
       thread_source: 'user', creator_user_id: 'user', creator_account_id: owner } }
-    writeFileSync(file, JSON.stringify(header) + '\n' + event('task_started') + body)
+    // The body was stamped before this call. A later start would put its messages out of order.
+    const { timestamp } = JSON.parse(body.split('\n')[0])
+    const started = JSON.stringify({ ...JSON.parse(event('task_started')), timestamp }) + '\n'
+    writeFileSync(file, JSON.stringify(header) + '\n' + started + body)
     return { file, append: lines => appendFileSync(file, lines) }
   }
   // Claude Code writes one row per content block and keeps the working folder on each row.
