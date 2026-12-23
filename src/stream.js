@@ -8,6 +8,7 @@ if (!/^[1-9][0-9]{0,4}$/.test(selected) || Number(selected) > 65535) {
 }
 export const port = Number(selected)
 export const storiesPath = '/stories'
+const historyPath = '/history?since='
 // A burst of activity can fill the socket buffer for a moment. Only a viewer that stopped reading gets this far behind.
 const unreadLimit = 1024 * 1024
 
@@ -15,15 +16,33 @@ export function encode(id, event, data) {
   return 'id: ' + id + '\nevent: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'
 }
 
-export function createStoryFeed(token, active = () => []) {
+// Only a full UTC time, as in every event's `at`.
+function startTime(url) {
+  let text
+  try { text = decodeURIComponent(url.slice(historyPath.length)) } catch { return null }
+  return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(text) && Number.isFinite(Date.parse(text)) ? Date.parse(text) : null
+}
+
+export function createStoryFeed(token, active = () => [], history) {
   let revision = 1
   let story
   const clients = new Set()
   const server = createServer((req, res) => {
-    if (req.method !== 'GET' || req.url !== storiesPath ||
+    if (req.method !== 'GET' || (req.url !== storiesPath && !(history && req.url.startsWith(historyPath))) ||
         req.headers.host !== host + ':' + server.address()?.port ||
         req.headers.origin !== undefined || req.headers.authorization !== 'Bearer ' + token) {
       res.writeHead(403).end()
+      return
+    }
+    if (req.url !== storiesPath) {
+      const since = startTime(req.url)
+      if (since === null) {
+        res.writeHead(400).end()
+        return
+      }
+      history(since).then(data => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(data))
+      }).catch(() => res.writeHead(503).end())
       return
     }
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })

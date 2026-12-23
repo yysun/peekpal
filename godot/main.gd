@@ -10,6 +10,8 @@ const HOLD := 1.9
 var clock := 0.0
 var client: Node
 var act: Node2D
+var past: Node2D
+var replay: Node
 var mats: Array[ShaderMaterial] = []
 var blocks := {}
 var names: Array[Label] = []
@@ -57,17 +59,23 @@ func _ready() -> void:
 	context = plain(28, Color(0.60, 0.66, 0.76)); foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 1022)
 	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
 	act = load("res://activity.gd").new(); act.font = sans; add_child(act)
+	past = load("res://activity.gd").new(); past.font = sans; past.visible = false; add_child(past)
 	client = load("res://story_client.gd").new()
 	client.project = arg("project", OS.get_environment("PWD")); client.port = int(arg("port", "4321"))
 	client.connected.connect(func(up):
 		awake_to = 1.0 if up else 0.0
-		if not up: act.reset()
-		foot.text = ("live  ·  127.0.0.1:%d/stories%s" % [client.port, arg("note", "")]) if up else "disconnected  ·  last story shown  ·  reconnecting"
+		if not up: act.reset(); foot.text = "disconnected  ·  last story shown  ·  reconnecting"
+		replay.connected(up)
 		print("CONNECTED " if up else "DISCONNECTED ", snappedf(clock, 0.1)))
 	client.story.connect(func(m): print("STORY ", snappedf(clock, 0.1), " ", m.get_slice("\n", 0)); queue.append(m))
 	client.active.connect(act.snapshot)
-	client.activity.connect(func(event, data): print("ACTIVITY ", snappedf(clock, 0.1), " ", event); act.receive(event, data))
-	add_child(client)
+	client.activity.connect(func(event, data): print("ACTIVITY ", snappedf(clock, 0.1), " ", event); act.receive(event, data); replay.received(event, data))
+	replay = load("res://replay.gd").new(); replay.client = client; replay.live = act; replay.past = past
+	replay.file = arg("visits", replay.file); client.history.connect(replay.answered)
+	replay.note.connect(func(text):
+		foot.text = text if replay.waiting or text.begins_with("replaying") else "live  ·  127.0.0.1:%d%s%s  ·  replay  1 last hour  2 last day  3 last week" % [client.port, arg("note", ""), "  ·  " + text if text != "" else ""]
+		foot.add_theme_color_override("font_color", AMBER if replay.waiting or text.begins_with("replaying") else Color(0.36, 0.42, 0.52)))
+	add_child(client); add_child(replay)
 
 func plain(size: int, c: Color) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", sans); l.add_theme_font_size_override("font_size", size)
@@ -187,6 +195,8 @@ func show_story(md: String) -> void:
 func _process(d: float) -> void:
 	clock += d
 	if arg("report", "") != "" and int(clock) != int(clock - d): print("FPS ", int(clock), " ", Engine.get_frames_per_second())
+	var press := arg("press", "").split("@") # For checks: --press=1@12 presses 1 after 12 seconds.
+	if press.size() == 2 and clock >= float(press[1]) and clock - d < float(press[1]): replay.key(press[0].unicode_at(0))
 	if clock > float(arg("quit", "1e9")): get_tree().quit()
 	if not working and clock > busy_until and awake > 0.9 and not queue.is_empty(): show_story(queue.pop_front())
 	# The point of light sits where words are landing.
@@ -198,4 +208,4 @@ func _process(d: float) -> void:
 			nib = target if nib_on < 0.05 else nib.lerp(target, 1.0 - exp(-d * 16.0)); on = 1.0
 	nib_on = lerpf(nib_on, on, 1.0 - exp(-d * 7.0)); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0))
 	for m in mats:
-		m.set_shader_parameter("clock", clock); m.set_shader_parameter("nib", nib); m.set_shader_parameter("nib_on", nib_on); m.set_shader_parameter("awake", awake); m.set_shader_parameter("busy", act.busy)
+		m.set_shader_parameter("clock", clock); m.set_shader_parameter("nib", nib); m.set_shader_parameter("nib_on", nib_on); m.set_shader_parameter("awake", awake); m.set_shader_parameter("busy", past.busy if past.visible else act.busy)

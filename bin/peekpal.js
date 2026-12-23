@@ -11,6 +11,7 @@ import { createActivity } from '../src/activity.js'
 import { createGitReports } from '../src/git-totals.js'
 import { createStoryFeed, host, port } from '../src/stream.js'
 import { watch } from '../src/viewer.js'
+import { createUsageHistory } from '../src/usage-history.js'
 import { createStoryUpdates } from '../src/story-updates.js'
 import { sessionFiles } from '../src/session-files.js'
 import { startSessionWakeups } from '../src/session-wakeup.js'
@@ -35,19 +36,43 @@ function readKey() {
   }
 }
 
+const homes = {
+  codexHome: resolve(process.env.CODEX_HOME || join(homedir(), '.codex')),
+  claudeHome: resolve(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')),
+}
+
+async function saveUsage() {
+  const { exportUsage } = await import('../src/usage-store.js')
+  const { read, added, unreadable, unavailable, refused, mixed } = await exportUsage(homes)
+  const notes = [read ? 'Read ' + read + ' new or changed chats and saved ' + added + ' events.' : 'No new or changed chats.']
+  if (unreadable) notes.push(unreadable + ' rows could not be read.')
+  if (unavailable) notes.push(unavailable + ' chats could not be read. The next export tries them again.')
+  if (mixed) notes.push(mixed + ' Codex chats were skipped because their folder has chats from more than one account.')
+  if (refused) notes.push(refused + ' Codex chats were skipped because they do not record who created them.')
+  console.log(notes.join('\n'))
+}
+
+async function reportUsage() {
+  const { openStore } = await import('../src/usage-store.js')
+  const { usageReport } = await import('../src/usage-report.js')
+  const db = openStore()
+  try {
+    process.stdout.write(usageReport(db))
+  } finally {
+    db.close()
+  }
+}
+
 async function serve() {
   const { summarizeWithOllama } = await import('../src/ollama-story.js')
-  const homes = {
-    codexHome: resolve(process.env.CODEX_HOME || join(homedir(), '.codex')),
-    claudeHome: resolve(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')),
-  }
   let seen = await sessionFiles(homes)
   let sourceRevision = 0
   let stopped = false
   const key = randomBytes(32).toString('hex')
   const activity = createActivity(project, homes)
   const reportGit = createGitReports(project)
-  const feed = createStoryFeed(key, activity.active)
+  const history = createUsageHistory(project, { onError: error => console.error('PeekPal history is incomplete. ' + error.message) })
+  const feed = createStoryFeed(key, activity.active, history.read)
   const updates = createStoryUpdates({
     summarize: (candidate, previous, signal) => summarizeWithOllama(project, homes, candidate, previous, signal),
     publish: feed.publish,
@@ -84,12 +109,14 @@ async function serve() {
     try { unlinkSync(pending) } catch {}
     throw error
   }
+  history.refresh()
   let stopWakeups
   function stop() {
     if (stopped) return
     stopped = true
     stopWakeups?.()
     updates.stop()
+    history.stop()
     try {
       if (readKey() === key) unlinkSync(file)
     } catch {
@@ -139,10 +166,24 @@ if (action === 'serve' && [undefined, '--stories'].includes(mode) && !rest.lengt
     console.error('Feed unavailable. Check serve in this directory, then reconnect with watch.')
     process.exitCode = 1
   }
+} else if (action === 'export' && !mode) {
+  try {
+    await saveUsage()
+  } catch (error) {
+    console.error('Cannot save usage. ' + error.message)
+    process.exitCode = 1
+  }
+} else if (action === 'report' && !mode) {
+  try {
+    await reportUsage()
+  } catch (error) {
+    console.error(error.code === 'ENOENT' ? 'Nothing saved yet. Run peekpal export first.' : 'Cannot read usage. ' + error.message)
+    process.exitCode = 1
+  }
 } else if (action === 'prompt' && !mode && !rest.length) {
   const { storyInstructions } = await import('../src/story-prompt.js')
   process.stdout.write(storyInstructions() + '\n')
 } else {
-  console.error('Usage: peekpal serve | peekpal watch [--sse | --json | --stories] | peekpal prompt')
+  console.error('Usage: peekpal serve | peekpal watch [--sse | --json | --stories] | peekpal export | peekpal report | peekpal prompt')
   if (action && action !== '--help') process.exitCode = 1
 }

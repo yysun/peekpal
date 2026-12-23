@@ -1,9 +1,10 @@
 // Turn new chat rows into live activity: turns, tool kinds, token counts and estimated cost.
-// Only fixed words, model names and numbers leave this file. Never pass on text, names or paths.
+// Only fixed words, model names and numbers leave the live reader. Never pass on text, names or paths.
+// The same parser also yields history: facts with the apps' own ids and folders, for the private store only.
 import { closeSync, constants, fstatSync, openSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { editTools, typed } from './claude-chats.js'
-import { estimateCost } from './pricing.js'
+import { estimateCost, multiplier } from './pricing.js'
 import { owner, readBytes } from './read-story-chats.js'
 
 const MiB = 1024 * 1024
@@ -36,7 +37,8 @@ class Chat {
     this.skip = this.offset > 0
   }
 
-  emit(event, date, data) {
+  emit(event, date, data, source, facts) {
+    if (this.context.record) return this.context.record({ turn: this.turn.key, event, at: date, source, facts })
     if (date < this.cutoff) return
     const { session, turn } = this.turn
     this.context.events.push({ event, data: { session, turn, app: this.app, at: new Date(date).toISOString(), ...data } })
@@ -47,17 +49,20 @@ class Chat {
     return { elapsedMs: Math.max(0, date - startedAt), tools: { finished, failed }, tokens: { ...tokens }, costUsd: cost(costUsd) }
   }
 
-  start(date) {
+  start(date, key, folder) {
     this.end('unknown', date)
     this.session ??= ++this.context.sessions
-    this.turn = { session: this.session, turn: ++this.context.turns, startedAt: date, updatedAt: date, model: null,
+    this.turn = { key, session: this.session, turn: ++this.context.turns, startedAt: date, updatedAt: date, model: null,
       tools: 0, finished: 0, failed: 0, running: new Map(), seen: new Set(), tokens: noTokens(), costUsd: 0 }
-    this.emit('turn.started', date, {})
+    this.emit('turn.started', date, {}, key, { folder })
   }
 
   end(outcome, date) {
     if (!this.turn) return
-    this.emit('turn.finished', date, { outcome, total: this.total(date) })
+    // A copied chat can stop in the middle of a turn, so history leaves an unrecorded end open.
+    if (!this.context.record || outcome !== 'unknown') {
+      this.emit('turn.finished', date, { outcome, total: this.total(date) }, this.turn.key, { outcome })
+    }
     if (date >= this.cutoff) this.context.finished = true
     this.turn = null
   }
@@ -73,25 +78,26 @@ class Chat {
     if (!this.first(id)) return
     const tool = ++this.turn.tools
     this.turn.running.set(id, { tool, kind, date })
-    this.emit('tool.started', date, { tool, kind })
+    this.emit('tool.started', date, { tool, kind }, id, { kind })
   }
 
-  toolFinished({ tool, kind, ok, durationMs }, date) {
+  toolFinished(id, { tool, kind, ok, durationMs }, date) {
     this.turn.finished++
     if (!ok) this.turn.failed++
-    this.emit('tool.finished', date, { tool, kind, ok, durationMs })
+    this.emit('tool.finished', date, { tool, kind, ok, durationMs }, id, { kind, ok, durationMs })
   }
 
-  replied(model, tokens, options, date) {
+  replied(id, model, tokens, rates, date) {
     const { turn } = this
-    const costUsd = estimateCost(model, tokens, options)
+    const costUsd = estimateCost(model, tokens, { longWrites: rates.longWrites, multiplier: multiplier(rates) })
     turn.model = model
     // An unknown count makes the total unknown. Zero would be wrong.
     for (const key of Object.keys(turn.tokens)) {
       turn.tokens[key] = turn.tokens[key] === null || tokens[key] === null ? null : turn.tokens[key] + tokens[key]
     }
     turn.costUsd = costUsd === null || turn.costUsd === null ? null : turn.costUsd + costUsd
-    this.emit('model.replied', date, { model, tokens, costUsd: cost(costUsd), total: this.total(date) })
+    this.emit('model.replied', date, { model, tokens, costUsd: cost(costUsd), total: this.total(date) },
+      id, { model, tokens, ...rates })
   }
 
   read(file) {
@@ -122,25 +128,29 @@ class Chat {
     }
   }
 
+  // False means the row could not be understood. Rows of no interest are fine.
   row(line) {
     let row
-    try { row = JSON.parse(line.toString('utf8')) } catch { return }
+    try { row = JSON.parse(line.toString('utf8')) } catch { return false }
     const date = Date.parse(row?.timestamp)
-    if (!Number.isFinite(date)) return
+    if (!Number.isFinite(date)) return true
     // One malformed row must not stop the chat or make its earlier rows repeat.
     this.latest = Math.max(this.latest, date)
-    try { this.consume(row, date) } catch { return }
+    try { this.consume(row, date) } catch { return false }
     if (this.turn) this.turn.updatedAt = Math.max(this.turn.updatedAt, date)
+    return true
   }
 }
 
 class ClaudeChat extends Chat {
   #inProject = false
+  #folder
   #lastReply
 
   #place({ cwd }) {
     const { project } = this.context
-    this.#inProject = cwd === project || Boolean(cwd?.startsWith(project + sep))
+    this.#folder = cwd
+    this.#inProject = project === null ? Boolean(cwd) : cwd === project || Boolean(cwd?.startsWith(project + sep))
   }
 
   // A command such as /model never gets a reply, so it sets the project without starting a turn.
@@ -157,7 +167,7 @@ class ClaudeChat extends Chat {
       if (prompt?.text) {
         this.end('unknown', date)
         this.#place(row)
-        if (this.#inProject) this.start(date)
+        if (this.#inProject) this.start(date, row.uuid, this.#folder)
       } else if (prompt?.interrupted) this.end('interrupted', date)
       else if (!this.turn && this.#isCommand(row)) this.#place(row)
       else if (this.turn && Array.isArray(message.content)) {
@@ -165,7 +175,7 @@ class ClaudeChat extends Chat {
           const call = part?.type === 'tool_result' && this.turn.running.get(part.tool_use_id)
           if (!call) continue
           this.turn.running.delete(part.tool_use_id)
-          this.toolFinished({ ...call, ok: !part.is_error, durationMs: Math.max(0, date - call.date) }, date)
+          this.toolFinished(part.tool_use_id, { ...call, ok: !part.is_error, durationMs: Math.max(0, date - call.date) }, date)
         }
       }
       return
@@ -174,7 +184,7 @@ class ClaudeChat extends Chat {
     if (!this.turn) {
       // One reply spans several rows. Only a new reply means Claude woke up again.
       if (message.id === this.#lastReply) return
-      this.start(date)
+      this.start(date, message.id, this.#folder)
     }
     this.#lastReply = message.id
     const { usage } = message
@@ -182,9 +192,9 @@ class ClaudeChat extends Chat {
       const tokens = { input: number(usage.input_tokens), cacheRead: number(usage.cache_read_input_tokens),
         cacheWrite: number(usage.cache_creation_input_tokens), output: number(usage.output_tokens),
         thinking: usage.output_tokens_details ? number(usage.output_tokens_details.thinking_tokens) : null }
-      this.replied(modelName(message.model), tokens, {
+      this.replied(message.id, modelName(message.model), tokens, {
         longWrites: Math.min(tokens.cacheWrite, number(usage.cache_creation?.ephemeral_1h_input_tokens)),
-        multiplier: (usage.speed === 'fast' ? 2 : 1) * (usage.inference_geo === 'us' ? 1.1 : 1),
+        speed: usage.speed === 'fast' ? 'fast' : 'standard', geo: usage.inference_geo === 'us' ? 'us' : 'global',
       }, date)
     }
     for (const part of Array.isArray(message.content) ? message.content : []) {
@@ -209,7 +219,7 @@ class CodexChat extends Chat {
     if (payload.type === 'task_started') {
       if (this.turn && payload.turn_id === this.#id) return
       this.#id = payload.turn_id
-      this.start(date)
+      this.start(date, this.#id, this.context.folder)
     }
     if (payload.type === 'token_count') this.#usage(payload.info, date)
     if (!this.turn || payload.turn_id !== this.#id) return
@@ -227,7 +237,7 @@ class CodexChat extends Chat {
     if (!this.turn) return
     const cacheRead = number(last.cached_input_tokens)
     const cacheWrite = number(last.cache_write_input_tokens)
-    this.replied(this.#model, { input: Math.max(0, number(last.input_tokens) - cacheRead - cacheWrite), cacheRead,
+    this.replied(this.#id + ':' + total, this.#model, { input: Math.max(0, number(last.input_tokens) - cacheRead - cacheWrite), cacheRead,
       cacheWrite, output: number(last.output_tokens), thinking: number(last.reasoning_output_tokens) }, {}, date)
   }
 
@@ -236,9 +246,50 @@ class CodexChat extends Chat {
       : Object.hasOwn(codexKinds, item?.type ?? '') ? codexKinds[item.type] : null
     if (!kind || !this.first(item.id)) return
     const ok = !['failed', 'declined'].includes(item.status) && !item.exit_code
-    this.toolFinished({ tool: ++this.turn.tools, kind, ok,
+    this.toolFinished(item.id, { tool: ++this.turn.tools, kind, ok,
       durationMs: number(from) && number(to) >= from ? to - from : null }, date)
   }
+}
+
+// Read one whole chat from its lines. Every folder counts, and nothing is too old.
+export function readHistory(app, folder, lines) {
+  const facts = []
+  const context = { project: null, folder, sessions: 0, turns: 0, record: fact => facts.push(fact) }
+  const chat = new (app === 'codex' ? CodexChat : ClaudeChat)(app, { size: 0 }, 0, context)
+  let unreadable = 0
+  for (const line of lines) if (!chat.row(line)) unreadable++
+  return { facts, unreadable }
+}
+
+// Turn saved facts, in time order, back into the events a live viewer would have seen after `since`.
+export function rebuildEvents(rows, since) {
+  const context = { events: [], sessions: 0, turns: 0 }
+  const chats = new Map()
+  const turns = new Map()
+  for (const { app, chat: chatId, turn, event, at, source, facts } of rows) {
+    const turnKey = app + ':' + turn
+    if (event === 'turn.started') {
+      const key = app + ':' + chatId
+      if (!chats.has(key)) chats.set(key, new Chat(app, { size: 0 }, since + 1, context))
+      turns.set(turnKey, chats.get(key))
+      chats.get(key).start(at, turn, facts.folder)
+      continue
+    }
+    const chat = turns.get(turnKey)
+    if (chat?.turn?.key !== turn) continue
+    if (event === 'tool.started') chat.toolStarted(source, facts.kind, at)
+    if (event === 'tool.finished') {
+      const { tool } = chat.turn.running.get(source) ?? { tool: ++chat.turn.tools }
+      chat.turn.running.delete(source)
+      chat.toolFinished(source, { tool, ...facts }, at)
+    }
+    if (event === 'model.replied') {
+      const { model, tokens, ...rates } = facts
+      chat.replied(source, model, tokens, rates, at)
+    }
+    if (event === 'turn.finished') chat.end(facts.outcome, at)
+  }
+  return context.events
 }
 
 export function createActivity(project, { codexHome, claudeHome }, startedAt = Date.now()) {

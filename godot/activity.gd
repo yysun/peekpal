@@ -20,6 +20,8 @@ var meter: Label
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var shown := ""
+var prefix := "" # The time being replayed. Empty for live.
+var endings := false # Show finished turns in the river, when there is too much to show it all.
 
 func word(text: String, size: int, c: Color) -> Label:
 	var l := Label.new(); l.text = text; l.add_theme_font_override("font", font); l.add_theme_font_size_override("font_size", size)
@@ -62,6 +64,11 @@ func begin(d: Dictionary, elapsed: float) -> Dictionary:
 func reset() -> void:
 	turns.clear(); rest = ""
 
+func clear() -> void:
+	reset(); prefix = ""; shown = ""
+	for w in words: w.label.queue_free()
+	words.clear()
+
 func snapshot(active: Array) -> void:
 	reset()
 	for d in active:
@@ -99,6 +106,7 @@ func receive(event: String, d: Dictionary) -> void:
 			var ending: String = {"completed": "finished", "interrupted": "was interrupted", "stopped": "stopped early"}.get(d.outcome, "moved on")
 			rest = "%s %s  ·  %s  ·  %d tool%s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0), n, "" if n == 1 else "s"]
 			rest_until = clock + 90.0
+			if endings: flow_in("%s %s  %s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0)], APP.get(d.app, PLAIN), false)
 			show_meter(d.total)
 
 func show_meter(total: Dictionary) -> void:
@@ -126,8 +134,11 @@ func _process(d: float) -> void:
 		if live.size() > 1: line += "   +%d more" % (live.size() - 1)
 		show_meter(current.total)
 	elif line == "": meter.text = ""
+	if prefix != "": line = prefix + ("  ·  " + line if line != "" else "")
 	if phrase != shown:
-		shown = phrase; status.material.set_shader_parameter("born", clock)
+		# A replay changes too fast for letters to keep arriving, so they arrive once.
+		if prefix == "" or shown == "": status.material.set_shader_parameter("born", clock)
+		shown = phrase
 		status.add_theme_color_override("font_color", APP.get(current.app, PLAIN) if current != null else PLAIN)
 	if status.text != line: status.text = line
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)

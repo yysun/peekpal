@@ -4,6 +4,7 @@ signal story(markdown: String)
 signal active(turns: Array)
 signal activity(event: String, data: Dictionary)
 signal connected(up: bool)
+signal history(data: Dictionary) # Empty when the server could not answer.
 var project := ""
 var port := 4321
 var http: HTTPClient
@@ -12,6 +13,11 @@ var up := false
 var asked := false
 var retry := 0.0
 var key := ""
+var past: HTTPClient # A second connection, so live never waits for history.
+var since := ""
+var past_buf := PackedByteArray()
+var past_sent := false
+var patience := 0.0
 
 func key_path() -> String:
 	var out := []
@@ -21,9 +27,37 @@ func key_path() -> String:
 
 func drop() -> void:
 	if up: connected.emit(false)
-	up = false; http = null; retry = 1.0
+	up = false; http = null; past = null; retry = 1.0
+
+func ask(from: String) -> void:
+	since = from; past_buf.clear(); past_sent = false; patience = 180.0
+	past = HTTPClient.new(); past.connect_to_host("127.0.0.1", port)
+
+func answer(data: Dictionary) -> void:
+	past = null; history.emit(data)
+
+func poll_history(d: float) -> void:
+	patience -= d
+	past.poll()
+	match past.get_status():
+		HTTPClient.STATUS_CONNECTED:
+			if not past_sent:
+				past_sent = true
+				past.request(HTTPClient.METHOD_GET, "/history?since=" + since.uri_encode(), ["Authorization: Bearer " + key])
+			else:
+				var data = JSON.parse_string(past_buf.get_string_from_utf8()) if past.get_response_code() == 200 else null
+				answer(data if data is Dictionary else {})
+		HTTPClient.STATUS_BODY:
+			while true:
+				var c := past.read_response_body_chunk()
+				if c.is_empty(): break
+				past_buf.append_array(c)
+		HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_REQUESTING, HTTPClient.STATUS_RESOLVING:
+			if patience < 0.0: answer({})
+		_: answer({})
 
 func _process(d: float) -> void:
+	if past != null: poll_history(d)
 	if http == null:
 		retry -= d
 		if retry > 0: return

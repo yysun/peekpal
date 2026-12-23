@@ -6,7 +6,7 @@ import { storyChatEvidence } from './story-prompt.js'
 
 const MiB = 1024 * 1024
 const day = 86_400_000
-const sessionId = /-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$/i
+export const sessionId = /-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl(?:\.zst)?$/i
 const decoder = new TextDecoder('utf8', { fatal: true })
 
 export function readBytes(fd, offset, length) {
@@ -18,6 +18,17 @@ export function readBytes(fd, offset, length) {
     size += count
   }
   return bytes.subarray(0, size)
+}
+
+// A chat someone had in Codex Desktop, not a subagent, a review or another Codex app.
+export function isMainChat(meta, id) {
+  return meta?.id === id && meta.originator === 'Codex Desktop' && meta.source === 'vscode' &&
+    meta.thread_source === 'user' && !meta.parent_thread_id
+}
+
+export function creator(meta) {
+  const ids = [meta.creator_account_id, meta.creator_user_id]
+  return ids.every(id => typeof id === 'string' && id) ? ids : null
 }
 
 export function owner(path, project, root, now) {
@@ -33,11 +44,8 @@ export function owner(path, project, root, now) {
     const end = start.indexOf(10)
     if (end < 0) return null
     const { type, payload: meta } = JSON.parse(decoder.decode(start.subarray(0, end)))
-    if (type !== 'session_meta' || meta?.id !== id || meta.cwd !== project || meta.originator !== 'Codex Desktop' ||
-        meta.source !== 'vscode' || meta.thread_source !== 'user' || meta.parent_thread_id ||
-        typeof meta.creator_account_id !== 'string' || !meta.creator_account_id ||
-        typeof meta.creator_user_id !== 'string' || !meta.creator_user_id) return null
-    return { path, id, owner: [meta.creator_account_id, meta.creator_user_id], stat, bodyStart: end + 1 }
+    if (type !== 'session_meta' || !isMainChat(meta, id) || meta.cwd !== project || !creator(meta)) return null
+    return { path, id, owner: creator(meta), stat, bodyStart: end + 1 }
   } finally {
     closeSync(fd)
   }

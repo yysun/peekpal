@@ -3,11 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": { "node": ">=22.15" },
   "bin": { "peekpal": "./bin/peekpal.js" },
   "scripts": {
     "serve": "node bin/peekpal.js serve",
+    "dev": "node --watch-path=bin --watch-path=src --watch-path=prompts --watch-preserve-output bin/peekpal.js serve",
     "watch": "node bin/peekpal.js watch",
+    "export": "node bin/peekpal.js export",
+    "report": "node bin/peekpal.js report",
     "prompt": "node bin/peekpal.js prompt",
     "test": "node --test test/*.test.js",
     "test:e2e": "node --test e2e/terminal.test.js"

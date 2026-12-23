@@ -6,6 +6,14 @@ The top line shows what Claude or Codex is doing now, with tokens, thinking and 
 
 It reads the same `/stories` stream and temporary key as `peekpal watch`, and never starts narration itself.
 
+## Replay
+
+Open Living Type after some time away and it first replays what this project's chats did since live activity was last on screen, up to a week back. Then it goes live. The time being replayed leads the top line. A replay takes at most about 90 seconds, so quiet gaps shrink. Above 900 events it shows finished turns only. Stories and Git changes are not replayed.
+
+Press **1**, **2** or **3** to go back an hour, a day or a week. Press **Space** to skip to live.
+
+The [server](../README.md#usage-history) only supplies saved activity from a start time. The last visit is kept in Godot's user folder, per project.
+
 ## Sample stories, no model calls
 
 ```sh
@@ -26,4 +34,4 @@ Add `--port=N` if you set `PEEKPAL_PORT`.
 
 ## Check
 
-`node godot/e2e.mjs` runs the real server on disposable chats with a stand-in for Ollama, then stops and restarts it. Look for `CONNECTED`, `ACTIVITY` lines from `turn.started` to `turn.finished`, `STORY`, `DISCONNECTED`, `CONNECTED`.
+`node godot/e2e.mjs` runs the real server on disposable chats with a stand-in for Ollama, then stops and restarts it. `node godot/replay-e2e.mjs` checks a second visit, a turn that runs during the replay, and going back. Look for `CONNECTED`, `ACTIVITY` lines from `turn.started` to `turn.finished`, `STORY`, `DISCONNECTED`, `CONNECTED`.

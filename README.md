@@ -4,7 +4,7 @@ PeekPal watches local Claude Code and Codex Desktop chats, writes a short projec
 
 ## Start PeekPal
 
-Use Node.js 22.13+ on macOS with [Ollama](https://ollama.com) running and `gemma4:e4b` installed (`ollama pull gemma4:e4b`). Run these in two terminals in the same project directory.
+Use Node.js 22.15+ on macOS with [Ollama](https://ollama.com) running and `gemma4:e4b` installed (`ollama pull gemma4:e4b`). Run these in two terminals in the same project directory.
 
 ```sh
 npm run serve
@@ -12,6 +12,8 @@ npm run watch
 ```
 
 `watch` prints stories only. Add `-- --sse` to see every raw SSE frame including [live activity](#live-activity), `-- --json` for one JSON object per frame, or `-- --stories` for raw story frames only, as in `npm run --silent watch -- --sse`. [Living Type](godot/README.md) shows the same stream as animated text.
+
+When working on PeekPal itself, use `npm run dev` instead of `npm run serve`. It restarts the server when a file in `bin`, `src` or `prompts` changes. Living Type reconnects by itself. Start `watch` again after a restart.
 
 For a different project, start PeekPal from that project's root with `node /absolute/path/to/peekpal/bin/peekpal.js serve`. Start the viewer the same way with `watch` in the second terminal.
 
@@ -66,6 +68,22 @@ Activity never contains messages, reasoning, commands, file names, paths, commit
 **`costUsd` is an estimate, not a bill.** It applies the public API prices in [src/pricing.js](src/pricing.js), last checked on 23 December 2026. Subscription plans charge differently. It leaves out subagents, web search fees and Codex fast mode, which Codex does not record. A model missing from the list gives null, and so does the total of any turn that used it.
 
 Codex saves a tool only once it finishes, so it has no `tool.started`. A Claude turn opened by a slash command starts at the first reply, and any Claude turn ends at the first saved part of its last reply, so `elapsedMs` can be a few seconds short. If the server starts more than 64 MiB into a turn, the rest of that turn is not reported.
+
+## Usage history
+
+```sh
+npm run --silent export
+npm run --silent report
+```
+
+`export` saves the activity of every project's Claude Code and Codex Desktop chats to `~/.peekpal/usage.sqlite`, including compressed and archived Codex chats. It skips chats that have not changed and adds only new events. The first run can take a minute. `report` shows turns, time, tools, failures, tokens and estimated cost by project and week, and tokens and cost by model. Set `PEEKPAL_HOME` to use another folder.
+
+- **What is saved:** project folders, chat file paths, ids, model names, tool kinds, times and counts. No messages, commands or tool names. Only you can read the file. Deleting it is safe, but chats whose files are gone cannot be saved again.
+- **Deleted chats** stay in the history if they were saved first. `serve` also saves when it starts and when a viewer asks for history.
+- **Left out:** subagents, and Codex chats that do not record who created them. `export` counts the second group.
+- **Time** runs from the start to the end of each turn, including waiting for you. Turns can overlap.
+
+`serve` answers `GET /history?since=2026-12-23T10:00:00Z` with this project's saved events later than that UTC time, as `{since, stale, skipped, events}`. It needs the same key as `/stories`. Events look like [live activity](#live-activity), with totals for the whole turn. Their `session`, `turn` and `tool` numbers hold only within one answer. `stale` means the latest export failed. `skipped` counts older events left out above 50,000. Stories and Git changes are not in the history.
 
 The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. Set `PEEKPAL_OLLAMA_PORT` if Ollama does not use 11434. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
 

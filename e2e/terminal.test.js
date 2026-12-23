@@ -1,8 +1,9 @@
 // Run the shipped story-only CLI on a real local port with disposable chats.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -187,4 +188,27 @@ test('missed notifications recover on the fallback; the model can skip routine p
   work.append(agent('Fallback result', 'final_answer') + event('task_complete'))
   await expect(stories, /event: story.updated[\s\S]*project · Fallback result/, 'out', 40_000)
   assert.equal(ollama.calls.length, 2)
+})
+
+test('saved activity survives a stopped server and a deleted chat', async t => {
+  const { project, home, env, run, claudeChat, claudeUser, claudeSays } = await setup(t)
+  const early = new Date(Date.now() - 60_000).toISOString()
+  const chat = claudeChat(claudeUser('Unwatched private-prompt') + claudeSays('Unwatched private-reply'))
+  const server = run('serve')
+  await expect(server, /listening/, 'err')
+  const hash = createHash('sha256').update(project).digest('hex')
+  const key = readFileSync(join(home, 'peekpal-' + process.getuid() + '-' + hash + (port === 4321 ? '' : '-' + port) + '.key'), 'utf8')
+  const ask = (since, token = key) => fetch('http://127.0.0.1:' + port + '/history?since=' + since, { headers: { authorization: 'Bearer ' + token } })
+  const claude = ({ events }) => events.filter(({ data }) => data.app === 'claude').map(({ event }) => event)
+  assert.deepEqual(claude(await (await ask(early)).json()), ['turn.started', 'turn.finished'])
+  rmSync(chat.file)
+  const again = await (await ask(early)).json()
+  assert.deepEqual([claude(again), again.stale], [['turn.started', 'turn.finished'], false])
+  assert.doesNotMatch(JSON.stringify(again), /private/)
+  assert.deepEqual((await (await ask(new Date().toISOString())).json()).events, [])
+  assert.deepEqual([(await ask('soon')).status, (await ask(early, 'x')).status], [400, 403])
+  const report = run('report')
+  await once(report, 'exit')
+  assert.match(report.out, /~\/project +2 /)
+  assert.ok(readdirSync(join(env.HOME, '.peekpal')).includes('usage.sqlite'))
 })

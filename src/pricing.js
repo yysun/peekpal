@@ -37,6 +37,11 @@ function ratesFor(model, prompt) {
   return [input, cached, output]
 }
 
+// Claude charges double for fast mode and 10% more for US-only inference.
+export function multiplier({ speed, geo }) {
+  return (speed === 'fast' ? 2 : 1) * (geo === 'us' ? 1.1 : 1)
+}
+
 // Input excludes cached and cache-write tokens. Thinking is already part of output.
 export function estimateCost(model, tokens, { longWrites = 0, multiplier = 1 } = {}) {
   const name = model?.replace(/-\d{8}$/, '')

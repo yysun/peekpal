@@ -22,12 +22,26 @@ export async function sessionFiles({ codexHome, claudeHome }, now = Date.now()) 
   const entries = (await Promise.all([
     list(join(codexHome, 'sessions'), { recursive: true }), claudeEntries(claudeHome),
   ])).flat()
-  const files = await Promise.all(entries.filter(entry => entry.isFile() && entry.name.endsWith('.jsonl'))
+  return inspect(entries.filter(entry => entry.name.endsWith('.jsonl')), now - day)
+}
+
+// Everything still on disk. Codex compresses older chats and moves archived ones to another folder.
+export async function allSessionFiles({ codexHome, claudeHome }) {
+  const [current, archived, claude] = await Promise.all([
+    list(join(codexHome, 'sessions'), { recursive: true }),
+    list(join(codexHome, 'archived_sessions'), { recursive: true }), claudeEntries(claudeHome),
+  ])
+  const codex = [...current, ...archived].filter(entry => /\.jsonl(?:\.zst)?$/.test(entry.name))
+  return { codex: await inspect(codex), claude: await inspect(claude.filter(entry => entry.name.endsWith('.jsonl'))) }
+}
+
+async function inspect(entries, since = 0) {
+  const files = await Promise.all(entries.filter(entry => entry.isFile())
     .map(async entry => {
       const path = join(entry.parentPath, entry.name)
       try {
         const stat = await lstat(path)
-        if (stat.isFile() && stat.uid === process.getuid() && stat.nlink === 1 && stat.mtimeMs >= now - day) {
+        if (stat.isFile() && stat.uid === process.getuid() && stat.nlink === 1 && stat.mtimeMs >= since) {
           return { path, identity: stat.dev + ':' + stat.ino, size: stat.size, time: stat.mtimeMs }
         }
       } catch (error) {
