@@ -9,7 +9,7 @@
     "serve": "node bin/peekpal.js serve",
     "dev": "node --watch-path=bin --watch-path=src --watch-path=prompts --watch-preserve-output bin/peekpal.js serve",
     "dev:godot": "node godot/dev.mjs",
-    "dev:godot-3d": "node godot/dev.mjs --path godot-3d",
+    "dev:godot-space": "node godot/dev.mjs --path godot-space",
     "watch": "node bin/peekpal.js watch",
     "export": "node bin/peekpal.js export",
     "report": "node bin/peekpal.js report",

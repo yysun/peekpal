@@ -6,7 +6,7 @@ import { port } from '../src/stream.js'
 const app = '/Applications/Godot.app/Contents/MacOS/Godot'
 const godot = process.env.GODOT ?? (existsSync(app) ? app : 'godot')
 const project = realpathSync(process.cwd())
-// `--path godot-3d` runs and watches the other viewer.
+// `--path godot-space` runs and watches the other viewer.
 const extra = process.argv.slice(2), at = extra.indexOf('--path')
 const root = at < 0 ? import.meta.dirname : resolve(extra.splice(at, 2)[1])
 const args = ['--path', root, ...extra, '--', '--project=' + project, '--port=' + port]

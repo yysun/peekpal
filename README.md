@@ -11,7 +11,7 @@ npm run serve
 npm run watch
 ```
 
-`watch` prints stories only. Add `-- --sse` to see every raw SSE frame including [live activity](#live-activity), `-- --json` for one JSON object per frame, or `-- --stories` for raw story frames only, as in `npm run --silent watch -- --sse`. [Living Type](godot/README.md) shows the same stream as animated text. [Event Horizon](godot-3d/README.md) shows it as a 3D scene you can fly around.
+`watch` prints stories only. Add `-- --sse` to see every raw SSE frame including [live activity](#live-activity), `-- --json` for one JSON object per frame, or `-- --stories` for raw story frames only, as in `npm run --silent watch -- --sse`. [Living Type](godot/README.md) shows the same stream as animated text. [Voyage](godot-space/README.md) shows it as a space flight that leaves every story behind it.
 
 When working on PeekPal itself, use `npm run dev` instead of `npm run serve`. It restarts the server when a file in `bin`, `src` or `prompts` changes. Living Type reconnects by itself. Start `watch` again after a restart.
 
