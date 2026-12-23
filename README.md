@@ -53,9 +53,9 @@ Activity comes straight from the chat files, usually within a second of the app 
 | `turn.finished` | The turn ends | `outcome`, `total` |
 | `git.changed` | After a turn ends, if the project changed | only `commits`, `committed`, `uncommitted`, `untracked` |
 
-- **Ids:** `session`, `turn` and `tool` are numbers made up by this server run. `tool` counts within its turn. A finished turn closes any tool still running in it.
+- **Ids:** `session`, `turn` and `tool` are numbers made up by this server run. `tool` counts within its turn. A finished turn closes any tool still running in it. After a chat file is replaced, its open turn can continue under a new number without a `turn.started`.
 - **`kind`:** `command`, `edit`, `read`, `search`, `web`, `agent` or `tool`.
-- **`outcome`:** `completed`, `interrupted`, `stopped` (an error or limit) or `unknown` (a new turn began without a recorded end).
+- **`outcome`:** `completed`, `interrupted`, `stopped` (an error or limit) or `unknown` (a new turn began without a recorded end, or the chat file was replaced).
 - **`total`:** the turn so far, as `elapsedMs`, `tools` (`finished`, `failed`), `tokens` and `costUsd`.
 - **`tokens`:** `input`, `cacheRead`, `cacheWrite`, `output` and `thinking`. Input leaves out both cache counts. Output includes thinking. `thinking` is null when the app did not record it.
 - **Git:** `committed` and `uncommitted` hold `files`, `added` and `deleted` lines. `untracked` counts new files, or is null when there are too many to list. They cover the whole project since the last report, whoever made the change.

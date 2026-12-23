@@ -45,17 +45,22 @@ The change is additive and nothing is persisted. Field names become a contract o
 
 ### 1. Activity is derived correctly from chat files
 
-- [ ] `src/pricing.js` with Claude and OpenAI list prices, and tests against hand-worked costs, including long prompts, cache writes, fast mode and unknown models.
-- [ ] `src/activity.js` for both apps, reusing the Codex ownership check in `src/read-story-chats.js`. Tests for kinds, duplicate rows, split lines, slash commands, wake-ups, interruptions, other projects, subagents, mixed accounts, oversized lines, old history, replaced files and privacy.
-- [ ] `src/git-totals.js` using the existing Git helper, with tests for commits, uncommitted and untracked files, amended history, two turns ending together, a repository without commits, and non-repositories.
+- [x] `src/pricing.js` with Claude and OpenAI list prices, and tests against hand-worked costs, including long prompts, cache writes, fast mode and unknown models.
+- [x] `src/activity.js` for both apps, reusing the Codex ownership check in `src/read-story-chats.js`. Tests for kinds, duplicate rows, split lines, slash commands, wake-ups, interruptions, other projects, subagents, mixed accounts, oversized lines, old history, replaced files and privacy.
+- [x] `src/git-totals.js` using the existing Git helper, with tests for commits, uncommitted and untracked files, amended history, two turns ending together, a repository without commits, and non-repositories.
 
 ### 2. The stream carries it
 
-- [ ] `src/stream.js`: activity frames, active turns in the snapshot, the unread limit and a burst test.
-- [ ] `bin/peekpal.js`: feed each scan to the reader. An activity failure is reported once and never stops stories.
-- [ ] `src/viewer.js`: story-only output for the default and `--stories`, including no `active` in the snapshot.
+- [x] `src/stream.js`: activity frames, active turns in the snapshot, the unread limit and a burst test.
+- [x] `bin/peekpal.js`: feed each scan to the reader. An activity failure is reported once and never stops stories.
+- [x] `src/viewer.js`: story-only output for the default and `--stories`, including no `active` in the snapshot.
 
 ### 3. It is proven and documented
 
-- [ ] Terminal E2E for [the checks](../../../../tests/test-live-activity.md), then the real server on real chats, comparing token totals with an independent count.
-- [ ] README: event reference, cost meaning and limits.
+- [x] Terminal E2E for [the checks](../../../../tests/test-live-activity.md), then the real server on real chats, comparing token totals with an independent count.
+- [x] README: event reference, cost meaning and limits.
+
+## Evidence
+
+- `d743e92` reader, prices and Git totals. `7a65048` stream, viewer output and README. `0de00ed` review fixes.
+- 43 of 43 unit tests, 4 of 4 terminal E2E cases and the Living Type check passed on Node 22 and Godot 4.8. The first-read window is 64 MiB instead of the planned 8 MiB, changed in plan review.

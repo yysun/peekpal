@@ -6,13 +6,13 @@
 
 ## Acceptance
 
-- [ ] **Turns.** A viewer learns when a turn in this project starts and how it ends, from both Claude Code and Codex Desktop. The end carries elapsed time, tool counts, token totals and estimated cost.
-- [ ] **Tools.** Each main-chat tool call is reported once when it finishes, with a general kind, whether it worked, and its duration where recorded. Claude tools are also reported when they start. Codex saves a tool only after it finishes, so it has no start.
-- [ ] **Tokens and cost.** Each model reply reports its model, its input, cached, cache-write, output and thinking tokens, and an estimated cost, together with the turn's running totals and elapsed time. Repeated rows for one reply count once. A model without a known price reports no cost, never zero or a guess.
-- [ ] **Git.** After a turn finishes, the stream reports the project's new commits and changed files and lines, only if they differ from the last report. Git runs only at startup and after a turn finishes, never per tool.
-- [ ] **Joining late.** A viewer that connects during a turn learns which turns are active, and their totals so far. History from before the server started is never replayed as live events.
-- [ ] **Privacy.** Activity carries no prompt, reply, reasoning, command, file name, path, branch, commit message, tool output, MCP server name or account. Tool kinds come from a fixed list. Only model names and numbers come from the chat, and a model name that does not look like one is dropped. Existing access checks stay.
-- [ ] **Existing behaviour.** Story content, timing and model calls do not change. `watch` and `watch --stories` show stories only. `--sse` and `--json` show everything. Living Type keeps working unchanged.
+- [x] **Turns.** A viewer learns when a turn in this project starts and how it ends, from both Claude Code and Codex Desktop. The end carries elapsed time, tool counts, token totals and estimated cost.
+- [x] **Tools.** Each main-chat tool call is reported once when it finishes, with a general kind, whether it worked, and its duration where recorded. Claude tools are also reported when they start. Codex saves a tool only after it finishes, so it has no start.
+- [x] **Tokens and cost.** Each model reply reports its model, its input, cached, cache-write, output and thinking tokens, and an estimated cost, together with the turn's running totals and elapsed time. Repeated rows for one reply count once. A model without a known price reports no cost, never zero or a guess.
+- [x] **Git.** After a turn finishes, the stream reports the project's new commits and changed files and lines, only if they differ from the last report. Git runs only at startup and after a turn finishes, never per tool.
+- [x] **Joining late.** A viewer that connects during a turn learns which turns are active, and their totals so far. History from before the server started is never replayed as live events.
+- [x] **Privacy.** Activity carries no prompt, reply, reasoning, command, file name, path, branch, commit message, tool output, MCP server name or account. Tool kinds come from a fixed list. Only model names and numbers come from the chat, and a model name that does not look like one is dropped. Existing access checks stay.
+- [x] **Existing behaviour.** Story content, timing and model calls do not change. `watch` and `watch --stories` show stories only. `--sse` and `--json` show everything. Living Type keeps working unchanged.
 
 ## Constraints
 
