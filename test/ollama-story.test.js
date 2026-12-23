@@ -38,6 +38,24 @@ test('Claude chats keep typed prompts and replies for the project, and drop ever
   assert.doesNotMatch(JSON.stringify(session), /Private|Outside/)
 })
 
+test('a turn stays in the story after screenshots push its opening prompt far back', t => {
+  const { project, claudeHome, claudeChat, claudeRow, claudeUser, claudeSays } = storyHome(t)
+  const screenshots = claudeRow('user', [{ type: 'tool_result', tool_use_id: 'a', content: 'x'.repeat(1024 * 1024) }]).repeat(13)
+  const read = cwd => {
+    const { file, append } = claudeChat(claudeUser('Earlier request') + claudeSays('Earlier reply') +
+      claudeUser('Paint the ship', { cwd }) + screenshots)
+    const { size } = statSync(file)
+    // The folder has drifted into the project, which must not let another project's turn in.
+    append(claudeSays('The ship flies', 'tool_use'))
+    return readClaudeSnapshot(project, claudeHome, [file], [{ path: file, offset: size }])
+  }
+  const { sessions: [session], changedSessions } = read(project)
+  assert.deepEqual(session.entries.map(({ kind, text }) => [kind, text]), [['user', 'Paint the ship'], ['progress', 'The ship flies']])
+  assert.equal(session.appendedMessages.length, 1)
+  assert.deepEqual(changedSessions, [1])
+  assert.deepEqual(read('/tmp').sessions, [])
+})
+
 test('session discovery finds main Claude chats beside Codex ones and works without either', async t => {
   const { root, claudeHome, chat, user, claudeChat, claudeUser } = storyHome(t)
   const codex = chat(user('Codex')).file

@@ -22,6 +22,33 @@ export function typed(row) {
   return { text }
 }
 
+// Screenshots can push the prompt that opened a long turn out of the part that is read.
+// Without it nobody can tell which project the turn belongs to, so look further back for it.
+function openingPrompt(fd, end) {
+  const limit = Math.max(0, end - 64 * MiB)
+  let rest = Buffer.alloc(0)
+  while (end > limit) {
+    const from = Math.max(limit, end - 4 * MiB)
+    const bytes = Buffer.concat([readBytes(fd, from, end - from), rest])
+    end = from
+    let stop = bytes.length
+    while (stop > 0) {
+      const newline = bytes.lastIndexOf(10, stop - 1)
+      if (newline < 0 && from > 0) break
+      const line = bytes.subarray(newline + 1, stop)
+      stop = Math.max(newline, 0)
+      if (line.length > 2 * MiB || !line.includes('"user"')) continue
+      try {
+        const row = JSON.parse(line.toString('utf8'))
+        if (row?.type === 'user' && !row.isSidechain && row.message &&
+            Number.isFinite(Date.parse(row.timestamp)) && typed(row)?.text) return row
+      } catch {}
+    }
+    rest = bytes.subarray(0, stop)
+  }
+  return null
+}
+
 function readSession(path, project, budget, changedAt, now) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
   try {
@@ -41,6 +68,18 @@ function readSession(path, project, budget, changedAt, now) {
     let before
     let start = offset ? bytes.indexOf(10) + 1 : 0
     if (offset) conversation.gap()
+    function begin(row, text) {
+      // Claude's folder moves with every `cd`, so a turn belongs to the folder it started in.
+      inProject = row.cwd === project || Boolean(row.cwd?.startsWith(project + sep))
+      if (!inProject) return
+      conversation.start()
+      conversation.user(text, Date.parse(row.timestamp), 'event', row.uuid)
+      state = 'active'
+      commands = operations()
+      edits = operations()
+    }
+    const opening = offset ? openingPrompt(fd, offset + start) : null
+    if (opening) begin(opening, typed(opening).text)
     let end
     while ((end = bytes.indexOf(10, start)) !== -1) {
       const line = bytes.subarray(start, end)
@@ -54,16 +93,7 @@ function readSession(path, project, budget, changedAt, now) {
       const fresh = changedAt !== undefined && offset + start > changedAt
       if (fresh) before ??= new Map(conversation.snapshot(now).entries.map(entry => [entry.id, entry.text]))
       const prompt = row.type === 'user' ? typed(row) : null
-      if (prompt?.text) {
-        // Claude's folder moves with every `cd`, so a turn belongs to the folder it started in.
-        inProject = row.cwd === project || Boolean(row.cwd?.startsWith(project + sep))
-        if (!inProject) continue
-        conversation.start()
-        conversation.user(prompt.text, date, 'event', row.uuid)
-        state = 'active'
-        commands = operations()
-        edits = operations()
-      }
+      if (prompt?.text) begin(row, prompt.text)
       if (!inProject) continue
       updated = Math.max(updated, date)
       if (fresh) appended.records++
