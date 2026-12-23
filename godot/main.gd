@@ -60,7 +60,9 @@ func _ready() -> void:
 	points(5200, "dust.gdshader", 0)
 	var g := ColorRect.new(); g.size = Vector2(1920, 1080); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.material = shade("nib.gdshader"); g.z_index = 3; add_child(g)
 	sv = SubViewport.new(); sv.transparent_bg = true; sv.disable_3d = true; add_child(sv)
-	context = plain(28, Color(0.60, 0.66, 0.76)); foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 1036)
+	context = plain(28, Color(0.60, 0.66, 0.76)); foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 982)
+	# Long notes wrap upward, clear of the replay controls in the middle.
+	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; foot.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; foot.size = Vector2(360, 78)
 	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
 	act = load("res://activity.gd").new(); act.font = sans; add_child(act)
 	past = load("res://activity.gd").new(); past.font = sans; past.visible = false; add_child(past)

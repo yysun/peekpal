@@ -1,4 +1,4 @@
-# The replay controls at the bottom right: how far back to go, play or pause, where in the replay, and back to live.
+# The replay controls at the bottom center: how far back to go, play or pause, where in the replay, and back to live.
 extends HBoxContainer
 const QUIET := Color(0.62, 0.70, 0.82)
 const AMBER := Color(1.0, 0.74, 0.40)
@@ -22,8 +22,8 @@ func button(text: String, tip: String, pressed: Callable) -> Button:
 	b.pressed.connect(pressed); add_child(b); return b
 
 func _ready() -> void:
-	z_index = 5; alignment = BoxContainer.ALIGNMENT_END; add_theme_constant_override("separation", 12)
-	position = Vector2(860, 1026); size = Vector2(964, 42)
+	z_index = 5; alignment = BoxContainer.ALIGNMENT_CENTER; add_theme_constant_override("separation", 12)
+	position = Vector2(460, 1026); size = Vector2(1000, 42)
 	title = Label.new(); title.text = "Replay"; title.add_theme_font_override("font", font); title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", QUIET); add_child(title)
 	for code in replay.BACK: back.append(button(replay.BACK[code][0], "Replay the %s (%s)" % [replay.BACK[code][0], OS.get_keycode_string(code)], replay.key.bind(code)))

@@ -10,7 +10,7 @@ It reads the same `/stories` stream and temporary key as `peekpal watch`, and ne
 
 Open Living Type after some time away and it first replays what this project's chats did since live activity was last on screen, up to a week back. Then it goes live. The time being replayed leads the top line. A replay takes at most about 90 seconds, so quiet gaps shrink. Above 900 events it shows finished turns and stories only. The story on screen is the one from that time. Stories are saved from 23 December 2026 on. Before that, the screen says so. Git changes are not replayed.
 
-The controls at the bottom right go back an hour, a day or a week. During a replay they pause it, move through it and skip to live. The keys are **1**, **2** and **3** to go back, **Space** to pause or play, and **Escape** for live.
+The controls at the bottom center go back an hour, a day or a week. During a replay they pause it, move through it and skip to live. The keys are **1**, **2** and **3** to go back, **Space** to pause or play, and **Escape** for live.
 
 The [server](../README.md#usage-history) only supplies saved activity from a start time. The last visit is kept in Godot's user folder, per project.
 
