@@ -58,14 +58,14 @@ Activity comes straight from the chat files, usually within a second of the app 
 - **`outcome`:** `completed`, `interrupted`, `stopped` (an error or limit) or `unknown` (a new turn began without a recorded end).
 - **`total`:** the turn so far, as `elapsedMs`, `tools` (`finished`, `failed`), `tokens` and `costUsd`.
 - **`tokens`:** `input`, `cacheRead`, `cacheWrite`, `output` and `thinking`. Input leaves out both cache counts. Output includes thinking. `thinking` is null when the app did not record it.
-- **Git:** `committed` and `uncommitted` hold `files`, `added` and `deleted` lines. They cover the whole project since the last report, whoever made the change.
+- **Git:** `committed` and `uncommitted` hold `files`, `added` and `deleted` lines. `untracked` counts new files, or is null when there are too many to list. They cover the whole project since the last report, whoever made the change.
 - **Joining late:** while a turn is active, `snapshot` also has `active`, a list of turns with `startedAt`, `model`, `running` tools and `total`. A turn silent for 15 minutes drops off until its chat changes again.
 
 Activity never contains messages, reasoning, commands, file names, paths, commit messages or tool names.
 
 **`costUsd` is an estimate, not a bill.** It applies the public API prices in [src/pricing.js](src/pricing.js), last checked on 23 December 2026. Subscription plans charge differently. It leaves out subagents, web search fees and Codex fast mode, which Codex does not record. A model missing from the list gives null, and so does the total of any turn that used it.
 
-Codex saves a tool only once it finishes, so it has no `tool.started`. A Claude turn opened by a slash command starts at the first reply. If the server starts more than 64 MiB into a turn, the rest of that turn is not reported.
+Codex saves a tool only once it finishes, so it has no `tool.started`. A Claude turn opened by a slash command starts at the first reply, and any Claude turn ends at the first saved part of its last reply, so `elapsedMs` can be a few seconds short. If the server starts more than 64 MiB into a turn, the rest of that turn is not reported.
 
 The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. Set `PEEKPAL_OLLAMA_PORT` if Ollama does not use 11434. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
 

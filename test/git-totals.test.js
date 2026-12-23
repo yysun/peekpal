@@ -33,6 +33,23 @@ test('Git reports new commits and changed totals once, and never invents work', 
   assert.equal(await report(), null)
 })
 
+test('thousands of untracked files do not hide other changes', async t => {
+  const { project } = storyHome(t)
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args],
+    { cwd: project, stdio: 'pipe' })
+  git('init', '-q')
+  writeFileSync(join(project, 'a.txt'), 'a\n')
+  git('add', '.')
+  git('commit', '-qm', 'First')
+  const report = createGitReports(project)
+  await report()
+  mkdirSync(join(project, 'installed'))
+  for (let i = 0; i < 3000; i++) writeFileSync(join(project, 'installed', 'a-rather-long-package-file-name-' + i + '.js'), '')
+  appendFileSync(join(project, 'a.txt'), 'b\n')
+  const { uncommitted, untracked } = await report()
+  assert.deepEqual([uncommitted.added, untracked], [1, 3000])
+})
+
 test('the first commit of a new repository becomes the baseline', async t => {
   const { project } = storyHome(t)
   const git = (...args) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args],

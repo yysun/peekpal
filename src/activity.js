@@ -24,13 +24,14 @@ class Chat {
   offset
   skip
   turn = null
+  latest = 0
 
   constructor(app, file, cutoff, context) {
     this.app = app
     this.identity = file.identity
     this.cutoff = cutoff
     this.context = context
-    // Older rows only supply the turn in progress. This is twice the largest chat seen so far.
+    // Older rows only supply the turn in progress. A turn that began before this window is not reported.
     this.offset = Math.max(0, file.size - 64 * MiB)
     this.skip = this.offset > 0
   }
@@ -127,6 +128,7 @@ class Chat {
     const date = Date.parse(row?.timestamp)
     if (!Number.isFinite(date)) return
     // One malformed row must not stop the chat or make its earlier rows repeat.
+    this.latest = Math.max(this.latest, date)
     try { this.consume(row, date) } catch { return }
     if (this.turn) this.turn.updatedAt = Math.max(this.turn.updatedAt, date)
   }
@@ -279,7 +281,12 @@ export function createActivity(project, { codexHome, claudeHome }, startedAt = D
       let chat = chats.get(path)
       if (!chat || chat.identity !== file.identity || file.size < chat.offset) {
         if (now - file.time > 10 * minute) continue
-        chat = new Type(Type === CodexChat ? 'codex' : 'claude', file, Math.max(startedAt, previousScan - 30_000), context)
+        const replaced = chat
+        // After a rewrite, only rows later than the last one read are news.
+        const cutoff = Math.max(startedAt, replaced?.latest ? replaced.latest + 1 : previousScan - 30_000)
+        replaced?.end('unknown', now)
+        chat = new Type(Type === CodexChat ? 'codex' : 'claude', file, cutoff, context)
+        chat.session = replaced?.session
         chats.set(path, chat)
       }
       if (file.size === chat.offset) continue

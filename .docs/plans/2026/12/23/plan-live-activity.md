@@ -29,7 +29,7 @@ Every activity event has `session`, `turn` (integers made up by this server run)
 | `tool.finished` | `tool`, `kind`, `ok`, `durationMs` or null |
 | `model.replied` | `model` or null, `tokens`, `costUsd` or null, `total` |
 | `turn.finished` | `outcome` (`completed`, `interrupted`, `stopped`, `unknown`), `total` |
-| `git.changed` | only `commits`, `committed` and `uncommitted` (`{files, added, deleted}`), `untracked` |
+| `git.changed` | only `commits`, `committed` and `uncommitted` (`{files, added, deleted}`), `untracked` or null |
 
 Kinds: `command`, `edit`, `read`, `search`, `web`, `agent`, `tool`. Snapshot `active` entries hold `session`, `turn`, `app`, `startedAt`, `model`, `running` (`tool`, `kind`) and `total`.
 

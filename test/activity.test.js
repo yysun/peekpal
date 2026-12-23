@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { appendFileSync, copyFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createActivity } from '../src/activity.js'
 import { sessionFiles } from '../src/session-files.js'
@@ -98,6 +98,33 @@ test('an oversized line is skipped without losing the rows around it', async t =
   assert.deepEqual((await scan()).names, ['tool.finished'])
 })
 
+test('a turn that began before the reading window is never shown with partial totals', async t => {
+  const { activity, scan, reply, call, result, says, claudeChat, claudeUser, claudeRow } = setup(t)
+  const filler = claudeRow('system', 'x'.repeat(5 * 1024 * 1024))
+  const chat = claudeChat(claudeUser('Go') + reply('m1', [call('a', 'Bash')], 'tool_use'))
+  for (let i = 0; i < 14; i++) chat.append(filler)
+  chat.append(result('a') + reply('m2', [says('Done')], 'end_turn'))
+  assert.deepEqual((await scan()).names, [])
+  assert.deepEqual(activity.active(), [])
+  chat.append(claudeUser('Next'))
+  assert.deepEqual((await scan()).names, ['turn.started'])
+})
+
+test('a replaced chat closes its open turn and repeats nothing', async t => {
+  const { scan, reply, call, claudeChat, claudeUser } = setup(t)
+  await scan()
+  const chat = claudeChat(claudeUser('Go') + reply('m1', [call('a', 'Bash')], 'tool_use'))
+  const [{ data: { session } }] = (await scan()).events
+  await new Promise(resolve => setTimeout(resolve, 5))
+  copyFileSync(chat.file, chat.file + '.new')
+  appendFileSync(chat.file + '.new', reply('m2', [call('b', 'Read')], 'tool_use'))
+  renameSync(chat.file + '.new', chat.file)
+  const { events } = await scan()
+  assert.deepEqual(events.map(({ event }) => event), ['turn.finished', 'model.replied', 'tool.started'])
+  assert.ok(events.every(({ data }) => data.session === session))
+  assert.equal(events[0].data.outcome, 'unknown')
+})
+
 test('other projects, subagents, malformed rows and old history stay silent', async t => {
   const { home, project, claudeHome, activity, scan, reply, call, says, claudeChat, claudeUser, claudeRow, chat, user, event } = setup(t)
   await scan()
@@ -118,7 +145,8 @@ test('other projects, subagents, malformed rows and old history stay silent', as
   assert.deepEqual((await scan()).names, ['model.replied', 'tool.started'])
   assert.deepEqual((await scan()).names, [])
   writeFileSync(own.file, claudeUser('Rewritten', { cwd: join(project, 'src') }))
-  assert.deepEqual((await scan()).names, ['turn.started'])
+  // The rewrite removed the open turn, so it closes before the new one starts.
+  assert.deepEqual((await scan()).names, ['turn.finished', 'turn.started'])
 })
 
 test('an active turn older than the server is known but not replayed', async t => {

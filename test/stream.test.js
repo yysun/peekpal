@@ -68,6 +68,31 @@ test('a burst of activity reaches a healthy viewer, and a newcomer sees the acti
   })])
 })
 
+test('only a viewer that stopped reading is disconnected', async t => {
+  const feed = createStoryFeed('test')
+  t.after(() => feed.close())
+  feed.server.listen(0, host)
+  await once(feed.server, 'listening')
+  const sockets = []
+  feed.server.on('connection', socket => sockets.push(socket))
+  async function connect() {
+    const request = get({ host, port: feed.server.address().port, path: storiesPath, headers: { authorization: 'Bearer test' } })
+    const [response] = await once(request, 'response')
+    return response.on('error', () => {})
+  }
+  const stuck = await connect()
+  stuck.pause()
+  const healthy = await connect()
+  healthy.resume()
+  const data = { filler: 'x'.repeat(256 * 1024) }
+  for (let i = 0; i < 80 && !sockets[0].destroyed; i++) {
+    feed.publishActivity([{ event: 'tool.started', data }])
+    await wait(2)
+  }
+  assert.equal(sockets[0].destroyed, true)
+  assert.equal(sockets[1].destroyed, false)
+})
+
 test('candidates start immediately, join the pending run, and can produce no story', async t => {
   const jobs = []
   const published = []

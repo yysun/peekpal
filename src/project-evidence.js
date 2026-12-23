@@ -17,7 +17,7 @@ function hasFileEvidence(path) {
   return isDocument(path) || sourceFile.test(path) || projectManifest.test(path)
 }
 
-function git(project, args, maxBuffer = 128 * KiB) {
+export function git(project, args, maxBuffer = 128 * KiB) {
   return new Promise(resolve => {
     execFile('git', ['--no-optional-locks', '--literal-pathspecs', ...args, '--', '.'],
       { cwd: project, timeout: 2000, maxBuffer, encoding: 'buffer' },
@@ -25,7 +25,7 @@ function git(project, args, maxBuffer = 128 * KiB) {
   })
 }
 
-export async function gitText(project, ...args) {
+async function gitText(project, ...args) {
   const { error, stdout } = await git(project, args)
   return error ? null : stdout.toString('utf8')
 }
