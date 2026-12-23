@@ -33,22 +33,23 @@ func gleam(to: Node, c: Color, born: float, size: float) -> MeshInstance3D:
 	var n: MeshInstance3D = kit.put(kit.flat, kit.star, to); n.extra_cull_margin = 60.0
 	n.set_instance_shader_parameter("tint", kit.rgb(c)); n.set_instance_shader_parameter("born", born); n.set_instance_shader_parameter("size", size); return n
 
-func star(text: String, kind: String, countable := true, x := -1.0) -> void:
+func star(text: String, kind: String, x := -1.0) -> void:
 	var past := x >= 0.0; var c: Color = kit.TINT.get(kind, kit.TINT.tool)
-	if not past and countable and not stars.is_empty():
-		# Repeats of the newest word become a count, as in Living Type.
-		var last: Dictionary = stars[-1]
-		if last.text == text and last.s > s + AHEAD - 45.0:
-			last.n += 1; label(last, "%s ×%d" % [text, last.n], clock - 9.0); return
+	# Only a failure gets a large star and its name. The rest are small, wordless and further from the way, as the top line names what is running.
+	var small := kind != "failed"
+	if not past and small and not stars.is_empty():
+		var last: Dictionary = stars[-1] # The same kind again only makes its star a little bigger.
+		if last.kind == kind and last.s > s + 20.0:
+			last.n += 1; last.node.set_instance_shader_parameter("size", minf(0.45 + 0.07 * last.n, 0.9)); return
 	if not past: x = maxf(s + AHEAD, stars[-1].s + 9.0 if not stars.is_empty() else 0.0)
-	var by := Vector2(randf_range(5.5, 15.0) * (-1.0 if randf() < 0.5 else 1.0), randf_range(-6.0, 3.0))
-	var n := gleam(bin, c, -50.0 if past else clock, randf_range(0.75, 1.15) * (1.5 if kind == "failed" else 1.0)); n.position = kit.beside(x, by)
-	since.append(c); var k := {"s": x, "node": n, "word": null, "text": text, "n": 1, "color": c, "kind": kind, "show": 1.0}
+	var by := Vector2((randf_range(13.0, 27.0) if small else randf_range(5.5, 15.0)) * (-1.0 if randf() < 0.5 else 1.0), randf_range(-6.0, 3.0))
+	var n := gleam(bin, c, -50.0 if past else clock, 0.45 if small else randf_range(0.75, 1.15) * (1.5 if kind == "failed" else 1.0)); n.position = kit.beside(x, by)
+	since.append(c); var k := {"s": x, "node": n, "word": null, "n": 1, "color": c, "kind": kind, "show": 1.0}
 	if past: behind.append(k); return
-	stars.append(k); label(k, text, clock)
+	stars.append(k)
+	if not small: label(k, text, clock)
 
 func label(k: Dictionary, text: String, born: float) -> void:
-	if k.word != null: k.word.queue_free()
 	var mesh: TextMesh = kit.solid(text, 1.25, 0.22, kit.thin, true); var box := mesh.get_aabb(); var c: Color = k.color
 	var m: ShaderMaterial = kit.shade("letters", {"span": Vector2(box.position.x, box.end.x), "depth": 0.22, "write": born + 0.2, "dur": 0.4, "face": kit.rgb(c.lerp(Color.WHITE, 0.72)), "tint": kit.rgb(c)})
 	k.word = Node3D.new(); bin.add_child(k.word); k.word.position = k.node.position; k.half = Vector2(box.size.x * 0.5 + 1.0, box.size.y * 0.7); k.middle = 1.5 + box.size.x * 0.5
@@ -90,25 +91,24 @@ func milestone(p: Dictionary, md: String, x: float, held: bool) -> void:
 	jobs.append(func(): constellation(h, write + 1.2))
 	details(h, write + 1.5)
 
-# The context goes under the headline, and up to four parts of the story stand to the right of the way.
+# The context goes under the headline. Each part of the story is a small star beside it, with its name.
 func details(h: Dictionary, write: float) -> void:
 	jobs.append(func():
 		if h.details != null: h.details.queue_free()
 		var g := Node3D.new(); h.root.add_child(g); h.details = g; g.visible = h.held)
-	var say := func(text: String, corner: Callable, tall: float, wide: float, most: int, c: Color, f: Font, late: float):
+	var say := func(text: String, corner: Callable, tall: float, wide: float, most: int, c: Color, late: float):
 		if text == "": return
 		jobs.append(func():
-			var lines: PackedStringArray = kit.wrap(text, f, tall, wide, most); var m: TextMesh = kit.solid("\n".join(lines), tall, tall * 0.10, f); var b := m.get_aabb(); var at: Vector2 = corner.call(b.size.y)
-			kit.put(m, kit.shade("letters", {"span": Vector2(b.position.x, b.end.x), "depth": tall * 0.10, "write": write + late, "dur": 0.8, "face": kit.rgb(c), "tint": kit.rgb(h.tint * 0.6)}), h.details).position = Vector3(at.x - b.position.x, at.y - b.end.y, 0))
-	say.call(h.story.ctx, func(_t): return Vector2(-h.size.x * 0.5, -h.size.y * 0.5 - 1.8), 2.0, 58.0, 2, Color(0.80, 0.86, 1.0), kit.thin, 0.0)
-	var list: Array = h.story.streams; var few := list.size() <= 3; var pen := [12.0]
-	for i in mini(list.size(), 4):
-		var c: Color = kit.PALETTE[i % kit.PALETTE.size()]; var down := func(gap: float): return func(t: float): var y: float = pen[0]; pen[0] -= t + gap; return Vector2(39.0, y)
-		say.call(list[i].name, down.call(0.6), 1.8, 39.0, 1, c.lerp(Color.WHITE, 0.25), kit.thin, 0.3 + i * 0.5)
-		say.call(list[i].chg, down.call(0.6), 2.2, 39.0, 3 if few else 2, Color(0.96, 0.97, 1.0), kit.thin, 0.5 + i * 0.5)
-		say.call(list[i].open, down.call(1.0), 1.8, 39.0, 2 if few else 1, Color(1.0, 0.80, 0.50), kit.thin, 0.8 + i * 0.5)
-		jobs.append(func(): pen[0] -= 1.3)
-	if list.size() > 4: say.call("+%d more" % (list.size() - 4), func(_t): return Vector2(40.0, pen[0]), 1.45, 34.0, 1, Color(0.7, 0.78, 0.9), kit.thin, 2.4)
+			var lines: PackedStringArray = kit.wrap(text, kit.thin, tall, wide, most); var m: TextMesh = kit.solid("\n".join(lines), tall, tall * 0.08, kit.thin); var b := m.get_aabb(); var at: Vector2 = corner.call(b.size.y)
+			# Kept just below the brightness that glows, as a glow blurs small letters.
+			kit.put(m, kit.shade("letters", {"span": Vector2(b.position.x, b.end.x), "depth": tall * 0.08, "write": write + late, "dur": 0.8, "face": kit.rgb(c) * 0.76, "tint": kit.rgb(h.tint * 0.6)}), h.details).position = Vector3(at.x - b.position.x, at.y - b.end.y, 0))
+	say.call(h.story.ctx, func(_t): return Vector2(-h.size.x * 0.5, -h.size.y * 0.5 - 1.8), 2.3, 58.0, 2, Color(0.80, 0.86, 1.0), 0.0)
+	var count := mini(h.story.streams.size(), 6)
+	for i in count:
+		var c: Color = kit.PALETTE[i % kit.PALETTE.size()]; var late := 0.3 + i * 0.35
+		var spot := func() -> Vector2: return Vector2(h.size.x * 0.5 + 15.0 + 3.0 * sin(i * 2.4), (count * 0.5 - 0.5 - i) * 6.0)
+		jobs.append(func(): var p: Vector2 = spot.call(); gleam(h.details, c, write + late, 0.6).position = Vector3(p.x, p.y, 0))
+		say.call(h.story.streams[i].name, func(t): return spot.call() + Vector2(2.2, t * 0.5), 2.1, 30.0, 1, c.lerp(Color.WHITE, 0.45), late)
 
 # The stars met on the way to a story, joined up around it.
 func constellation(h: Dictionary, born: float) -> void:
@@ -151,7 +151,7 @@ func lay(events: Array) -> void:
 			if told: x -= 90.0; aside(e[2].markdown, x); x -= 90.0
 			told = true # The newest one is being shown already.
 		elif e[1] in ["tool.finished", "turn.finished"]:
-			star("", "failed" if e[2].get("ok") == false else e[2].get("kind", e[2].app), false, x); x -= 9.0
+			star("", "failed" if e[2].get("ok") == false else e[2].get("kind", e[2].app), x); x -= 9.0
 	heads.sort_custom(func(a, b): return a.s < b.s); since.clear()
 
 # Glitter and the engines' light, baked into the scene once the ship is well past.
@@ -183,12 +183,13 @@ func step(d: float, now: float, eye: Camera3D) -> void:
 		if h.details != null: h.details.visible = far < 400.0 if h.held else far < 210.0 and h.s < s - 60.0
 	for r in litter: r.node.rotation += r.spin * d
 	for k in stars:
-		var far: float = k.node.position.distance_to(eye.position); k.word.visible = far < 150.0 and far > 7.0
-		if k.word.visible: face(k.word, eye, d, 9.0, clampf(far / 60.0, 1.0, 1.7))
+		var far: float = k.node.position.distance_to(eye.position); if k.word != null: k.word.visible = far < 150.0 and far > 7.0
+		if k.word != null and k.word.visible: face(k.word, eye, d, 9.0, clampf(far / 60.0, 1.0, 1.7))
 		if s > k.s and not k.has("met"):
 			k.met = true; k.node.set_instance_shader_parameter("met", clock); struck = struck or k.kind == "failed"
 	while not stars.is_empty() and stars[0].s < s - 170.0:
-		var k: Dictionary = stars.pop_front(); k.word.queue_free(); k.word = null; behind.append(k)
+		var k: Dictionary = stars.pop_front(); if k.word != null: k.word.queue_free(); k.word = null
+		behind.append(k)
 	untangle(eye, d); wake()
 
 # Turn text towards the viewer, and from far out keep it large enough to read.
@@ -200,11 +201,11 @@ func face(n: Node3D, eye: Camera3D, d: float, quick: float, size: float) -> void
 func untangle(eye: Camera3D, d: float) -> void:
 	var taken: Array[Rect2] = []; var order: Array = []; var k := eye.get_viewport().get_visible_rect().size.y * 0.5 / tan(deg_to_rad(eye.fov) * 0.5)
 	for i in range(heads.size() - 1, -1, -1): order.append([heads[i], true]) # The newest come first.
-	var near := stars.filter(func(w): return w.word.visible); near.sort_custom(func(a, b): return absf(a.s - s) < absf(b.s - s))
+	var near := stars.filter(func(w): return w.word != null and w.word.visible); near.sort_custom(func(a, b): return absf(a.s - s) < absf(b.s - s))
 	for w in near: order.append([w, false])
 	var now := headline() # Words also step back from the story's parts and context.
 	if not now.is_empty() and now.held and now.hold < 120.0 and now.details != null:
-		for part in now.details.get_children():
+		for part in now.details.find_children("*", "MeshInstance3D", true, false):
 			var b: AABB = part.mesh.get_aabb(); var mid: Vector3 = part.to_global(b.get_center()); if eye.is_position_behind(mid): continue
 			var half := Vector2(b.size.x, b.size.y) * 0.5 * k / maxf(mid.distance_to(eye.position), 1.0); taken.append(Rect2(eye.unproject_position(mid) - half, half * 2.0))
 	var reach := maxf(1100.0, eye.view.z * 6.0) # Close to the ship, older turns of the spiral keep quiet.

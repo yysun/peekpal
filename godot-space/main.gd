@@ -69,7 +69,7 @@ func build_hud() -> void:
 
 func connect_stream() -> void:
 	for a in [act, past]:
-		a.said.connect(func(text, kind, countable): if a.visible: road.star(text, kind, countable); burst = 1.0)
+		a.said.connect(func(text, kind): if a.visible: road.star(text, kind); burst = 1.0)
 		a.happened.connect(func(event, data): if a.visible: react(event, data))
 	past.cleared.connect(func():
 		queue.clear(); busy_until = 0.0

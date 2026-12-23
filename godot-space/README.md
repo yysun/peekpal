@@ -1,6 +1,6 @@
 # PeekPal Voyage
 
-[Living Type](../godot/README.md) as a space flight, seen from behind the ship. Every event is a star it meets. Every story is a headline in solid letters that waits ahead, then stays behind on the way. It uses the same stream, activity words and [replay](../godot/README.md#replay). Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
+[Living Type](../godot/README.md) as a space flight, seen from behind the ship. Events are stars it meets. Every story is a headline in solid letters that waits ahead, then stays behind on the way. It uses the same stream, activity words and [replay](../godot/README.md#replay). Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
 
 ```sh
 npm run dev:godot-space
@@ -24,10 +24,10 @@ PEEKPAL_PORT=24411 node godot/demo.mjs --path "$PWD/godot-space"
 
 | Event | Effect |
 |---|---|
-| Story | Dust gathers into the headline. The events since the last story join up around it as a constellation. Its parts stand to the right, up to four. The same headline again only changes the parts. |
+| Story | Dust gathers into the headline. The events since the last story join up around it as a constellation. Each part of the story is a small named star beside it. The same headline again only changes the parts. |
 | `turn.started` | A ring of light. The engines burn in the app's colour: orange for Claude, blue for Codex. |
-| `tool.finished` | A star with its name, coloured by kind. A failure is red, and shakes the ship as it passes. |
-| `model.replied` | Thinking is a violet star, and turns the clouds violet. |
+| `tool.finished` | A small star, coloured by kind. The same kind again makes it a little bigger. A failure is large and red with its name, and shakes the ship as it passes. |
+| `model.replied` | Thinking is a small violet star, and turns the clouds violet. |
 | `turn.finished` | A wider ring. Pale means interrupted or unknown. Red means an error or limit. |
 | `git.changed` | Lines not committed yet circle the ship as green dust. Each commit, up to three at once, becomes a planet that stays. |
 
