@@ -1,4 +1,4 @@
-// Story SSE stays local to the operator and selected project.
+// Stories and live activity stay local to the operator and selected project.
 import { createServer } from 'node:http'
 
 export const host = '127.0.0.1'
@@ -8,12 +8,14 @@ if (!/^[1-9][0-9]{0,4}$/.test(selected) || Number(selected) > 65535) {
 }
 export const port = Number(selected)
 export const storiesPath = '/stories'
+// A burst of activity can fill the socket buffer for a moment. Only a viewer that stopped reading gets this far behind.
+const unreadLimit = 1024 * 1024
 
 export function encode(id, event, data) {
   return 'id: ' + id + '\nevent: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'
 }
 
-export function createStoryFeed(token) {
+export function createStoryFeed(token, active = () => []) {
   let revision = 1
   let story
   const clients = new Set()
@@ -27,16 +29,24 @@ export function createStoryFeed(token) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
     clients.add(res)
     res.on('close', () => clients.delete(res))
-    res.write(encode(revision, 'snapshot', story ? { story } : {}))
+    const turns = active()
+    res.write(encode(revision, 'snapshot', { ...(story && { story }), ...(turns.length && { active: turns }) }))
   })
+
+  function send(frames) {
+    for (const client of clients) {
+      if (client.writableLength > unreadLimit) client.destroy()
+      else client.write(frames)
+    }
+  }
 
   function publish(data) {
     story = data
-    const frame = encode(++revision, 'story.updated', data)
-    for (const client of clients) {
-      if (client.writableNeedDrain) client.destroy()
-      else client.write(frame)
-    }
+    send(encode(++revision, 'story.updated', data))
+  }
+
+  function publishActivity(events) {
+    if (events.length) send(events.map(({ event, data }) => encode(++revision, event, data)).join(''))
   }
 
   function close() {
@@ -44,5 +54,5 @@ export function createStoryFeed(token) {
     server.closeAllConnections()
   }
 
-  return { server, publish, close }
+  return { server, publish, publishActivity, close }
 }

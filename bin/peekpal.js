@@ -7,6 +7,8 @@ import { constants, closeSync, fstatSync, openSync, readFileSync, realpathSync,
   renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createActivity } from '../src/activity.js'
+import { createGitReports } from '../src/git-totals.js'
 import { createStoryFeed, host, port } from '../src/stream.js'
 import { watch } from '../src/viewer.js'
 import { createStoryUpdates } from '../src/story-updates.js'
@@ -41,13 +43,36 @@ async function serve() {
   }
   let seen = await sessionFiles(homes)
   let sourceRevision = 0
+  let stopped = false
   const key = randomBytes(32).toString('hex')
-  const feed = createStoryFeed(key)
+  const activity = createActivity(project, homes)
+  const reportGit = createGitReports(project)
+  const feed = createStoryFeed(key, activity.active)
   const updates = createStoryUpdates({
     summarize: (candidate, previous, signal) => summarizeWithOllama(project, homes, candidate, previous, signal),
     publish: feed.publish,
     onError: error => console.error('PeekPal story unavailable. ' + error.message),
   })
+  // Activity is an extra. If it fails, say so once and keep the stories going.
+  let activityFailed = false
+  function activityError(error) {
+    if (!activityFailed) console.error('PeekPal activity unavailable. ' + error.message)
+    activityFailed = true
+  }
+  function publishActivity(files) {
+    try {
+      const { events, finished } = activity.scan(files)
+      feed.publishActivity(events)
+      if (finished) {
+        reportGit().then(data => {
+          if (data && !stopped) feed.publishActivity([{ event: 'git.changed', data }])
+        }).catch(activityError)
+      }
+    } catch (error) {
+      activityError(error)
+    }
+  }
+  publishActivity(seen)
   const pending = file + '.' + randomBytes(8).toString('hex')
   try {
     feed.server.listen(port, host)
@@ -60,7 +85,6 @@ async function serve() {
     throw error
   }
   let stopWakeups
-  let stopped = false
   function stop() {
     if (stopped) return
     stopped = true
@@ -80,6 +104,7 @@ async function serve() {
   stopWakeups = startSessionWakeups(homes, async () => {
     const next = await sessionFiles(homes)
     if (stopped) return
+    publishActivity(next)
     const changed = []
     for (const [path, current] of next) {
       const previous = seen.get(path)

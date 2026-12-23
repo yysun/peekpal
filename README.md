@@ -11,7 +11,7 @@ npm run serve
 npm run watch
 ```
 
-Use `npm run --silent watch -- --stories` to see the raw story SSE frames or `npm run --silent watch -- --json` for one JSON object per frame. [Living Type](godot/README.md) shows the same stream as animated text.
+`watch` prints stories only. Add `-- --sse` to see every raw SSE frame including [live activity](#live-activity), `-- --json` for one JSON object per frame, or `-- --stories` for raw story frames only, as in `npm run --silent watch -- --sse`. [Living Type](godot/README.md) shows the same stream as animated text.
 
 For a different project, start PeekPal from that project's root with `node /absolute/path/to/peekpal/bin/peekpal.js serve`. Start the viewer the same way with `watch` in the second terminal.
 
@@ -38,7 +38,34 @@ A small local model can misread a chat. Check the chat before acting on a story.
 
 ## Story stream
 
-The authenticated `/stories` endpoint sends an initial `snapshot` with a `story` field once a story is available. A `story.updated` event carries `markdown` and the local `sourceRevision` of its filesystem candidate. Reconnecting returns the last published story. The stream carries stories only.
+The authenticated `/stories` endpoint sends an initial `snapshot` with a `story` field once a story is available. A `story.updated` event carries `markdown` and the local `sourceRevision` of its filesystem candidate. Reconnecting returns the last published story. Live activity uses the same connection. `id` counts every event, and missed events are not replayed.
+
+### Live activity
+
+Activity comes straight from the chat files, usually within a second of the app saving it. It uses no model.
+
+| Event | When | Fields besides `session`, `turn`, `app` and `at` |
+|---|---|---|
+| `turn.started` | Claude or Codex starts working | |
+| `tool.started` | Claude starts a tool | `tool`, `kind` |
+| `tool.finished` | A tool ends | `tool`, `kind`, `ok`, `durationMs` or null |
+| `model.replied` | The model finishes one reply | `model`, `tokens`, `costUsd`, `total` |
+| `turn.finished` | The turn ends | `outcome`, `total` |
+| `git.changed` | After a turn ends, if the project changed | only `commits`, `committed`, `uncommitted`, `untracked` |
+
+- **Ids:** `session`, `turn` and `tool` are numbers made up by this server run. `tool` counts within its turn. A finished turn closes any tool still running in it.
+- **`kind`:** `command`, `edit`, `read`, `search`, `web`, `agent` or `tool`.
+- **`outcome`:** `completed`, `interrupted`, `stopped` (an error or limit) or `unknown` (a new turn began without a recorded end).
+- **`total`:** the turn so far, as `elapsedMs`, `tools` (`finished`, `failed`), `tokens` and `costUsd`.
+- **`tokens`:** `input`, `cacheRead`, `cacheWrite`, `output` and `thinking`. Input leaves out both cache counts. Output includes thinking. `thinking` is null when the app did not record it.
+- **Git:** `committed` and `uncommitted` hold `files`, `added` and `deleted` lines. They cover the whole project since the last report, whoever made the change.
+- **Joining late:** while a turn is active, `snapshot` also has `active`, a list of turns with `startedAt`, `model`, `running` tools and `total`. A turn silent for 15 minutes drops off until its chat changes again.
+
+Activity never contains messages, reasoning, commands, file names, paths, commit messages or tool names.
+
+**`costUsd` is an estimate, not a bill.** It applies the public API prices in [src/pricing.js](src/pricing.js), last checked on 23 December 2026. Subscription plans charge differently. It leaves out subagents, web search fees and Codex fast mode, which Codex does not record. A model missing from the list gives null, and so does the total of any turn that used it.
+
+Codex saves a tool only once it finishes, so it has no `tool.started`. A Claude turn opened by a slash command starts at the first reply. If the server starts more than 64 MiB into a turn, the rest of that turn is not reported.
 
 The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. Set `PEEKPAL_OLLAMA_PORT` if Ollama does not use 11434. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
 

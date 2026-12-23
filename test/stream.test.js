@@ -39,6 +39,35 @@ test('story SSE authenticates, shares published stories and restores the latest 
   assert.deepEqual(await once(newcomer, 'data'), [encode(2, 'snapshot', { story })])
 })
 
+test('a burst of activity reaches a healthy viewer, and a newcomer sees the active turns', async t => {
+  const turns = []
+  const feed = createStoryFeed('test', () => turns)
+  t.after(() => feed.close())
+  feed.server.listen(0, host)
+  await once(feed.server, 'listening')
+  async function connect() {
+    const request = get({ host, port: feed.server.address().port, path: storiesPath, headers: { authorization: 'Bearer test' } })
+    const [response] = await once(request, 'response')
+    return response.setEncoding('utf8')
+  }
+  const viewer = await connect()
+  let received = ''
+  viewer.on('data', data => { received += data })
+  const events = Array.from({ length: 400 }, (_, tool) => ({ event: 'tool.started', data: { tool, kind: 'command' } }))
+  feed.publishActivity(events)
+  feed.publishActivity(events)
+  feed.publish({ sourceRevision: 1, markdown: '# After the burst' })
+  const deadline = Date.now() + 2000
+  while (!received.includes('After the burst') && Date.now() < deadline) await wait(5)
+  assert.equal(received.match(/event: tool.started/g)?.length, 800)
+  assert.match(received, /id: 802\nevent: story.updated/)
+
+  turns.push({ session: 1, turn: 1 })
+  assert.deepEqual(await once(await connect(), 'data'), [encode(802, 'snapshot', {
+    story: { sourceRevision: 1, markdown: '# After the burst' }, active: turns,
+  })])
+})
+
 test('candidates start immediately, join the pending run, and can produce no story', async t => {
   const jobs = []
   const published = []

@@ -1,6 +1,6 @@
 import { get } from 'node:http'
 import { once } from 'node:events'
-import { host, port, storiesPath } from './stream.js'
+import { encode, host, port, storiesPath } from './stream.js'
 
 export async function watch(token, mode) {
   const request = get({ host, port, path: storiesPath, headers: { Authorization: 'Bearer ' + token } })
@@ -18,12 +18,17 @@ export async function watch(token, mode) {
       const frame = buffer.slice(0, boundary + 2)
       buffer = buffer.slice(boundary + 2)
       let output = frame
-      if (!mode || mode === '--json') {
+      if (mode !== '--sse') {
         const [idLine, eventLine, body] = frame.split('\n')
         const id = Number(idLine.slice(4))
         const event = eventLine.slice(7)
         const data = JSON.parse(body.slice(6))
+        if (mode !== '--json') {
+          if (event !== 'snapshot' && event !== 'story.updated') continue
+          delete data.active
+        }
         output = mode === '--json' ? JSON.stringify({ id, event, data }) + '\n'
+          : mode === '--stories' ? encode(id, event, data)
           : ((event === 'snapshot' ? data.story?.markdown : data.markdown) ??
             'PeekPal · waiting for a project story') + '\n\n'
       }

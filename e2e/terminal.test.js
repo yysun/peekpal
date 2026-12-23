@@ -112,6 +112,65 @@ test('startup and WAL-only signals stay quiet; a changed Claude chat triggers a 
   assert.equal(readdirSync(home).filter(file => file.endsWith('.key')).length, 0)
 })
 
+test('live activity follows Claude and Codex turns without leaking what they say', { timeout: 60_000 }, async t => {
+  const { home, project, env, chat, user, agent, event, claudeChat, claudeUser, claudeRow, run } = await setup(t)
+  const git = (...args) => assert.equal(spawnSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args],
+    { cwd: project, env }).status, 0)
+  git('commit', '-qam', 'Private commit message')
+  const server = run('serve')
+  await expect(server, /listening on/, 'err')
+  const live = run('watch', '--sse')
+  const stories = run('watch', '--stories')
+  await expect(live, /event: snapshot/)
+  await expect(stories, /event: snapshot/)
+  const frames = name => live.out.split('\n\n').filter(frame => frame.includes('event: ' + name + '\n'))
+    .map(frame => JSON.parse(frame.split('data: ')[1]))
+
+  const usage = { input_tokens: 1000, cache_read_input_tokens: 40_000, output_tokens: 2000, output_tokens_details: { thinking_tokens: 1500 } }
+  const reply = (id, part, stop_reason) => claudeRow('assistant', [part], {}, { id, stop_reason, model: 'claude-opus-5-6', usage })
+  const work = claudeChat(claudeUser('Private prompt') +
+    reply('m1', { type: 'tool_use', id: 'a', name: 'Bash', input: { command: 'private-command' } }, 'tool_use'))
+  await expect(live, /event: tool.started/)
+  assert.equal(frames('tool.finished').length, 0)
+  const newcomer = run('watch', '--json')
+  await expect(newcomer, /"active"/)
+  assert.deepEqual(JSON.parse(newcomer.out.split('\n')[0]).data.active[0].running, [{ tool: 1, kind: 'command' }])
+  const reader = run('watch')
+  await expect(reader, /waiting for a project story/)
+
+  appendFileSync(join(project, 'README.md'), 'Another private line\n')
+  work.append(claudeRow('user', [{ type: 'tool_result', tool_use_id: 'a', content: 'private-output' }]) +
+    reply('m2', { type: 'text', text: 'Watched reply' }, 'end_turn'))
+  await expect(live, /event: git.changed/)
+  const [end] = frames('turn.finished')
+  assert.equal(end.outcome, 'completed')
+  assert.deepEqual(end.total.tokens, { input: 2000, cacheRead: 80_000, cacheWrite: 0, output: 4000, thinking: 3000 })
+  assert.equal(end.total.costUsd, 0.104)
+  assert.deepEqual(frames('git.changed'), [{ commits: 0, committed: { files: 0, added: 0, deleted: 0 },
+    uncommitted: { files: 1, added: 1, deleted: 0 }, untracked: 0 }])
+
+  chat(user('Outside project') + event('task_complete'), join(home, 'outside'))
+  chat(user('Private request') + JSON.stringify({ timestamp: new Date().toISOString(), type: 'turn_context',
+    payload: { model: 'gpt-6.3-astra' } }) + '\n' +
+    event('token_count', { info: { total_token_usage: { total_tokens: 1100 },
+      last_token_usage: { input_tokens: 1000, output_tokens: 100 } } }) +
+    event('item_completed', { started_at_ms: 1, completed_at_ms: 51,
+      item: { id: 'x', type: 'CommandExecution', status: 'completed', exit_code: 0, command: ['private-command'] } }) +
+    agent('Watched result', 'final_answer') + event('task_complete'))
+  await expect(live, /"app":"codex"[^\n]*"outcome":"completed"/)
+  assert.equal(frames('model.replied').at(-1).costUsd, 0.012)
+  assert.equal(frames('tool.finished').at(-1).durationMs, 50)
+  assert.equal(frames('turn.started').length, 2)
+  // Stories keep their own pace of at least 20 seconds between model calls.
+  await expect(stories, /event: story.updated/, 'out', 25_000)
+
+  const activity = live.out.split('\n\n').filter(frame => !/event: (snapshot|story.updated)/.test(frame)).join()
+  assert.doesNotMatch(activity, /private|Watched|Outside|Bash|README|account/i)
+  assert.ok(!activity.includes(home))
+  assert.doesNotMatch(stories.out + reader.out, /turn\.|tool\.|git\.|model\.|active/)
+  assert.equal(server.err.includes('activity unavailable'), false)
+})
+
 test('missed notifications recover on the fallback; the model can skip routine progress', { timeout: 75_000 }, async t => {
   const { chat, user, agent, event, run, ollama } = await setup(t, { missNotifications: true })
   const server = run('serve')
