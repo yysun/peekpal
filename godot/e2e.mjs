@@ -13,7 +13,7 @@ writeFileSync(join(project, 'README.md'), 'fixture\n'); spawnSync('git', ['init'
 writeFileSync(join(root, 'state_5.sqlite-wal'), 'x')
 const serve = () => { const c = spawn(process.execPath, [P + '/bin/peekpal.js', 'serve'], { cwd: project, env, stdio: ['ignore', 'inherit', 'inherit'] }); return c }
 let server = serve(); await wait(1200)
-const viewer = spawn(process.env.GODOT ?? '/Applications/Godot.app/Contents/MacOS/Godot', ['--path', import.meta.dirname, '--', '--project=' + project, '--port=24533', '--report=1', '--quit=20'], { env: { ...env, HOME: process.env.HOME }, stdio: 'inherit' })
+const viewer = spawn(process.env.GODOT ?? '/Applications/Godot.app/Contents/MacOS/Godot', ['--path', import.meta.dirname, ...process.argv.slice(2), '--', '--project=' + project, '--port=24533', '--report=1', '--quit=20'], { env: { ...env, HOME: process.env.HOME }, stdio: 'inherit' })
 const done = new Promise(r => viewer.on('exit', r))
 await wait(3500)
 const chat = claudeChat(claudeUser('Check it') + claudeSays('Real server story · 中文也能写'))

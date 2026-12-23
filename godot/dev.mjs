@@ -1,21 +1,24 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { port } from '../src/stream.js'
 
 const app = '/Applications/Godot.app/Contents/MacOS/Godot'
 const godot = process.env.GODOT ?? (existsSync(app) ? app : 'godot')
 const project = realpathSync(process.cwd())
-const args = ['--path', import.meta.dirname, ...process.argv.slice(2), '--', '--project=' + project, '--port=' + port]
+// `--path godot-3d` runs and watches the other viewer.
+const extra = process.argv.slice(2), at = extra.indexOf('--path')
+const root = at < 0 ? import.meta.dirname : resolve(extra.splice(at, 2)[1])
+const args = ['--path', root, ...extra, '--', '--project=' + project, '--port=' + port]
 const source = /\.(gd|gdshader|gdshaderinc|tscn|scn|tres|res|godot|theme|json|svg|png|jpe?g|webp|ttf|otf|wav|ogg|mp3|glb|gltf)$/i
 
 // Poll this small source tree so saves work even when native file events are unavailable.
-function snapshot(dir = import.meta.dirname, files = new Map()) {
+function snapshot(dir = root, files = new Map()) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.')) continue
     const path = join(dir, entry.name)
     if (entry.isDirectory()) snapshot(path, files)
-    else if (entry.isFile() && source.test(entry.name)) {
+    else if ((entry.isFile() || entry.isSymbolicLink()) && source.test(entry.name)) {
       const stat = statSync(path, { throwIfNoEntry: false })
       if (stat) files.set(path, `${stat.ino}:${stat.mtimeMs}:${stat.size}`)
     }
@@ -79,5 +82,5 @@ const watcher = setInterval(() => {
 }, 250)
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
-console.log('[dev:godot] Watching', import.meta.dirname, '(Ctrl+C to stop)')
+console.log('[dev:godot] Watching', root, '(Ctrl+C to stop)')
 start()
