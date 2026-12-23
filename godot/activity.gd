@@ -112,10 +112,10 @@ func show_meter(total: Dictionary) -> void:
 func _process(d: float) -> void:
 	clock += d
 	var current = null
-	# A closed app never reports its end. After 15 quiet minutes, forget the turn, as the server does.
-	for id in turns.keys():
-		if clock - turns[id].touched >= 900.0: turns.erase(id)
-	for t in turns.values():
+	# A closed app never reports its end, so hide a turn after 15 quiet minutes, as the server does.
+	# Keep its start time, because a long command can still finish.
+	var live := turns.values().filter(func(t): return clock - t.touched < 900.0)
+	for t in live:
 		if current == null or t.touched >= current.touched: current = t
 	var line := rest if clock < rest_until else ""
 	var phrase := line
@@ -123,7 +123,7 @@ func _process(d: float) -> void:
 		var doing: String = NOW.get(current.running.values()[-1], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
 		phrase = "%s is %s" % [current.app.capitalize(), doing]
 		line = "%s  ·  %s" % [phrase, span(clock - current.since)]
-		if turns.size() > 1: line += "   +%d more" % (turns.size() - 1)
+		if live.size() > 1: line += "   +%d more" % (live.size() - 1)
 		show_meter(current.total)
 	elif line == "": meter.text = ""
 	if phrase != shown:
