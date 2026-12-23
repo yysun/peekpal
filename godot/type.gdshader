@@ -17,9 +17,12 @@ void fragment(){
 	float a = leaving ? 1.0 - smoothstep(0.0, 0.28, t) : smoothstep(1.45, 1.95, t);
 	// The light that is writing also falls on settled words nearby. They never move.
 	vec2 d = at + lp - nib; float l = nib_on * exp(-dot(d, d) / 30000.0);
-	float beam = fract(clock * 0.15) * (width + 900.0) - 450.0;
-	float off = (lp.x + lp.y * 0.25 - beam) / 170.0;
-	float warm = sweep * exp(-off * off);
-	COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.66, 0.30) * 1.35, warm * 0.85);
+	// A bright centre with a wide amber edge. The rest of the title dims a little, so the light stands out.
+	float beam = fract(clock * 0.28) * (width + 1100.0) - 550.0;
+	float off = lp.x + lp.y * 0.25 - beam;
+	float edge = exp(-off * off / 78000.0), core = exp(-off * off / 6500.0);
+	vec3 lit = mix(COLOR.rgb * 0.62, vec3(1.0, 0.42, 0.08) * 1.5, edge);
+	lit = mix(lit, vec3(1.0, 0.90, 0.62) * 2.2, core);
+	COLOR.rgb = mix(COLOR.rgb, lit, sweep);
 	COLOR.rgb *= (1.0 + l * 0.55) * mix(0.4, 1.0, awake); COLOR.a *= a;
 }
