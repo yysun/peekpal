@@ -3,6 +3,7 @@ shader_type canvas_item;
 uniform float t_write = 1.0e6;
 uniform float dur = 1.5;
 uniform float line_h = 40.0;
+uniform float tight = 0.0; // How far a line reaches into the next one.
 uniform float width = 900.0;
 uniform float lines = 1.0;
 uniform bool leaving = false;
@@ -12,7 +13,7 @@ uniform float sweep = 0.0; // Warm light crossing a live title. The letters stay
 varying vec2 lp;
 void vertex(){ lp = VERTEX; }
 void fragment(){
-	float ord = (floor(clamp(lp.y / line_h, 0.0, lines - 1.0)) + clamp(lp.x / width, 0.0, 1.0)) / lines;
+	float ord = (floor(clamp((lp.y - tight) / line_h, 0.0, lines - 1.0)) + clamp(lp.x / width, 0.0, 1.0)) / lines;
 	float t = clock - t_write - ord * dur;
 	float a = leaving ? 1.0 - smoothstep(0.0, 0.28, t) : smoothstep(1.45, 1.95, t);
 	// The light that is writing also falls on settled words nearby. They never move.

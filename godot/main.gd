@@ -7,6 +7,7 @@ const PALETTE := [Color(0.16, 0.95, 0.72), Color(0.36, 0.60, 1.0), Color(0.86, 0
 const AMBER := Color(1.0, 0.74, 0.40)
 const TexW := 256
 const HOLD := 1.9
+const TIGHT := 30.0 # Taken out between the lines of the headline.
 var clock := 0.0
 var client: Node
 var act: Node2D
@@ -109,41 +110,44 @@ func parse(md: String) -> Dictionary:
 			else: st.chg = (st.chg + " " + t).strip_edges()
 	return s
 
-func type_label(size: int, font: Font, ink: Color) -> Label:
+func type_label(size: int, font: Font, ink: Color, tight := 0.0) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", font); l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", ink); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if tight > 0.0: l.add_theme_constant_override("line_spacing", l.get_theme_constant("line_spacing") - int(tight))
 	return l
 
-func block(id: String, count: int, size: int, font: Font, ink: Color, tint: Color, lift: float) -> Dictionary:
+func block(id: String, count: int, size: int, font: Font, ink: Color, tint: Color, lift: float, tight := 0.0) -> Dictionary:
 	if blocks.has(id):
 		blocks[id].size = size; return blocks[id] # Text gets smaller when more columns share the screen.
 	var pair := []
 	for i in 2:
-		var l := type_label(size, font, ink); l.material = shade("type.gdshader"); l.z_index = 1; add_child(l); pair.append(l)
+		var l := type_label(size, font, ink, tight); l.material = shade("type.gdshader"); l.material.set_shader_parameter("tight", tight); l.z_index = 1; add_child(l); pair.append(l)
 	var mat := points(count, "ink.gdshader", 2)
 	mat.set_shader_parameter("ink", Vector3(ink.r, ink.g, ink.b)); mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b)); mat.set_shader_parameter("lift", lift)
 	var empty := ImageTexture.create_from_image(Image.create_empty(TexW, ceili(count / float(TexW)), false, Image.FORMAT_RGBAF))
-	blocks[id] = {"n": count, "size": size, "font": font, "ink": ink, "pair": pair, "mat": mat, "text": "", "place": [], "tex": empty}
+	blocks[id] = {"n": count, "size": size, "tight": tight, "font": font, "ink": ink, "pair": pair, "mat": mat, "text": "", "place": [], "tex": empty}
 	return blocks[id]
 
 # Draw the text off screen, then give each particle a pixel of a letter, in reading order.
 func sample(b: Dictionary, text: String, pos: Vector2, wide: float, max_lines: int) -> Dictionary:
 	for c in sv.get_children(): c.free()
-	var l := type_label(b.size, b.font, Color.WHITE); l.size = Vector2(wide, 10); l.text = text
+	var l := type_label(b.size, b.font, Color.WHITE, b.tight); l.size = Vector2(wide, 10); l.text = text
 	l.max_lines_visible = max_lines; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	sv.add_child(l)
 	var lines: int = clampi(l.get_line_count(), 1, max_lines)
 	var lh: float = l.get_line_height() + l.get_theme_constant("line_spacing")
-	l.size = Vector2(wide, lh * lines)
-	sv.size = Vector2i(int(wide), ceili(lh * lines) + 4); sv.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# Letters keep their full height, so a line ends lower than the next one starts.
+	var tall: float = lh * lines + b.tight
+	l.size = Vector2(wide, tall)
+	sv.size = Vector2i(int(wide), ceili(tall) + 4); sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	var img := sv.get_texture().get_image(); img.convert(Image.FORMAT_RGBA8)
 	var d := img.get_data(); var w := img.get_width(); var h := img.get_height()
 	var hit := PackedInt32Array(); var right := 1
 	for ln in lines:
-		var y1 := mini(h, int(lh * (ln + 1)))
+		var y1 := mini(h, int(lh * (ln + 1) + b.tight))
 		for x in w:
-			for y in range(int(lh * ln), y1):
+			for y in range(int(lh * ln + b.tight) if ln > 0 else 0, y1):
 				if d[(y * w + x) * 4 + 3] > 90: hit.append(y * w + x); right = maxi(right, x)
 	var rows := ceili(b.n / float(TexW))
 	var f := PackedFloat32Array(); f.resize(TexW * rows * 4)
@@ -151,9 +155,9 @@ func sample(b: Dictionary, text: String, pos: Vector2, wide: float, max_lines: i
 		for i in b.n:
 			var p := hit[mini(int((i + randf()) / b.n * hit.size()), hit.size() - 1)]; var x := p % w; var y := p / w
 			f[i * 4] = pos.x + x + randf(); f[i * 4 + 1] = pos.y + y + randf()
-			f[i * 4 + 2] = (clampf(floorf(y / lh), 0, lines - 1) + x / float(right)) / lines; f[i * 4 + 3] = 1.0
+			f[i * 4 + 2] = (clampf(floorf((y - b.tight) / lh), 0, lines - 1) + x / float(right)) / lines; f[i * 4 + 3] = 1.0
 	var out := Image.create_from_data(TexW, rows, false, Image.FORMAT_RGBAF, f.to_byte_array())
-	return {"tex": ImageTexture.create_from_image(out), "lines": lines, "lh": lh, "right": float(right), "h": lh * lines}
+	return {"tex": ImageTexture.create_from_image(out), "lines": lines, "lh": lh, "right": float(right), "h": tall}
 
 func show_story(md: String) -> void:
 	working = true
@@ -164,7 +168,7 @@ func show_story(md: String) -> void:
 	var small := n > 3
 	var head: String = s.head
 	if " · " in head: head = head.split(" · ", true, 1)[1]
-	var todo: Array = [[block("head", 90000, 132, serif, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0), head, Vector2(LEFT - 4, 92), 2, 1.9, FULL]]
+	var todo: Array = [[block("head", 90000, 132, serif, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 92), 2, 1.9, FULL]]
 	var keep := {"head": true}
 	for i in n:
 		var st: Dictionary = s.streams[i]
