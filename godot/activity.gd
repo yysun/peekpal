@@ -21,6 +21,7 @@ var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var shown := ""
 var prefix := "" # The time being replayed. Empty for live.
+var quiet := false # Keep count of what happened without adding words, while moving through a replay.
 var endings := false # Show finished turns in the river, when there is too much to show it all.
 
 func word(text: String, size: int, c: Color) -> Label:
@@ -46,6 +47,7 @@ func span(seconds: float) -> String:
 
 # Repeats of the newest word become a count, so a burst of quick tools stays readable.
 func flow_in(text: String, c: Color, countable := true) -> void:
+	if quiet: return
 	if countable and not words.is_empty():
 		var last: Dictionary = words[-1]
 		if last.text == text and last.label.position.x > RIGHT - 480.0:

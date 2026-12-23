@@ -10,7 +10,11 @@ var live: Node2D
 var past: Node2D
 var file := "user://visits.cfg"
 var clock := 0.0
-var queue: Array = [] # [seconds, event, data]
+var queue: Array = [] # [seconds, event, data], all of it, so the viewer can move back and forth
+var next := 0
+var spot := 0.0 # Where playback is, in seconds on screen.
+var length := 0.0
+var paused := false
 var waiting := false
 var playing := false
 var automatic := false
@@ -19,7 +23,7 @@ var incomplete := false # Some missed work was never shown, so keep the old visi
 var newest := 0.0
 var saved := 0.0
 var seen := {}
-var rest_until := 0.0 # Leave the last line readable before going live.
+var finished := 0
 
 func iso(t: float) -> String:
 	return "%s.%03dZ" % [Time.get_datetime_string_from_unix_time(int(t)), int(fposmod(t, 1.0) * 1000.0)]
@@ -43,11 +47,13 @@ func save_visit() -> void:
 	saved = clock
 
 func show_past(on: bool) -> void:
-	playing = on; past.visible = on; live.visible = not on
+	playing = on; paused = false; past.visible = on; live.visible = not on
 
 func ask(since: float, auto: bool) -> void:
+	# Going back in the middle of a replay leaves missed work unseen.
+	if not auto and automatic and (waiting or playing): incomplete = true
 	automatic = auto; asked_from = since; waiting = true; queue.clear(); seen.clear(); show_past(false)
-	note.emit("looking for earlier activity  ·  space for live")
+	note.emit("looking for earlier activity")
 	client.ask(iso(since))
 
 func connected(up: bool) -> void:
@@ -60,6 +66,7 @@ func connected(up: bool) -> void:
 
 func go_live(text := "") -> void:
 	waiting = false; queue.clear(); show_past(false)
+	if text == "" and incomplete: text = "earlier activity may be incomplete"
 	if client.up: note.emit(text)
 
 func signature(event: String, d: Dictionary) -> String:
@@ -78,6 +85,7 @@ func answered(data: Dictionary) -> void:
 	elif automatic or asked_from <= visit(): incomplete = false
 	var events: Array = data.get("events", [])
 	print("HISTORY ", events.size(), " stale" if bad else "")
+	if not events.is_empty() and events.size() > READABLE and not events.any(func(e): return e.event == "turn.finished"): events = events.slice(-READABLE)
 	if events.is_empty(): go_live("earlier activity unavailable" if bad else ""); return
 	past.clear(); past.endings = events.size() > READABLE
 	if past.endings: events = events.filter(func(e): return e.event == "turn.finished")
@@ -88,17 +96,20 @@ func answered(data: Dictionary) -> void:
 		if before > 0.0: t += clampf((at - before) / 20.0, 0.0, 1.2)
 		before = at; queue.append([t, e.event, e.data])
 	var squeeze := minf(1.0, LONGEST / maxf(t, 0.001))
-	for q in queue: q[0] = clock + 0.6 + q[0] * squeeze
+	for q in queue: q[0] = 0.6 + q[0] * squeeze
+	# Leave the last line readable before going live.
+	next = 0; spot = 0.0; length = queue[-1][0] + 2.5
 	var extra := "  ·  finished turns only" if past.endings else ""
 	if data.get("skipped", 0) > 0: extra += "  ·  %d earlier events left out" % data.skipped
 	if bad: extra += "  ·  may be incomplete"
-	note.emit("replaying earlier activity" + extra + "  ·  space for live")
+	note.emit("replaying earlier activity" + extra)
 	show_past(true)
 
 func key(code: int) -> void:
 	if not client.up: return
 	if BACK.has(code): ask(Time.get_unix_time_from_system() - BACK[code][1], false)
-	elif code == KEY_SPACE and (waiting or playing):
+	elif code == KEY_SPACE and playing: paused = not paused
+	elif code == KEY_ESCAPE and (waiting or playing):
 		# Choosing live means the rest was not wanted.
 		incomplete = false; go_live()
 
@@ -110,12 +121,25 @@ func _process(d: float) -> void:
 	if not playing:
 		if client.up and not waiting and not incomplete and clock - saved > 5.0: save_visit()
 		return
-	while not queue.is_empty() and queue[0][0] <= clock:
-		var q: Array = queue.pop_front()
-		if seen.has(signature(q[1], q[2])): continue
-		past.prefix = local(q[2].at); past.receive(q[1], q[2]); rest_until = clock + 2.5
-		print("REPLAY ", snappedf(clock, 0.1), " ", q[1])
-	if queue.is_empty() and clock > rest_until: print("LIVE ", live.turns.size()); go_live()
+	if not paused: spot += d
+	while next < queue.size() and queue[next][0] <= spot: show_event(queue[next]); next += 1
+	if next >= queue.size() and spot >= length: print("LIVE ", live.turns.size()); finished += 1; go_live()
+
+func show_event(q: Array) -> void:
+	if seen.has(signature(q[1], q[2])): return
+	past.prefix = local(q[2].at); past.receive(q[1], q[2])
+	if not past.quiet: print("REPLAY ", snappedf(clock, 0.1), " ", q[1])
+
+# Rebuild the picture at that moment. Only the last few events enter the river.
+func seek(to: float) -> void:
+	if not playing: return
+	spot = clampf(to, 0.0, length); next = 0; past.clear()
+	var until := queue.filter(func(q): return q[0] <= spot).size()
+	past.quiet = true
+	while next < until:
+		if next >= until - 6: past.quiet = false
+		show_event(queue[next]); next += 1
+	past.quiet = false
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and client != null and client.up and not waiting and not playing and not incomplete: save_visit()

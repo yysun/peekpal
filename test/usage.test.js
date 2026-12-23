@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { appendFileSync, chmodSync, copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -84,12 +85,15 @@ test('copied, moved, compressed and archived chats count once', async t => {
 
 test('a compressed archived chat is saved on first sight, and a damaged one waits', async t => {
   const { root, save, events, chat, user, event, context, count } = setup(t)
-  const work = chat(user('Go') + context + count(1100, 100) + event('task_complete'))
+  const work = chat(user('Go') + context + count(1100, 100) + event('note', { filler: randomBytes(400_000).toString('hex') }) + event('task_complete'))
   const packed = zstdCompressSync(readFileSync(work.file))
   rmSync(work.file)
   mkdirSync(join(root, 'archived_sessions'))
   const file = join(root, 'archived_sessions', basename(work.file) + '.zst')
   writeFileSync(file, 'damaged')
+  assert.deepEqual([(await save()).unavailable, events().length], [1, 0])
+  // Node unpacks a cut-off file without an error, so half a chat must not pass for a whole one.
+  writeFileSync(file, packed.subarray(0, packed.length >> 1))
   assert.deepEqual([(await save()).unavailable, events().length], [1, 0])
   writeFileSync(file, packed)
   assert.deepEqual([(await save()).unavailable, events().length], [0, 3])
@@ -231,4 +235,31 @@ test('history needs the key and a valid time', async t => {
   for (const bad of ['', 'yesterday', '2026-13-40T00:00:00Z', '%E0']) assert.equal((await ask('/history?since=' + bad)).status, 400)
   assert.equal((await ask('/history?since=1970-01-01T00:00:00Z')).status, 503)
   assert.deepEqual(asked, [Date.parse(at), 0])
+})
+
+test('one odd row costs only itself', async t => {
+  const { save, events, claudeChat, claudeUser, claudeRow, reply, call, result, says } = setup(t)
+  claudeChat(claudeUser('Go') + claudeRow('assistant', [says('No id')], {}, { stop_reason: 'tool_use', usage: { output_tokens: 1 } }) +
+    reply('m1', [call('a', 'Bash')], 'tool_use') + result('a') + reply('m2', [says('Done')], 'end_turn') +
+    claudeRow('assistant', [says('Woke without an id')]) + claudeUser('No uuid', { uuid: undefined }))
+  const { unreadable, unavailable } = await save()
+  assert.deepEqual([unreadable, unavailable], [2, 0])
+  assert.deepEqual(events().map(({ event }) => event).sort(),
+    ['model.replied', 'model.replied', 'tool.finished', 'tool.started', 'turn.finished', 'turn.started', 'turn.started'])
+})
+
+test('a chat forked in the middle of a turn keeps the rest of that turn', async t => {
+  const { project, save, open, claudeChat, claudeRow, reply, call, says } = setup(t)
+  const at = seconds => ({ timestamp: new Date(Date.now() - 60_000 + seconds * 1000).toISOString() })
+  const timed = (rows, seconds) => rows.trim().split('\n').map(row => JSON.stringify({ ...JSON.parse(row), ...at(seconds) }) + '\n').join('')
+  const prompt = (text, seconds) => claudeRow('user', [{ type: 'text', text }], { origin: { kind: 'human' }, ...at(seconds) })
+  const shared = prompt('Go', 0) + timed(reply('m1', [call('a', 'Bash')], 'tool_use'), 1)
+  claudeChat(shared + prompt('Another way', 5))
+  await new Promise(resolve => setTimeout(resolve, 10))
+  claudeChat(shared + timed(claudeRow('user', [{ type: 'tool_result', tool_use_id: 'a', content: 'x' }]), 8) + timed(reply('m2', [says('Done')], 'end_turn'), 9))
+  await save()
+  const { events } = open(db => readUsageHistory(db, project, 0))
+  assert.deepEqual(events.map(({ event, data: { turn, outcome } }) => [event, turn, outcome]), [
+    ['turn.started', 1, undefined], ['model.replied', 1, undefined], ['tool.started', 1, undefined], ['turn.started', 2, undefined],
+    ['tool.finished', 1, undefined], ['model.replied', 1, undefined], ['turn.finished', 1, 'completed']])
 })

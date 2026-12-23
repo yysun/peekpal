@@ -15,6 +15,8 @@ var replay: Node
 var mats: Array[ShaderMaterial] = []
 var blocks := {}
 var names: Array[Label] = []
+var columns := 0
+var pressed := false
 var queue: Array[String] = []
 var busy_until := 0.0
 var working := false
@@ -73,9 +75,11 @@ func _ready() -> void:
 	replay = load("res://replay.gd").new(); replay.client = client; replay.live = act; replay.past = past
 	replay.file = arg("visits", replay.file); client.history.connect(replay.answered)
 	replay.note.connect(func(text):
-		foot.text = text if replay.waiting or text.begins_with("replaying") else "live  ·  127.0.0.1:%d%s%s  ·  replay  1 last hour  2 last day  3 last week" % [client.port, arg("note", ""), "  ·  " + text if text != "" else ""]
+		foot.text = text if replay.waiting or text.begins_with("replaying") else "live  ·  127.0.0.1:%d%s%s" % [client.port, arg("note", ""), "  ·  " + text if text != "" else ""]
 		foot.add_theme_color_override("font_color", AMBER if replay.waiting or text.begins_with("replaying") else Color(0.36, 0.42, 0.52)))
-	add_child(client); add_child(replay)
+	var controls := load("res://controls.gd").new() as HBoxContainer
+	controls.replay = replay; controls.font = sans
+	add_child(client); add_child(replay); add_child(controls)
 
 func plain(size: int, c: Color) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", sans); l.add_theme_font_size_override("font_size", size)
@@ -103,14 +107,15 @@ func type_label(size: int, font: Font, ink: Color) -> Label:
 	return l
 
 func block(id: String, count: int, size: int, font: Font, ink: Color, tint: Color, lift: float) -> Dictionary:
-	if blocks.has(id): return blocks[id]
+	if blocks.has(id):
+		blocks[id].size = size; return blocks[id] # Text gets smaller when more columns share the screen.
 	var pair := []
 	for i in 2:
 		var l := type_label(size, font, ink); l.material = shade("type.gdshader"); l.z_index = 1; add_child(l); pair.append(l)
 	var mat := points(count, "ink.gdshader", 2)
 	mat.set_shader_parameter("ink", Vector3(ink.r, ink.g, ink.b)); mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b)); mat.set_shader_parameter("lift", lift)
 	var empty := ImageTexture.create_from_image(Image.create_empty(TexW, ceili(count / float(TexW)), false, Image.FORMAT_RGBAF))
-	blocks[id] = {"n": count, "size": size, "font": font, "ink": ink, "pair": pair, "mat": mat, "text": "", "tex": empty}
+	blocks[id] = {"n": count, "size": size, "font": font, "ink": ink, "pair": pair, "mat": mat, "text": "", "place": [], "tex": empty}
 	return blocks[id]
 
 # Draw the text off screen, then give each particle a pixel of a letter, in reading order.
@@ -155,30 +160,32 @@ func show_story(md: String) -> void:
 	var keep := {"head": true}
 	for i in n:
 		var st: Dictionary = s.streams[i]
-		var at := Vector2(LEFT + (i % cols) * (colw + GAP), (580.0 if n <= 4 else 500.0) + (i / cols) * 262.0)
+		var at := column(i, n, cols, colw)
 		var tint: Color = PALETTE[i]
 		while names.size() <= i: names.append(plain(19, PALETTE[names.size()]))
-		names[i].text = st.name; names[i].position = at
-		if names[i].modulate.a < 0.5: names[i].create_tween().tween_property(names[i], "modulate:a", 1.0, 0.8).set_delay(2.0 + i * 0.6)
 		todo.append([block("c%d" % i, 34000, 29 if small else 40, body, Color(0.94, 0.95, 0.98), tint, 150.0), st.chg, at + Vector2(0, 38), 4, 1.2, colw])
-		todo.append([block("o%d" % i, 16000, 19 if small else 24, sans, AMBER, AMBER, 90.0), st.open, at + Vector2(0, 212 if small else 292), 2, 0.8, colw])
+		todo.append([block("o%d" % i, 16000, 19 if small else 24, sans, AMBER, AMBER, 90.0), st.open, at + Vector2(0, (212 if n > 4 else 224) if small else 292), 2, 0.8, colw])
 		keep["c%d" % i] = true; keep["o%d" % i] = true
-	for i in range(n, names.size()): names[i].modulate.a = 0.0
 	for id in blocks:
 		if not keep.has(id) and blocks[id].text != "": todo.append([blocks[id], "", Vector2.ZERO, 1, 0.4, colw])
 	if context.text != s.ctx:
 		context.text = s.ctx; context.position = Vector2(LEFT, 446); context.modulate.a = 0.0
 		context.create_tween().tween_property(context, "modulate:a", 1.0, 1.4).set_delay(2.4)
-	# Settled passages stay still: only changed text is rewritten.
+	# Settled passages stay still: only text that changed, moved or was resized is rewritten.
 	var ready: Array = []
 	for t in todo:
-		if t[0].text != t[1]: ready.append([t, await sample(t[0], t[1], t[2], t[5], t[3])])
+		if t[0].text != t[1] or (t[1] != "" and t[0].place != [t[0].size, t[2], t[5]]): ready.append([t, await sample(t[0], t[1], t[2], t[5], t[3])])
 	var at := clock + 0.3
 	schedule.clear()
+	# With a new number of columns, everything below the headline moves at once, so nothing crosses or loses its heading.
+	var moved := n != columns; columns = n
+	var headed := false
 	for r in ready:
 		var t: Array = r[0]; var b: Dictionary = t[0]; var q: Dictionary = r[1]
+		if moved and not headed and b != blocks.head: headings(s.streams, n, cols, colw, at - clock); headed = true
 		b.mat.set_shader_parameter("old_tex", b.tex); b.mat.set_shader_parameter("new_tex", q.tex)
 		var leaving: Label = b.pair[0]; var coming: Label = b.pair[1]; b.pair = [coming, leaving]
+		coming.add_theme_font_size_override("font_size", b.size); b.place = [b.size, t[2], t[5]]
 		coming.max_lines_visible = t[3]; coming.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		coming.position = t[2]; coming.text = t[1]; coming.size = Vector2(t[5], q.h)
 		var cm: ShaderMaterial = coming.material
@@ -188,15 +195,31 @@ func show_story(md: String) -> void:
 			m.set_shader_parameter("t_write", at); m.set_shader_parameter("dur", t[4])
 		b.tex = q.tex; b.text = t[1]
 		if t[1] != "": schedule.append([at + 1.6, at + 1.6 + t[4], t[2], q])
-		at += t[4] + 0.1
+		if not moved or b == blocks.head: at += t[4] + 0.1
+	if moved: at += 1.3
+	if not headed: headings(s.streams, n, cols, colw, 0.3)
 	busy_until = at + 1.9 + HOLD
 	working = false
+
+func headings(streams: Array, n: int, cols: int, colw: float, delay: float) -> void:
+	for i in names.size():
+		var l := names[i]
+		var text: String = streams[i].name if i < n else ""
+		var place := column(i, n, cols, colw) if i < n else l.position
+		if l.text == text and l.position == place: continue
+		var w := l.create_tween()
+		w.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(delay)
+		w.tween_callback(func(): l.text = text; l.position = place)
+		if text != "": w.tween_property(l, "modulate:a", 1.0, 0.8).set_delay(0.6)
+
+func column(i: int, n: int, cols: int, colw: float) -> Vector2:
+	return Vector2(LEFT + (i % cols) * (colw + GAP), (580.0 if n <= 4 else 500.0) + (i / cols) * 262.0)
 
 func _process(d: float) -> void:
 	clock += d
 	if arg("report", "") != "" and int(clock) != int(clock - d): print("FPS ", int(clock), " ", Engine.get_frames_per_second())
-	var press := arg("press", "").split("@") # For checks: --press=1@12 presses 1 after 12 seconds.
-	if press.size() == 2 and clock >= float(press[1]) and clock - d < float(press[1]): replay.key(press[0].unicode_at(0))
+	# For checks: press this key once the first replay has gone live.
+	if not pressed and replay.finished > 0 and arg("press", "") != "": pressed = true; replay.key(arg("press", "").unicode_at(0))
 	if clock > float(arg("quit", "1e9")): get_tree().quit()
 	if not working and clock > busy_until and awake > 0.9 and not queue.is_empty(): show_story(queue.pop_front())
 	# The point of light sits where words are landing.

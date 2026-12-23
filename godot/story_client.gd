@@ -34,6 +34,7 @@ func ask(from: String) -> void:
 	past = HTTPClient.new(); past.connect_to_host("127.0.0.1", port)
 
 func answer(data: Dictionary) -> void:
+	if data.is_empty(): print("HISTORY FAILED status %d, code %d, %d bytes" % [past.get_status(), past.get_response_code(), past_buf.size()])
 	past = null; history.emit(data)
 
 func poll_history(d: float) -> void:

@@ -35,9 +35,11 @@ export function openStore({ write = false } = {}) {
   if (!stat.isFile() || stat.uid !== process.getuid() || stat.nlink !== 1 || (stat.mode & 0o077)) {
     throw new Error('The usage store must be a private file owned by you')
   }
-  const db = new DatabaseSync(path, { readOnly: !write })
+  // Not opened read-only: a reader must be able to clean up after an export that was killed.
+  const db = new DatabaseSync(path)
   try {
     db.exec('PRAGMA busy_timeout = 10000')
+    if (!write) db.exec('PRAGMA query_only = ON')
     if (write) {
       transaction(db, () => {
         if (db.prepare('PRAGMA user_version').get().user_version === 0) db.exec(schema)
@@ -76,7 +78,11 @@ function readFile(file, limit = file.size) {
     const bytes = readBytes(fd, 0, size)
     if (bytes.length !== size) throw new Error('Chat file changed')
     if (!file.path.endsWith('.zst')) return bytes
-    return zstdDecompressSync(bytes, size < file.size ? { finishFlush: zlib.ZSTD_e_flush } : {})
+    if (size < file.size) return zstdDecompressSync(bytes, { finishFlush: zlib.ZSTD_e_flush })
+    const unpacked = zstdDecompressSync(bytes)
+    // Node unpacks a cut-off file without complaint. A whole chat ends with a complete row.
+    if (unpacked.at(-1) !== 10) throw new Error('Chat file is incomplete')
+    return unpacked
   } finally {
     closeSync(fd)
   }

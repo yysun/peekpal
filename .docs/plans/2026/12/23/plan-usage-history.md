@@ -22,7 +22,7 @@
 9. **The server supplies history, the viewer replays it.** `GET /history?since=<ISO time>` on the same port, with the same key and header checks, returns `{since, stale, skipped, events}` as JSON. Events have the live shape. Totals cover the whole turn, but only events later than `since` are returned, so nothing already watched repeats. Projects are chosen by the live folder rule. At most the latest 50,000 events are sent, and `skipped` counts the rest. `/stories` is unchanged. The operator set this split.
 10. **Export in a child process.** `serve` runs `peekpal export` as a child at startup and before each history answer. A request never relies on an export that was already running when it arrived, because that run may have passed a chat that changed since. It waits for one follow-up run, shared by every request that is waiting. SQLite waits for a busy store. If export fails, the answer comes from what is saved, with `stale: true`.
 11. **Two activity views, no handover.** Living Type connects to live first and feeds a hidden live view throughout. It then asks for history and plays it in a second view, skipping any event the live view has already received when its turn to play comes (same app, event, time and tool or outcome). At the end it swaps views. Open turns, numbering and new work during playback therefore need no merging and no second request.
-12. **Living Type owns time.** While live is on screen and connected it saves the time per project in `user://` every few seconds. After a `stale` answer or a failed request it keeps the old time and says history is incomplete, until a complete answer arrives. A gap under a minute is not replayed. The automatic start is at most a week back. Quiet gaps shrink and the whole playback fits 90 s. Above 900 events it plays finished turns only. Keys go back an hour, a day or a week, and one key skips to live.
+12. **Living Type owns time.** While live is on screen and connected it saves the time per project in `user://` every few seconds. After a `stale` answer or a failed request it keeps the old time and says history is incomplete, until a complete answer arrives. A gap under a minute is not replayed. The automatic start is at most a week back. Quiet gaps shrink and the whole playback fits 90 s. Above 900 events it plays finished turns only. Clickable controls, with keys, go back an hour, a day or a week, pause, move through the replay and skip to live. The operator asked for them after finding the keys alone too hidden.
 
 ## Risks
 
@@ -45,14 +45,14 @@
 
 ### 3. The server returns history
 
-- [x] `src/history-events.js`: rebuild live-shaped events from stored rows for a project and start time.
+- [x] `src/activity.js`, `src/usage-store.js`, `src/usage-history.js`: rebuild live-shaped events from stored rows for a project and start time.
 - [x] `src/stream.js`, `bin/peekpal.js`: `/history`, export child at startup and on request, stopped with the server.
 - [x] Tests: rebuilt events equal the live ones, start time inside a turn, project selection, failed export, a chat that changes after the running export has read it, bad or missing time, wrong key, deleted chats.
 
 ### 4. Living Type replays it
 
 - [x] `godot/story_client.gd`: request history. `godot/activity.gd`, `godot/main.gd`: last visit, playback, going back, skipping, and a label for the past.
-- [x] `godot/e2e.mjs`: a second visit replays missed work once while another turn runs throughout, then goes live with one active turn.
+- [x] `godot/replay-e2e.mjs`: a second visit replays missed work once while another turn runs throughout, then goes live with one active turn.
 
 ### 5. Proven and documented
 
@@ -67,3 +67,7 @@
 - 53 of 53 unit tests, 5 of 5 terminal E2E cases and both Living Type checks passed on Node 22.23.4 and Godot 4.8.
 - Rendered with this project's real history. The top line restarted its letter animation on every replayed event and could not be read. Fixed in `godot/activity.gd`.
 - Added on the operator's request during the build: `npm run dev`, which restarts the server when source or prompt files change. Checked on a copy: it restarted after a source edit and a prompt edit, and left no key file.
+- After the first code review: one odd row no longer costs its whole chat, a cut-off compressed file waits instead of passing for complete, and a chat forked in the middle of a turn keeps the rest of that turn. Each has a test. 55 of 55 unit tests, 5 of 5 terminal cases and the replay check passed, the last three times without a window.
+- The operator saw columns overlap after a story grew from three to four. Text kept its first size and place. Fixed in `godot/main.gd` and checked in pictures for three, four and two columns.
+- Replay controls were clicked with real mouse events on this project's saved history: go back, pause, move both ways, play and live.
+- One replay run got no usable history and gave no reason. It did not happen again in 400 client requests or 669 server requests. Both sides now report why.

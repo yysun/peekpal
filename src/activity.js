@@ -167,7 +167,7 @@ class ClaudeChat extends Chat {
       if (prompt?.text) {
         this.end('unknown', date)
         this.#place(row)
-        if (this.#inProject) this.start(date, row.uuid, this.#folder)
+        if (this.#inProject) this.start(date, row.uuid ?? 'at:' + date, this.#folder)
       } else if (prompt?.interrupted) this.end('interrupted', date)
       else if (!this.turn && this.#isCommand(row)) this.#place(row)
       else if (this.turn && Array.isArray(message.content)) {
@@ -182,6 +182,7 @@ class ClaudeChat extends Chat {
     }
     if (!this.#inProject) return
     if (!this.turn) {
+      if (this.context.record && !message.id) throw new Error('A turn needs an id')
       // One reply spans several rows. Only a new reply means Claude woke up again.
       if (message.id === this.#lastReply) return
       this.start(date, message.id, this.#folder)
@@ -205,6 +206,8 @@ class ClaudeChat extends Chat {
     if (message.stop_reason && !['tool_use', 'pause_turn'].includes(message.stop_reason)) {
       this.end(message.stop_reason === 'end_turn' ? 'completed' : 'stopped', date)
     }
+    // Its tools and ending still count. Its tokens cannot be told apart from a copy's.
+    if (this.context.record && usage && !message.id) throw new Error('A reply needs an id')
   }
 }
 
@@ -254,7 +257,12 @@ class CodexChat extends Chat {
 // Read one whole chat from its lines. Every folder counts, and nothing is too old.
 export function readHistory(app, folder, lines) {
   const facts = []
-  const context = { project: null, folder, sessions: 0, turns: 0, record: fact => facts.push(fact) }
+  const context = { project: null, folder, sessions: 0, turns: 0, record }
+  // One odd row must not cost the rest of the chat. The reader counts it as unreadable.
+  function record(fact) {
+    if (![fact.turn, fact.source].every(id => typeof id === 'string' && id)) throw new Error('Missing id')
+    facts.push(fact)
+  }
   const chat = new (app === 'codex' ? CodexChat : ClaudeChat)(app, { size: 0 }, 0, context)
   let unreadable = 0
   for (const line of lines) if (!chat.row(line)) unreadable++
@@ -264,15 +272,21 @@ export function readHistory(app, folder, lines) {
 // Turn saved facts, in time order, back into the events a live viewer would have seen after `since`.
 export function rebuildEvents(rows, since) {
   const context = { events: [], sessions: 0, turns: 0 }
-  const chats = new Map()
+  const latest = new Map()
   const turns = new Map()
-  for (const { app, chat: chatId, turn, event, at, source, facts } of rows) {
+  const ends = new Map(rows.map(({ app, turn }, index) => [app + ':' + turn, index]))
+  for (const [index, { app, chat: chatId, turn, event, at, source, facts }] of rows.entries()) {
     const turnKey = app + ':' + turn
     if (event === 'turn.started') {
       const key = app + ':' + chatId
-      if (!chats.has(key)) chats.set(key, new Chat(app, { size: 0 }, since + 1, context))
-      turns.set(turnKey, chats.get(key))
-      chats.get(key).start(at, turn, facts.folder)
+      const before = latest.get(key)
+      // The next turn closes one without a recorded end. A turn shared with a copied chat can still have more to come.
+      if (before && ends.get(before.key) < index) before.chat.end('unknown', at)
+      const chat = new Chat(app, { size: 0 }, since + 1, context)
+      chat.session = before?.chat.session
+      chat.start(at, turn, facts.folder)
+      latest.set(key, { key: turnKey, chat })
+      turns.set(turnKey, chat)
       continue
     }
     const chat = turns.get(turnKey)

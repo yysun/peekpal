@@ -39,6 +39,15 @@ export function createUsageHistory(project, { command = [process.execPath, cli, 
   }
 
   async function read(since) {
+    try {
+      return await answer(since)
+    } catch (error) {
+      if (!stopped) onError(error)
+      throw error
+    }
+  }
+
+  async function answer(since) {
     const fresh = await refresh()
     const { openStore, readUsageHistory } = await import('./usage-store.js')
     const db = openStore()
