@@ -106,7 +106,7 @@ func answered(data: Dictionary) -> void:
 	for q in queue: q[0] *= squeeze
 	# Leave the last line readable before going live.
 	next = 0; spot = 0.0; length = t * squeeze + 2.5
-	var extra := "  ·  finished turns only" if past.endings else ""
+	var extra := "  ·  finished turns and stories only" if past.endings else ""
 	if data.get("skipped", 0) > 0: extra += "  ·  %d earlier events left out" % data.skipped
 	if bad: extra += "  ·  may be incomplete"
 	note.emit("replaying earlier activity" + extra)

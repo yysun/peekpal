@@ -14,6 +14,14 @@ The controls at the bottom right go back an hour, a day or a week. During a repl
 
 The [server](../README.md#usage-history) only supplies saved activity from a start time. The last visit is kept in Godot's user folder, per project.
 
+## Restart on save
+
+From the PeekPal repo root, run `npm run dev` in one terminal and `npm run dev:godot` in another. If the server is already running, just start the viewer.
+
+The watcher groups quick saves under `godot/` into one restart. It skips the `.godot/` cache and generated import files. Each restart resets the animation and reconnects to the existing server. Closing the window leaves the watcher waiting for the next save. Press Ctrl+C in the viewer terminal to stop both the watcher and its window.
+
+Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to override the executable. To watch another project served from its root, run `node /absolute/path/to/peekpal/godot/dev.mjs` from that directory.
+
 ## Sample stories, no model calls
 
 ```sh

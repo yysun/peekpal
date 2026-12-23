@@ -75,4 +75,6 @@
 - One replay run got no usable history and gave no reason. It did not happen again in 400 client requests or 669 server requests. Both sides now report why.
 - It then happened again with a reason: the history connection was refused while live worked. Living Type now tries six times. Checked against a server that starts late and one that never starts.
 - The second code review found that a shorter replay after a longer one ran straight to its end. Fixed in `godot/controls.gd`. The replay check now plays the shorter one second.
+- The third code review found that the note "No story was saved from this time" stayed up after going live. Going live now shows the live story or clears the title. The replay check runs with and without saved stories.
+- The operator added `npm run dev:godot`, which restarts the viewer when a file in `godot/` is saved. Tried on a copy with a stand-in for Godot: quick saves cause one restart, cache and import files none, a closed window waits for the next save, and Ctrl+C stops both.
 - Stories: 57 of 57 unit tests and 6 of 6 terminal cases passed. The live title and a replayed story were checked in pictures.

@@ -15,6 +15,8 @@ npm run watch
 
 When working on PeekPal itself, use `npm run dev` instead of `npm run serve`. It restarts the server when a file in `bin`, `src` or `prompts` changes. Living Type reconnects by itself. Start `watch` again after a restart.
 
+For [Godot development](godot/README.md#restart-on-save), run `npm run dev:godot` in a second terminal. Saving viewer code, scenes, shaders or assets restarts only the viewer.
+
 For a different project, start PeekPal from that project's root with `node /absolute/path/to/peekpal/bin/peekpal.js serve`. Start the viewer the same way with `watch` in the second terminal.
 
 Chat excerpts go only to Ollama at 127.0.0.1. Ctrl+C stops watching and cancels any active narration.

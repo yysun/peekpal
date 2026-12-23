@@ -18,7 +18,8 @@ void fragment(){
 	// The light that is writing also falls on settled words nearby. They never move.
 	vec2 d = at + lp - nib; float l = nib_on * exp(-dot(d, d) / 30000.0);
 	float beam = fract(clock * 0.15) * (width + 900.0) - 450.0;
-	float warm = sweep * exp(-pow((lp.x + lp.y * 0.25 - beam) / 170.0, 2.0));
+	float off = (lp.x + lp.y * 0.25 - beam) / 170.0;
+	float warm = sweep * exp(-off * off);
 	COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.66, 0.30) * 1.35, warm * 0.85);
 	COLOR.rgb *= (1.0 + l * 0.55) * mix(0.4, 1.0, awake); COLOR.a *= a;
 }

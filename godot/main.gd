@@ -80,7 +80,8 @@ func _ready() -> void:
 	replay.file = arg("visits", replay.file); replay.longest = float(arg("longest", str(replay.longest))); client.history.connect(replay.answered)
 	# A replay can pass several stories while one is still being written, so only the newest waits.
 	replay.story.connect(func(m): print("PAST ", m.get_slice("\n", 0)); queue.assign([m]))
-	replay.lived.connect(func(): if live_story != "": queue.assign([live_story]))
+	# Without a live story this clears the screen, so the past never passes for now.
+	replay.lived.connect(func(): print("NOW ", live_story.get_slice("\n", 0)); queue.assign([live_story]))
 	replay.note.connect(func(text):
 		foot.text = text if replay.waiting or text.begins_with("replaying") else "live  ·  127.0.0.1:%d%s%s" % [client.port, arg("note", ""), "  ·  " + text if text != "" else ""]
 		foot.add_theme_color_override("font_color", AMBER if replay.waiting or text.begins_with("replaying") else Color(0.36, 0.42, 0.52)))
@@ -238,7 +239,7 @@ func _process(d: float) -> void:
 			nib = target if nib_on < 0.05 else nib.lerp(target, 1.0 - exp(-d * 16.0)); on = 1.0
 	# The title is alive only while someone is working now, not in a replay.
 	if blocks.has("head"):
-		for l in blocks.head.pair: l.material.set_shader_parameter("sweep", 0.0 if past.visible else act.busy)
+		for l in blocks.head.pair: l.material.set_shader_parameter("sweep", 0.0 if past.visible or live_story == "" else act.busy)
 	nib_on = lerpf(nib_on, on, 1.0 - exp(-d * 7.0)); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0))
 	for m in mats:
 		m.set_shader_parameter("clock", clock); m.set_shader_parameter("nib", nib); m.set_shader_parameter("nib_on", nib_on); m.set_shader_parameter("awake", awake); m.set_shader_parameter("busy", past.busy if past.visible else act.busy)
