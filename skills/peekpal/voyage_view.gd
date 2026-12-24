@@ -2,6 +2,7 @@
 extends "res://voyage/main.gd"
 const Solid := preload("res://common/solid_text.gd")
 var controls: HBoxContainer
+var mast := Node3D.new() # Where the ship is, banked like its wings.
 var above: Solid # Your message, over the ship.
 var above_left := 0.0
 var below: Solid # What the tool does, under it.
@@ -18,15 +19,16 @@ func connect_stream() -> void:
 			if a.visible: react(event, data)
 			if a.visible and event == "user.words":
 				above.text = data.text; above_left = 5.0 if data.text.length() < 50 else 8.0)
-	above = sign_at(Color(1.0, 0.90, 0.62), VERTICAL_ALIGNMENT_BOTTOM, 0.32)
-	below = sign_at(Color.WHITE, VERTICAL_ALIGNMENT_TOP, 0.35)
+	add_child(mast)
+	above = sign_at(Color(1.0, 0.90, 0.62), VERTICAL_ALIGNMENT_BOTTOM, 0.32, 1.55)
+	below = sign_at(Color.WHITE, VERTICAL_ALIGNMENT_TOP, 0.35, -1.3)
 	controls = preload("res://common/controls.gd").new()
 	controls.replay = replay
 	controls.font = kit.thin
 	hud.add_child(controls)
 
-func sign_at(c: Color, side: VerticalAlignment, tall: float) -> Solid:
-	var l := Solid.new(); add_child(l); l.font = kit.font; l.paint(c, Color(0.55, 0.30, 0.20), 1.7); l.fit(tall, 12.5, side); return l
+func sign_at(c: Color, side: VerticalAlignment, tall: float, lift: float) -> Solid:
+	var l := Solid.new(); mast.add_child(l); l.font = kit.font; l.lift = lift; l.paint(c, Color(0.55, 0.30, 0.20), 1.7); l.fit(tall, 12.5, side); return l
 
 func _process(d: float) -> void:
 	super(d)
@@ -34,10 +36,9 @@ func _process(d: float) -> void:
 	var now := past if past.visible else act
 	above_left = 0.0 if past.visible else maxf(above_left - d, 0.0)
 	below.text = now.doing
-	for one in [[above, 1.55, clampf(above_left / 0.5, 0.0, 1.0)], [below, -1.3, now.doing_alpha]]:
-		var l: Solid = one[0]
-		l.alpha = one[2]
-		l.position = ship.position + eye.basis.y * one[1]
+	above.alpha = clampf(above_left / 0.5, 0.0, 1.0)
+	below.alpha = now.doing_alpha
+	mast.transform = Transform3D(ship.basis.orthonormalized(), ship.position)
 
 func display_headline(text: String, points := [], about := "") -> void:
 	queue.clear()

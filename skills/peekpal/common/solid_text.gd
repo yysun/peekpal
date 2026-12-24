@@ -1,4 +1,5 @@
-# A short text in solid letters, like a small headline. It faces the viewer and stays in front of the scene.
+# A short text in solid letters, like a small headline. It belongs to its parent, a plane or a ship, and is drawn in front of the scene.
+# It lies along the wings. Only when you look from further aside does it turn after you, so you see its sides and can still read it.
 extends MeshInstance3D
 const EM := 64
 var text := "":
@@ -12,10 +13,25 @@ var font: Font
 var tall := 0.5
 var wide := 0.0 # 0 keeps it on one line.
 var side := VERTICAL_ALIGNMENT_CENTER
+var lean := 0.0 # How far its parent is banked, so that the lines stay level with the wings.
+var lift := 0.0 # How far above its parent it is.
 
 func _init() -> void:
 	material_override = ShaderMaterial.new(); material_override.shader = preload("res://common/solid_text.gdshader")
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; extra_cull_margin = 16.0; visible = false
+
+func _process(_d: float) -> void:
+	var eye := get_viewport().get_camera_3d()
+	if not visible or eye == null: return
+	var to := get_parent_node_3d().global_transform; var size := to.basis.get_scale().x; var home := to.basis.orthonormalized() * Basis(Vector3.BACK, lean)
+	var seen := (eye.global_position - to.origin).normalized() * home # Where the viewer is, from the parent.
+	var yaw := atan2(seen.x, seen.z); var pitch := asin(clampf(seen.y, -1.0, 1.0))
+	var turned := home * Basis(Vector3.UP, yaw - held(yaw, 0.7)) * Basis(Vector3.RIGHT, -(pitch - clampf(pitch, -0.5, 0.5)))
+	global_transform = Transform3D(turned.scaled(Vector3.ONE * size * scale.x), to.origin + turned.y * lift * size)
+
+# How much of the viewer's angle it does not follow: all of it up to the limit, then less, and none from the front, where left and right meet.
+func held(angle: float, limit: float) -> float:
+	return angle if absf(angle) < limit else signf(angle) * limit * cos((absf(angle) - limit) / (PI - limit) * PI / 2.0)
 
 func paint(face: Color, edge: Color, light := 1.0) -> void: # More light for a view that tones its picture down.
 	for one in [["face", face], ["side", edge]]:

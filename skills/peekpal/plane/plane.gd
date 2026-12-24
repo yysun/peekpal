@@ -62,11 +62,12 @@ func build() -> void:
 # What its tool does, below it.
 var tool := preload("res://common/tool_label.gd").new()
 var font: Font
-var tool_text := preload("res://common/solid_text.gd").new()
+const Solid := preload("res://common/solid_text.gd")
+var tool_text := Solid.new()
 var heard := "" # The last message of its agent.
 
 func write() -> void:
-	var under := Node3D.new(); add_child(under); under.position = Vector3(0, -1.3, 0); under.add_child(tool_text) # Its own node, apart from the labels above.
+	var under := Node3D.new(); add_child(under); tool_text.lift = -1.3; under.add_child(tool_text) # Its own node, apart from the labels above.
 	tool_text.font = font; tool_text.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); tool_text.fit(0.35, 10.0, VERTICAL_ALIGNMENT_TOP)
 
 # True for a message that has not been heard yet.
@@ -146,6 +147,10 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D) -> void:
 	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb))
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
 	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble)
+	# The words bank with the wings, but not through a full roll or loop, where nobody could read them.
+	var lean: float = body.rotation.z if stunt in ["", "waggle"] and tumble == 0.0 else -bank
+	tool_text.lean = lerp_angle(tool_text.lean, lean, 1.0 - exp(-d * 14.0))
+	for l in get_children(): if l is Solid: l.lean = tool_text.lean
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
 	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0; trail(d)
 

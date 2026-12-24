@@ -39,10 +39,10 @@ func paper() -> Mesh: return earth.box(Vector3(0.30, 0.05, 0.20))
 func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> Solid:
 	var rows: Array = plane.get_children().filter(func(n): return n is Solid and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
 	for other in rows: if other != upper: other.queue_free()
-	if upper != null: upper.position.y = 2.75
+	if upper != null: upper.lift = 2.75
 	var l := Solid.new(); l.font = bold; l.tall = 0.53; l.text = text; l.paint(c, Color(0.16, 0.20, 0.46) if edge == INK else edge)
 	if stay > 2.0: l.set_meta("long", true)
-	plane.add_child(l); l.position = Vector3(0, 2.1, 0); pop(l, 0.0)
+	plane.add_child(l); l.lift = 2.1; pop(l, 0.0)
 	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "alpha", 0.0, 0.5); t.tween_callback(l.queue_free); return l
 
 func launch(plane: Node3D) -> void:
@@ -56,7 +56,7 @@ func cue(plane: Node3D, text: String, stay: float) -> void:
 	var l := tell(plane, text, Color(1.0, 0.95, 0.84), INK, stay); l.set_meta("cue", true)
 	if text == "go!": return
 	# A sentence at full size hides the planes beside it. A long one takes a second line, upwards.
-	l.fit(0.40 if text.length() < 50 else 0.33, 14.5, VERTICAL_ALIGNMENT_BOTTOM); l.position.y = 1.8
+	l.fit(0.40 if text.length() < 50 else 0.33, 14.5, VERTICAL_ALIGNMENT_BOTTOM); l.lift = 1.8
 
 # --- Stories
 

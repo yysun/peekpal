@@ -52,7 +52,19 @@ func run() -> void:
 	print("Peak per frame: FOV %.2f deg, rotation %.2f deg, movement %.2f%% of height" % [zoom, roll, travel * 100])
 	print("Stunts ", moves, " inside camera: ", inside)
 	var code := 0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1
-	if code == 0 and not ship(host): return
+	if code == 0:
+		scene.act.receive("user.words", {"turn":"test","app":"codex","text":"Show my words again"})
+		cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
+		if not looks(scene, cues[-1]): quit(27); return
+		first.bank = 0.8
+		scene._process(0.02)
+		for l in [cues[-1], first.tool_text]:
+			l.scale = Vector3.ONE; l.text = "Bank"; l._process(0.0)
+			first.stunt = ""
+			for i in 12: first.bank = 0.8; first.step(0.02, 1.0, true, null)
+			l._process(0.0)
+			if absf(l.lean) < 0.4 or absf(angle_difference(l.lean, first.body.rotation.z)) > 0.15: quit(28); return
+		if not ship(host): return
 	quit(code)
 
 # A message sends light across the headline. Below a plane hang tool labels, long enough to read.
@@ -145,11 +157,38 @@ func ship(host) -> bool:
 	view._process(0.1)
 	view.act._process(0.1)
 	view._process(0.1)
+	view.above._process(0.0)
+	view.below._process(0.0)
 	var at = func(where: Vector3) -> float: return view.eye.unproject_position(where).y
 	if view.above.text != "Dry the paint" or view.below.text != "editing wings.md" or not view.above.visible or not view.below.visible: quit(21); return false
-	if at.call(view.above.position) >= at.call(view.ship.position) or at.call(view.below.position) <= at.call(view.ship.position): quit(22); return false
+	if at.call(view.above.global_position) >= at.call(view.ship.position) or at.call(view.below.global_position) <= at.call(view.ship.position): quit(22); return false
 	if not view.above.mesh is TextMesh or view.above.mesh.depth <= 0.0 or not view.below.mesh is TextMesh: quit(25); return false
 	if view.act.yours.visible or view.act.tool.text != "": quit(23); return false
+	if not looks(view, view.above): quit(26); return false
+	if view.mast.basis.x.angle_to(view.ship.basis.x) > 0.01 or view.above.global_basis.x.angle_to(view.ship.global_basis.x) > 0.02: quit(29); return false
 	view._process(6.0)
 	if view.above.visible: quit(24); return false
 	return true
+
+# The letters are things in the scene: dragging shows their side while they stay readable, and scrolling makes them grow and shrink.
+func looks(view, sign) -> bool:
+	var see := func() -> Array:
+		for i in 20:
+			view._process(0.05)
+			if "above_left" in view: view.above_left = 5.0
+		sign.scale = Vector3.ONE
+		sign._process(0.0)
+		var at: Vector3 = sign.global_position; var to: Vector3 = (view.eye.global_position - at).normalized()
+		return [rad_to_deg(sign.global_basis.z.normalized().angle_to(to)), view.eye.unproject_position(at).distance_to(view.eye.unproject_position(at + view.eye.global_basis.x * sign.global_basis.get_scale().x))]
+	var start: Array = see.call()
+	var drag := InputEventMouseMotion.new(); drag.button_mask = MOUSE_BUTTON_MASK_LEFT; drag.relative = Vector2(-240, 0)
+	view.eye._unhandled_input(drag)
+	var turned: Array = see.call()
+	var wheel := InputEventMouseButton.new(); wheel.pressed = true; wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for i in 6: view.eye._unhandled_input(wheel)
+	var far: Array = see.call()
+	view.eye.home()
+	for i in 40: view._process(0.05)
+	sign._process(0.0)
+	print("Letters: %.0f deg off, dragged %.0f, size %.0f then %.0f zoomed out" % [start[0], turned[0], turned[1], far[1]])
+	return start[0] < 25.0 and turned[0] > start[0] + 15.0 and turned[0] < 65.0 and far[1] < turned[1] * 0.75
