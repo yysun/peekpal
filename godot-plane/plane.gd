@@ -22,6 +22,7 @@ var boost := 0.0
 var busy := 0.0 # Eases to 1 while its turn runs.
 var wobble := 0.0
 var spin := 0.0 # Counts down while it tumbles after an error.
+var flip := 0.0 # Counts down during the full roll at the start of a turn.
 var here := 0.0 # 0 is gone, 1 has joined.
 var clock := randf() * 10.0
 var body := Node3D.new()
@@ -61,7 +62,7 @@ func join(id, near: Node3D, first: bool) -> void:
 # `goal` is the next ring as distance, right and up, or null. `lead` is the followed plane, or null for that plane itself.
 func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	if not visible: return
-	clock += d; boost *= exp(-d * 0.5); busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5)
+	clock += d; boost *= exp(-d * 0.5); busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5); flip = move_toward(flip, 0.0, d * 0.8)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; return
 	var want := maxf(GLIDE + WORK * busy + 9.0 * boost, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
@@ -81,7 +82,7 @@ func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
 	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb) + 0.10 * boost)
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
-	body.rotation = Vector3(sin(clock * 17.0) * 0.10 * wobble, sin(clock * 11.0) * 0.12 * wobble, -bank + sin(clock * 14.0) * 0.45 * wobble + sin(clock * 1.3) * 0.04 + tumble)
+	body.rotation = Vector3(sin(clock * 17.0) * 0.10 * wobble, sin(clock * 11.0) * 0.12 * wobble, -bank + sin(clock * 14.0) * 0.45 * wobble + sin(clock * 1.3) * 0.04 + tumble - smoothstep(0.0, 1.0, 1.0 - flip) * TAU)
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
 	prop.rotation.z -= d * (9.0 + speed * 1.1); smoke.emitting = spin > 0.0 or wobble > 0.4; trail()
 

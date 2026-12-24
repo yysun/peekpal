@@ -48,7 +48,7 @@ func arg(k: String, d: String) -> String:
 
 func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
-	earth = load("res://earth.gd").new(); add_child(earth); light(); live = air(); pops = live
+	earth = load("res://earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
 	star = hire("claude"); star.s = randf() * earth.length; star.join(null, star, true); star.speed = star.GLIDE
 	film(0.0); hud(); connect_stream()
 
@@ -188,7 +188,7 @@ func react(event: String, d: Dictionary) -> void:
 	p = pilot(d.turn) if d.has("turn") else null
 	if p == null: return
 	if event == "turn.started":
-		if p.boost < 0.9: pops.launch(p) # Moving through a replay can start the same turn many times at once.
+		if p.boost < 0.9: p.flip = 1.0; pops.launch(p) # Moving through a replay can start the same turn many times at once.
 		p.boost = 1.0
 	elif event == "tool.finished": pops.ring(d.kind if d.ok else "failed", label(d), p)
 	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.ring("thought", "", p)
@@ -217,7 +217,7 @@ func _process(d: float) -> void:
 	idle = idle + d if quiet else 0.0
 	star.step(d, awake, pops.unmet(star), pops.goal(star), null)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), pops.goal(p), star)
-	film(d); pops.step(d, clock, star, eye, rest)
+	film(d); earth.turn_names(eye, smoothstep(0.0, 1.0, rest)); pops.step(d, clock, star, eye, rest)
 	var full := get_viewport().get_visible_rect().size; controls.position = Vector2((full.x - 1000.0) / 2.0, full.y - 54.0)
 	for a in [act, past]: a.position = Vector2((full.x - 1920.0) / 2.0, 0)
 	# For checks: press this key once the first replay has gone live.

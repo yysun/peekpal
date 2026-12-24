@@ -12,6 +12,7 @@ var route := PackedVector3Array()
 var length := 0.0
 var rough := FastNoiseLite.new()
 var clouds := Node3D.new()
+var names: Array[Label3D] = []
 
 static func spot(lat: float, lon: float) -> Vector3:
 	var a := deg_to_rad(lat); var b := deg_to_rad(lon); return Vector3(cos(a) * sin(b), sin(a), cos(a) * cos(b))
@@ -145,6 +146,23 @@ func build_clouds() -> void:
 		var b := Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, dice.randf() * TAU); var big := dice.randf_range(1.6, 3.2)
 		for k in 5: spots.append(Transform3D(b.scaled(Vector3.ONE * big * (1.0 - absf(k - 2) * 0.22)), dir * far + b * Vector3((k - 2) * big * 0.95, 0, dice.randf_range(-0.5, 0.5) * big)))
 	scatter(ball, spots, clouds)
+
+# Country names, just above the ground below them.
+func write_names(font: Font) -> void:
+	for n in load("res://land.gd").NAMES:
+		var l := Label3D.new(); l.text = n[0]; l.font = font; l.font_size = 72; l.outline_size = 14; l.pixel_size = n[3] / 52.0; l.modulate = Color(1.0, 0.98, 0.92); l.outline_modulate = Color(0.07, 0.12, 0.20, 0.85); l.shaded = false; l.double_sided = false; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		var dir := spot(n[2], n[1]); var side := Vector3.UP.cross(dir).normalized(); var wide: float = font.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x * l.pixel_size / 2.0; var high := 0.0
+		for i in range(-2, 3): for j in range(-2, 3): high = maxf(high, height((dir * R + (side * i + dir.cross(side) * j) * wide / 2.0).normalized())) # It is turned about, so the whole circle counts.
+		l.set_meta("dir", dir); l.set_meta("far", R + high + 1.2); l.set_meta("tall", n[3]); add_child(l); names.append(l)
+
+# They turn with the view and lean back like signs, as flat letters could not be read from a low plane. No name is larger than a headline. From far away they lie flat, and only the large ones are left.
+func turn_names(eye: Camera3D, rest: float) -> void:
+	var up := eye.basis.y - eye.basis.z
+	for l in names:
+		var dir: Vector3 = l.get_meta("dir"); l.visible = dir.dot(eye.position.normalized()) > lerpf(0.75, 0.2, rest) and (l.get_meta("tall") > 2.9 or rest < 0.4)
+		if not l.visible: continue
+		var top := (up - dir * up.dot(dir)).normalized(); var size := lerpf(minf(1.35, 4.0 / l.get_meta("tall")), 2.8, rest); var lean := lerpf(0.95, 0.0, rest)
+		l.basis = Basis(top.cross(dir), top, dir).rotated(top.cross(dir), lean).scaled(Vector3.ONE * size); l.position = dir * (l.get_meta("far") + sin(lean) * l.get_meta("tall") * size * 0.6)
 
 func _process(d: float) -> void: clouds.rotate_y(d * 0.004)
 

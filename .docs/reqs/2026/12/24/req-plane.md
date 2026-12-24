@@ -13,6 +13,7 @@ The user wants a fourth way to watch live work: small cartoon planes, like the o
 - [x] **It flies itself.** Running turns are propeller planes: orange for Claude, blue for Codex. Nobody steers.
 - [x] **It looks like flying.** The camera follows close behind. The plane banks into turns, and lifts and drops its nose as it climbs and dives. It steers to what comes next, so work makes it move.
 - [x] **A small round Earth** with recognisable continents, seas, ice, deserts, mountains and clouds, and a curved horizon. One trip passes all seven continents, always in daylight.
+- [x] **Country names on the land**, for the larger countries. They can be read from the plane and from afar, and no plane flies through one. The user asked for this on 24 December ("county", read as country).
 - [x] **A loose formation.** Several running turns fly together. The followed plane stays with its turn while the others are in view ahead of it. A plane joins when its turn starts and leaves when it ends.
 - [x] **Speed shows work:** fast while a turn runs, faster for a moment after an event, still quick while something is ahead, a slow glide when nothing runs, and a stop when disconnected. The numbers and the easing are Voyage's, as the user asked.
 - [x] **Rest looks like rest.** After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane and the balloons still visible.
@@ -24,7 +25,7 @@ The user wants a fourth way to watch live work: small cartoon planes, like the o
 - [x] **File changes and failed commands say so** in a small label, and nothing else does, as the user chose for Kart.
 - [x] **Commits** are hot-air balloons that stay. More changed lines make a larger one. The plane passes a new one soon after, even with nothing running, with confetti and "commit".
 - [x] **A files ring after a turn** says how much is not committed yet, as in Kart.
-- [x] **A turn starts** with a ring of light, a boost and "go!". A turn that stops on an error trails smoke and tumbles in view.
+- [x] **A turn starts** with a full roll, a ring of light, a boost and "go!". The user asked for the roll on every message of theirs. The stream does not say who started a turn, so it also comes when an agent wakes up by itself. A turn that stops on an error trails smoke and tumbles in view.
 
 ### Shared behaviour
 

@@ -1,10 +1,11 @@
 # Plane checks
 
-Scenarios 1 and 2 use the shared check, `godot/e2e.mjs`. Scenarios 3 to 6 were run by hand while building it, on a temporary stand-in stream that is not kept.
+Scenarios 1 and 2 use the shared check, `godot/e2e.mjs`. Scenarios 3 to 7 were run by hand while building it, on a temporary stand-in stream that is not kept.
 
 1. **Shared viewer check.** Run `node godot/e2e.mjs --path godot-plane`. Expect `viewer check passed`: a replay of missed work, live work and a story arriving during it, going back an hour, and a server restart, with and without saved stories.
-2. **Sample stories.** Run `npm run show:godot-plane`. Expect both headlines to fly in and float ahead with their named stars, the first to be passed before the second comes, a ring of light, "go!" and a boost as the turn starts, coloured rings that the plane flies through, a storm cloud and a red "command failed", "edit" for file changes and no label on other rings, a green ring with "1 file +1 −0" after the turn, a balloon with confetti and "commit", and then a slow glide.
+2. **Sample stories.** Run `npm run show:godot-plane`. Expect both headlines to fly in and float ahead with their named stars, the first to be passed before the second comes, a full roll, a ring of light, "go!" and a boost as the turn starts, coloured rings that the plane flies through, a storm cloud and a red "command failed", "edit" for file changes and no label on other rings, a green ring with "1 file +1 −0" after the turn, a balloon with confetti and "commit", and then a slow glide.
 3. **Several agents.** Run a Claude and two Codex turns together, and end the followed one with an error. Expect one orange and two blue planes in view, smoke and a tumble seen to the end, then the camera moving to a working plane. Send a headline of over 70 letters and expect all of it inside the picture.
 4. **Speeds and rest.** Sample the followed plane's speed while work runs, with rings ahead after it, with nothing running and after a disconnect. With a short `--linger`, expect the whole Earth, the plane, the balloons and the headline in view, and a return when work starts.
 5. **Replay controls.** Move a replay forward, back and through many places quickly, pause, resume and go live. Expect the story of that moment, and afterwards the live headline and balloons.
-6. **Load.** With `--report=1`, expect 30 frames a second after the first two seconds.
+6. **Country names.** Fly a whole trip and rest at several places. Expect names that can be read, stand on land, do not overlap and never touch a plane.
+7. **Load.** With `--report=1`, expect 30 frames a second after the first two seconds.

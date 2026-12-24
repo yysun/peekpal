@@ -57,6 +57,8 @@ AR passed: no blocking architecture flaws
 - Going live after a replay clears old rings. Before, the plane hurried after them for a whole trip.
 - The route was smoothed and its U-turn at Japan rounded. Its sharpest bend went from 61 to 18 degrees in 10 units. Before, the headline was thrown out of the picture there.
 - Speeds follow Voyage's rule: 2.5 instead of 5 when nothing runs, slower easing, and every ring gives the full boost.
+- Country names were added at the user's request. Lying flat they could not be read from the plane, so they lean back like signs. Their places were checked for overlaps and for room below the route.
+- The start of a turn got a full roll, also at the user's request.
 
 ## Evidence
 

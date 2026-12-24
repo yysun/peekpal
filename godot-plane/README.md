@@ -19,7 +19,7 @@ npm run show:godot-plane
 | Event | Effect |
 |---|---|
 | A turn is running | A plane flies along: orange for Claude, blue for Codex. Several fly in a loose formation, with the others ahead of the one you follow. Up to eight planes, and more turns wait for a free one. |
-| `turn.started` | The plane joins from the side with a ring of light, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
+| `turn.started` | The plane joins from the side and rolls once all the way round, with a ring of light, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
 | Story | As in [Voyage](../godot-space/README.md), the headline is a thing in the world. It flies in from far ahead in solid letters, with a small named star for each part, and floats before the planes, drifting a little in bends. When a newer one comes, it is let go and the planes pass below it. |
 | `tool.finished` | A ring, coloured by kind. The plane steers through it and gets a short boost. The same kind again makes the ring bigger. A failure is a dark storm cloud with a red bolt, which shakes the plane. |
 | `model.replied` | Thinking is a violet ring. |
@@ -29,6 +29,8 @@ npm run show:godot-plane
 Only file changes and failed commands show a small label, such as "edit ×3" or "command failed". Files changed by shell commands arrive as commands, so they show only in the green ring after the turn. The stream leaves out file names and commands. When a replay brings more than fits on the way, one ring stands for several kinds.
 
 The camera stays with a plane for as long as its turn runs, then moves to another working one. The route passes all seven continents and takes about two minutes while work runs. The sun travels along, so it is always day.
+
+The larger countries have their names on the land, 63 in all, and so do Greenland and Antarctica. The names turn towards you, so they can always be read. From far away only the large ones are shown.
 
 Work sets the speed, in scene units per second. The numbers and the easing are Voyage's:
 
@@ -46,9 +48,9 @@ A replay has headlines and rings of its own. Going live brings back the live one
 
 ## How it is built
 
-`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` to the one in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents, `earth.gd` turns them into the Earth and holds the route, `plane.gd` flies, `pops.gd` holds everything that comes up and `main.gd` connects them.
+`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` to the one in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents and the country names, `earth.gd` turns them into the Earth and holds the route, `plane.gd` flies, `pops.gd` holds everything that comes up and `main.gd` connects them.
 
-There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring pulls it to the next ring, and it banks as hard as it is pulled. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them.
+There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring pulls it to the next ring, and it banks as hard as it is pulled. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them. The names are placed by hand too, and there are no borders.
 
 ## Check
 

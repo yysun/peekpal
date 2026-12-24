@@ -19,18 +19,19 @@ CR fixed: hurrying after old rings following a replay, a rejoining plane left be
 ### Final verification review
 
 VR risk: low — a separate viewer that nothing else depends on
-VR review round: 2, after the floating headlines and Voyage's speeds; reviewer: not applicable
+VR review round: 3, after the floating headlines, Voyage's speeds, country names and the roll; reviewer: not applicable
 
 - **It flies itself:** there is no input for steering. Claude's plane was orange and Codex's blue.
 - **It looks like flying:** the plane banked, climbed and dived towards rings, with the camera close behind.
 - **Earth:** all seven continents were recognisable in six views and passed below in one trip, in daylight.
+- **Country names:** all 66 names stand on land. A script found no overlaps and at least 3 units between every name and the route. They were read in pictures of a flight and of the resting view.
 - **Formation:** one orange and two blue planes were in view together. They joined from the side and left when their turns ended.
 - **Speeds:** 21 working, up to 28 through many rings, 17 with a balloon ahead, 2.5 idle and 0 when disconnected.
 - **Rest:** the whole Earth, the plane, six balloons and the headline were in view, and the camera returned when a turn started. This was run with a wait of 4 seconds. The default of 90 is the same code with another number.
 - **Stories:** headlines flew in, floated ahead and were passed when the next one came. One with 122 letters stayed inside a 16:9 picture for a whole trip.
 - **Events and labels:** rings by kind, a storm cloud with "command failed" in red, "edit" for file changes, and no words on other rings.
 - **Commits and files:** balloons in three sizes, passed with confetti and "commit". The green ring showed "3 files +120 −40".
-- **Start and error:** a ring of light, "go!" and a boost at the start. An error stop trailed smoke and tumbled before the camera moved on.
+- **Start and error:** a full roll, a ring of light, "go!" and a boost at the start. An error stop trailed smoke and tumbled before the camera moved on.
 - **Replay:** moving through 40 places, pausing, resuming and going live showed the right story, and the live headline and both balloons were there afterwards.
 - **Load:** 30 frames a second after the first second at 1600 × 900 on an M5, connected to the real server.
 - **Easy to start:** `dev:godot-plane` and `show:godot-plane`, both READMEs, the reference and the docs index. A fresh copy ran without an import.
