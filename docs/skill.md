@@ -53,11 +53,7 @@ The Mac launcher checks for a signed Godot 4.8 app in Applications. Otherwise it
 
 ### Windows x64
 
-Preview pending a native Windows test. Extract the ZIP so `peekpal\SKILL.md` sits directly under `%USERPROFILE%\.agents\skills` for Codex or `%USERPROFILE%\.claude\skills` for Claude Code. Restart the agent. Both launchers read both sources. From a local project you can also run the Codex copy directly in PowerShell.
-
-```powershell
-powershell.exe -NoProfile -File "$env:USERPROFILE\.agents\skills\peekpal\live.ps1" plane
-```
+Preview pending a native Windows test. Install from GitHub using the [same quick start](../README.md#quick-start). Ask for PeekPal in the selected project. The installed skill runs `live.ps1` instead of the Mac launcher. No separate Godot installation is needed.
 
 Use 64-bit Windows PowerShell 5.1 on Windows 10 or 11. Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are outside this preview. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
 

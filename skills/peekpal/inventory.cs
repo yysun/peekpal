@@ -95,6 +95,15 @@ static class Inventory {
 
     static string Decode(string data) { return Encoding.UTF8.GetString(Convert.FromBase64String(data)); }
 
+    static bool PrivateFile(string path) {
+        CheckParents(new DirectoryInfo(path));
+        using (var file = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)) {
+            Info info;
+            return GetFileInformationByHandle(file.SafeFileHandle,out info) && info.links == 1 &&
+                   Private(file.GetAccessControl());
+        }
+    }
+
     static int Main(string[] args) {
         try {
             string mode = args[0], path = Decode(args[1]);
@@ -128,13 +137,19 @@ static class Inventory {
                 }
                 return 0;
             }
-            using (var file = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)) {
-                Info info;
-                if (!GetFileInformationByHandle(file.SafeFileHandle,out info) || info.links != 1 ||
-                    !Private(file.GetAccessControl())) return 1;
-                if (mode == "story") return Story(path,Decode(args[2]));
-                return mode == "file" ? 0 : 1;
+            if (mode == "replace") {
+                string temp = Decode(args[2]);
+                if (Path.GetDirectoryName(temp) != Path.GetDirectoryName(path) ||
+                    !Private(dir.Parent.GetAccessControl()) || !PrivateFile(temp)) return 1;
+                if (File.Exists(path)) {
+                    if (!PrivateFile(path)) return 1;
+                    File.Replace(temp,path,null);
+                } else File.Move(temp,path);
+                return 0;
             }
+            if (!PrivateFile(path)) return 1;
+            if (mode == "story") return Story(path,Decode(args[2]));
+            return mode == "file" ? 0 : 1;
         } catch (Exception) { return 1; }
     }
 }

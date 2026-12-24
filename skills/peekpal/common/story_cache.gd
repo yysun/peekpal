@@ -63,6 +63,9 @@ func save(data: String) -> bool:
 		file.flush()
 		var ok := written and file.get_error() == OK
 		file.close()
-		if ok and DirAccess.rename_absolute(temp,path) == OK: return true
+		if ok:
+			if OS.get_name() == "Windows":
+				if Win.run("replace",path,[],temp): return true
+			elif DirAccess.rename_absolute(temp,path) == OK: return true
 	DirAccess.remove_absolute(temp)
 	return false

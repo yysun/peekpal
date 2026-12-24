@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { linkSync, mkdirSync, readFileSync, readdirSync, symlinkSync, unlinkSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { linkSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { godot, install } from './skill.js'
 import { storyHome } from './story-home.js'
@@ -47,11 +47,13 @@ test('Windows skill deployment, waiting, live activity, switching and mixed acco
       assert.fail(log())
     }
     chat(user('wrong workspace'),home,'other')
-    const linked = chat(user('linked'),project,'other')
-    linkSync(linked.file,join(home,'linked'))
     const elsewhere = join(home,'outside')
     mkdirSync(elsewhere)
+    const foreign = chat(user('through junction'),project,'other')
+    renameSync(foreign.file,join(elsewhere,basename(foreign.file)))
     symlinkSync(elsewhere,join(root,'sessions','junction'),'junction')
+    const linked = chat(user('linked'),project,'other')
+    linkSync(linked.file,join(home,'linked'))
     const live = chat(user('private request'),project)
     await until(/^watching 1$/m)
     for (const name of ['voyage','kart','live-type','plane']) {

@@ -14,7 +14,7 @@ The repository holds two separate products that share no code: the macOS and Win
 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
-| Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `live.ps1`, `inventory.cs`, `live.sh`, `runtime.sh` | [Skill](../docs/skill.md) | current |
+| Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `live.ps1`, `runtime.ps1`, `inventory.cs`, `live.sh`, `runtime.sh` | [Skill](../docs/skill.md) | current |
 | Local headlines | Optional Ollama stories from Codex chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
 | Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests | [Development](../docs/skill.md#development) | current |
 
