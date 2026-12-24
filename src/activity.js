@@ -1,9 +1,10 @@
 // Turn new chat rows into live activity: turns, tool kinds, token counts and estimated cost.
 // Only fixed words, model names and numbers leave the live reader. Never pass on text, names or paths.
 // The same parser also yields history: facts with the apps' own ids and folders, for the private store only.
+import { createHash } from 'node:crypto'
 import { closeSync, constants, fstatSync, openSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path'
-import { editTools, typed } from './claude-chats.js'
+import { editTools, inWorkspace, typed } from './claude-chats.js'
 import { estimateCost, multiplier } from './pricing.js'
 import { owner, readBytes } from './read-story-chats.js'
 
@@ -150,7 +151,7 @@ class ClaudeChat extends Chat {
   #place({ cwd }) {
     const { project } = this.context
     this.#folder = cwd
-    this.#inProject = project === null ? Boolean(cwd) : cwd === project || Boolean(cwd?.startsWith(project + sep))
+    this.#inProject = project === null ? Boolean(cwd) : inWorkspace(project, cwd)
   }
 
   // A command such as /model never gets a reply, so it sets the project without starting a turn.
@@ -225,10 +226,31 @@ class CodexChat extends Chat {
       this.start(date, this.#id, this.context.folder)
     }
     if (payload.type === 'token_count') this.#usage(payload.info, date)
-    if (!this.turn || payload.turn_id !== this.#id) return
+    if (!this.turn) return
+    if (payload.type === 'user_message' && (payload.turn_id == null || payload.turn_id === this.#id)) {
+      this.#user('event', payload.id, payload.message, date)
+      return
+    }
+    if (payload.turn_id !== this.#id) return
     if (payload.type === 'task_complete') this.end('completed', date)
     else if (payload.type === 'turn_aborted') this.end('interrupted', date)
     else if (payload.type === 'item_completed') this.#item(payload, date)
+  }
+
+  // The opening prompt already got turn.started. Some logs mirror a
+  // message as both an event and an item. Keep only a digest for pairing.
+  #user(source, id, content, date) {
+    if (this.context.record) return
+    if (id && !this.first('user:' + source + ':' + id)) return
+    const text = Array.isArray(content) ? content.map(part => part?.text ?? '').join(' ') : content
+    const digest = createHash('sha256').update(String(text ?? '').trim().replace(/\s+/g, ' ')).digest('hex')
+    const last = this.turn.user
+    if (last && last.source !== source && last.digest === digest) {
+      last.digest = null
+      return
+    }
+    this.turn.user = {source, digest}
+    if (last) this.emit('user.followup', date, {})
   }
 
   // Totals are cumulative and sometimes repeated. A changed total marks one new reply.
@@ -245,6 +267,10 @@ class CodexChat extends Chat {
   }
 
   #item({ item, started_at_ms: from, completed_at_ms: to }, date) {
+    if (item?.type === 'UserMessage' && item.id && (item.role ?? 'user') === 'user') {
+      this.#user('item', item.id, item.content, date)
+      return
+    }
     const kind = item?.type === 'Extension' ? (item.kind === 'web.search' ? 'web' : 'tool')
       : Object.hasOwn(codexKinds, item?.type ?? '') ? codexKinds[item.type] : null
     if (!kind || !this.first(item.id)) return

@@ -1,7 +1,7 @@
 // Read recent Claude Code turns for one project. Only what the person typed and what Claude
 // said back is kept. Tool payloads, thinking, notifications and subagents are skipped.
-import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from 'node:fs'
-import { join, sep } from 'node:path'
+import { closeSync, constants, fstatSync, existsSync, lstatSync, openSync, realpathSync } from 'node:fs'
+import { dirname, join, resolve, sep } from 'node:path'
 import { Conversation } from './conversation.js'
 import { readBytes } from './read-story-chats.js'
 
@@ -9,6 +9,17 @@ const MiB = 1024 * 1024
 const day = 86_400_000
 export const editTools = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 const injected = /<(system-reminder|local-command-[a-z]+|ide_[a-z]+)>[\s\S]*?<\/\1>/g
+
+// Normal subfolders belong to the project. A nested Git worktree has
+// its own checkout and its own conversations, even under .claude/worktrees.
+export function inWorkspace(project, cwd) {
+  if (cwd === project) return true
+  if (typeof cwd !== 'string' || !cwd.startsWith(project + sep) || resolve(cwd) !== cwd) return false
+  for (let dir = cwd; dir !== project; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) return false
+  }
+  return true
+}
 
 export function typed(row) {
   const { content } = row.message
@@ -70,7 +81,7 @@ function readSession(path, project, budget, changedAt, now) {
     if (offset) conversation.gap()
     function begin(row, text) {
       // Claude's folder moves with every `cd`, so a turn belongs to the folder it started in.
-      inProject = row.cwd === project || Boolean(row.cwd?.startsWith(project + sep))
+      inProject = inWorkspace(project, row.cwd)
       if (!inProject) return
       conversation.start()
       conversation.user(text, Date.parse(row.timestamp), 'event', row.uuid)

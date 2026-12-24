@@ -127,7 +127,10 @@ async function run(stories, port) {
     const [first, second] = out.split('\nLIVE '), replayed = text => all(text, /^REPLAY \S+ (\S+)/gm), running = names(WORK).slice(0, 3)
     // The first replay has everything since the last visit. New work reached live meanwhile, and only there.
     assert.deepEqual(replayed(first), [...names([]), ...names(MISSED), ...running])
-    assert.deepEqual(all(first, /^ACTIVITY \S+ (\S+)/gm), [...names(WORK), 'git.changed'])
+    // Git polls independently. A commit can arrive before the chat file notification.
+    const activity = all(first, /^ACTIVITY \S+ (\S+)/gm)
+    assert.equal(activity.filter(name => name === 'git.changed').length, 1)
+    assert.deepEqual(activity.filter(name => name !== 'git.changed'), names(WORK))
     assert.match(second, /^1$/m) // One turn is live, not a second copy of it.
     // An hour back leaves out the oldest turn and adds the newest work. It must not rush to its end.
     assert.deepEqual(replayed(second), [...names(MISSED), ...running, ...names(WORK), ...stories ? ['story.updated'] : []])

@@ -195,6 +195,8 @@ func react(event: String, d: Dictionary) -> void:
 	if event == "turn.started":
 		pops.launch(p)
 		p.perform("waggle")
+	elif event == "user.followup":
+		pops.launch(p)
 	elif event == "tool.finished":
 		pops.work(d.kind if d.ok else "failed", label(d), p)
 		if d.ok and d.kind == "edit": p.perform("waggle")

@@ -17,10 +17,10 @@ function hasFileEvidence(path) {
   return isDocument(path) || sourceFile.test(path) || projectManifest.test(path)
 }
 
-export function git(project, args, maxBuffer = 128 * KiB) {
+export function git(project, args, maxBuffer = 128 * KiB, scope = ['--', '.']) {
   return new Promise(resolve => {
-    execFile('git', ['--no-optional-locks', '--literal-pathspecs', ...args, '--', '.'],
-      { cwd: project, timeout: 2000, maxBuffer, encoding: 'buffer' },
+    execFile('git', ['--no-optional-locks', '--literal-pathspecs', ...args, ...scope],
+      { cwd: project, timeout: 2000, maxBuffer, encoding: 'buffer', env: { ...process.env, LC_ALL: 'C', GIT_NO_LAZY_FETCH: '1' } },
       (error, stdout) => resolve({ error, stdout }))
   })
 }

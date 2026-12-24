@@ -52,18 +52,19 @@ Activity comes straight from the chat files, usually within a second of the app 
 | Event | When | Fields besides `session`, `turn`, `app` and `at` |
 |---|---|---|
 | `turn.started` | Claude or Codex starts working | |
+| `user.followup` | Codex receives another user message during a live turn | No additional fields or message text |
 | `tool.started` | Claude starts a tool | `tool`, `kind` |
 | `tool.finished` | A tool ends | `tool`, `kind`, `ok`, `durationMs` or null |
 | `model.replied` | The model finishes one reply | `model`, `tokens`, `costUsd`, `total` |
 | `turn.finished` | The turn ends | `outcome`, `total` |
-| `git.changed` | After a turn ends, if the project changed | only `commits`, `committed`, `uncommitted`, `untracked` |
+| `git.changed` | On a new commit in a linked worktree or when local changes are detected at turn end | only `commits`, `committed`, `uncommitted`, `untracked` |
 
 - **Ids:** `session`, `turn` and `tool` are numbers made up by this server run. `tool` counts within its turn. A finished turn closes any tool still running in it. After a chat file is replaced, its open turn can continue under a new number without a `turn.started`.
 - **`kind`:** `command`, `edit`, `read`, `search`, `web`, `agent` or `tool`.
 - **`outcome`:** `completed`, `interrupted`, `stopped` (an error or limit) or `unknown` (a new turn began without a recorded end, or the chat file was replaced).
 - **`total`:** the turn so far, as `elapsedMs`, `tools` (`finished`, `failed`), `tokens` and `costUsd`.
 - **`tokens`:** `input`, `cacheRead`, `cacheWrite`, `output` and `thinking`. Input leaves out both cache counts. Output includes thinking. `thinking` is null when the app did not record it.
-- **Git:** `committed` and `uncommitted` hold `files`, `added` and `deleted` lines. `untracked` counts new files, or is null when there are too many to list. They cover the whole project since the last report, whoever made the change.
+- **Git:** `committed` and `uncommitted` hold `files`, `added` and `deleted` lines. `untracked` counts new files, or is null when there are too many to list. Every two seconds the server checks the tips of all worktrees in the same local repository, including detached worktrees. Existing history and branch switches set baselines. Commits already present in another watched worktree count once. Only the selected project contributes uncommitted and untracked changes. A linked worktree’s commits can trigger activity without a local turn or a narration request.
 - **Joining late:** while a turn is active, `snapshot` also has `active`, a list of turns with `startedAt`, `model`, `running` tools and `total`. A turn silent for 15 minutes drops off until its chat changes again.
 
 Activity never contains messages, reasoning, commands, file names, paths, commit messages or tool names.
@@ -86,7 +87,7 @@ npm run --silent report
 - **Left out:** subagents, and Codex chats that do not record who created them. `export` counts the second group.
 - **Time** runs from the start to the end of each turn, including waiting for you. Turns can overlap.
 
-`serve` answers `GET /history?since=2026-12-23T10:00:00Z` with this project's saved events later than that UTC time, as `{since, stale, story, skipped, events}`. It needs the same key as `/stories`. Events look like [live activity](#live-activity), with totals for the whole turn. Their `session`, `turn` and `tool` numbers hold only within one answer. `stale` means the latest export failed. `skipped` counts older events left out above 50,000. `story` is the one on screen at that time, or null. Later ones are `story.updated` events with `at` and `markdown`. Git changes are not in the history.
+`serve` answers `GET /history?since=2026-12-23T10:00:00Z` with this project's saved events later than that UTC time, as `{since, stale, story, skipped, events}`. It needs the same key as `/stories`. Events look like [live activity](#live-activity), with totals for the whole turn. Their `session`, `turn` and `tool` numbers hold only within one answer. `stale` means the latest export failed. `skipped` counts older events left out above 50,000. `story` is the one on screen at that time, or null. Later ones are `story.updated` events with `at` and `markdown`. Git changes and follow-up cues are live only on the server.
 
 The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. Set `PEEKPAL_OLLAMA_PORT` if Ollama does not use 11434. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
 

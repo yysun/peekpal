@@ -188,3 +188,22 @@ test('a Codex turn reports finished tools and prices each changed token total on
   appendFileSync(work.file, event('task_started', { turn_id: 'next' }))
   assert.deepEqual((await scan()).events, [])
 })
+
+test('Codex follow-ups emit one text-free cue each and keep the running turn', async t => {
+  const { scan, chat, event, user, activity } = setup(t)
+  await scan()
+  const item = (id,text) => event('item_completed',{item:{type:'UserMessage',id,content:[{type:'Text',text}]}})
+  const log = chat(item('one','private start') + user('private start'))
+  const [start] = (await scan()).events
+  assert.equal(start.event,'turn.started')
+  log.append(item('two','private extra') + item('two','private extra') + user('private extra'))
+  const follow = await scan()
+  assert.deepEqual(follow.names,['user.followup'])
+  const {at,...data} = follow.events[0].data
+  assert.deepEqual(data,{session:start.data.session,turn:start.data.turn,app:'codex'})
+  assert.equal(activity.active().length,1)
+  log.append(user('private third') + item('three','private third') + event('task_complete'))
+  assert.deepEqual((await scan()).names,['user.followup','turn.finished'])
+  log.append(event('task_started',{turn_id:'next'})+user('private opening','next'))
+  assert.deepEqual((await scan()).names,['turn.started'])
+})

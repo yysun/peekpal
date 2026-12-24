@@ -1,13 +1,13 @@
-// Report what changed in the project's Git folder since the last report, as totals only.
-// The totals cover everyone's work, because Git cannot say which chat made a change.
+// Only aggregate counts leave this module. Git commits span linked worktrees,
+// while the index and working copy belong to the selected project alone.
+import { relative, sep } from 'node:path'
 import { git } from './project-evidence.js'
 
-const options = ['--shortstat', '--no-renames', '--no-ext-diff', '--no-textconv']
+const options = ['--shortstat', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color']
 const nothing = { files: 0, added: 0, deleted: 0 }
 
-// An install can add thousands of untracked files, so allow far more output than an excerpt needs.
-async function gitText(project, ...args) {
-  const { error, stdout } = await git(project, args, 16 * 1024 * 1024)
+async function gitText(project, args, scope) {
+  const { error, stdout } = await git(project, args, 16 * 1024 * 1024, scope)
   return error ? null : stdout.toString('utf8')
 }
 
@@ -16,47 +16,80 @@ function totals(text) {
   return { files: count(/(\d+) files? changed/), added: count(/(\d+) insertion/), deleted: count(/(\d+) deletion/) }
 }
 
-async function read(project) {
-  const [head, changes, untracked] = await Promise.all([
-    gitText(project, 'log', '-1', '--format=%H'),
-    gitText(project, 'diff', ...options, 'HEAD'),
-    gitText(project, 'ls-files', '--others', '--exclude-standard', '-z'),
+// Use the current checkout's object database for every comparison. Never
+// run commands inside a linked checkout or read its index or files.
+async function worktrees(project) {
+  const text = await gitText(project, ['worktree', 'list', '--porcelain', '-z'], [])
+  if (!text) return null
+  const trees = new Map()
+  for (const record of text.split('\0\0')) {
+    const [path, head, ref, ...flags] = record.split('\0')
+    if (!path.startsWith('worktree ') || !head?.startsWith('HEAD ') ||
+        flags.some(field => field.startsWith('prunable'))) continue
+    trees.set(path.slice(9), { tip: head.slice(5), ref })
+  }
+  return trees
+}
+
+async function workingCopy(project, trees) {
+  const [changes, untracked] = await Promise.all([
+    gitText(project, ['diff', ...options, 'HEAD']),
+    gitText(project, ['ls-files', '--others', '--exclude-standard', '-z']),
   ])
-  if (!head || changes === null) return null
-  // Tracked work is still worth reporting when the untracked list is too long or too slow.
-  return { head: head.trim(), uncommitted: totals(changes), untracked: untracked === null ? null : untracked.split('\0').length - 1 }
+  if (changes === null) return null
+  // Git lists a nested worktree itself as an untracked directory.
+  const nested = [...trees.keys()].map(path => relative(project, path).split(sep).join('/'))
+    .filter(path => path && !path.startsWith('../')).map(path => path + '/')
+  const files = untracked?.split('\0').filter(file => file && !nested.some(prefix => file.startsWith(prefix)))
+  return { uncommitted: totals(changes), untracked: files?.length ?? null }
+}
+
+async function advances(project, previous, next) {
+  const exclude = new Set()
+  for (const { tip } of previous.values()) if (!/^0+$/.test(tip)) exclude.add('^' + tip)
+  const committed = { ...nothing }
+  let commits = 0
+  for (const [path, { tip, ref }] of next) {
+    const old = previous.get(path)
+    // Establish a fresh baseline on discovery, checkout or rewritten history.
+    if (!old || old.ref !== ref || exclude.has('^' + tip) || /^0+$/.test(old.tip)) continue
+    const base = await gitText(project, ['merge-base', old.tip, tip], [])
+    if (base?.trim() !== old.tip) continue
+    const added = Number(await gitText(project, ['rev-list', '--count', tip, ...exclude], []))
+    if (!(added > 0)) continue
+    commits += added
+    exclude.add('^' + tip)
+    const diff = totals(await gitText(project, ['diff', ...options, old.tip, tip], []))
+    for (const field of Object.keys(committed)) committed[field] += diff[field]
+  }
+  return { commits, committed }
 }
 
 export function createGitReports(project) {
-  let last
-  let queue = read(project).then(state => { last = state })
+  let last, local
+  let queue = worktrees(project).then(async trees => {
+    last = trees
+    if (trees) local = await workingCopy(project, trees)
+  })
 
-  async function compare() {
-    const next = await read(project)
-    if (!next) return null
+  async function compare(commitsOnly) {
+    const trees = await worktrees(project)
+    if (!trees) return null
     const previous = last
-    last = next
-    if (!previous) return null
-    let commits = 0
-    let committed = nothing
-    if (next.head !== previous.head) {
-      const [removed, added] = (await gitText(project, 'rev-list', '--left-right', '--count',
-        previous.head + '...' + next.head) ?? '').trim().split(/\s+/).map(Number)
-      // An amended commit or another branch is not new work, so only a straight advance counts.
-      if (removed === 0 && added > 0) {
-        commits = added
-        committed = totals(await gitText(project, 'diff', ...options, previous.head, next.head))
-      }
-    }
-    const { uncommitted, untracked } = next
-    if (!commits && untracked === previous.untracked &&
-        JSON.stringify(uncommitted) === JSON.stringify(previous.uncommitted)) return null
-    return { commits, committed, uncommitted, untracked }
+    last = trees
+    const delta = previous ? await advances(project, previous, trees) : { commits: 0, committed: nothing }
+    // Idle polls only inspect refs. Keep large working-copy scans at turn end
+    // or when a commit needs a complete git.changed payload.
+    if (commitsOnly && !delta.commits) return null
+    const before = local
+    local = await workingCopy(project, trees)
+    if (!delta.commits && (!local || !before || JSON.stringify(local) === JSON.stringify(before))) return null
+    return { ...delta, ...(local ?? { uncommitted: nothing, untracked: null }) }
   }
 
-  // Reports run one after another, so two turns ending together cannot count a commit twice.
-  return () => {
-    const report = queue.then(compare)
+  // Serialize the periodic poll and concurrent turn completions.
+  return (commitsOnly = false) => {
+    const report = queue.then(() => compare(commitsOnly))
     queue = report.catch(() => {})
     return report
   }

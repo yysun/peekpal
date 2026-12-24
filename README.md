@@ -120,7 +120,7 @@ On first launch, PeekPal waits for new messages. Next time, it restores your las
 
 ## Replay what you missed
 
-PeekPal automatically replays work since your last visit, up to a week back. It skips through quiet stretches. Git changes appear only live, so replays don’t include commit planets.
+PeekPal automatically replays work since your last visit, up to a week back. It skips through quiet stretches. Git changes appear only live, so replays don’t include commit planets. Commit effects cover all worktrees of the same local repository. Narration and uncommitted changes stay in the current project.
 
 - **1**, **2** or **3** replay the last hour, day or week.
 - **Space** pauses or resumes playback.

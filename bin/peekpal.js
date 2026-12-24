@@ -102,15 +102,19 @@ async function serve() {
     if (!activityFailed) console.error('PeekPal activity unavailable. ' + error.message)
     activityFailed = true
   }
+  async function publishGit(commitsOnly = false) {
+    try {
+      const data = await reportGit(commitsOnly)
+      if (data && !stopped) feed.publishActivity([{ event: 'git.changed', data }])
+    } catch (error) {
+      activityError(error)
+    }
+  }
   function publishActivity(files) {
     try {
       const { events, finished } = activity.scan(files)
       feed.publishActivity(events)
-      if (finished) {
-        reportGit().then(data => {
-          if (data && !stopped) feed.publishActivity([{ event: 'git.changed', data }])
-        }).catch(activityError)
-      }
+      if (finished) void publishGit()
     } catch (error) {
       activityError(error)
     }
@@ -128,10 +132,17 @@ async function serve() {
     throw error
   }
   history.refresh()
+  // A linked worktree can commit without a local turn or session wakeup.
+  async function pollCommits() {
+    await publishGit(true)
+    if (!stopped) gitTimer = setTimeout(pollCommits, 2000)
+  }
+  let gitTimer = setTimeout(pollCommits, 2000)
   let stopWakeups
   function stop() {
     if (stopped) return
     stopped = true
+    clearTimeout(gitTimer)
     stopWakeups?.()
     updates.stop()
     history.stop()
