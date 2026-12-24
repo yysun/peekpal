@@ -1,6 +1,6 @@
 # PeekPal skill checks
 
-- Run `npm run test:skill`. It covers turn lengths, resumed turns, tool kinds, moved and unreadable files, account changes, folder names with shell characters, Claude Code chats, simultaneous launches and failed imports.
+- Run `npm run test:skill`. It covers turn lengths, resumed turns, tool kinds, moved and unreadable files, account changes, folder names with shell characters, Claude Code chats, nested worktrees, Codex-only stories, simultaneous launches and failed imports.
 - Install the self-contained package outside the checkout. Start from a workspace with spaces. Confirm readiness and a second invocation reuses that window. Verify offline reuse, close, and check observer lifetime. Check absent/corrupt runtime recovery without weakening macOS verification.
 - Use isolated Codex homes with two eligible sessions sharing turn and item IDs. Start one before launch, add another in a new directory after launch, append commentary and a command failure/retry. Verify two concurrent turns, independently attributed narration and completion. Interleave a nested project, a same-named sibling, hosted and subagent records. None can appear. Add conflicting ownership and verify both activity and narration stop.
 - Verify duplicate, partial, malformed and revised rows, prompt and command echo filtering, empty workspace, later activity and a turn without narration. Inspect diagnostics for private text. Run the existing single-file and motion checks.

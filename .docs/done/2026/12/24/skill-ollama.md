@@ -19,3 +19,7 @@ The skill never initializes SQLite. The latest meaningful story persists as priv
 ## Final verification review
 
 VR passed: all acceptance criteria complete. Five packaged tests passed, including restart, project and account isolation, JSON precedence, and malformed JSON fallback without SQLite changes. Live Plane saved four topics in a private `0600` file.
+
+## Rebase onto the Claude Code reader
+
+Rebased onto 8b0a35d. Stories stay Codex-only while Claude Code activity shows beside them. Two Codex accounts pause stories but not Claude Code. Every system program now starts through `godot-common/shell.gd`, because the commit watcher and README lookup could run a command hidden in a folder name. The viewer and the server apply the same nested worktree rule.

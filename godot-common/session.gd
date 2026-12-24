@@ -8,7 +8,7 @@ signal narration(text: String)
 signal status(state: String, count: int)
 
 const Log = preload("res://common/thread_log.gd")
-static var shell_special := RegEx.create_from_string(r'[\\"$`]')
+const Shell = preload("res://common/shell.gd")
 const ClaudeLog = preload("res://common/claude_log.gd")
 var up := false
 var since := 0.0
@@ -44,11 +44,6 @@ var commits := preload("res://common/commit_watch.gd").new()
 var pattern := RegEx.create_from_string(r"""(?i)[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|-----BEGIN|bearer\b|sk-[\w-]{8}|password|api[ _-]?key|secret|token\s*[:=]|authorization|cookie|[\w.+-]+@[\w.-]+|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
 var filename := RegEx.create_from_string(r"(?i)-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$")
 
-# Godot 4.8 puts arguments between double quotes in a shell command without escaping them.
-# A folder name such as $(command) must stay a name.
-static func run(program: String, args: Array, output: Array) -> int:
-	return OS.execute(program, args.map(func(a): return shell_special.sub(str(a), "\\$0", true)), output)
-
 func follow_project(arg: Callable) -> void:
 	var codex := OS.get_environment("CODEX_HOME")
 	if codex.is_empty(): codex = OS.get_environment("HOME").path_join(".codex")
@@ -66,7 +61,7 @@ func follow(path: String, workspace: String, codex: String, claude: String) -> v
 	claude_root = claude.path_join("projects").path_join(unnamed.sub(project, "-", true))
 	root = path if path != "" else codex.path_join("sessions")
 	var result := []
-	if not project.is_absolute_path() or not root.is_absolute_path() or run("/usr/bin/id", ["-u"], result) != 0:
+	if not project.is_absolute_path() or not root.is_absolute_path() or Shell.run("/usr/bin/id", ["-u"], result) != 0:
 		status.emit("unavailable", 0)
 		return
 	uid = result[0].strip_edges()
@@ -164,7 +159,7 @@ func header(file: FileAccess, path: String) -> Dictionary:
 	if not cwd is String or not cwd.is_absolute_path(): return {}
 	if cwd != project:
 		var resolved := []
-		if cwd.contains("\n") or run("/bin/realpath", [cwd], resolved) != 0 or resolved[0].trim_suffix("\n") != project: return {}
+		if cwd.contains("\n") or Shell.run("/bin/realpath", [cwd], resolved) != 0 or resolved[0].trim_suffix("\n") != project: return {}
 	var owners := [m.get("creator_account_id"), m.get("creator_user_id")]
 	if not owners.all(func(v): return v is String and not v.is_empty()): return {}
 	return {"owners":owners, "start":end+1, "id":m.id}
@@ -185,7 +180,7 @@ func list(folder: String, parent: String, options := []):
 	for attempt in 3:
 		# macOS find does not follow symlinks. Exclude hard links and foreign files.
 		var result := []
-		if run("/usr/bin/find", [folder] + options + ["-type","f","-links","1","-user",uid,"-name","*.jsonl","-exec","/bin/sh","-c",
+		if Shell.run("/usr/bin/find", [folder] + options + ["-type","f","-links","1","-user",uid,"-name","*.jsonl","-exec","/bin/sh","-c",
 			"/usr/bin/stat -f '%i %z %m %N' \"$@\" 2>/dev/null; exit 0","sh","{}","+"], result) == 0: return entries(folder, result[0])
 	return null
 

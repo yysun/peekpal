@@ -21,7 +21,7 @@
     "report": "node bin/peekpal.js report",
     "prompt": "node bin/peekpal.js prompt",
     "test": "node --test test/*.test.js",
-    "test:skill": "node --test godot-views/skill.test.mjs godot-views/plane/project.test.mjs",
+    "test:skill": "node --test godot-views/skill.test.mjs godot-views/plane/project.test.mjs godot-views/plane/ollama.test.mjs",
     "test:e2e": "node --test e2e/terminal.test.js"
   }
 }

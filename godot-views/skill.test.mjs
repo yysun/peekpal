@@ -2,7 +2,7 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -137,9 +137,31 @@ test('a folder name is never run as a command', async t => {
   mkdirSync(project)
   chat(user('go'), project + '/.')
   chat(user('go'), join(home.home, '$(touch ' + join(home.home, 'pwned') + ')'))
+  const git = (...args) => execFileSync('/usr/bin/git', ['-c', 'user.name=T', '-c', 'user.email=t@example.org', ...args], { cwd: project, env: home.env, stdio: 'pipe' })
+  git('init', '-q')
+  git('commit', '-q', '--allow-empty', '-m', 'first')
   const r = reader(t, { ...home, project })
   await r.until(status('watching', 1), 'the oddly named project')
-  assert.ok(!existsSync(join(home.home, 'pwned')))
+  await wait(1500) // The first check of the tips only sets the baseline.
+  git('commit', '-q', '--allow-empty', '-m', 'second')
+  assert.equal((await r.until(name => name === 'git.changed', 'commit')).commits, 1)
+  for (const folder of [home.home, project, app, process.cwd()]) assert.ok(!existsSync(join(folder, 'pwned')), folder)
+  for (const file of readdirSync(join(app, 'common')).filter(name => name.endsWith('.gd') && name !== 'shell.gd'))
+    assert.doesNotMatch(readFileSync(join(app, 'common', file), 'utf8'), /OS\.execute/, file)
+})
+
+test('a Claude turn in a nested worktree belongs to that worktree', async t => {
+  const home = storyHome(t), { project, claudeChat, claudeUser } = home
+  mkdirSync(join(project, 'tree/deep'), { recursive: true })
+  writeFileSync(join(project, 'tree/.git'), 'gitdir: elsewhere')
+  const c = claudeChat(claudeUser('nested', { cwd: join(project, 'tree/deep') }), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home)
+  await r.until(status('watching', 1), 'chat')
+  await wait(1000)
+  c.append(claudeUser('nested again', { cwd: join(project, 'tree') }) + claudeUser('here', { cwd: join(project, 'src') }))
+  await r.until(name => name === 'turn.started', 'turn in the project')
+  await wait(800)
+  assert.deepEqual(r.names(), ['turn.started'])
 })
 
 test('Claude Code chats show their work, words and cost, and nothing private', async t => {

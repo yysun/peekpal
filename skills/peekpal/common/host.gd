@@ -11,6 +11,7 @@ var models := preload("res://common/model_picker.gd").new()
 var view
 var selected := ""
 var session_count := 0
+var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
@@ -101,17 +102,23 @@ func select_view(key: String, force := false) -> void:
 func reset_scene() -> void:
 	narrator.reset()
 	replay.go_live()
+	# Turns of the remaining sessions keep their start time and usage.
+	var kept := {}
+	for turn in client.active:
+		var t: Dictionary = view.act.turns.get(turn, {})
+		kept[turn] = [t.get("app", "codex"), t.get("total", {}), view.act.clock - t.since if t.has("since") else 0.0]
 	view.act.clear()
 	select_view(selected,true)
-	for turn in client.active:
-		view.act.begin({"turn":turn,"app":"codex"},0.0)
+	for turn in kept:
+		view.act.begin({"turn":turn,"app":kept[turn][0],"total":kept[turn][1]},kept[turn][2])
 
 func status(state: String, count: int) -> void:
 	session_count = count
+	codex_paused = state == "mixed"
 	message = ""
 	if not client.up:
 		reset_scene()
-		message = "Multiple accounts · paused" if state == "mixed" else "Cannot read sessions · check access"
+		message = "Two Codex accounts in the last day · paused" if state == "mixed" else "Cannot read sessions · check access"
 	view.awake_to = 1.0 if client.up else 0.0
 	footer()
 	print(state, " ", count)
@@ -119,6 +126,7 @@ func status(state: String, count: int) -> void:
 func footer() -> void:
 	var count := "%d session%s" % [session_count,"" if session_count == 1 else "s"]
 	view.foot.text = message if message != "" else "LIVE   ·   %s   ·   %d active" % [count,view.act.turns.size()]
+	if message == "" and codex_paused: view.foot.text += "   ·   Codex paused, two accounts"
 	if message == "" and selected in ["plane","kart"] and view.act.turns.size() > 8:
 		view.foot.text += "   ·   %d waiting" % (view.act.turns.size() - 8)
 

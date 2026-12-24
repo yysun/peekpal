@@ -1,5 +1,6 @@
 # Worker-only. Read local refs and counts, never messages, filenames or patch text.
 extends RefCounted
+const Shell := preload("res://common/shell.gd")
 
 var trees := {}
 var next_check := 0
@@ -8,7 +9,7 @@ func git(project: String, args: Array) -> String:
 	var output := []
 	var command := ["LC_ALL=C", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0", "/usr/bin/git",
 		"--no-optional-locks", "-C", project, "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"]
-	if OS.execute("/usr/bin/env", command + args, output) != 0: return ""
+	if Shell.run("/usr/bin/env", command + args, output) != 0: return ""
 	return output[0].strip_edges()
 
 func reset() -> void:

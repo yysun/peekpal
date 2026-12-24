@@ -47,7 +47,17 @@ func typed(row: Dictionary) -> Dictionary:
 # Claude's folder moves with every cd, so a turn belongs to the folder it started in.
 func place(row: Dictionary) -> void:
 	var cwd = row.get("cwd")
-	in_project = cwd is String and (cwd == project or cwd.begins_with(project + "/"))
+	in_project = cwd is String and in_workspace(cwd)
+
+# As inWorkspace in src/claude-chats.js: a nested Git checkout has its own conversations.
+func in_workspace(cwd: String) -> bool:
+	if cwd == project: return true
+	if not cwd.begins_with(project + "/") or cwd.simplify_path() != cwd: return false
+	while cwd != project:
+		var git := cwd.path_join(".git")
+		if FileAccess.file_exists(git) or DirAccess.dir_exists_absolute(git): return false
+		cwd = cwd.get_base_dir()
+	return true
 
 func begin(id, out: Array) -> void:
 	turn = id if id is String and id != "" else "at:" + str(at)

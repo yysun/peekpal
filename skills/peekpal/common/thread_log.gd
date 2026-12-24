@@ -3,6 +3,7 @@
 extends RefCounted
 
 var usage := preload("res://common/usage.gd").new()
+var app := "codex"
 var words_revision := 0
 var number: int
 var owners: Array
@@ -13,9 +14,12 @@ var latest := ""
 var latest_id := ""
 var seen := {}
 var echoes := {}
+var running := {} # Tools at work. Codex only records them once they finish.
 var last_user := {}
 var commands := 0
-var started := 0
+var started := 0.0 # Unix seconds from the log, so a turn read late keeps its real length.
+var at := 0.0 # The time of the row being read.
+var dormant := false # Quiet for too long at launch. Not shown until its next row arrives.
 var pending := PackedByteArray()
 var skipping := false
 var unsafe: RegEx
@@ -23,6 +27,9 @@ var last_event := 0.0
 var history := []
 var skipped_until := 0.0
 const LIMIT := 4194304
+const QUIET := 900.0
+# The same kinds as src/activity.js. Commands and edits have their own rules in consume.
+const KINDS := {"ImageView":"read", "WebSearch":"web", "McpToolCall":"tool", "DynamicToolCall":"tool", "CollabAgentToolCall":"agent"}
 
 func _init(label: int, identity: Array, start: int, end: int, pattern: RegEx) -> void:
 	number = label
@@ -36,13 +43,13 @@ static func decode(line: String):
 	return parser.data if parser.parse(line) == OK else null
 
 func event(name: String, fields := {}) -> Dictionary:
-	var data := {"turn":str(number) + "-" + turn, "session":number, "app":"codex"}
+	var data := {"turn":str(number) + "-" + turn, "session":number, "app":app}
 	data.merge(fields)
 	return {"event":name, "data":data}
 
 func total() -> Dictionary:
 	var result := usage.snapshot()
-	result.elapsedMs = Time.get_ticks_msec() - started
+	result.elapsedMs = int(maxf(0.0, at - started) * 1000.0)
 	result.tools = {"finished":commands}
 	return result
 
@@ -50,11 +57,23 @@ func finish(out: Array, outcome: String) -> void:
 	if turn != "":
 		out.append(event("turn.finished", {"outcome":outcome, "total":total()}))
 	turn = ""
+	dormant = false
 	latest = ""
 	latest_id = ""
 	seen.clear()
 	echoes.clear()
 	last_user.clear()
+	running.clear()
+
+# The file went away. A turn that was never shown needs no ending.
+func withdraw(out: Array) -> void:
+	at = Time.get_unix_time_from_system()
+	if not dormant: finish(out, "interrupted")
+
+func announce(out: Array) -> void:
+	out.append(event("turn.started", {"total":total()}))
+	if latest != "": out.append(event("progress", {"text":latest}))
+	for id in running: out.append(event("tool.started", {"tool":id, "kind":running[id]}))
 
 func read_chunk(file: FileAccess, out: Array) -> void:
 	file.seek(offset)
@@ -73,34 +92,52 @@ func read_chunk(file: FileAccess, out: Array) -> void:
 			if newline < 0: break
 			if not skipping:
 				var row = decode(pending.get_string_from_utf8())
-				if row is Dictionary and row.get("payload") is Dictionary:
-					var payload: Dictionary = row.payload
-					if row.get("type") == "response_item" and payload.get("type") == "message": words_revision += 1
-					if row.get("type") == "event_msg":
-						if payload.get("type") == "user_message" or (payload.get("type") == "item_completed" and payload.get("item") is Dictionary and payload.item.get("type") in ["UserMessage","AgentMessage"]):
-							words_revision += 1
-						record(row, out)
-					elif row.get("type") == "turn_context": usage.model = str(row.payload.get("model",""))
+				if row is Dictionary: accept(row, out)
 			skipping = false
 			pending.clear()
 			start = newline + 1
 	if initial_end and offset >= initial_end:
 		initial_end = 0
-		if turn != "" and (last_event == 0 or Time.get_unix_time_from_system()-last_event < 900):
-			out.append(event("turn.started", {"total":total()}))
-			if latest != "": out.append(event("progress", {"text":latest}))
-		elif turn != "":
-			turn = ""
+		if turn != "":
+			at = Time.get_unix_time_from_system()
+			dormant = last_event > 0 and at - last_event >= QUIET
+			if not dormant: announce(out)
+
+func accept(row: Dictionary, out: Array) -> void:
+	if not row.get("payload") is Dictionary: return
+	var payload: Dictionary = row.payload
+	if row.get("type") == "response_item" and payload.get("type") == "message": words_revision += 1
+	if row.get("type") == "event_msg":
+		if payload.get("type") == "user_message" or (payload.get("type") == "item_completed" and payload.get("item") is Dictionary and payload.item.get("type") in ["UserMessage","AgentMessage"]):
+			words_revision += 1
+		record(row, out)
+	elif row.get("type") == "turn_context": usage.model = str(row.payload.get("model",""))
+
+func continues(row: Dictionary) -> bool:
+	return row.payload.get("turn_id", turn) == turn
+
+func consume_row(row: Dictionary, out: Array) -> void:
+	consume(row.payload, out)
 
 # Initial reads populate replay without animating historical turns as live.
 func record(row: Dictionary, out: Array) -> void:
 	var fresh := []
-	consume(row.payload, fresh)
-	if not initial_end: out.append_array(fresh)
 	var stamp = row.get("timestamp")
-	if not stamp is String or stamp.length() < 19: return
-	last_event = Time.get_unix_time_from_datetime_string(stamp.left(19))
-	if stamp.substr(19,1) == ".": last_event += stamp.substr(20,3).rpad(3,"0").to_float() / 1000.0
+	var stamped: bool = stamp is String and stamp.length() >= 19
+	at = Time.get_unix_time_from_system()
+	if stamped:
+		at = Time.get_unix_time_from_datetime_string(stamp.left(19))
+		if stamp.substr(19,1) == ".": at += stamp.substr(20,3).rpad(3,"0").to_float() / 1000.0
+	var unseen := dormant
+	if dormant and continues(row):
+		dormant = false
+		unseen = false
+		announce(out)
+	consume_row(row, fresh)
+	# Another turn replaced one that was never shown. Its ending belongs to replay only.
+	if not initial_end: out.append_array(fresh.slice(1) if unseen and not dormant else fresh)
+	if not stamped: return
+	last_event = at
 	if last_event < Time.get_unix_time_from_system() - 604800: return
 	for entry in fresh:
 		entry.at = last_event
@@ -151,7 +188,7 @@ func consume(p: Dictionary, out: Array) -> void:
 		turn = id
 		usage.reset_turn()
 		commands = 0
-		started = Time.get_ticks_msec()
+		started = at
 		out.append(event("turn.started"))
 	if id != turn: return
 	match p.get("type"):
@@ -162,20 +199,27 @@ func consume(p: Dictionary, out: Array) -> void:
 		"item_completed":
 			var item = p.get("item")
 			if not item is Dictionary or not item.get("id") is String or item.id.is_empty(): return
+			var kind = KINDS.get(item.get("type"))
+			if item.get("type") == "Extension": kind = "web" if item.get("kind") == "web.search" else "tool"
+			if kind != null:
+				exclude(item.get("output"))
+				if not seen.has(item.id): tool(item.id, kind, item.get("status") not in ["failed","declined"] and not item.get("exit_code"), out)
+				return
 			match item.get("type"):
 				"UserMessage":
 					if item.get("role","user") == "user": user("item",item.id,item.get("content"),out)
 				"AgentMessage": progress(item, out)
-				"McpToolCall": exclude(item.get("output"))
 				"CommandExecution", "FileChange":
 					exclude_command(item)
 					if seen.has(item.id): return
 					var edit: bool = item.type == "FileChange"
 					if not edit and not (item.get("exit_code") is float or item.get("exit_code") is int): return
-					seen[item.id] = true
-					commands += 1
-					var ok: bool = item.get("status") == "completed" if edit else item.exit_code == 0
-					out.append(event("tool.finished", {"tool":item.id, "kind":"edit" if edit else "command", "ok":ok}))
+					tool(item.id, "edit" if edit else "command", item.get("status") == "completed" if edit else item.exit_code == 0, out)
+
+func tool(id: String, kind: String, ok: bool, out: Array) -> void:
+	seen[id] = true
+	commands += 1
+	out.append(event("tool.finished", {"tool":id, "kind":kind, "ok":ok}))
 
 func exclude_command(item: Dictionary) -> void:
 	for key in ["aggregated_output","stdout","stderr","output","command"]: exclude(item.get(key))

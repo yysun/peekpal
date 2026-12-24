@@ -1,5 +1,6 @@
 # One latest story per physical project and verified Codex account/user pair.
 extends RefCounted
+const Shell := preload("res://common/shell.gd")
 const Story := preload("res://common/story.gd")
 const LIMIT := 65536
 var path: String
@@ -13,7 +14,7 @@ func _init(project: String, home: String, user: String, owners: Array) -> void:
 # macOS stat inspects the link itself. Never read a link or a shared file.
 func private_path(name: String, directory: bool) -> bool:
 	var out := []
-	if OS.execute("/usr/bin/stat", ["-f","%u %l %Op",name], out) != 0: return false
+	if Shell.run("/usr/bin/stat", ["-f","%u %l %Op",name], out) != 0: return false
 	var fields: PackedStringArray = out[0].strip_edges().split(" ")
 	if fields.size() != 3 or fields[0] != uid or not fields[2].ends_with("00"): return false
 	if directory: return fields[2].begins_with("4")
@@ -42,11 +43,11 @@ func save(data: String) -> bool:
 	var folder := path.get_base_dir()
 	if not path.is_absolute_path() or data.to_utf8_buffer().size() > LIMIT: return false
 	if not DirAccess.dir_exists_absolute(folder):
-		if OS.execute("/bin/mkdir", ["-m","700","-p",folder]) != 0: return false
+		if Shell.run("/bin/mkdir", ["-m","700","-p",folder]) != 0: return false
 	if not private_path(folder,true): return false
 	if FileAccess.file_exists(path) and not private_path(path,false): return false
 	var out := []
-	if OS.execute("/usr/bin/mktemp", [path + ".XXXXXXXX"], out) != 0: return false
+	if Shell.run("/usr/bin/mktemp", [path + ".XXXXXXXX"], out) != 0: return false
 	var temp: String = out[0].trim_suffix("\n")
 	var file := FileAccess.open(temp,FileAccess.WRITE)
 	if file:

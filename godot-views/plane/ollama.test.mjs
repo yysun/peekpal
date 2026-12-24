@@ -9,7 +9,7 @@ import {summarizeWithOllama, mergeStory, parseStory} from '../../src/ollama-stor
 // Reference implementation is used only in this development test. The
 // packaged viewer gets synthetic logs and expected results, no JS runtime.
 test('Godot matches the server story request and merging', {timeout:155000}, async t => {
-  const {home, root, env, project, chat, event, agent, user} = storyHome(t)
+  const {home, root, env, project, chat, event, agent, user, claudeChat, claudeRow, claudeUser} = storyHome(t)
   const skill = join(home,'peekpal')
   execFileSync(join(import.meta.dirname,'package.sh'),[skill])
   writeFileSync(join(project,'README.md'),'A second screen for coding projects.\n')
@@ -24,6 +24,13 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   const first = input+user(ask)+tool+progress+progress+agent(answer,'final_answer')
   const {file,append} = chat(first)
   chat(user('Private nested project'),join(project,'nested'))
+  // Claude activity shows beside a story, but its words never enter the request.
+  claudeChat(claudeUser('Private Claude prompt')+claudeRow('assistant',[{type:'tool_use',id:'c',name:'Bash',input:{command:'Private Claude command'}}],{},{id:'m',stop_reason:'tool_use'}),
+    project.replace(/[^a-zA-Z0-9]/g,'-'))
+  const odd = join(project,'$(touch pwned) `touch pwned`')
+  mkdirSync(odd)
+  writeFileSync(join(odd,'README.md'),'Odd name.\n')
+  chat(user('Private odd project'),odd)
   const offset = statSync(file).size
   const later = agent('The new model selector lists two local chat models.','final_answer')+event('task_complete')
   const homes = {codexHome:root,claudeHome:env.CLAUDE_CONFIG_DIR}
@@ -57,7 +64,7 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   execFileSync('/usr/bin/sqlite3',[db,`PRAGMA user_version=2;
     CREATE TABLE stories (id INTEGER PRIMARY KEY,project TEXT,at INTEGER,markdown TEXT);
     INSERT INTO stories VALUES(1,${sql(project)},1,${sql(foreign)}),(2,${sql(project)},2,${sql(saved)}),
-      (3,${sql(project+'/nested')},3,${sql(foreign)}),(4,${sql(project)},9999999999999,${sql(foreign)});`])
+      (3,${sql(project+'/nested')},3,${sql(foreign)}),(4,${sql(project)},9999999999999,${sql(foreign)}),(5,${sql(odd)},2,${sql(saved)});`])
   chmodSync(db,0o600)
   const before = readFileSync(db)
   const realTurn = event('task_started',{turn_id:'real-turn'}) + user('Fix the login timeout.','real-turn') +
@@ -109,6 +116,8 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   assert.equal(existsSync(fallback),false)
   copyFileSync(db,fallback)
   restart(replies[1].headline,2)
+  restart(expected.headline,4,odd)
+  for (const folder of [home,project,odd,skill,process.cwd()]) assert.equal(existsSync(join(folder,'pwned')),false,folder)
   writeFileSync(cache,'{broken')
   restart(expected.headline,4)
   assert.deepEqual(readFileSync(fallback),before)
