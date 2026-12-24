@@ -1,4 +1,4 @@
-// Regressions of the skill's reader and launcher, on disposable homes. No window opens.
+// Regressions of the skill's reader, on disposable homes. No window opens.
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
@@ -218,29 +218,6 @@ test('Claude Code chats show their work, words and cost, and nothing private', a
   c.append(result('d', 'ok'))
   await r.until((name, d) => name === 'tool.finished' && d.kind === 'read', 'Claude continues')
   assert.doesNotMatch(r.out(), /private|"app":"codex"\},"two|SCRIPT ERROR|ERROR:/)
-})
-
-test('launches take turns, and a failed import says so', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'peekpal-launch-test-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
-  const skill = join(home, 'skill'), fake = join(home, 'Fake.app/Contents/MacOS'), project = join(home, 'project')
-  for (const folder of [skill, fake, project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
-  cpSync(join(source, 'live.sh'), join(skill, 'live.sh'))
-  writeFileSync(join(skill, 'project.godot'), '')
-  writeFileSync(join(skill, 'runtime.sh'), `echo '${join(home, 'Fake.app')}'\n`)
-  writeFileSync(join(fake, 'Godot'), `#!/bin/bash\necho start >> '${home}/order'\nsleep 1\necho end >> '${home}/order'\nexit 1\n`, { mode: 0o755 })
-  const launch = () => new Promise(resolve => {
-    const child = spawn('/bin/bash', [join(skill, 'live.sh')], { cwd: project, env: { HOME: home } })
-    let err = ''
-    child.stderr.on('data', data => { err += data })
-    child.on('close', code => resolve({ code, err }))
-  })
-  for (const { code, err } of await Promise.all([launch(), launch()])) {
-    assert.equal(code, 1)
-    assert.match(err, /Godot import failed/)
-  }
-  assert.ok(existsSync(join(home, 'order')))
-  assert.equal(readFileSync(join(home, 'order'), 'utf8'), 'start\nend\nstart\nend\n')
 })
 
 test('messages and tool labels can stay in the reader, and messages never go into replay', async t => {

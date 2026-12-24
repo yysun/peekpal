@@ -9,10 +9,13 @@ metadata:
 
 Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, may appear on screen. Living Type also shows the start of the user’s own messages. If the user does not want that, close the window and launch with `PEEKPAL_SHOW_MESSAGES=0` set. Only if the user asks for their messages and tool labels in the other views, set it to `1`. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
 
-Resolve the launcher beside this SKILL.md. Run from the selected workspace with normal desktop permissions. First use may download and verify Godot 4.8.
+The launcher is `scripts/live.mjs`, relative to this SKILL.md. It watches the folder it is run from, so stay in the selected workspace and give the launcher's full path. Never change into the skill folder to run it. Use normal desktop permissions:
 
-- On Windows x64 use native Windows PowerShell, not WSL. Run `powershell.exe -NoProfile -File "<absolute skill directory>\live.ps1"` with an optional view name. Use the physical local path. If policy blocks scripts or the local helper, report it without changing policy.
-- On macOS run `/bin/bash "<absolute skill directory>/live.sh"` with an optional view name.
+```sh
+node "<skill directory>/scripts/live.mjs" [view]
+```
+
+It needs Node 18 or later. If `node` is missing or older, say so and point to https://nodejs.org. Do not install it unasked. First use may download and verify Godot 4.8. On Windows x64 use native Windows, not WSL, and open the project at its physical local path. If policy blocks Godot or the local helper, report it without changing policy.
 
 | Requested view | Argument |
 | --- | --- |

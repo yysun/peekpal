@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**An agent skill for watching Codex Desktop and Claude Code work** (macOS and [Windows x64 preview](docs/skill.md#windows-x64)).
+**An agent skill for watching Codex Desktop and Claude Code work** (macOS and [Windows x64 preview](docs/reference.md#windows-x64-preview)).
 
 Glance at a second screen to see what your agents are working on, what changed and when they finish. Choose one of four Godot views, replay what you missed or use an optional local model to explain the changes.
 
@@ -28,7 +28,9 @@ Install the PeekPal skill from https://github.com/yysun/peekpal/tree/main/skills
 
 Close the window to stop watching.
 
-On first launch, PeekPal downloads and verifies Godot 4.8 if needed. The skill runs without Node.js or a separate server. For narration, start [Ollama](https://ollama.com/) with a local chat model installed. [Other install methods](docs/skill.md#install).
+On first launch, PeekPal downloads and verifies Godot 4.8 if needed. The skill needs [Node.js](https://nodejs.org/) 18 or later and no separate server. For narration, start [Ollama](https://ollama.com/) with a local chat model installed. [Other install methods](docs/skill.md#install).
+
+**Windows x64 is a preview** and has not been tested on a Windows PC yet. It may not start or work fully. See the [requirements and known limits](docs/reference.md#windows-x64-preview).
 
 ## Four ways to watch
 

@@ -2,21 +2,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { accessSync, constants, cpSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { cpSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome } from './story-home.js'
 import { godot, install, local, source } from './skill.js'
 
 test('the folder holds everything it needs and nothing local', () => {
-  for (const file of ['SKILL.md', 'agents/openai.yaml', 'project.godot', 'main.tscn', 'common/local-update.md', 'common/rates.json',
+  for (const file of ['SKILL.md', 'scripts/live.mjs', 'scripts/runtime.mjs', 'agents/openai.yaml', 'project.godot', 'main.tscn', 'common/local-update.md', 'common/rates.json',
     ...['plane', 'voyage', 'kart', 'live-type'].map(view => view + '/main.gd')]) assert.ok(readFileSync(join(source, file)).length, file)
-  for (const file of ['live.sh', 'runtime.sh']) accessSync(join(source, file), constants.X_OK)
   for (const file of readdirSync(source, { recursive: true })) {
     if (local.test(file)) continue
     assert.ok(!lstatSync(join(source, file)).isSymbolicLink(), 'link: ' + file)
     assert.doesNotMatch(file, /node_modules|\.jsonl$/)
     // A resource path outside the folder would only work in this repository.
-    if (/\.(gd|sh|tscn|gdshader|gdshaderinc)$/.test(file)) assert.doesNotMatch(readFileSync(join(source, file), 'utf8'), /\.\.\/|res:\/\/\.\./, file)
+    if (/\.(gd|mjs|tscn|gdshader|gdshaderinc)$/.test(file)) assert.doesNotMatch(readFileSync(join(source, file), 'utf8'), /\.\.\/|res:\/\/\.\./, file)
   }
 })
 

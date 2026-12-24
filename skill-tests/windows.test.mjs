@@ -26,18 +26,18 @@ test('Windows skill deployment, waiting, live activity, switching and mixed acco
     const app = join(home,'installed skill')
     install(app)
     const env = { ...process.env, LOCALAPPDATA:home, CODEX_HOME:root, CLAUDE_CONFIG_DIR:claudeHome, PEEKPAL_HOME:join(home,'history') }
-    const launch = (...args) => execFileSync('powershell.exe',['-NoProfile','-File',join(app,'live.ps1'),...args],
+    const launch = (...args) => execFileSync(process.execPath,[join(app,'scripts/live.mjs'),...args],
       { cwd:project, env, encoding:'utf8', timeout:400000 })
     const cache = join(home,'PeekPal')
     const dir = () => join(cache,readdirSync(cache).find(name => /^[A-F0-9]{32}$/.test(name)))
-    const pid = () => Number(readFileSync(join(dir(),'process.txt'),'utf8').split(/\r?\n/)[0])
+    const pid = () => Number(/^viewer (\d+)/m.exec(log())[1])
     const log = () => readFileSync(join(dir(),'viewer.log'),'utf8')
     t.after(async () => {
       try { process.kill(pid()) } catch {}
       await wait(800)
       cleanup.forEach(fn => fn())
     })
-    assert.match(launch(),/0 eligible sessions - plane/)
+    assert.match(launch(),/0 eligible sessions · plane/)
     const first = pid()
     const until = async pattern => {
       for (let i=0; i<100; i++) {
@@ -57,7 +57,7 @@ test('Windows skill deployment, waiting, live activity, switching and mixed acco
     const live = chat(user('private request'),project)
     await until(/^watching 1$/m)
     for (const name of ['voyage','kart','live-type','plane']) {
-      assert.ok(launch(name).includes('1 eligible sessions - ' + name))
+      assert.match(launch(name),new RegExp('1 eligible sessions · ' + name))
       assert.equal(pid(),first)
     }
     live.append(event('task_complete'))

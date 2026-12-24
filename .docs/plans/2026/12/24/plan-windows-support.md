@@ -28,3 +28,5 @@ VR review round: 1; reviewer: reused
 VR incomplete: native Windows launch, privacy controls and viewer functionality require execution on Windows x64.
 
 ET scenario 3 passed. No Windows host available for scenarios 1, 2, 4 and 5. Resume with node --test skill-tests/windows.test.mjs in Windows PowerShell and complete the manual scenarios before marking AC1–3 verified. GitHub installation remains unchanged. No push or release.
+
+Launcher superseded: `scripts/live.mjs` and `scripts/runtime.mjs` replace `live.sh`, `runtime.sh`, `live.ps1` and `runtime.ps1` on both systems, and the skill needs Node.js 18 or later. The native Windows run is still pending.

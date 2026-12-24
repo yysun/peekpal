@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 export function storyHome(t) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'peekpal-story-test-')))
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'peekpal-story-test-')))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   const root = join(home, '.codex')
   const project = join(home, 'project')
@@ -13,7 +13,8 @@ export function storyHome(t) {
   mkdirSync(project)
   mkdirSync(join(home, '.claude', 'projects'), { recursive: true })
   const env = {
-    HOME: home, CODEX_HOME: root, CLAUDE_CONFIG_DIR: join(home, '.claude'), TMPDIR: home, PATH: process.env.PATH,
+    ...process.platform === 'win32' ? process.env : { PATH: process.env.PATH }, // Programs there need more of it.
+    HOME: home, CODEX_HOME: root, CLAUDE_CONFIG_DIR: join(home, '.claude'), TMPDIR: home,
   }
   const event = (type, data = {}) => JSON.stringify({ timestamp: new Date().toISOString(),
     type: 'event_msg', payload: { type, turn_id: 'test-turn', ...data } }) + '\n'

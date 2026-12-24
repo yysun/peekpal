@@ -41,7 +41,7 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 ## Install
 
-The skill is the folder [skills/peekpal](../skills/peekpal). It needs no checkout, Node.js, npm, server or additional model.
+The skill is the folder [skills/peekpal](../skills/peekpal). It needs [Node.js](https://nodejs.org/) 18 or later, and no checkout, npm install, server or additional model.
 
 - **From GitHub:** point Codex’s skill installer at `https://github.com/yysun/peekpal/tree/<ref>/skills/peekpal`. Replace `<ref>` with a branch or tag containing the folder.
 - **By hand:** copy the entire folder to `~/.agents/skills/peekpal` for Codex or `~/.claude/skills/peekpal` for Claude Code.
@@ -49,15 +49,15 @@ The skill is the folder [skills/peekpal](../skills/peekpal). It needs no checkou
 
 Restart Codex if the skill is missing from the picker. The first launch needs an installed Godot 4.8 or internet access. The launcher imports assets in a local cache. Close and reopen PeekPal to load changed sources.
 
-The Mac launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. The skill does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
+On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. The skill does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
 
 ### Windows x64
 
-Preview pending a native Windows test. Install from GitHub using the [same quick start](../README.md#quick-start). Ask for PeekPal in the selected project. The installed skill runs `live.ps1` instead of the Mac launcher. No separate Godot installation is needed.
+Preview pending a native Windows test. Install from GitHub using the [same quick start](../README.md#quick-start). Ask for PeekPal in the selected project. No separate Godot installation is needed.
 
-Use 64-bit Windows PowerShell 5.1 on Windows 10 or 11. Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are outside this preview. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
+Use 64-bit Windows 10 or 11. Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are outside this preview. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
 
-The launcher downloads the official Windows Godot 4.8 archive, checks SHA-512 and verifies the executable with SHA-256 on each launch. It builds the bundled file helper with the Windows .NET Framework compiler and imports the viewer under %LOCALAPPDATA%\PeekPal. No separate SDK is needed. If a policy blocks scripts or local executables, contact your administrator. Close the viewer before clearing that cache. Saved settings and stories stay in the separate history folder.
+The launcher downloads the official Windows Godot 4.8 archive, checks SHA-512 and verifies the executable with SHA-256 for each new window. It builds the bundled file helper with the Windows .NET Framework compiler and imports the viewer under %LOCALAPPDATA%\PeekPal. No separate SDK is needed. If a policy blocks local executables, contact your administrator. Close the viewer before clearing that cache. Saved settings and stories stay in the separate history folder.
 
 ## What you see
 
@@ -106,13 +106,15 @@ Edit [skills/peekpal](../skills/peekpal) directly. It is the source and the rele
 
 To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the skill. Switch views in its menu. A restart comes back in the view you picked. No server is needed. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs` from its root.
 
-From the repo root, run `skills/peekpal/live.sh` in the workspace to watch, or use its absolute path from a different project. Run the checks with:
+To run the launcher without an agent, run `node /absolute/path/to/skills/peekpal/scripts/live.mjs` in the workspace to watch. Add a view name or `--ollama`.
+
+Run the checks with:
 
 ```sh
 npm run test:skill
 ```
 
-They install a copy of the folder on disposable homes and open no window. Only the tests use Node.js. `parity.test.mjs` fails when the skill’s prices or story prompt differ from the server’s, and `story.test.mjs` compares story requests with the server’s code. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.
+They install a copy of the folder on disposable homes and open no window. `parity.test.mjs` fails when the skill’s prices or story prompt differ from the server’s, and `story.test.mjs` compares story requests with the server’s code. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.
 
 `plane/`, `voyage/`, `kart/` and `live-type/` hold the scenes. Each `*_view.gd` connects one to the shared host. `common/` holds the rest:
 
