@@ -15,7 +15,11 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 
 Without a view, PeekPal focuses the existing window or starts in Plane. Close the window to stop.
 
+When an eligible session is present, Plane places a balloon ahead for each new commit in this project, up to three per scan. Kart shows cups and Voyage shows planets. The viewer checks local Git about every two seconds. Opening a project or switching branches sets the starting point. Edits, amended commits and commits in another worktree do not earn balloons. Commits from any contributor on the watched branch can count. Git is optional.
+
 ## Local headlines
+
+First use needs no PeekPal server or database. Direct progress comes from local sessions. When you select a local model without saved history, the first meaningful update starts the story and later updates fill in the topics.
 
 **No Ollama** is the default. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Selecting one enables project stories for this window. This gives the local model access to more than the visible progress line. Choose **No Ollama** to stop and restore the original immediately. The choice lasts until the window closes.
 

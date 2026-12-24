@@ -71,7 +71,8 @@ func hud() -> void:
 	act.font = thin
 	layer.add_child(act)
 	act.happened.connect(func(event,d):
-		if act.visible: react(event,d))
+		if act.visible: react(event,d)
+		elif event == "git.changed": commits(d))
 	past = preload("res://common/pulse.gd").new()
 	past.font = thin
 	past.visible = false

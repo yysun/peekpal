@@ -30,6 +30,7 @@ var cache := {}
 var readers := {}
 var number := 0
 var baseline := true
+var commits := preload("res://common/commit_watch.gd").new()
 var pattern := RegEx.create_from_string(r"""(?i)[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|-----BEGIN|bearer\b|sk-[\w-]{8}|password|api[ _-]?key|secret|token\s*[:=]|authorization|cookie|[\w.+-]+@[\w.-]+|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
 var filename := RegEx.create_from_string(r"(?i)-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$")
 
@@ -149,6 +150,7 @@ func header(file: FileAccess, path: String) -> Dictionary:
 	return {"owners":owners, "start":end+1, "id":m.id}
 
 func blocked(reason: String) -> Dictionary:
+	commits.reset()
 	readers.clear()
 	baseline = true
 	return {"state":reason, "count":0, "events":[], "more":false}
@@ -208,6 +210,8 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 		if not source or header(source, info.path) != info.meta: return blocked("unavailable")
 		log_reader.read_chunk(source, events)
 		if log_reader.offset < info.size: more = true
+	if withdrawn or found.is_empty(): commits.reset()
+	else: commits.poll(project, events)
 	baseline = false
 	var batch := {"state":"watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
 	if ready and not withdrawn and restore:

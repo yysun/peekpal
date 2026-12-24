@@ -39,6 +39,7 @@ var codex_baseline := true
 var claude_baseline := true
 var first_time := RegEx.create_from_string(r'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
 var unnamed := RegEx.create_from_string("[^a-zA-Z0-9]")
+var commits := preload("res://common/commit_watch.gd").new()
 var pattern := RegEx.create_from_string(r"""(?i)[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|-----BEGIN|bearer\b|sk-[\w-]{8}|password|api[ _-]?key|secret|token\s*[:=]|authorization|cookie|[\w.+-]+@[\w.-]+|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
 var filename := RegEx.create_from_string(r"(?i)-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$")
 
@@ -168,6 +169,7 @@ func header(file: FileAccess, path: String) -> Dictionary:
 	return {"owners":owners, "start":end+1, "id":m.id}
 
 func blocked(reason: String) -> Dictionary:
+	commits.reset()
 	readers.clear()
 	codex_baseline = true
 	claude_baseline = true
@@ -277,6 +279,8 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 			continue
 		log_reader.read_chunk(source, events)
 		if log_reader.offset < info.size: more = true
+	if withdrawn or found.is_empty(): commits.reset()
+	else: commits.poll(project, events)
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}

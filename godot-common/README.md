@@ -7,6 +7,7 @@ Edit these files here. Run `godot-common/stage.sh godot-views/plane` from the re
 | `host.gd` | Keep the reader and timeline alive, switch views, restore active turns and update the picker and footer. |
 | `session.gd` | Select the Claude Code and Codex Desktop chats of the workspace and supply live events and replay snapshots. |
 | `thread_log.gd`, `claude_log.gd` | Decode one Codex or Claude Code chat incrementally and filter its text. Keep the rules in step with `src/activity.js`. |
+| `commit_watch.gd` | Sample the watched Git branch off the render thread and send aggregate commit counts to the live view. |
 | `model_picker.gd`, `ollama.gd` | Discover local chat models on request, recheck locality and schedule one story request at a time. |
 | `story_chat.gd`, `story.gd` | Restore an optional project story once from read-only SQLite, select eligible Codex messages, format local story requests and merge workstreams using the [server prompt](../prompts/local-update.md). |
 | `usage.gd` | Count tokens and estimate per-turn API cost using the same rate table as the CLI. |
