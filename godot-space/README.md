@@ -31,7 +31,7 @@ The camera gently swings behind the ship and pulls back. Each pass varies in dir
 | `tool.finished` | A small star, coloured by kind. The same kind again makes it a little bigger. A failure is red. |
 | `model.replied` | Thinking is a small violet star, and turns the clouds violet. |
 | `turn.finished` | A wider ring. Pale means interrupted or unknown. Red means an error or limit, and shakes the ship. |
-| `git.changed` | Lines not committed yet circle the ship as green dust. Each commit, up to three at once, becomes a planet that stays. |
+| `git.changed` | Lines not committed yet circle the ship as green dust. Each commit, up to three at once, becomes a planet that stays. Under 40 changed lines it is small and bare, under 200 it has a ring, and from there it is a giant with wide rings and two moons. It arrives in green, then takes a random colour: green, teal, rose, gold or icy white. |
 
 `tool.started` only changes the line at the top. Git changes are reported when a turn ends and are not in the history, so a replay has no planets.
 

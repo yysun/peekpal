@@ -7,6 +7,9 @@ const LOW := Vector2(-40.0, -9.0) # Stories there was no time to read pass here,
 const AHEAD := 175.0 # Where an event appears.
 const CHUNK := 160.0
 const KEPT := 1500 # Older stars become part of the trail.
+# Changed lines. These cut this project's first 48 commits into thirds.
+const SMALL := 40.0
+const LARGE := 200.0
 var kit: RefCounted
 var bin: Node3D
 var start := 0.0
@@ -17,6 +20,7 @@ var stars: Array = [] # Still ahead or just passed, oldest first.
 var behind: Array = []
 var litter: Array = []
 var jobs: Array[Callable] = [] # Building text takes a moment, so it is spread over frames.
+var painted := Color.BLACK # The last planet's colour, so two in a row differ.
 var app := Color(1.0, 0.47, 0.17)
 var clock := 0.0
 
@@ -101,19 +105,32 @@ func details(h: Dictionary, write: float) -> void:
 		jobs.append(func(): var p: Vector2 = spot.call(); gleam(h.details, c, write + late, 0.6).position = Vector3(p.x, p.y, 0))
 		say.call(h.story.streams[i].name, func(t): return spot.call() + Vector2(2.2, t * 0.5), 2.1, 30.0, 1, c.lerp(Color.WHITE, 0.45), late)
 
-# A commit. Bigger ones make bigger planets.
-func planet(x: float, lines: float, past := false) -> void:
-	var born := -50.0 if past else clock; var r := clampf(3.4 + log(1.0 + lines) * 0.45, 3.4, 7.5); var root := Node3D.new(); bin.add_child(root); root.position = kit.beside(x, Vector2(randf_range(17.0, 23.0), randf_range(-19.0, -15.0)))
-	var ball := SphereMesh.new(); ball.radius = r; ball.height = r * 2.0; ball.radial_segments = 96; ball.rings = 48
-	var globe: MeshInstance3D = kit.put(ball, kit.shade("planet", {"born": born + 1.0, "seed": randf() * 50.0}), root)
-	var flat := QuadMesh.new(); flat.size = Vector2.ONE * r * 4.6; kit.put(flat, kit.shade("ring", {"born": born, "kind": 1.0}), root).rotation = Vector3(-1.25, 0.25, 0)
-	if past: return
+# A commit. Its size picks the planet: small and bare, ringed, or a giant with wide rings and two moons. The colour is only for looks.
+func planet(x: float, lines: float) -> void:
+	var kind := 0 if lines < SMALL else 1 if lines < LARGE else 2; var r: float = [2.6, 4.8, 7.5][kind]
+	var c: Color = kit.PLANETS.filter(func(p): return p != painted).pick_random(); painted = c
+	var root := Node3D.new(); bin.add_child(root); root.position = kit.beside(x, Vector2(randf_range(17.0, 23.0), randf_range(-19.0, -15.0)) + Vector2(5.0, -4.0) * maxi(kind - 1, 0))
+	globe(r, c, root)
+	if kind > 0:
+		var flat := QuadMesh.new(); flat.size = Vector2.ONE * r * (4.6 if kind == 1 else 5.6)
+		kit.put(flat, kit.shade("ring", {"born": clock, "kind": 1.0, "inner": 0.60 if kind == 1 else 0.47, "tint": kit.rgb(c) * 0.62 / maxf(c.get_luminance(), 0.62)}), root).rotation = Vector3(-1.25, 0.25, 0)
+	if kind == 2:
+		for i in 2:
+			var orbit := Node3D.new(); root.add_child(orbit); orbit.rotation = Vector3(0.32, randf() * TAU, 0.25)
+			globe(r * (0.17 - 0.05 * i), c.lerp(Color.WHITE, 0.5), orbit).position.x = r * (1.65 + 0.55 * i)
+			orbit.create_tween().set_loops().tween_property(orbit, "rotation:y", TAU, 50.0 + 30.0 * i).as_relative()
+	# Its arrival is always green, the colour of Git.
 	wave(root.position, Color(0.3, 1.0, 0.6), r * 20.0, Basis.from_euler(Vector3(-1.35, 0.2, 0)), 1.0)
 	var v := PackedVector3Array()
 	for i in 7000: v.append(Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)).normalized() * r)
 	var cloud: MeshInstance3D = kit.put(kit.points(v), kit.shade("gather", {"born": clock - 1.0, "write": clock + 1.0, "dur": 0.4, "span": Vector2(-r, r), "tint": Vector3(0.15, 1.0, 0.6), "wide": r * 4.0}), root, true)
-	cloud.create_tween().tween_callback(cloud.queue_free).set_delay(6.0); globe.scale = Vector3.ONE * 0.01
-	globe.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(globe, "scale", Vector3.ONE, 1.3).set_delay(0.7)
+	cloud.create_tween().tween_callback(cloud.queue_free).set_delay(6.0)
+
+func globe(r: float, c: Color, to: Node3D) -> MeshInstance3D:
+	var ball := SphereMesh.new(); ball.radius = r; ball.height = r * 2.0; ball.radial_segments = 96; ball.rings = 48
+	var g: MeshInstance3D = kit.put(ball, kit.shade("planet", {"born": clock + 1.0, "seed": randf() * 50.0, "tint": kit.rgb(c)}), to); g.scale = Vector3.ONE * 0.01
+	g.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(g, "scale", Vector3.ONE, 1.3).set_delay(0.7)
+	return g
 
 func wave(where: Vector3, c: Color, size: float, facing: Basis, late := 0.0) -> void:
 	var q := QuadMesh.new(); q.size = Vector2.ONE * size

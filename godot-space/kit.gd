@@ -3,6 +3,8 @@ extends RefCounted
 const TINT := {"command": Color(1.0, 0.68, 0.26), "edit": Color(0.25, 1.0, 0.62), "read": Color(0.36, 0.66, 1.0), "search": Color(0.45, 0.60, 1.0), "web": Color(0.25, 0.95, 1.0), "agent": Color(1.0, 0.50, 0.85), "tool": Color(0.75, 0.82, 0.95),
 	"thought": Color(0.70, 0.40, 1.0), "failed": Color(1.0, 0.13, 0.10), "git": Color(0.15, 1.0, 0.55), "claude": Color(1.0, 0.47, 0.17), "codex": Color(0.25, 0.55, 1.0)}
 const PALETTE := [Color(1.0, 0.50, 0.22), Color(0.36, 0.60, 1.0), Color(0.16, 0.95, 0.72), Color(0.86, 0.42, 1.0), Color(0.70, 0.95, 0.30), Color(0.25, 0.88, 1.0)]
+# Planets keep clear of the strong orange, blue, red and violet that already mean something.
+const PLANETS := [Color(0.18, 1.0, 0.62), Color(0.10, 0.80, 0.80), Color(1.0, 0.30, 0.52), Color(1.0, 0.76, 0.28), Color(0.66, 0.84, 1.0)]
 const EM := 64 # Text is laid out at this size in pixels, then scaled.
 var way := PackedVector3Array() # One point per unit. Any distance always lies at the same place.
 var head := 0.0
