@@ -1,0 +1,58 @@
+# PeekPal Kart
+
+[Living Type](../godot/README.md) as a kart race in a cartoon park. Running turns are race cars, and the camera rides behind one of them. Stories, events and commits pop up on the way. It drives itself, and nobody wins, because the agents are not racing. It uses the same stream, activity words and [replay](../godot/README.md#replay) as the other viewers. Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
+
+```sh
+npm run dev:godot-kart
+```
+
+It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/godot/dev.mjs --path /absolute/path/to/peekpal/godot-kart` from that project's root. In a new copy of the repository, import the cars once:
+
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-kart --import
+```
+
+For sample stories:
+
+```sh
+npm run show:godot-kart
+```
+
+## What you see
+
+| Event | Effect |
+|---|---|
+| A turn is running | A race car laps the circuit: orange for Claude, blue for Codex. Up to eight cars, and more turns wait for a free one. |
+| Story | The headline pops up word by word in solid letters, with the names of its parts, and stays ahead of the car. After 8 seconds, while work is running, it is left hanging over the road and the top of the screen keeps its text. |
+| `tool.finished` | A glass cube on the car's lane, coloured by kind. The car smashes it, gets a short boost, and a label says what it was. The same kind again makes the cube bigger and counts, as in "edit ×3". A failure is red and makes the car wobble. |
+| `model.replied` | Thinking is a violet cube. |
+| `turn.finished` | The car slows to a roll. An error or limit makes it spin out first. |
+| `git.changed` | Each commit, up to three at once, is a gold cup that pops up beside the road and stays. It is larger from 40 changed lines, and again from 200. |
+
+Labels name only the kind of event, as the stream leaves out file names and commands. When a replay brings more cubes than fit on the road, one cube stands for several kinds and its label lists them.
+
+The camera stays with a car for as long as its turn runs, then moves to another working car. If that one is far away, it cuts there behind a short flash. The small map shows every car.
+
+Work sets a car's speed, in scene units per second:
+
+| Situation | Speed |
+|---|---|
+| Nothing running | 2.5 |
+| Nothing running, but cubes still ahead | 17 |
+| A turn is running | 20.5 |
+| A cube is smashed | up to 9 more, fading over a few seconds |
+| Disconnected | slows to a stop |
+
+After 90 seconds without work or a new story, the car drives to the pits and parks, and the headline floats over the lawn. A car the camera is not following goes there as soon as its turn ends.
+
+A replay has headlines and cubes of its own. Going live brings back the live ones. Git changes are not in the history, so a replay has no cups. The race is kept only while the viewer is open.
+
+## How it is built
+
+`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` to the one in [`godot-space`](../godot-space), so a change there changes every viewer. `track.gd` draws the circuit and the park, `kart.gd` drives a car, `pops.gd` holds everything that pops up and `main.gd` connects them.
+
+The two cars are from [Kenney's Car Kit](https://kenney.nl/assets/car-kit) 3.1, which is [CC0](kit/License.txt). Everything else is drawn in code.
+
+## Check
+
+From the repo root, run `node godot/e2e.mjs --path godot-kart`. [Living Type](../godot/README.md#check) explains what it covers.

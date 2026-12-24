@@ -23,6 +23,10 @@ PeekPal turns a second screen into a live view of Claude Code and Codex Desktop 
 
 Drag to look back at the route you’ve flown. Scroll or pinch to zoom out. Double-click to return to the ship.
 
+**Kart** turns it into a race through a cartoon park. Each running task is a car: orange for Claude, blue for Codex. The car smashes a glass cube for every tool call, and every commit is a gold cup.
+
+![Kart showing an orange race car about to smash glass cubes below a 3D headline](docs/kart.jpg)
+
 **Living Type** is for reading the details. See what changed and what’s still open, grouped by topic. Updated sentences dissolve into light and reform while the rest stays in place.
 
 ![Living Type showing what changed and what remains open under Live activity and Stories, with a failed command in red below](docs/living-type.jpg)
@@ -69,12 +73,19 @@ node "$HOME/peekpal/bin/peekpal.js" serve
 
 ### 3. Open your preferred view
 
-Open a second Terminal tab in **the same project folder**. Run one of the following commands.
+Open a second Terminal tab in **the same project folder**. Pick one view and run its commands.
 
 **Voyage**
 
 ```sh
 /Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-space" -- --project="$(pwd -P)"
+```
+
+**Kart** (the first command is needed only once)
+
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path "$HOME/peekpal/godot-kart" --import
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-kart" -- --project="$(pwd -P)"
 ```
 
 **Living Type**
@@ -124,4 +135,4 @@ Costs use public API prices. Your subscription charges may differ.
 - **Missing activity?** Claude Code includes subfolders. Codex worktrees and subfolders count separately. PeekPal skips subagents, ChatGPT-hosted chats and Codex projects with mixed account identities.
 - **No new story?** Codex reports tools when they finish. Tool calls alone don’t trigger summaries. Wait for a reply, then check the server for errors and run `ollama list` to confirm `gemma4:e4b` is installed.
 
-[Voyage controls](godot-space/README.md#move-around) · [Living Type replay](godot/README.md#replay) · [Terminal commands and technical reference](docs/reference.md)
+[Voyage controls](godot-space/README.md#move-around) · [Kart](godot-kart/README.md) · [Living Type replay](godot/README.md#replay) · [Terminal commands and technical reference](docs/reference.md)

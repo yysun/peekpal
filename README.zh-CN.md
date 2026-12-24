@@ -23,6 +23,10 @@
 
 拖动画面可以回头看走过的路线。滚动鼠轮或在触控板上双指缩放，就能把视角拉远。双击回到飞船后方。
 
+**Kart** 把编程会话变成一场卡通公园里的赛车。每个正在执行的任务是一辆车：橙色是 Claude，蓝色是 Codex。每次调用工具，赛车就会撞碎一个玻璃方块；每次提交代码，路边就会立起一座金杯。
+
+![Kart 中，橙色赛车正要撞碎玻璃方块，上方是立体标题](docs/kart.jpg)
+
 想看具体改了什么、还有哪些问题没解决？切换到 **Living Type**，按主题阅读进展。内容更新时，改动过的句子会散成光点，再重新聚成文字，其他段落留在原位。
 
 ![Living Type 按主题列出已完成的改动和待解决的问题，底部用红色标出失败的命令](docs/living-type.jpg)
@@ -69,12 +73,19 @@ node "$HOME/peekpal/bin/peekpal.js" serve
 
 ### 3. 选择查看方式
 
-新开一个终端标签页，进入**同一个项目目录**。从下面两条命令中选一条运行。
+新开一个终端标签页，进入**同一个项目目录**。从下面选一种界面，运行对应的命令。
 
 **Voyage**
 
 ```sh
 /Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-space" -- --project="$(pwd -P)"
+```
+
+**Kart**（第一条命令只需运行一次）
+
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path "$HOME/peekpal/godot-kart" --import
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-kart" -- --project="$(pwd -P)"
 ```
 
 **Living Type**
@@ -124,4 +135,4 @@ npm run --silent report
 - **看不到助手的动态？** Claude Code 会计入子目录中的活动。Codex Desktop 则将不同的 Git 工作树和子目录视为独立项目。PeekPal 会跳过子代理、托管在 ChatGPT 中的对话，以及混有多个账号记录的 Codex 项目。
 - **有动态，摘要却没更新？** Codex 在工具执行结束后才记录这次调用。仅有工具调用不会触发摘要更新。先等助手回复。如果摘要仍未更新，请检查服务端的报错信息，并运行 `ollama list` 确认已安装 `gemma4:e4b`。
 
-[Voyage 操作指南](godot-space/README.md#move-around) · [Living Type 回放说明](godot/README.md#replay) · [终端命令与技术参考](docs/reference.md)（英文）
+[Voyage 操作指南](godot-space/README.md#move-around) · [Kart 说明](godot-kart/README.md)（英文） · [Living Type 回放说明](godot/README.md#replay) · [终端命令与技术参考](docs/reference.md)（英文）

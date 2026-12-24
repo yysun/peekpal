@@ -12,6 +12,7 @@ Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/
 | Usage history | `export`, `report`, `/history`, the SQLite store · `src/usage-*.js` | [Usage history](../docs/reference.md#usage-history) | current |
 | Living Type | Text viewer, replay, restart on save, shared viewer checks · `godot/` | [Living Type](../godot/README.md) | current |
 | Voyage | Space flight viewer, camera, event effects, ship speed · `godot-space/` | [Voyage](../godot-space/README.md) | current |
+| Kart | Race viewer, cubes and labels, cups, car speed · `godot-kart/` | [Kart](../godot-kart/README.md) | current |
 
 ## Not yet covered
 
