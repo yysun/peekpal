@@ -85,7 +85,7 @@ async function ask(content, needsContext, signal) {
   try {
     response = await fetch(endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.any([signal, timeout]),
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, stream: false, think: false,
+      body: JSON.stringify({ model, stream: false, think: false, keep_alive: '1m',
         format: { type: 'object', properties, required: Object.keys(properties) },
         options: { temperature: 0, num_ctx: 16_384, num_predict: 900 },
         messages: [{ role: 'system', content: instructions }, { role: 'user', content }] }) })
