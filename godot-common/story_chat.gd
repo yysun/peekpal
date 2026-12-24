@@ -212,7 +212,7 @@ func digest(number: int, now: float, initial: bool, budget: int, owners: Array) 
 		if e.appended:
 			fresh[e.kind] = e
 			if e.kind != "progress": nonprogress.push_front(e)
-	if fresh.is_empty(): return {}
+	if initial and fresh.is_empty(): return {}
 	var selected := {}
 	var choices := [fresh.get("user"),fresh.get("answer"),recent.get("user"),recent.get("answer")]
 	choices.append_array(nonprogress.slice(0,6))
@@ -223,7 +223,7 @@ func digest(number: int, now: float, initial: bool, budget: int, owners: Array) 
 		if e.text.length() > 1000:
 			msg.text = e.text.left(750)+"\n[…excerpt shortened…]\n"+e.text.right(250)
 			msg.shortened = true
-		for owner in owners: msg.text = msg.text.replace(owner,"[identity]")
+		msg.text = preload("res://common/story.gd").redact(msg.text,owners)
 		var cost := JSON.stringify(msg,"",false).to_utf8_buffer().size()
 		if cost > budget: continue
 		budget -= cost

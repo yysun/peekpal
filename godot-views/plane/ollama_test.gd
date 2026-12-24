@@ -73,6 +73,21 @@ func run() -> void:
 	if stub.calls.size() != count+2: return quit(22)
 	var section = stub.calls.back()[1].messages[1].content.split("\n\n")[1]
 	if JSON.parse_string(section).sessions.size() != 2: return quit(23)
+	# One new message and a concurrent tool change must share the digest.
+	var task = JSON.parse_string(contents.get_slice("\n",1))
+	task.payload.turn_id = "next-turn"
+	task.timestamp = JSON.parse_string(oracle.later.get_slice("\n",0)).timestamp
+	var header := JSON.stringify(task)+"\n"
+	var other := "11111111-1234-1234-1234-123456789012"
+	var new_tool = JSON.parse_string(oracle.tool)
+	new_tool.timestamp = task.timestamp
+	new_tool.payload.turn_id = "next-turn"
+	append(oracle.file.replace(original_id,other),header+JSON.stringify(new_tool)+"\n")
+	append(oracle.file,header+oracle.later.replace("test-turn","next-turn"))
+	stub.next_start = 0
+	await create_timer(1.6).timeout
+	var mixed = JSON.parse_string(stub.calls.back()[1].messages[1].content.split("\n\n")[1]).sessions
+	if mixed.size() != 2 or not mixed.any(func(s): return s.commands.passed == 1 and s.messages.all(func(m): return not m.appended)): return quit(24)
 	var evidence := {"sessions":[{}],"overview":{}}
 	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"meaningful":false})}},{"message":{"content":JSON.stringify({"meaningful":true,"headline":"password=private","workstreams":oracle.replies[0].workstreams})}}]:
 		stub.reply = bad
@@ -88,6 +103,11 @@ func run() -> void:
 	stub.reset()
 	for update in oracle.updates: stub.story.merge(update)
 	if stub.story.streams != oracle.expected.streams or stub.story.context != oracle.expected.context or stub.story.headline != oracle.expected.headline: return quit(9)
+	var private_evidence := {"sessions":[],"owners":["owner-18"],"overview":{"name":"owner-18","readme":"owner-18"}}
+	stub.story.headline = "owner-18"
+	stub.story.streams[0].changed = "owner-18"
+	stub.story.context = ""
+	if stub.story.request(stub.model,private_evidence).messages[1].content.contains("owner-18"): return quit(25)
 	stub.delayed = true
 	stub.reply = {"message":{"content":JSON.stringify(oracle.replies[0])}}
 	stub.generate(evidence)
@@ -98,19 +118,41 @@ func run() -> void:
 	if not stub.story.streams.is_empty() or stub.pending != null: return quit(11)
 	host.client.narrator = host.narrator
 	stub.queue_free()
+	var n = host.narrator
+	var model := "gemma4:e4b"
+	var store = host.client.store_home
+	host.client.store_home = oracle.store
+	var db = oracle.store.path_join("usage.sqlite")
+	var saved = n.Story.saved(host.client.project,oracle.store,host.client.uid)
+	if saved.is_empty() or n.story.restore("bad story",[]): return quit(26)
+	FileAccess.set_unix_permissions(db,420)
+	if n.Story.saved(host.client.project,oracle.store,host.client.uid) != "": return quit(27)
+	FileAccess.set_unix_permissions(db,384)
+	n.models.assign([model])
+	n.choose(model)
+	for tick in 40:
+		if not n.restore_pending: break
+		await create_timer(0.1).timeout
+	if n.story.streams != oracle.expected.streams or n.story.headline != oracle.expected.headline or n.story.context != oracle.expected.context: return quit(28)
+	var restored = n.story.request(model,evidence).messages[1].content
+	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
+	if host.view.pops.heads[-1].name != n.story.headline: return quit(30)
+	host.client.dispatch({"state":"mixed","count":0,"events":[]})
+	if n.story.headline != "" or n.restore_pending: return quit(31)
+	n.choose("")
+	host.client.store_home = store
+	host.client.last_status = ""
+	while not host.client.up: await process_frame
 	print("controlled narration passed")
 	if not "--real" in OS.get_cmdline_user_args(): return quit(0)
 	var menu = host.models
-	var n = host.narrator
 	if menu.text != "No Ollama" or n.discovering or menu.get_global_rect().intersects(host.picker.get_global_rect()): return quit(12)
 	menu.show_popup()
 	while n.discovering: await process_frame
 	if not "gemma4:e4b" in n.models or "qwen3-embedding:0.6b" in n.models: return quit(13)
 	menu.get_popup().hide()
 	menu.item_selected.emit(n.models.find("gemma4:e4b")+1)
-	var lines = oracle.later.split("\n",false)
-	var start := {"type":"event_msg","payload":{"type":"task_started","turn_id":"another"},"timestamp":JSON.parse_string(lines[0]).timestamp}
-	append(oracle.file,JSON.stringify(start)+"\n"+oracle.later.replace("test-turn","another"))
+	append(oracle.file,oracle.realTurn)
 	for tick in 1250:
 		if n.story.headline != "": break
 		if n.next_start > 0 and n.pending == null: return quit(14)

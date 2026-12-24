@@ -25,6 +25,7 @@ var active := {}
 var visible_text := ""
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
+var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
 const Story := preload("res://common/story.gd")
 
@@ -51,6 +52,9 @@ func follow_project(arg: Callable) -> void:
 	if codex.is_empty(): codex = OS.get_environment("HOME").path_join(".codex")
 	var claude := OS.get_environment("CLAUDE_CONFIG_DIR")
 	if claude.is_empty(): claude = OS.get_environment("HOME").path_join(".claude")
+	store_home = OS.get_environment("PEEKPAL_HOME")
+	if store_home.is_empty(): store_home = OS.get_environment("HOME").path_join(".peekpal")
+	store_home = arg.call("history-home",store_home)
 	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", codex), arg.call("claude-home", claude))
 
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
@@ -78,8 +82,9 @@ func _process(delta: float) -> void:
 			status.emit("unavailable", 0)
 			return
 		dispatch(batch)
-		if up and batch.has("evidence") and narrator != null and batch.epoch == narrator.revision:
-			evidence_ready.emit(batch.evidence)
+		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
+			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
+			if batch.has("evidence"): evidence_ready.emit(batch.evidence)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -101,7 +106,7 @@ func _process(delta: float) -> void:
 			epoch = narrator.revision
 			ready = narrator.available()
 			about = narrator.story.context.is_empty()
-		worker.start(scan.bind(epoch,ready,about))
+		worker.start(scan.bind(epoch,ready,about,ready and narrator.restore_pending))
 
 func dispatch(batch: Dictionary) -> void:
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
@@ -208,7 +213,7 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
-func scan(epoch: int, ready: bool, about: bool) -> Dictionary:
+func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
 	var claude_files = list(claude_root, claude_home, ["-maxdepth","1"]) if claude_home != "" else []
@@ -258,6 +263,11 @@ func scan(epoch: int, ready: bool, about: bool) -> Dictionary:
 			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known, pattern) if is_claude else Log.new(number, account, info.meta.start, known, pattern)
 			readers[id] = {"reader":reader, "inode":info.inode, "epoch":-1 if known else epoch, "cursor":0, "words":0}
 		var log_reader = readers[id].reader
+		# Preserve the last observed byte boundary when enabling a model.
+		# A whole short turn can arrive before the first enabled scan.
+		if not is_claude and readers[id].epoch != epoch and log_reader.offset > info.meta.start and not log_reader.initial_end:
+			readers[id].cursor = log_reader.offset
+			readers[id].words = log_reader.words_revision
 		if info.size == log_reader.offset and not log_reader.initial_end: continue
 		var source := FileAccess.open(info.path, FileAccess.READ)
 		if not source and FileAccess.file_exists(info.path): return blocked("unavailable")
@@ -270,11 +280,15 @@ func scan(epoch: int, ready: bool, about: bool) -> Dictionary:
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	if ready and not withdrawn and restore and not paused and not account.is_empty():
+		batch.epoch = epoch
+		batch.owners = account
+		batch.saved = Story.saved(project,store_home,uid)
 	if ready and not withdrawn and not more:
 		var sessions := collect_stories(found,epoch)
 		if not sessions.is_empty():
 			batch.epoch = epoch
-			batch.evidence = {"sessions":sessions,"overview":Story.overview(project) if about else {}}
+			batch.evidence = {"owners":owner,"sessions":sessions,"overview":Story.overview(project) if about else {}}
 	return batch
 
 # Build the model context off the render thread only when a request can
@@ -286,13 +300,25 @@ func collect_stories(found: Dictionary, epoch: int) -> Array:
 	var sessions := []
 	# Stories read Codex only. Claude chats carry no account and stay out of the request.
 	var ids := found.keys().filter(func(id): return found[id].has("meta"))
+	# A tool-only batch never triggers inference. When another chat has
+	# new words, include concurrent activity and the other chat's context.
+	var spoke := false
+	var candidates := []
+	for id in ids:
+		var entry: Dictionary = readers[id]
+		if entry.epoch != epoch or entry.cursor != entry.reader.offset:
+			candidates.append(id)
+			if entry.epoch != epoch or entry.words != entry.reader.words_revision: spoke = true
+	if not spoke:
+		for id in candidates: readers[id].cursor = readers[id].reader.offset
+		return []
+	ids = candidates
 	ids.sort_custom(func(a,b): return found[a].changed > found[b].changed)
 	for id in ids:
 		var info: Dictionary = found[id]
 		var entry: Dictionary = readers[id]
 		var reader = entry.reader
-		var initial: bool = entry.epoch != epoch
-		if not initial and entry.words == reader.words_revision: continue
+		var initial: bool = entry.epoch != epoch and (entry.cursor == 0 or entry.words == reader.words_revision)
 		var cursor: int = entry.cursor
 		entry.epoch = epoch
 		entry.words = reader.words_revision
@@ -308,4 +334,4 @@ func collect_stories(found: Dictionary, epoch: int) -> Array:
 			remaining = result.remaining
 		if budget <= 0 or remaining <= 0: break
 	sessions.sort_custom(func(a,b): return a.updatedAt > b.updatedAt)
-	return sessions
+	return sessions if sessions.any(func(s): return s.messages.any(func(m): return m.appended)) else []

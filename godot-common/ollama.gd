@@ -11,6 +11,7 @@ var models: Array[String] = []
 var discovering := false
 var model := ""
 var revision := 0
+var restore_pending := false
 var pending: HTTPRequest
 var unsafe: RegEx
 var valid_name := RegEx.create_from_string("^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}$")
@@ -65,10 +66,18 @@ func choose(name: String) -> void:
 	model = name
 	print("narrator ", "off" if name.is_empty() else name)
 	reset()
+	restore_pending = name != ""
 	changed.emit()
+
+func restore(md: String, owners: Array) -> void:
+	restore_pending = false
+	if story.restore(md,owners):
+		print("restored story ",story.streams.size()," workstreams")
+		changed.emit()
 
 func reset() -> void:
 	revision += 1
+	restore_pending = false
 	if pending != null:
 		pending.cancel_request()
 		pending.queue_free()

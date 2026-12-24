@@ -10,3 +10,8 @@ A developer watching long progress messages wants concise headlines without addi
 - [ ] Compare synthetic model inputs and story updates with server expectations. Verify local inference and regressions in the packaged skill.
 
 No automatic pulls, background daemon management, stored preferences, new providers or CLI server changes. This supersedes the agent-skill exclusion of generated commentary only for explicit Ollama launches or picker selections. Update the skill instructions, viewer guide, setup guides and reference. No open questions.
+
+## Read-only starting story
+
+- [ ] On explicit local model selection, start from the latest saved PeekPal story for this physical project if available. Restore the headline, context and up to four workstreams for display. Like the server, supply the headline and workstreams as previous state. Existing context suppresses the first README request. The user accepts that saved history is keyed by project only and may include other agents or accounts. Read once per selection. Never require or contact the PeekPal server, poll the store, or write history.
+- [ ] No Ollama skips restoration. Pause on conflicting owners and clear on withdrawal. Missing, unsafe, malformed or locked stores leave fresh local storytelling available.

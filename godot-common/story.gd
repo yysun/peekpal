@@ -30,13 +30,18 @@ static func overview(project: String) -> Dictionary:
 func request(model: String, evidence: Dictionary) -> Dictionary:
 	var content := "## Chats\n\n" + JSON.stringify({"sessions":evidence.sessions},"",false)
 	if not streams.is_empty():
-		var previous := {"headline":headline,"workstreams":streams}
+		var owners: Array = evidence.get("owners",[])
+		var previous := {"headline":redact(headline,owners),"workstreams":streams.duplicate(true)}
+		for point in previous.workstreams:
+			for field in point: point[field] = redact(point[field],owners)
 		content += "\n\n## On screen now\n\n" + JSON.stringify(previous,"",false)
 	var text := {"type":"string"}
 	var fields := {"meaningful":{"type":"boolean"},"headline":text}
 	if context.is_empty():
 		content += "\n\n## About the project\n\nAlso write \"context\": one plain sentence of at most 16 words on what this project helps people do.\n\n"
-		content += JSON.stringify(evidence.overview,"",false)
+		var overview_data: Dictionary = evidence.overview.duplicate()
+		for key in overview_data: overview_data[key] = redact(overview_data[key],evidence.get("owners",[]))
+		content += JSON.stringify(overview_data,"",false)
 		fields.context = text
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}
 	fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
@@ -87,3 +92,47 @@ static func markdown(title: String, points: Array, about := "") -> String:
 		md += "\n\n### " + point.name + "\n**Changed** — " + point.changed
 		if point.open != "": md += "\n**Still open** — " + point.open
 	return md
+
+# A saved board belongs to the exact workspace, not to an individual
+# account. This read-only seed is requested once on model selection.
+static func saved(project: String, home: String, uid: String) -> String:
+	var path := home.path_join("usage.sqlite")
+	if not path.is_absolute_path() or not FileAccess.file_exists(path): return ""
+	var stat := []
+	if OS.execute("/usr/bin/stat",["-f","%u %l %Op",path],stat) != 0: return ""
+	var fields: PackedStringArray = stat[0].strip_edges().split(" ")
+	if fields.size() != 3 or fields[0] != uid or fields[1] != "1" or not fields[2].begins_with("100") or not fields[2].ends_with("00"): return ""
+	var now := int(Time.get_unix_time_from_system()*1000)
+	var sql := "PRAGMA trusted_schema=OFF;PRAGMA query_only=ON;SELECT hex(substr(markdown,1,16385)) FROM stories WHERE project='%s' AND at<=%d AND (SELECT user_version FROM pragma_user_version)=2 ORDER BY at DESC,id DESC LIMIT 1;" % [project.replace("'","''"),now]
+	var rows := []
+	if OS.execute("/usr/bin/sqlite3",["-readonly","-init","/dev/null","-batch","-noheader",path,sql],rows) != 0: return ""
+	var text: String = rows[0].strip_edges().hex_decode().get_string_from_utf8()
+	return text if text.length() <= 16384 else ""
+
+static func redact(text: String, owners: Array) -> String:
+	for owner in owners:
+		if not owner.is_empty(): text = text.replace(owner,"[identity]")
+	return text
+
+func restore(md: String, owners: Array) -> bool:
+	var title := ""
+	var about := ""
+	var points := []
+	for line in redact(md,owners).split("\n",false):
+		if line.begins_with("# ") and title == "" and " · " in line:
+			title = line.split(" · ",true,1)[1].strip_edges()
+		elif title == "": return false
+		elif line.begins_with("### "):
+			if points.size() >= 4: return false
+			points.append({"name":line.substr(4).strip_edges(),"changed":"","open":""})
+		elif points.is_empty() and about == "": about = line.strip_edges()
+		elif not points.is_empty() and line.begins_with("**Changed** — "): points[-1].changed = line.trim_prefix("**Changed** — ").strip_edges()
+		elif not points.is_empty() and line.begins_with("**Still open** — "): points[-1].open = line.trim_prefix("**Still open** — ").strip_edges()
+		else: return false
+	if title.is_empty() or points.is_empty(): return false
+	for point in points:
+		if point.name.is_empty() or point.changed.is_empty(): return false
+	headline = title
+	context = about
+	streams = points
+	return true

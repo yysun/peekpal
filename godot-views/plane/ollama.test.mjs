@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
 import {join} from 'node:path'
-import {readFileSync, writeFileSync, statSync} from 'node:fs'
+import {chmodSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs'
 import {storyHome} from '../../fixtures/story-home.js'
 import {summarizeWithOllama, mergeStory, parseStory} from '../../src/ollama-story.js'
 
@@ -48,14 +48,30 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   writeFileSync(file,initial)
   const updates = [['One','Two'],['Three','Four'],['one'],['One','Five']].map(names=>({meaningful:true,headline:'Now '+names.at(-1)+'.',context:'Original context',workstreams:names.map(name=>({name,changed:name+' changed',open:'Check it',quote:'Fixture'}))}))
   const expected = parseStory(updates.reduce((prev,next)=>mergeStory(project,prev,next),null))
+  const store = join(home,"saved")
+  const db = join(store,"usage.sqlite")
+  mkdirSync(store)
+  const saved = updates.reduce((prev,next)=>mergeStory(project,prev,next),null)
+  const foreign = saved.replace('Now Five','Wrong story')
+  const sql = value=>"'"+value.replaceAll("'","''")+"'"
+  execFileSync('/usr/bin/sqlite3',[db,`PRAGMA user_version=2;
+    CREATE TABLE stories (id INTEGER PRIMARY KEY,project TEXT,at INTEGER,markdown TEXT);
+    INSERT INTO stories VALUES(1,${sql(project)},1,${sql(foreign)}),(2,${sql(project)},2,${sql(saved)}),
+      (3,${sql(project+'/nested')},3,${sql(foreign)}),(4,${sql(project)},9999999999999,${sql(foreign)});`])
+  chmodSync(db,0o600)
+  const before = readFileSync(db)
+  const realTurn = event('task_started',{turn_id:'real-turn'}) + user('Fix the login timeout.','real-turn') +
+    agent('The login timeout is fixed. All twelve login tests passed.','final_answer','real-turn') +
+    event('task_complete',{turn_id:'real-turn'})
   const oracle = join(home,'expected.json')
-  writeFileSync(oracle,JSON.stringify({requests,replies,expected,updates,file,later,tool}))
+  writeFileSync(oracle,JSON.stringify({requests,replies,expected,updates,file,later,tool,store,realTurn}))
   const godot = process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot'
   const options = {env,timeout:135000,encoding:'utf8'}
   execFileSync(godot,['--headless','--path',skill,'--import'],options)
   const real = process.env.PEEKPAL_TEST_OLLAMA === '1'
   const run = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'ollama_test.gd'),'--','--project='+project,'--oracle='+oracle,...real ? ['--real'] : []],options)
   const result = run.stdout + run.stderr
+  assert.deepEqual(readFileSync(db),before)
   assert.equal(run.status,0,result)
   assert.doesNotMatch(result,/SCRIPT ERROR|ERROR:/)
   assert.match(result,/controlled narration passed/)
