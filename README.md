@@ -57,7 +57,7 @@ With narration enabled, local Ollama receives Codex requests, progress, answers,
 
 ## Further documentation
 
-[Skill setup and controls](docs/skill.md) · [Terminal setup and demo](docs/terminal.md) · [Technical reference](docs/reference.md) · [Skill development](docs/skill.md#development)
+[Skill setup and controls](docs/skill.md) · [Terminal setup and demo](docs/terminal.md) · [Technical reference](docs/reference.md) · [Skill development](docs/skill.md#development) · [Changelog](CHANGELOG.md)
 
 ## License
 

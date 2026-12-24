@@ -1,0 +1,49 @@
+# Changelog
+
+## 1.0.0 - 2026-12-24
+
+First public release of the PeekPal skill for Codex Desktop and Claude Code on macOS.
+
+### Added
+
+- Install from one prompt that points at `skills/peekpal`. The folder is the complete skill, with no build step.
+- A quick start in the English and Chinese READMEs, and a separate [terminal guide](docs/terminal.md) for the server and its demo.
+- MIT license for the project and the skill.
+
+### Changed
+
+- The skill and the server are now separate products that share no files.
+- The server and CLI moved to `server/`. The `npm run` commands keep their names.
+- The server's viewers moved to `clients/`. Commands that name a viewer folder need the new path:
+
+  | Before | Now |
+  | --- | --- |
+  | `godot` | `clients/living-type` |
+  | `godot-space` | `clients/voyage` |
+  | `godot-kart` | `clients/kart` |
+  | `godot-plane` | `clients/plane` |
+
+- The skill's version is now 1.0.0, matching the project. Earlier unpublished builds were numbered up to 1.3.0.
+
+### Removed
+
+- The skill's packaging script and release ZIP.
+
+## 0.1.0 - 2026-12-24
+
+First tagged version.
+
+### Skill
+
+- Four views of the current project's Codex Desktop and Claude Code chats: Plane, Voyage, Kart and Living Type. Switch between them in the same window.
+- Live progress, tools, failed commands, token use and estimated API cost.
+- Effects for Git commits across all worktrees of the repository.
+- Replay of the last hour, day or week.
+- Optional headlines and topics from a local Ollama model, for Codex chats only. The latest story is saved per project and account.
+
+### Server and CLI
+
+- `serve` and `watch` stream project stories and live activity from both agents.
+- Stories written by a local Ollama model.
+- Usage history with `export` and `report`.
+- Godot viewers with automatic replay since the last visit.

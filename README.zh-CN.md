@@ -57,7 +57,7 @@ PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕
 
 ## 更多文档
 
-[技能安装与操作](docs/skill.md) · [终端设置与演示](docs/terminal.md) · [技术参考](docs/reference.md) · [技能开发](docs/skill.md#development)
+[技能安装与操作](docs/skill.md) · [终端设置与演示](docs/terminal.md) · [技术参考](docs/reference.md) · [技能开发](docs/skill.md#development) · [更新日志](CHANGELOG.md)
 
 ## 许可证
 
