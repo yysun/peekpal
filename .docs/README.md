@@ -13,7 +13,7 @@ Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/
 | Living Type | Text viewer, replay, restart on save, shared viewer checks · `godot/` | [Living Type](../godot/README.md) | current |
 | Voyage | Space flight viewer, camera, event effects, ship speed · `godot-space/` | [Voyage](../godot-space/README.md) | current |
 | Kart | Race viewer, cubes and labels, cups, car speed · `godot-kart/` | [Kart](../godot-kart/README.md) | current |
-| Plane | Flight viewer, the Earth and its route, rings, balloons, plane speed · `godot-plane/` | [Plane](../godot-plane/README.md) | current |
+| Plane | Flight viewer, the Earth and its route, smoke, balloons, plane speed · `godot-plane/` | [Plane](../godot-plane/README.md) | current |
 
 ## Not yet covered
 

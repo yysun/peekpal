@@ -1,14 +1,13 @@
-# Everything that comes up on the way: headlines in solid letters, a ring for each event, a storm cloud for a failure, and a balloon for each commit.
+# Everything that comes up on the way: headlines in solid letters, coloured smoke for each event, a storm cloud for a failure, and a balloon for each commit.
 # As in Voyage, a headline is a thing in the world: it flies in from far away and floats ahead of the planes. When a newer one comes it is let go and passed.
 extends Node3D
 const HOLD := 40.0 # How far ahead the newest headline floats.
 const HIGH := 11.8 # And how far above the route.
 const FAR := 150.0 # Where it comes from.
-const NEXT := 18.0 # From a plane to its next ring.
-const APART := 7.0 # Between two rings of one plane.
+const NEXT := 18.0 # From a plane to a storm cloud.
 const INK := Color(0.05, 0.07, 0.14)
 const GOLD := Color(1.0, 0.84, 0.35)
-const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.90, 0.45), "files": Color(0.15, 0.90, 0.45), "read": Color(0.30, 0.50, 1.0), "search": Color(0.35, 0.90, 1.0), "web": Color(0.10, 0.85, 0.80), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.88, 0.92, 1.0), "thought": Color(0.70, 0.38, 1.0), "failed": Color(1.0, 0.16, 0.12)}
+const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.90, 0.45), "read": Color(0.30, 0.50, 1.0), "search": Color(0.35, 0.90, 1.0), "web": Color(0.10, 0.85, 0.80), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.88, 0.92, 1.0), "thought": Color(0.70, 0.38, 1.0), "failed": Color(1.0, 0.16, 0.12)}
 const PALETTE := [Color(1.0, 0.72, 0.42), Color(0.66, 0.84, 1.0), Color(0.50, 1.0, 0.78), Color(0.95, 0.72, 1.0)]
 const CLOTH := [[Color(0.93, 0.24, 0.20), Color(1.0, 0.93, 0.78)], [Color(1.0, 0.76, 0.20), Color(0.93, 0.36, 0.20)], [Color(0.16, 0.62, 0.62), Color(1.0, 0.93, 0.78)], [Color(0.50, 0.32, 0.78), Color(1.0, 0.80, 0.30)]]
 var earth: Node3D
@@ -18,8 +17,11 @@ var heads: Array[Dictionary] = [] # Oldest first. The last one is current, any o
 var course := Quaternion.IDENTITY # The way ahead, followed slowly, so that a headline drifts in a bend.
 var leader: Node3D
 var leader_s := 0.0
-var items: Array[Dictionary] = []
+var items: Array[Dictionary] = [] # Storm clouds that a plane still flies to.
+var smoke: MultiMeshInstance3D = load("res://smoke.gd").new()
 var balloons: Array[Dictionary] = []
+
+func _ready() -> void: add_child(smoke)
 
 func pop(n: Node3D, late: float, size := 1.0) -> void:
 	n.scale = Vector3.ONE * 0.001
@@ -36,20 +38,16 @@ func burst(where: Vector3, a: Color, b: Color, count: int, power: float, mesh: M
 func paper() -> Mesh: return earth.box(Vector3(0.30, 0.05, 0.20))
 
 # A small label that travels above a plane and fades. At most two show at once, and one that stays longer keeps the upper row.
-func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> void:
+func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> Label3D:
 	var rows: Array = plane.get_children().filter(func(n): return n is Label3D and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
 	for other in rows: if other != upper: other.queue_free()
 	if upper != null: upper.position.y = 2.75
 	var l := Label3D.new(); l.text = text; l.font = bold; l.font_size = 96; l.outline_size = 30; l.pixel_size = 0.0055; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1; l.modulate = c; l.outline_modulate = edge
 	if stay > 2.0: l.set_meta("long", true)
 	plane.add_child(l); l.position = Vector3(0, 2.1, 0); pop(l, 0.0)
-	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free)
+	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free); return l
 
-# A ring of light that runs out from a plane and travels with it.
-func launch(plane: Node3D) -> void:
-	var q := QuadMesh.new(); q.size = Vector2.ONE * 20.0; var m := ShaderMaterial.new(); m.shader = load("res://ring.gdshader"); m.set_shader_parameter("tint", Vector3(plane.tint.r, plane.tint.g, plane.tint.b))
-	var n: MeshInstance3D = earth.put(q, m, Vector3.ZERO, plane); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; tell(plane, "go!", Color(1.0, 0.95, 0.84))
-	var t := n.create_tween(); t.tween_method(func(age): m.set_shader_parameter("age", age), 0.0, 4.0, 4.0); t.tween_callback(n.queue_free)
+func launch(plane: Node3D) -> void: smoke.add(plane, "start", plane.tint); tell(plane, "go!", Color(1.0, 0.95, 0.84))
 
 # --- Stories
 
@@ -120,26 +118,28 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 
 func mine(plane: Node3D) -> Array: return items.filter(func(one): return one.plane == plane)
 
-func count(one: Dictionary, text: String) -> void:
-	if one.kind == "files": one.words = {text: 1} # A newer total replaces the older one.
-	elif text != "": one.words[text] = one.words.get(text, 0) + 1
+# Work leaves smoke in the colour of its kind, and the plane swings to the other side.
+func work(kind: String, text: String, plane: Node3D) -> void:
+	if kind == "failed": cloud(text, plane); return
+	var c: Color = TINT.get(kind, TINT.tool); smoke.add(plane, kind, c); plane.boost = 1.0; plane.swing()
+	if text == "": return
+	var n := 1 # The same word again counts up instead of repeating.
+	for l in plane.get_children(): if l is Label3D and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
+	var l := tell(plane, text if n == 1 else "%s ×%d" % [text, n], c.lerp(Color.WHITE, 0.55)); l.set_meta("word", text); l.set_meta("n", n)
 
-# A ring that a plane flies through. The same kind again makes it bigger, and a fast replay lets one ring stand for several kinds.
-func ring(kind: String, text: String, plane: Node3D) -> void:
-	var before := mine(plane); var last: Dictionary = before[-1] if not before.is_empty() else {}; var far: float = earth.gap(plane.s, last.s) if not last.is_empty() else 0.0
-	if far > 8.0 and far < 300.0 and (last.kind == kind or (far > 40.0 and kind != "failed" and last.kind != "failed")):
-		last.n += 1; count(last, text); pop(last.node, 0.0, minf(1.0 + 0.15 * last.n, 1.7)); return
-	var s := fposmod(plane.s + (maxf(NEXT, far + APART) if far < 300.0 else NEXT), earth.length)
-	# Each one is a little to the side of the last, so the plane has to steer. It must not wander off its place in the formation.
-	var was: Vector2 = last.off if not last.is_empty() else plane.off; var home := Vector2(plane.place.x, plane.place.y); var off := home + ((was - home) * 0.55 + Vector2(randf_range(1.8, 3.4) * (-1.0 if was.x > home.x else 1.0), randf_range(-1.6, 1.6))).limit_length(4.5)
-	var root := Node3D.new(); add_child(root); root.position = earth.beside(s, off.x, off.y); root.basis = earth.frame(s); var c: Color = TINT.get(kind, TINT.tool)
-	if kind == "failed": storm(root)
-	else:
-		var hoop := TorusMesh.new(); hoop.inner_radius = 2.7; hoop.outer_radius = 3.12; hoop.rings = 40; hoop.ring_segments = 10; earth.put(hoop, earth.glow(c.lerp(Color.WHITE, 0.12)), Vector3.ZERO, root).rotation.x = PI / 2
-		var edge := TorusMesh.new(); edge.inner_radius = 2.62; edge.outer_radius = 2.76; edge.rings = 40; edge.ring_segments = 6; earth.put(edge, earth.glow(c.lerp(Color.WHITE, 0.75)), Vector3.ZERO, root).rotation.x = PI / 2
-		earth.put(earth.cone(2.7, 0.01, 32, 2.7), earth.glow(Color(c, 0.13)), Vector3.ZERO, root).rotation.x = PI / 2
-		for n in root.get_children(): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pop(root, 0.0); items.append({"kind": kind, "node": root, "plane": plane, "s": s, "off": off, "n": 1, "words": {}, "color": c}); count(items[-1], text)
+# How much changed in the project is only text, at once. A newer total replaces the older one.
+func changes(text: String, plane: Node3D) -> void:
+	for l in plane.get_children(): if l is Label3D and l.has_meta("long"): l.free()
+	tell(plane, text, TINT.edit.lerp(Color.WHITE, 0.55), INK, 6.0)
+
+# A failure is a storm cloud ahead, and the plane flies through it. Another one before it gets there makes it bigger.
+func cloud(text: String, plane: Node3D) -> void:
+	var before := mine(plane)
+	if not before.is_empty() and earth.gap(plane.s, before[-1].s) > 8.0:
+		var last: Dictionary = before[-1]; last.n += 1; last.words[text] = last.words.get(text, 0) + 1; pop(last.node, 0.0, minf(1.0 + 0.15 * last.n, 1.7)); return
+	var s := fposmod(plane.s + NEXT, earth.length); var off := Vector2(plane.place.x, plane.place.y) + Vector2(randf_range(-2.5, 2.5), randf_range(-1.0, 1.6))
+	var root := Node3D.new(); add_child(root); root.position = earth.beside(s, off.x, off.y); root.basis = earth.frame(s); storm(root)
+	pop(root, 0.0); items.append({"node": root, "plane": plane, "s": s, "off": off, "n": 1, "words": {text: 1}})
 
 # Dark balls with a red bolt below them.
 func storm(root: Node3D) -> void:
@@ -156,18 +156,11 @@ func goal(plane: Node3D): # What this plane steers to next: how far, right and u
 func unmet(plane: Node3D) -> bool: return items.any(func(one): return one.plane == plane) or balloons.any(func(one): return one.plane == plane) or heads.size() > 1
 
 func met(one: Dictionary) -> void:
-	var plane: Node3D = one.plane; var push: Vector3 = -plane.basis.z * plane.speed * 0.055
-	plane.boost = 1.0
-	if one.kind == "failed": plane.wobble = 1.0; burst(one.node.position, Color(0.16, 0.16, 0.22), Color(0.34, 0.34, 0.42), 34, 7.0, puffs(), push)
-	else:
-		burst(one.node.position, one.color, one.color.lerp(Color.WHITE, 0.7), 22 + 6 * mini(one.n, 6), 9.0, paper(), push)
-	var t: Tween = one.node.create_tween(); t.set_parallel(); t.tween_property(one.node, "scale", one.node.scale * (0.01 if one.kind == "failed" else 1.25), 0.22).set_ease(Tween.EASE_OUT)
-	for n in one.node.get_children(): if n.material_override.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA and one.kind != "failed": n.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for n in one.node.get_children(): if one.kind != "failed": t.tween_property(n.material_override, "albedo_color:a", 0.0, 0.22)
-	t.chain().tween_callback(one.node.queue_free)
-	if one.words.is_empty(): return
-	var words: Array = one.words.keys().map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]]); var bad: bool = one.kind == "failed"
-	tell(plane, "  ·  ".join(words), one.color if bad else TINT.edit.lerp(Color.WHITE, 0.55), Color(1.0, 0.95, 0.92) if bad else INK, 6.0 if one.kind == "files" else 1.8)
+	var plane: Node3D = one.plane; plane.boost = 1.0; plane.wobble = 1.0
+	burst(one.node.position, Color(0.16, 0.16, 0.22), Color(0.34, 0.34, 0.42), 34, 7.0, puffs(), -plane.basis.z * plane.speed * 0.055)
+	var t: Tween = one.node.create_tween(); t.tween_property(one.node, "scale", one.node.scale * 0.01, 0.22).set_ease(Tween.EASE_OUT); t.tween_callback(one.node.queue_free)
+	var words: Array = one.words.keys().filter(func(w): return w != "").map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
+	if not words.is_empty(): tell(plane, "  ·  ".join(words), TINT.failed, Color(1.0, 0.95, 0.92))
 
 func puffs() -> Mesh: var m: SphereMesh = earth.ball(0.45); m.radial_segments = 8; m.rings = 4; return m
 
@@ -202,4 +195,4 @@ func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D
 		if one.plane == null or earth.gap(one.s, one.plane.s) > 60.0: continue
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
 		tell(one.plane, "commit", GOLD); one.plane = null
-	float_heads(d, clock, star, eye, home, r)
+	smoke.step(d, r); float_heads(d, clock, star, eye, home, r)

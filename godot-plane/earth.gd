@@ -155,13 +155,13 @@ func write_names(font: Font) -> void:
 		for i in range(-2, 3): for j in range(-2, 3): high = maxf(high, height((dir * R + (side * i + dir.cross(side) * j) * wide / 2.0).normalized())) # It is turned about, so the whole circle counts.
 		l.set_meta("dir", dir); l.set_meta("far", R + high + 1.2); l.set_meta("tall", n[3]); add_child(l); names.append(l)
 
-# They turn with the view and lean back like signs, as flat letters could not be read from a low plane. No name is larger than a headline. From far away they lie flat, and only the large ones are left.
+# They turn with the view and lean back like signs, as flat letters could not be read from a low plane. They stay smaller than a headline. From far away they lie flat, and only the large ones are left.
 func turn_names(eye: Camera3D, rest: float) -> void:
 	var up := eye.basis.y - eye.basis.z
 	for l in names:
 		var dir: Vector3 = l.get_meta("dir"); l.visible = dir.dot(eye.position.normalized()) > lerpf(0.75, 0.2, rest) and (l.get_meta("tall") > 2.9 or rest < 0.4)
 		if not l.visible: continue
-		var top := (up - dir * up.dot(dir)).normalized(); var size := lerpf(minf(1.35, 4.0 / l.get_meta("tall")), 2.8, rest); var lean := lerpf(0.95, 0.0, rest)
+		var top := (up - dir * up.dot(dir)).normalized(); var tall: float = l.get_meta("tall"); var size := lerpf(clampf(tall * 0.8, 1.3, 2.4), clampf(tall * 2.0, 7.5, 10.5), rest) / tall; var lean := lerpf(0.95, 0.0, rest)
 		l.basis = Basis(top.cross(dir), top, dir).rotated(top.cross(dir), lean).scaled(Vector3.ONE * size); l.position = dir * (l.get_meta("far") + sin(lean) * l.get_meta("tall") * size * 0.6)
 
 func _process(d: float) -> void: clouds.rotate_y(d * 0.004)

@@ -1,12 +1,12 @@
 # One plane, as in KidsCanCode's "Simplified Airplane Controller": no physics, it banks into turns and lifts its nose to climb.
-# It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation, or to the next ring.
+# It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation, or to a storm cloud.
 extends Node3D
 # Slow, so that a country takes a while to cross. They ease from one to the next as in Voyage.
 const WORK := 5.4 # More than gliding while a turn runs.
-const BOOST := 2.7 # On top, after a ring.
-const CATCH := 5.0 # Nothing is running, but rings or a new balloon are still ahead.
+const BOOST := 2.7 # On top, after an event.
+const CATCH := 5.0 # Nothing is running, but a storm cloud or a new balloon is still ahead.
 const GLIDE := 0.8 # Nothing is running.
-const AIM := 14.0 # How far ahead it starts to steer to a ring.
+const AIM := 14.0 # How far ahead it starts to steer to a storm cloud.
 const SPRING := 3.4
 const TRAIL := 26
 var earth: Node3D
@@ -18,6 +18,7 @@ var s := 0.0
 var speed := 0.0
 var off := Vector2.ZERO # Right of the route and above it.
 var pull := Vector2.ZERO # How fast that changes.
+var lean := Vector2.ZERO # A swing to one side after an event.
 var bank := 0.0
 var boost := 0.0
 var busy := 0.0 # Eases to 1 while its turn runs.
@@ -60,17 +61,21 @@ func join(id, near: Node3D, first: bool) -> void:
 	visible = true; here = 1.0 if first else 0.0; tips = [[], []]
 	if not first: s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
-# `goal` is the next ring as distance, right and up, or null. `lead` is the followed plane, or null for that plane itself.
+# To the other side than last time. Many events at once are one swing.
+func swing() -> void:
+	if lean.length() < 1.6: lean = Vector2(randf_range(2.8, 4.2) * (-1.0 if lean.x > 0.0 else 1.0), randf_range(-1.8, 1.8))
+
+# `goal` is the next storm cloud as distance, right and up, or null. `lead` is the followed plane, or null for that plane itself.
 func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	if not visible: return
-	clock += d; boost *= exp(-d * 0.5); busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5); flip = move_toward(flip, 0.0, d * 0.8)
+	clock += d; lean *= exp(-d * 0.7); boost *= exp(-d * 0.5); busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5); flip = move_toward(flip, 0.0, d * 0.8)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; return
 	var want := maxf(GLIDE + WORK * busy + BOOST * boost, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
 	if lead != null: want = maxf(lead.speed + clampf((wrapf(lead.s + place.z - s, -earth.length / 2, earth.length / 2)) * 0.7, -8.0, 14.0) + BOOST * 0.5 * boost, 0.0)
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s = fposmod(s + speed * d, earth.length)
-	# Without a ring to reach it wanders gently, so that it never flies like on a rail.
-	var to := Vector2(place.x + sin(s * 0.045) * 4.0, place.y + sin(s * 0.031 + 1.0) * 1.8)
+	# It wanders gently, so that it never flies like on a rail.
+	var to := Vector2(place.x + sin(s * 0.045) * 4.0, place.y + sin(s * 0.031 + 1.0) * 1.8) + lean
 	if goal != null and goal.x < AIM: to = Vector2(goal.y, goal.z)
 	if leaving: to += Vector2(26.0 if place.x >= 0.0 else -26.0, 16.0)
 	to.y -= 3.0 * sin(minf(spin, 1.0) * PI)

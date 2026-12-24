@@ -185,15 +185,15 @@ func react(event: String, d: Dictionary) -> void:
 	crew()
 	if event == "git.changed":
 		commits(d); var text := files(d)
-		if text != "": pops.ring("files", text, star)
+		if text != "": pops.changes(text, star)
 		return
 	p = pilot(d.turn) if d.has("turn") else null
 	if p == null: return
 	if event == "turn.started":
 		if p.boost < 0.9: p.flip = 1.0; pops.launch(p) # Moving through a replay can start the same turn many times at once.
 		p.boost = 1.0
-	elif event == "tool.finished": pops.ring(d.kind if d.ok else "failed", label(d), p)
-	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.ring("thought", "", p)
+	elif event == "tool.finished": pops.work(d.kind if d.ok else "failed", label(d), p)
+	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
 
 # --- The camera
 
