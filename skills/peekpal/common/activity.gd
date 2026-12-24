@@ -20,8 +20,10 @@ var words: Array = []
 var status: Label
 var meter: Label
 var step: Label # Where the plan stands, under the line it belongs to.
-var tool: Label # What its tool does, at the right of that line. Only for a view that sets `tells`.
-var tells := false
+var tool: Label # What its tool does, at the right of that line.
+var yours: Label # Your message. It takes the top line for a moment, and the one below if it is long.
+var yours_left := 0.0
+var tells := false # Set by a view that shows these two here.
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var about := "" # What the project is about. It takes the top line for a moment with each new headline.
@@ -45,6 +47,7 @@ func _ready() -> void:
 	status = word("", 36, PLAIN); status.position = Vector2(LEFT, 30)
 	step = word("", 27, Color(0.80, 0.86, 0.95)); step.position = Vector2(LEFT, 78)
 	tool = word("", 27, Color.WHITE)
+	yours = word("", 36, Color(1.0, 0.95, 0.84)); yours.position = Vector2(LEFT, 30); yours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meter = word("", 27, Color(0.56, 0.63, 0.74)); meter.position = Vector2(LEFT, 37)
 	meter.size = Vector2(RIGHT - LEFT, 38); meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -76,6 +79,13 @@ func introduce(text: String) -> void:
 	while font.get_string_size(about, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > RIGHT - LEFT:
 		about = about.trim_suffix("…").rstrip(" ,.;:").left(-1).rstrip(" ,.;:") + "…"
 
+func hear(text: String) -> void:
+	var long := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > RIGHT - LEFT
+	yours.add_theme_font_size_override("font_size", 28 if long else 36)
+	yours.text = text; yours.size = Vector2(RIGHT - LEFT, 0); yours.position.y = 26.0 if long else 30.0
+	yours.set_meta("long", long); yours.material.set_shader_parameter("born", clock)
+	yours_left = 5.0 if text.length() < 50 else 8.0
+
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
 	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new()}
 	return turns[d.turn]
@@ -84,7 +94,7 @@ func reset() -> void:
 	turns.clear(); rest = ""
 
 func clear() -> void:
-	reset(); prefix = ""; shown = ""
+	reset(); prefix = ""; shown = ""; yours_left = 0.0
 	for w in words: w.label.queue_free()
 	words.clear()
 
@@ -120,6 +130,7 @@ func receive(event: String, d: Dictionary) -> void:
 			t.running.erase(d.tool)
 			flow_in(PAST.get(d.kind, "tool") + ("" if d.ok else " failed"), PLAIN if d.ok else FAILED)
 		"plan.changed": t.steps = d.steps
+		"user.words": if tells: hear(d.text)
 		"model.replied":
 			t.running.clear() # A reply comes after all tools of the last one. A result can be missing.
 			if d.tokens.thinking != null and d.tokens.thinking > 0: flow_in("thought  " + short(d.tokens.thinking), THOUGHT, false)
@@ -201,6 +212,11 @@ func _process(d: float) -> void:
 	for t in turns.values(): t.tool.step(d)
 	var tells_now: bool = tells and current != null
 	show_step(progress(current.get("steps", [])) if current != null else "", current.tool.text if tells_now else "", current.tool.alpha if tells_now else 0.0)
+	yours_left = maxf(yours_left - d, 0.0)
+	var heard := yours_left > 0.0
+	yours.visible = heard; yours.modulate.a = clampf(yours_left / 0.5, 0.0, 1.0)
+	status.visible = not heard; meter.visible = meter.visible and not heard
+	for l in [step, tool]: l.visible = not (heard and yours.get_meta("long"))
 	status.material.set_shader_parameter("sweep", 1.0 if current != null else 0.0)
 	busy = lerpf(busy, 1.0 if current != null else 0.0, 1.0 - exp(-d * 1.5))
 	# Words drift into the past, faster while newer ones are still waiting off screen.

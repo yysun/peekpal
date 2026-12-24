@@ -15,7 +15,7 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 
 Without a view, PeekPal focuses the existing window, or starts in the view you last picked in the menu for this project. At first that is Plane. A view you name wins for that window and does not change the pick. Close the window to stop.
 
-Plane shows the [start of your message](#your-messages-in-plane) above its plane at turn start, and again for a message you send while a turn is running. When there is nothing to show, the cue is **go!**. It keeps the same plane and stunt sequence.
+Plane shows the [start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. When there is nothing to show, the cue is **go!**. It keeps the same plane and stunt sequence.
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.
 
@@ -69,11 +69,11 @@ When Claude’s app keeps a plan, every view shows the current step under the ac
 
 Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. **Space** pauses or resumes. Drag the slider to seek. **Escape** or **Live** returns to current activity. Live monitoring continues while replay is open. Replay uses local event timestamps, up to 5,000 recent events per session and up to 900 per playback. A partial replay is marked. No previous-visit tracking or automatic playback.
 
-## Your messages in Plane
+## Your messages on screen
 
-Plane shows each message you send, cut to about 160 letters, for 5 to 8 seconds. **Keep this in mind when you share your screen.** To see only **go!**, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
+Plane, Voyage and Living Type show each message you send, cut to about 160 letters, for 5 to 8 seconds. Plane has it above the plane, the other two in place of the top line. Kart does not show it. **Keep this in mind when you share your screen.** To hide them, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
 
-Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere show **go!** instead, and so do turns that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed, and other views never show them.
+Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. Plane shows **go!** instead, as it does for a turn that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
 
 ## Development
 

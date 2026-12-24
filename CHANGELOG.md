@@ -4,7 +4,7 @@
 
 ### Added
 
-- Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off.
+- Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off. Voyage and Living Type show it in place of the top line.
 - Plane shows what each tool does under its plane, such as "Fix the leftover name", with file names, searches and the start of Codex commands. Voyage and Living Type show the same line at the top right.
 - In Plane, light crosses the headline each time an agent sends a message.
 - Every view shows the current step of Claude's plan under the activity line.

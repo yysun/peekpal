@@ -150,7 +150,7 @@ func footer() -> void:
 		view.foot.text += "   ·   Ollama"
 
 func receive(event: String, data: Dictionary) -> void:
-	if event == "user.words" and selected != "plane": return
+	if event == "user.words" and selected == "kart": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if event in ["turn.started","user.followup"]: check_model()

@@ -118,9 +118,9 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 		if h.held:
 			if heads.size() == 1: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 1.0))
 			var spot: Vector3 = earth.at(star.s) + course * Vector3(sin(clock * 0.37) * 0.8, HIGH + sin(clock * 0.6) * 0.7, -h.hold)
-			# It drifts, but never out of the picture or under the line at the top. Looking around does not move it.
+			# It drifts, but never out of the picture or under the lines at the top. Looking around does not move it.
 			var seen: Vector3 = home.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size
-			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.86 - h.half.y); spot = home * seen
+			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.77 - h.half.y); spot = home * seen
 			h.root.position = spot.lerp(eye.basis.y * earth.R * 1.5, r * r) # Resting, it floats above the Earth and grows with the distance.
 		else:
 			h.root.position += star.basis.z * 55.0 * d # It comes towards the planes, as they are too slow to reach it soon.

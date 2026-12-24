@@ -120,5 +120,15 @@ func line(scene) -> bool:
 	for i in 30: act._process(0.1)
 	if not act.tool.text.begins_with("Paint") or act.tool.position.x < act.step.position.x + act.step.get_minimum_size().x + 40.0: quit(16); return false
 	if act.tool.position.x + act.tool.get_minimum_size().x > act.RIGHT + 1.0: quit(17); return false
+	# Your message takes the top line, and gives it back.
+	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
+	act._process(0.1)
+	if not act.yours.visible or act.status.visible or act.meter.visible or not act.tool.visible: quit(18); return false
+	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint ".repeat(11)})
+	act._process(0.1)
+	if act.yours.get_line_count() != 2 or act.tool.visible or act.yours.position.y + act.yours.get_minimum_size().y > 122.0: quit(19); return false
+	act._process(8.0)
+	act._process(0.1)
+	if act.yours.visible or not act.status.visible or not act.meter.visible or not act.step.visible: quit(20); return false
 	act.free()
 	return true

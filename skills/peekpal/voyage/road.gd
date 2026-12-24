@@ -178,7 +178,7 @@ func step(d: float, now: float, eye: Camera3D) -> void:
 	clock = now
 	if not jobs.is_empty(): jobs.pop_front().call()
 	for h in heads:
-		if h.held: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 0.55)); h.s = s + h.hold; h.spot = kit.at(s) + eye.heading * Vector3(SIDE.x, SIDE.y, -h.hold); h.root.position = h.spot # Straight ahead, so a bend in the way does not carry it out of sight.
+		if h.held: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 0.55)); h.s = s + h.hold; h.spot = kit.at(s) + eye.heading * Vector3(SIDE.x, SIDE.y, -h.hold); lower(h, eye, d); h.root.position = h.spot # Straight ahead, so a bend in the way does not carry it out of sight.
 		var far: float = h.root.position.distance_to(eye.position); face(h.root, eye, d, 1.0 if h.held else 1.7, maxf(1.0, far / 230.0))
 		if h.details != null: h.details.visible = far < 400.0 if h.held else far < 210.0 and h.s < s - 60.0
 	for r in litter: r.node.rotation += r.spin * d
@@ -186,6 +186,14 @@ func step(d: float, now: float, eye: Camera3D) -> void:
 		if s > k.s and not k.has("met"): k.met = true; k.node.set_instance_shader_parameter("met", clock)
 	while not stars.is_empty() and stars[0].s < s - 170.0: behind.append(stars.pop_front())
 	untangle(eye, d); wake()
+
+# A tall headline comes down as far as the lines at the top need. While you look around it keeps its place.
+const TOP := 0.76 # Of the way from the middle of the picture to its upper edge.
+func lower(h: Dictionary, eye: Camera3D, d: float) -> void:
+	var seen: Vector3 = eye.global_transform.affine_inverse() * h.spot
+	var over: float = seen.y + h.half.y + seen.z * tan(deg_to_rad(eye.fov) * 0.5) * TOP
+	h.drop = lerpf(h.get("drop", 0.0), maxf(over, 0.0) if not eye.moved and seen.z < 0.0 else 0.0, 1.0 - exp(-d * 4.0))
+	h.spot -= eye.basis.y * h.drop
 
 # Turn text towards the viewer, and from far out keep it large enough to read.
 func face(n: Node3D, eye: Camera3D, d: float, quick: float, size: float) -> void:

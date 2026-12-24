@@ -51,7 +51,7 @@
 
 ## 隐私与运行要求
 
-PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上，Plane 视图还会显示[你所发消息的开头](docs/skill.md#your-messages-in-plane)。同一仓库中其他 Git 工作树的提交也会触发画面特效。
+PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上，除 Kart 外，其他视图还会显示[你所发消息的开头](docs/skill.md#your-messages-on-screen)。同一仓库中其他 Git 工作树的提交也会触发画面特效。
 
 启用解说后，PeekPal 会将 Codex 和 Claude Code 会话中的用户请求、进度消息、答复、活动数据和上一版摘要发送给本机的 Ollama。首次生成摘要时还会附上 README 摘录。最新摘要保存在 `~/.peekpal/skills/` 下。如果文件缺失或无法读取，PeekPal 可能会加载[服务器此前保存的项目摘要](docs/skill.md#local-headlines)，其中可能包含其他账号或助手的进展。
 
