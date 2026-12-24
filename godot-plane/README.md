@@ -29,16 +29,16 @@ The controls are Voyage's. The camera follows the plane by itself until you drag
 | Event | Effect |
 |---|---|
 | A turn is running | A plane flies along: orange for Claude, blue for Codex. Several fly in a loose formation, with the others ahead of the one you follow. Up to eight planes, and more turns wait for a free one. |
-| `turn.started` | The plane joins from the side and rolls once all the way round, with smoke in its colour, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
+| `turn.started` | The plane joins from the side and rolls once all the way round, with trails in its colour, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
 | Story | As in [Voyage](../godot-space/README.md), the headline is a thing in the world. It flies in from far ahead in solid letters, with a small named star for each part, and floats before the planes, drifting a little in bends. When a newer one comes, it is let go and drifts back over the planes. |
-| `tool.finished` | The plane leaves a stretch of coloured smoke, swings to one side and gets a short boost. Green is an edit, orange a command, blue reading, light blue searching, teal the web, pink a helper and white any other tool. The same kind again makes the stretch longer. A failure is a dark storm cloud ahead with a red bolt, which shakes the plane. |
-| `model.replied` | Thinking is violet smoke. |
+| `tool.finished` | The trails from the wing ends change colour for about 2 seconds, and the plane swings to one side and gets a short boost. Green is an edit, orange a command, blue reading, light blue searching, teal the web, pink a helper and white any other tool. The same kind again keeps the colour longer. A failure is a dark storm cloud ahead with a red bolt, which shakes the plane. |
+| `model.replied` | Thinking is violet. |
 | `turn.finished` | The plane slows to a glide, or leaves the formation if others are still working. After an error or limit it trails smoke and tumbles first. |
 | `git.changed` | Each commit, up to three at once, is a hot-air balloon that stays. It is larger from 40 changed lines, and again from 200. The plane flies there at once and passes it through confetti, with a small "commit". If the project changed, a green text also shows above the plane after a turn, for 6 seconds. It has the files and lines not committed yet, such as "3 files +120 −40  ·  2 new". Once everything is committed, it shows those of the new commits. |
 
 Only file changes and failed commands show a small label, such as "edit ×3" or "command failed". Files changed by shell commands arrive as commands, so they show only in the green text after the turn. The stream leaves out file names and commands.
 
-The smoke stays in the air for 4 minutes, so from far away it shows where the work was done. When many events come at once, as in a fast replay, each gets a shorter stretch and the oldest ones waiting are left out.
+Without an event the trails are white and thin. When many events come at once, as in a fast replay, each colour is shorter and the oldest ones waiting are left out.
 
 The camera stays with a plane for as long as its turn runs, then moves to another working one. The route passes all seven continents and takes four to six minutes while work runs. The sun travels along, so it is always day.
 
@@ -56,11 +56,11 @@ Work sets the speed, in scene units per second. It is slower than Voyage, so tha
 
 After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane, the balloons and the headline. It returns as soon as something happens, unless you have moved it yourself.
 
-A replay has headlines and smoke of its own. Going live brings back the live ones. Git changes are not in the history, so a replay has no balloons and no text about files. The flight is kept only while the viewer is open.
+A replay has headlines and events of its own. Going live brings back the live ones. Git changes are not in the history, so a replay has no balloons and no text about files. The flight is kept only while the viewer is open.
 
 ## How it is built
 
-`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` and `chase.gd`, the camera controls, to those in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents and the country names, `earth.gd` turns them into the Earth and holds the route, `plane.gd` flies, `view.gd` fits Voyage's camera controls to a round Earth, `smoke.gd` holds the smoke, `pops.gd` everything else that comes up and `main.gd` connects them.
+`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` and `chase.gd`, the camera controls, to those in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents and the country names, `earth.gd` turns them into the Earth and holds the route, `plane.gd` flies, `view.gd` fits Voyage's camera controls to a round Earth, `pops.gd` holds everything that comes up and `main.gd` connects them.
 
 There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring pulls it to one side after an event, and it banks as hard as it is pulled. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them. The names are placed by hand too, and there are no borders.
 

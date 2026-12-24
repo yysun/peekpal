@@ -8,7 +8,8 @@ const CATCH := 5.0 # Nothing is running, but a storm cloud or a new balloon is s
 const GLIDE := 0.8 # Nothing is running.
 const AIM := 14.0 # How far ahead it starts to steer to a storm cloud.
 const SPRING := 3.4
-const TRAIL := 26
+const TRAIL := 60
+const LONG := 14.0 # How far one event colours the trail, in scene units.
 var earth: Node3D
 var app := "claude"
 var tint := Color.WHITE
@@ -31,13 +32,14 @@ var body := Node3D.new()
 var prop := Node3D.new()
 var smoke: CPUParticles3D
 var ribbon := ImmediateMesh.new()
-var tips: Array = [[], []] # Where the wing tips were.
+var tips: Array = [[], []] # Where the wing tips were, in which color and how wide.
+var colors: Array[Dictionary] = [] # The events the trail still has to show, the current one first.
 
 func start(on: Node3D, whose: String, c: Color) -> void:
 	earth = on; app = whose; tint = c; add_child(body); build(); visible = false
 	smoke = CPUParticles3D.new(); var puff := earth.ball(0.3) as SphereMesh; puff.radial_segments = 8; puff.rings = 4; puff.material = earth.glow(Color(0.23, 0.23, 0.27, 0.6)); smoke.mesh = puff; smoke.amount = 40; smoke.lifetime = 0.45; smoke.spread = 25; smoke.gravity = Vector3.ZERO
 	smoke.initial_velocity_min = 0.5; smoke.initial_velocity_max = 2.0; smoke.emitting = false; var grow := Curve.new(); grow.max_value = 2.0; grow.add_point(Vector2(0, 0.5)); grow.add_point(Vector2(0.5, 1.7)); grow.add_point(Vector2(1, 0)); smoke.scale_amount_curve = grow; add_child(smoke)
-	var line := MeshInstance3D.new(); line.mesh = ribbon; line.top_level = true; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m: StandardMaterial3D = earth.glow(Color(1, 1, 1, 0.99)); m.vertex_color_use_as_albedo = true; line.material_override = m; add_child(line)
+	var line := MeshInstance3D.new(); line.mesh = ribbon; line.top_level = true; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m: StandardMaterial3D = earth.glow(Color(1, 1, 1, 0.99)); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; line.material_override = m; add_child(line)
 
 func two(a: Color, b: Color, split: int, at: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://paint.gdshader"); m.set_shader_parameter("main", a); m.set_shader_parameter("other", b); m.set_shader_parameter("split", split); m.set_shader_parameter("at", at); return m
@@ -58,7 +60,7 @@ func build() -> void:
 # It comes in from the side, a little behind its place.
 func join(id, near: Node3D, first: bool) -> void:
 	turn = id; if visible: return
-	visible = true; here = 1.0 if first else 0.0; tips = [[], []]
+	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
 	if not first: s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
 # To the other side than last time. Many events at once are one swing.
@@ -90,18 +92,30 @@ func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
 	body.rotation = Vector3(sin(clock * 17.0) * 0.10 * wobble, sin(clock * 11.0) * 0.12 * wobble, -bank + sin(clock * 14.0) * 0.45 * wobble + sin(clock * 1.3) * 0.04 + tumble - smoothstep(0.0, 1.0, 1.0 - flip) * TAU)
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
-	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0 or wobble > 0.4; trail()
+	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0 or wobble > 0.4; trail(d)
 
-# White lines from the wing tips, stronger in a hard turn or a boost.
-func trail() -> void:
-	ribbon.clear_surfaces()
+# An event colours the lines from the wing tips for a while. The same kind again makes that longer.
+func color(kind: String, c: Color) -> void:
+	if not colors.is_empty() and colors[-1].kind == kind: colors[-1].left = minf(colors[-1].left + LONG * 0.5, LONG * 2.0); return
+	colors.append({"kind": kind, "color": c, "left": LONG})
+	if colors.size() > 6: colors.pop_front() # More than it can show, as in a fast replay.
+
+# Without an event the lines are white and thin, stronger in a hard turn or a boost.
+func trail(d: float) -> void:
+	var c := Color(1, 1, 1, clampf(absf(bank) * 0.9 + boost * 0.7 - 0.15, 0.0, 0.6)); var wide := 0.05
+	if not colors.is_empty():
+		c = Color(colors[0].color, 1.0); wide = 0.09; colors[0].left -= speed * d * (1.0 + 0.5 * (colors.size() - 1)) # Shorter when others wait.
+		if colors[0].left <= 0.0: colors.pop_front()
+	c.a *= here; ribbon.clear_surfaces(); var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
 	for side in 2:
 		var line: Array = tips[side]; var tip: Vector3 = to_global(body.basis * Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))
-		if line.is_empty() or line[-1][0].distance_to(tip) > 0.45: line.append([tip, clampf(absf(bank) * 0.9 + boost * 0.7 - 0.15, 0.0, 0.75) * here])
+		if line.size() < 2 or line[-2][0].distance_to(tip) > 0.45: line.append([tip, c, wide])
+		else: line[-1] = [tip, c, wide] # The newest point stays at the wing.
 		if line.size() > TRAIL: line.pop_front()
-		if line.size() < 3: continue
-		var up := position.normalized() * 0.05; ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		if line.size() < 3 or eye == null: continue
+		ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in line.size():
-			ribbon.surface_set_color(Color(1, 1, 1, line[i][1] * i / line.size())); ribbon.surface_add_vertex(line[i][0] + up)
-			ribbon.surface_set_color(Color(1, 1, 1, line[i][1] * i / line.size())); ribbon.surface_add_vertex(line[i][0] - up)
+			var at: Vector3 = line[i][0]; var along: Vector3 = line[mini(i + 1, line.size() - 1)][0] - line[maxi(i - 1, 0)][0]; var out: Vector3 = along.cross(eye.position - at).normalized() * line[i][2] * big # Always turned to the camera.
+			var shade := Color(line[i][1], line[i][1].a * minf(2.0 * i / line.size(), 1.0))
+			ribbon.surface_set_color(shade); ribbon.surface_add_vertex(at + out); ribbon.surface_set_color(shade); ribbon.surface_add_vertex(at - out)
 		ribbon.surface_end()

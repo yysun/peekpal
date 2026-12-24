@@ -61,7 +61,7 @@ func light() -> void:
 	env.background_mode = Environment.BG_COLOR; env.background_color = HAZE; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.70, 0.82, 1.0); env.ambient_light_energy = 0.42
 	env.fog_enabled = true; env.fog_sky_affect = 0.0; env.fog_light_color = HAZE; env.fog_density = 0.0025; eye.environment = env; eye.far = 2500; add_child(eye)
 	sun.light_color = Color(1.0, 0.93, 0.80); sun.light_energy = 0.95; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 130; add_child(sun)
-	sky.shader = load("res://sky.gdshader"); dome.mesh = earth.ball(1500.0); dome.material_override = sky; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(dome)
+	sky.shader = load("res://sky.gdshader"); sky.render_priority = -128; dome.mesh = earth.ball(1500.0); dome.material_override = sky; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(dome)
 
 func hud() -> void:
 	var layer := CanvasLayer.new(); add_child(layer)
@@ -112,7 +112,7 @@ func turn_to(back: bool) -> void:
 	else: live.sweep()
 	if back != replaying: flash.color.a = 0.55
 	pops = then if back else live; live.visible = not back; idle = 0.0
-	for p in planes: p.turn = null
+	for p in planes: p.turn = null; p.colors.clear()
 
 func now() -> Node2D: return past if past.visible else act
 

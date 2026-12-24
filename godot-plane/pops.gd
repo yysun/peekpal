@@ -1,4 +1,4 @@
-# Everything that comes up on the way: headlines in solid letters, coloured smoke for each event, a storm cloud for a failure, and a balloon for each commit.
+# Everything that comes up on the way: headlines in solid letters, a coloured trail for each event, a storm cloud for a failure, and a balloon for each commit.
 # As in Voyage, a headline is a thing in the world: it flies in from far away and floats ahead of the planes. When a newer one comes it is let go and passed.
 extends Node3D
 const HOLD := 40.0 # How far ahead the newest headline floats.
@@ -18,10 +18,7 @@ var course := Quaternion.IDENTITY # The way ahead, followed slowly, so that a he
 var leader: Node3D
 var leader_s := 0.0
 var items: Array[Dictionary] = [] # Storm clouds that a plane still flies to.
-var smoke: MultiMeshInstance3D = load("res://smoke.gd").new()
 var balloons: Array[Dictionary] = []
-
-func _ready() -> void: add_child(smoke)
 
 func pop(n: Node3D, late: float, size := 1.0) -> void:
 	n.scale = Vector3.ONE * 0.001
@@ -47,7 +44,7 @@ func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> La
 	plane.add_child(l); l.position = Vector3(0, 2.1, 0); pop(l, 0.0)
 	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free); return l
 
-func launch(plane: Node3D) -> void: smoke.add(plane, "start", plane.tint); tell(plane, "go!", Color(1.0, 0.95, 0.84))
+func launch(plane: Node3D) -> void: plane.color("start", plane.tint); tell(plane, "go!", Color(1.0, 0.95, 0.84))
 
 # --- Stories
 
@@ -118,10 +115,10 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 
 func mine(plane: Node3D) -> Array: return items.filter(func(one): return one.plane == plane)
 
-# Work leaves smoke in the colour of its kind, and the plane swings to the other side.
+# Work colours the trail by its kind, and the plane swings to the other side.
 func work(kind: String, text: String, plane: Node3D) -> void:
 	if kind == "failed": cloud(text, plane); return
-	var c: Color = TINT.get(kind, TINT.tool); smoke.add(plane, kind, c); plane.boost = 1.0; plane.swing()
+	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c); plane.boost = 1.0; plane.swing()
 	if text == "": return
 	var n := 1 # The same word again counts up instead of repeating.
 	for l in plane.get_children(): if l is Label3D and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
@@ -195,4 +192,4 @@ func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D
 		if one.plane == null or earth.gap(one.s, one.plane.s) > 60.0: continue
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
 		tell(one.plane, "commit", GOLD); one.plane = null
-	smoke.step(d, r); float_heads(d, clock, star, eye, home, r)
+	float_heads(d, clock, star, eye, home, r)

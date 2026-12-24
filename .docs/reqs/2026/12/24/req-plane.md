@@ -2,7 +2,7 @@
 
 24 December 2026 · Story `plane`
 
-The user wants a fourth way to watch live work: small cartoon planes, like the one in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA&t=21s), seen from a chase camera and banking into turns. Asked on 24 December, the user chose: it flies itself, over a small round Earth, through rings and past hot-air balloons, with several agents in a loose formation. Later that day the user did not like the rings and chose coloured smoke instead.
+The user wants a fourth way to watch live work: small cartoon planes, like the one in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA&t=21s), seen from a chase camera and banking into turns. Asked on 24 December, the user chose: it flies itself, over a small round Earth, through rings and past hot-air balloons, with several agents in a loose formation. Later that day the user did not like the rings, tried coloured smoke, and chose coloured trails from the wing ends.
 
 **Not proven:** nobody has yet chosen [Kart](../23/req-kart.md) over Voyage in daily work, and this adds another viewer beside both. It is separate from the server and the other viewers, so deleting `godot-plane/` and its links undoes it.
 
@@ -22,11 +22,11 @@ The user wants a fourth way to watch live work: small cartoon planes, like the o
 ### What comes up
 
 - [x] **Stories** are solid 3D headlines that float in the world, as in Voyage: they fly in from far ahead with a small named star for each part, stay before the planes, and are passed when a newer one comes. The one being shown stays whole and inside the picture, also when long. The user asked for this on 24 December, after seeing headlines fixed to the camera.
-- [x] **Events** are coloured smoke behind the plane, by kind, which stays for some minutes and can be seen from far away. A failure is a dark storm cloud that shakes it.
+- [x] **Events** change the colour of the trails from the wing ends, by kind. A failure is a dark storm cloud that shakes it.
 - [x] **File changes and failed commands say so** in a small label, and nothing else does, as the user chose for Kart.
 - [x] **Commits** are hot-air balloons that stay. More changed lines make a larger one. The plane passes a new one soon after, even with nothing running, with confetti and "commit".
 - [x] **Text after a turn** says how much is not committed yet, as in Kart, but at once and with nothing to fly through, as the user asked.
-- [x] **A turn starts** with a full roll, smoke in the plane's colour, a boost and "go!". The user asked for the roll on every message of theirs. The stream does not say who started a turn, so it also comes when an agent wakes up by itself. A turn that stops on an error trails smoke and tumbles in view.
+- [x] **A turn starts** with a full roll, trails in the plane's colour, a boost and "go!". The user asked for the roll on every message of theirs. The stream does not say who started a turn, so it also comes when an agent wakes up by itself. A turn that stops on an error trails smoke and tumbles in view.
 
 ### Shared behaviour
 

@@ -27,9 +27,9 @@ Drag to look back at the route you’ve flown. Scroll or pinch to zoom out. Doub
 
 ![Kart showing an orange race car about to smash glass cubes below a 3D headline](docs/kart.jpg)
 
-**Plane** takes it on a flight around a small round Earth. Each running task is a plane, and several fly in formation. They leave coloured smoke for every tool call, a failed one is a storm cloud, and every commit is a hot-air balloon.
+**Plane** takes it on a flight around a small round Earth. Each running task is a plane, and several fly in formation. The trails from their wings change colour with every tool call, a failed one is a storm cloud, and every commit is a hot-air balloon.
 
-![Plane showing an orange plane leaving coloured smoke below a 3D headline, with two blue planes and a hot-air balloon ahead](docs/plane.jpg)
+![Plane showing an orange plane with coloured wing trails below a 3D headline, with two blue planes and a hot-air balloon ahead](docs/plane.jpg)
 
 **Living Type** is for reading the details. See what changed and what’s still open, grouped by topic. Updated sentences dissolve into light and reform while the rest stays in place.
 

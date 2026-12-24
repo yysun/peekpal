@@ -4,7 +4,7 @@
 
 ## Summary
 
-A fourth viewer shows live work as a flight around a small round Earth. Turns are cartoon planes in a loose formation that leave coloured smoke for each event. Failures are storm clouds, commits are hot-air balloons, and stories are solid 3D headlines. When nothing happens, the camera draws back to show the whole Earth. It is only watched. The server, the stream and the other viewers are unchanged.
+A fourth viewer shows live work as a flight around a small round Earth. Turns are cartoon planes in a loose formation whose wing trails change colour with each event. Failures are storm clouds, commits are hot-air balloons, and stories are solid 3D headlines. When nothing happens, the camera draws back to show the whole Earth. It is only watched. The server, the stream and the other viewers are unchanged.
 
 ## Verification
 
@@ -19,7 +19,7 @@ CR fixed: hurrying after old rings following a replay, a rejoining plane left be
 ### Final verification review
 
 VR risk: low — a separate viewer that nothing else depends on
-VR review round: 5, after the floating headlines, country names, the roll, the camera controls the slower flight and the smoke; reviewer: not applicable
+VR review round: 6, after the floating headlines, country names, the roll, the camera controls the slower flight and the coloured trails; reviewer: not applicable
 
 - **It flies itself:** there is no input for steering. Claude's plane was orange and Codex's blue.
 - **It looks like flying:** the plane banked, climbed and dived after events, with the camera close behind.
@@ -30,11 +30,11 @@ VR review round: 5, after the floating headlines, country names, the roll, the c
 - **Camera:** scripted mouse and key events turned it all the way round, above and below the plane, zoomed from close up to the whole Earth, turned the Earth, and went back with R each time, also from the resting view. Pinch and double click use the same code of Voyage and were not tried here.
 - **Rest:** the whole Earth, the plane, six balloons and the headline were in view, and the camera returned when a turn started. This was run with a wait of 4 seconds. The default of 90 is the same code with another number.
 - **Stories:** headlines flew in, floated ahead and were passed when the next one came. One with 122 letters stayed inside a 16:9 picture for a whole trip.
-- **Events and labels:** smoke by kind, seen close up, from the whole Earth and fading, a storm cloud with "command failed" in red, "edit" for file changes, and no words for others.
+- **Events and labels:** trail colours by kind, a storm cloud with "command failed" in red, "edit" for file changes, and no words for others.
 - **Commits and files:** balloons in three sizes, passed with confetti and "commit". "3 files +120 −40" showed at once above the plane.
-- **Start and error:** a full roll, smoke, "go!" and a boost at the start. An error stop trailed smoke and tumbled before the camera moved on.
+- **Start and error:** a full roll, coloured trails, "go!" and a boost at the start. An error stop trailed smoke and tumbled before the camera moved on.
 - **Replay:** moving through 40 places, pausing, resuming and going live showed the right story, and the live headline and both balloons were there afterwards.
-- **Load:** 30 frames a second, also with the most smoke there can be, after the first second at 1600 × 900 on an M5, connected to the real server.
+- **Load:** 30 frames a second after the first second at 1600 × 900 on an M5, connected to the real server.
 - **Easy to start:** `dev:godot-plane` and `show:godot-plane`, both READMEs, the reference and the docs index. A fresh copy ran without an import.
 - **Free to publish:** everything is drawn in code.
 
@@ -42,7 +42,7 @@ VR passed: all acceptance criteria complete
 
 ## Notes
 
-- **Seen live only in part:** the real server delivered this project's story and a running turn. Smoke, balloons, the error stop and the rest view were seen with scripted events only.
+- **Seen live only in part:** the real server delivered this project's story and a running turn. Trail colours, balloons, the error stop and the rest view were seen with scripted events only.
 - `dev:godot-plane` was started by the user.
 - In a window as high as it is wide, a very long headline does not fit.
 - **Unproven:** nobody has yet chosen Plane or Kart over Voyage in daily work. To undo Plane, delete `godot-plane/` and its links.
