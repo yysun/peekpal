@@ -1,0 +1,45 @@
+# Plane
+
+24 December 2026 · Story `plane`
+
+The user wants a fourth way to watch live work: small cartoon planes, like the one in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA&t=21s), seen from a chase camera and banking into turns. Asked on 24 December, the user chose: it flies itself, over a small round Earth, through rings and past hot-air balloons, with several agents in a loose formation.
+
+**Not proven:** nobody has yet chosen [Kart](../23/req-kart.md) over Voyage in daily work, and this adds another viewer beside both. It is separate from the server and the other viewers, so deleting `godot-plane/` and its links undoes it.
+
+## Acceptance
+
+### Watching
+
+- [x] **It flies itself.** Running turns are propeller planes: orange for Claude, blue for Codex. Nobody steers.
+- [x] **It looks like flying.** The camera follows close behind. The plane banks into turns, and lifts and drops its nose as it climbs and dives. It steers to what comes next, so work makes it move.
+- [x] **A small round Earth** with recognisable continents, seas, ice, deserts, mountains and clouds, and a curved horizon. One trip passes all seven continents, always in daylight.
+- [x] **A loose formation.** Several running turns fly together. The followed plane stays with its turn while the others are in view ahead of it. A plane joins when its turn starts and leaves when it ends.
+- [x] **Speed shows work:** fast while a turn runs, faster for a moment after an event, still quick while something is ahead, a slow glide when nothing runs, and a stop when disconnected.
+- [x] **Rest looks like rest.** After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane and the balloons still visible.
+
+### What comes up
+
+- [x] **Stories** are solid 3D headlines with the names of their parts. The one being shown is whole, inside the picture and in front of everything, also when long. Once passed, its text stays at the top.
+- [x] **Events** are rings, coloured by kind, which the plane flies through. A failure is a dark storm cloud that shakes it.
+- [x] **File changes and failed commands say so** in a small label, and nothing else does, as the user chose for Kart.
+- [x] **Commits** are hot-air balloons that stay. More changed lines make a larger one. The plane passes a new one soon after, even with nothing running, with confetti and "commit".
+- [x] **A files ring after a turn** says how much is not committed yet, as in Kart.
+- [x] **A turn starts** with a ring of light, a boost and "go!". A turn that stops on an error trails smoke and tumbles in view.
+
+### Shared behaviour
+
+- [x] **Same replay as the other viewers**, with the same controls and keys. A replay does not disturb the live headlines and balloons.
+- [x] **Load.** At most 30 frames a second, and it reaches that on the user's Mac.
+- [x] **Easy to start.** The same `dev` and `show` commands as the other viewers, and the READMEs and docs index name it.
+- [x] **Free to publish.** No outside assets.
+
+## Constraints
+
+- It reads the same stream and uses the same client, replay, controls and activity line. The server, the stream and the other viewers do not change.
+- It uses nothing from `godot-kart/`, because Kart may still be deleted.
+
+## Non-goals
+
+Steering by hand, take-off and landing, real aerodynamics, night, sound, a map, exact geography, and keeping the flight after the window closes. Replays show no balloons, because Git changes are not saved.
+
+Living docs changed: [README](../../../../../README.md), [简体中文](../../../../../README.zh-CN.md), [reference](../../../../../docs/reference.md), [Living Type](../../../../../godot/README.md), [docs index](../../../../README.md). New: Plane, `godot-plane/README.md`. Nothing is superseded.

@@ -28,7 +28,7 @@ Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to ov
 npm run show:godot
 ```
 
-Two stories explain PeekPal, with a few seconds of sample work between them. This is the check below with a window, at a speed you can follow. It uses the real server, so the replay buttons work too. `npm run show:godot-space` shows the same in [Voyage](../godot-space/README.md), and `npm run show:godot-kart` in [Kart](../godot-kart/README.md). Close the window to stop.
+Two stories explain PeekPal, with a few seconds of sample work between them. This is the check below with a window, at a speed you can follow. It uses the real server, so the replay buttons work too. `npm run show:godot-space` shows the same in [Voyage](../godot-space/README.md), `npm run show:godot-kart` in [Kart](../godot-kart/README.md) and `npm run show:godot-plane` in [Plane](../godot-plane/README.md). Close the window to stop.
 
 ## Your real project
 
@@ -42,4 +42,4 @@ Add `--port=N` if you set `PEEKPAL_PORT`.
 
 ## Check
 
-`node godot/e2e.mjs` runs the real server and the viewer on disposable chats, with a stand-in for Ollama and no window. It takes about 25 seconds and ends with `viewer check passed`. It covers the replay on a second visit, live work and a new story arriving during that replay, going back an hour, and a server restart. It runs once with saved stories and once without any, as after an upgrade. Add `--path godot-space` to check Voyage, or `--path godot-kart` to check Kart. It draws nothing, so use `npm run show:godot` to judge the picture.
+`node godot/e2e.mjs` runs the real server and the viewer on disposable chats, with a stand-in for Ollama and no window. It takes about 25 seconds and ends with `viewer check passed`. It covers the replay on a second visit, live work and a new story arriving during that replay, going back an hour, and a server restart. It runs once with saved stories and once without any, as after an upgrade. Add `--path godot-space` to check Voyage, `--path godot-kart` to check Kart, or `--path godot-plane` to check Plane. It draws nothing, so use `npm run show:godot` to judge the picture.

@@ -1,0 +1,46 @@
+# Plane
+
+[Requirements](../../../../reqs/2026/12/24/req-plane.md) · [Plan and evidence](../../../../plans/2026/12/24/plan-plane.md) · [Checks](../../../../tests/test-plane.md) · [Living doc](../../../../../godot-plane/README.md)
+
+## Summary
+
+A fourth viewer shows live work as a flight around a small round Earth. Turns are cartoon planes in a loose formation that bank from ring to ring. Failures are storm clouds, commits are hot-air balloons, and stories are solid 3D headlines. When nothing happens, the camera draws back to show the whole Earth. It is only watched. The server, the stream and the other viewers are unchanged.
+
+## Verification
+
+- 58 of 58 unit tests and 6 of 6 terminal E2E cases passed.
+- `node godot/e2e.mjs --path godot-plane` passed.
+- Pictures of scripted runs were checked: one turn with a failure and a commit, three agents with an error stop, resting and waking, a full trip, and a replay.
+
+CR risk: low — a separate viewer that nothing else depends on
+CR review round: 1; reviewer: not applicable
+CR fixed: hurrying after old rings following a replay, a rejoining plane left behind the camera; rerun result passed
+
+### Final verification review
+
+VR risk: low — a separate viewer that nothing else depends on
+VR review round: 1; reviewer: not applicable
+
+- **It flies itself:** there is no input for steering. Claude's plane was orange and Codex's blue.
+- **It looks like flying:** the plane banked, climbed and dived towards rings, with the camera close behind.
+- **Earth:** all seven continents were recognisable in six views and passed below in one trip, in daylight.
+- **Formation:** one orange and two blue planes were in view together. They joined from the side and left when their turns ended.
+- **Speeds:** 20.5 working, up to 26.5 after rings, 16.7 with a balloon ahead, 5.2 idle and 0 when disconnected.
+- **Rest:** the whole Earth, the plane, six balloons and the headline were in view, and the camera returned when a turn started. This was run with a wait of 4 seconds. The default of 90 is the same code with another number.
+- **Stories:** headlines were whole and in front, also at 122 letters. The top of the screen kept the text of passed ones, cut with "…" at that length.
+- **Events and labels:** rings by kind, a storm cloud with "command failed" in red, "edit" for file changes, and no words on other rings.
+- **Commits and files:** balloons in three sizes, passed with confetti and "commit". The green ring showed "3 files +120 −40".
+- **Start and error:** a ring of light, "go!" and a boost at the start. An error stop trailed smoke and tumbled before the camera moved on.
+- **Replay:** moving through 40 places, pausing, resuming and going live showed the right story, and the live headline and both balloons were there afterwards.
+- **Load:** 30 frames a second after the first second at 1600 × 900 on an M5, connected to the real server.
+- **Easy to start:** `dev:godot-plane` and `show:godot-plane`, both READMEs, the reference and the docs index. A fresh copy ran without an import.
+- **Free to publish:** everything is drawn in code.
+
+VR passed: all acceptance criteria complete
+
+## Notes
+
+- **Seen live only in part:** the real server delivered this project's story and a running turn. Rings, balloons, the error stop and the rest view were seen with scripted events only.
+- `dev:godot-plane` was not run. It is the existing watcher with another folder.
+- **Unproven:** nobody has yet chosen Plane or Kart over Voyage in daily work. To undo Plane, delete `godot-plane/` and its links.
+- Plane, Kart and Voyage now have similar main scenes. No bug has yet needed the same fix in all of them.

@@ -27,6 +27,10 @@ Drag to look back at the route you’ve flown. Scroll or pinch to zoom out. Doub
 
 ![Kart showing an orange race car about to smash glass cubes below a 3D headline](docs/kart.jpg)
 
+**Plane** takes it on a flight around a small round Earth. Each running task is a plane, and several fly in formation. They fly through a ring for every tool call, a failed one is a storm cloud, and every commit is a hot-air balloon.
+
+![Plane showing an orange plane flying through rings below a 3D headline, with two blue planes and a hot-air balloon ahead](docs/plane.jpg)
+
 **Living Type** is for reading the details. See what changed and what’s still open, grouped by topic. Updated sentences dissolve into light and reform while the rest stays in place.
 
 ![Living Type showing what changed and what remains open under Live activity and Stories, with a failed command in red below](docs/living-type.jpg)
@@ -88,6 +92,12 @@ Open a second Terminal tab in **the same project folder**. Pick one view and run
 /Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-kart" -- --project="$(pwd -P)"
 ```
 
+**Plane**
+
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-plane" -- --project="$(pwd -P)"
+```
+
 **Living Type**
 
 ```sh
@@ -135,4 +145,4 @@ Costs use public API prices. Your subscription charges may differ.
 - **Missing activity?** Claude Code includes subfolders. Codex worktrees and subfolders count separately. PeekPal skips subagents, ChatGPT-hosted chats and Codex projects with mixed account identities.
 - **No new story?** Codex reports tools when they finish. Tool calls alone don’t trigger summaries. Wait for a reply, then check the server for errors and run `ollama list` to confirm `gemma4:e4b` is installed.
 
-[Voyage controls](godot-space/README.md#move-around) · [Kart](godot-kart/README.md) · [Living Type replay](godot/README.md#replay) · [Terminal commands and technical reference](docs/reference.md)
+[Voyage controls](godot-space/README.md#move-around) · [Kart](godot-kart/README.md) · [Plane](godot-plane/README.md) · [Living Type replay](godot/README.md#replay) · [Terminal commands and technical reference](docs/reference.md)
