@@ -27,7 +27,6 @@ var nib := Vector2(300, 300)
 var nib_on := 0.0
 var awake := 0.0
 var awake_to := 0.0
-var context: Label
 var foot: Label
 var sv: SubViewport
 var serif := SystemFont.new()
@@ -60,7 +59,7 @@ func _ready() -> void:
 	points(5200, "dust.gdshader", 0)
 	var g := ColorRect.new(); g.size = Vector2(1920, 1080); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.material = shade("nib.gdshader"); g.z_index = 3; add_child(g)
 	sv = SubViewport.new(); sv.transparent_bg = true; sv.disable_3d = true; add_child(sv)
-	context = plain(28, Color(0.60, 0.66, 0.76)); foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 982)
+	foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 982)
 	# Long notes wrap upward, clear of the replay controls in the middle.
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; foot.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; foot.size = Vector2(360, 78)
 	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
@@ -170,6 +169,7 @@ func show_story(md: String) -> void:
 	var small := n > 3
 	var head: String = s.head
 	if " · " in head: head = head.split(" · ", true, 1)[1]
+	if not past.visible and not (blocks.has("head") and blocks.head.text == head): act.introduce(s.ctx)
 	var todo: Array = [[block("head", 90000, 132, serif, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 92), 2, 1.9, FULL]]
 	var keep := {"head": true}
 	for i in n:
@@ -182,9 +182,6 @@ func show_story(md: String) -> void:
 		keep["c%d" % i] = true; keep["o%d" % i] = true
 	for id in blocks:
 		if not keep.has(id) and blocks[id].text != "": todo.append([blocks[id], "", Vector2.ZERO, 1, 0.4, colw])
-	if context.text != s.ctx:
-		context.text = s.ctx; context.position = Vector2(LEFT, 446); context.modulate.a = 0.0
-		context.create_tween().tween_property(context, "modulate:a", 1.0, 1.4).set_delay(2.4)
 	# Settled passages stay still: only text that changed, moved or was resized is rewritten.
 	var ready: Array = []
 	for t in todo:

@@ -2,7 +2,7 @@
 
 A Godot 4.8 viewer for `peekpal serve`. The writing is the whole picture. When a story changes, the old sentence breaks into light and lands as the new one. Unchanged passages stay still.
 
-The top line shows what Claude or Codex is doing now, with tokens, thinking and an estimated API cost. Finished tools drift along the bottom into the past: red for a failure, violet for thinking, green for Git changes. The dust brightens while work is under way. While someone is working, a warm light also crosses the title. These are the [live activity events](../README.md#live-activity), so they need no model and arrive before any story.
+The top line shows what Claude or Codex is doing now, with tokens, thinking and an estimated API cost. With each new headline, what the project is about takes that line for 8 seconds, once nothing is running. Finished tools drift along the bottom into the past: red for a failure, violet for thinking, green for Git changes. The dust brightens while work is under way. While someone is working, a warm light also crosses the title. These are the [live activity events](../README.md#live-activity), so they need no model and arrive before any story.
 
 It reads the same `/stories` stream and temporary key as `peekpal watch`, and never starts narration itself.
 

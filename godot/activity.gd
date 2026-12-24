@@ -19,6 +19,8 @@ var status: Label
 var meter: Label
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
+var about := "" # What the project is about. It takes the top line for a moment with each new headline.
+var about_left := 0.0
 var shown := ""
 var prefix := "" # The time being replayed. Empty for live.
 var quiet := false # Keep count of what happened without adding words, while moving through a replay.
@@ -58,6 +60,11 @@ func flow_in(text: String, c: Color, countable := true) -> void:
 	if not words.is_empty(): x = maxf(x, words[-1].label.position.x + words[-1].label.get_minimum_size().x + 42.0)
 	l.position = Vector2(x, RIVER)
 	words.append({"label": l, "text": text, "n": 1})
+
+func introduce(text: String) -> void:
+	about = text; about_left = 8.0 if text != "" else 0.0
+	while font.get_string_size(about, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > RIGHT - LEFT:
+		about = about.trim_suffix("…").rstrip(" ,.;:").left(-1).rstrip(" ,.;:") + "…"
 
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
 	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock}
@@ -128,6 +135,10 @@ func _process(d: float) -> void:
 	for t in live:
 		if current == null or t.touched >= current.touched: current = t
 	var line := rest if clock < rest_until else ""
+	# It waits for running work, and lets the line about a finished turn be read first. The numbers make room for it.
+	var introducing := about_left > 0.0 and current == null and (rest == "" or clock > rest_until - 84.0)
+	if introducing: about_left -= d; line = about
+	meter.visible = not introducing
 	var phrase := line
 	if current != null:
 		var doing: String = NOW.get(current.running.values()[-1], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
