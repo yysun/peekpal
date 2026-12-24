@@ -3,7 +3,7 @@ extends Node2D
 const ToolLabel := preload("res://common/tool_label.gd")
 const LEFT := 96.0
 const RIGHT := 1824.0
-const RIVER := 948.0
+const RIVER := 132.0 # From the lower edge.
 const APP := {"claude": Color(1.0, 0.62, 0.42), "codex": Color(0.45, 0.72, 1.0)}
 const NOW := {"command": "running a command", "edit": "editing", "read": "reading", "search": "searching", "web": "on the web", "agent": "working with a helper", "tool": "using a tool"}
 const PAST := {"command": "command", "edit": "edit", "read": "read", "search": "search", "web": "web", "agent": "helper", "tool": "tool"}
@@ -84,8 +84,10 @@ func flow_in(text: String, c: Color, countable := true) -> void:
 	var l := word(text, 31, c); l.material.set_shader_parameter("fade_left", 1.0)
 	var x := RIGHT - l.get_minimum_size().x
 	if not words.is_empty(): x = maxf(x, words[-1].label.position.x + words[-1].label.get_minimum_size().x + 42.0)
-	l.position = Vector2(x, RIVER)
+	l.position = Vector2(x, river())
 	words.append({"label": l, "text": text, "n": 1})
+
+func river() -> float: return get_viewport().get_visible_rect().size.y - RIVER
 
 func introduce(text: String) -> void:
 	about = text; about_left = 8.0 if text != "" else 0.0
@@ -249,6 +251,6 @@ func _process(d: float) -> void:
 	if not words.is_empty():
 		var end: float = words[-1].label.position.x + words[-1].label.get_minimum_size().x
 		var speed := (16.0 if current == null else 30.0) + maxf(0.0, end - RIGHT) * 1.6
-		for w in words: w.label.position.x -= speed * d
+		for w in words: w.label.position = Vector2(w.label.position.x - speed * d, river())
 		if words[0].label.position.x < -500.0: words.pop_front().label.queue_free()
 	for c in get_children(): c.material.set_shader_parameter("clock", clock)

@@ -57,9 +57,9 @@ func _ready() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	points(5200, "dust.gdshader", 0)
-	var g := ColorRect.new(); g.size = Vector2(1920, 1080); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.material = shade("nib.gdshader"); g.z_index = 3; add_child(g)
+	var g := ColorRect.new(); g.size = Vector2(1920, 1200); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.material = shade("nib.gdshader"); g.z_index = 3; add_child(g)
 	sv = SubViewport.new(); sv.transparent_bg = true; sv.disable_3d = true; add_child(sv)
-	foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 982)
+	foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 1102)
 	# Long notes wrap upward, clear of the replay controls in the middle.
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; foot.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; foot.size = Vector2(360, 78)
 	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
@@ -231,7 +231,7 @@ func headings(streams: Array, n: int, cols: int, colw: float, delay: float) -> v
 
 # Clear of the lines under the headline. Up to three columns have larger letters and need more room below.
 func column(i: int, n: int, cols: int, colw: float) -> Vector2:
-	return Vector2(LEFT + (i % cols) * (colw + GAP), {4: 640.0, 5: 500.0, 6: 500.0}.get(n, 584.0) + (i / cols) * 262.0)
+	return Vector2(LEFT + (i % cols) * (colw + GAP), {4: 730.0, 5: 620.0, 6: 620.0}.get(n, 704.0) + (i / cols) * 262.0)
 
 func _process(d: float) -> void:
 	clock += d

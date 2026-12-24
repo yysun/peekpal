@@ -8,6 +8,7 @@
 - Plane shows what each tool does under its plane, such as "Fix the leftover name", with file names, searches and the start of Codex commands. Voyage shows the same line under the ship. Living Type has it below its headline, with files on a row of their own. In Plane and Voyage your message and this line are solid letters, like the headlines. They bank with the wings, and turn and scale as you look around.
 - In Plane, light crosses the headline each time an agent sends a message.
 - Every view shows the current step of Claude's plan under the activity line.
+- The window opens taller, at 1920 × 1200.
 - PeekPal remembers the view last picked in the menu for each project.
 - PeekPal remembers the last Ollama model picked for each project, or **No Ollama**, and starts new windows with it.
 
