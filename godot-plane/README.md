@@ -1,0 +1,55 @@
+# PeekPal Plane
+
+[Living Type](../godot/README.md) as a flight around a small round Earth. Running turns are propeller planes, and the camera follows one of them. Stories, events and commits come up on the way. It flies itself. It uses the same stream, activity words and [replay](../godot/README.md#replay) as the other viewers. Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
+
+```sh
+npm run dev:godot-plane
+```
+
+It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/godot/dev.mjs --path /absolute/path/to/peekpal/godot-plane` from that project's root. Nothing has to be imported first.
+
+For sample stories:
+
+```sh
+npm run show:godot-plane
+```
+
+## What you see
+
+| Event | Effect |
+|---|---|
+| A turn is running | A plane flies along: orange for Claude, blue for Codex. Several fly in a loose formation, with the others ahead of the one you follow. Up to eight planes, and more turns wait for a free one. |
+| `turn.started` | The plane joins from the side with a ring of light, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
+| Story | The headline comes up word by word in solid letters, with the names of its parts, and stays in front. After 8 seconds, while work is running, the planes pass below it and the top of the screen keeps its text. |
+| `tool.finished` | A ring, coloured by kind. The plane steers through it and gets a short boost. The same kind again makes the ring bigger. A failure is a dark storm cloud with a red bolt, which shakes the plane. |
+| `model.replied` | Thinking is a violet ring. |
+| `turn.finished` | The plane slows to a glide, or leaves the formation if others are still working. After an error or limit it trails smoke and tumbles first. |
+| `git.changed` | Each commit, up to three at once, is a hot-air balloon that stays. It is larger from 40 changed lines, and again from 200. The plane flies there at once and passes it through confetti, with a small "commit". A green ring also comes up after a turn if the project changed. Its label stays for 6 seconds and has the files and lines not committed yet, such as "3 files +120 −40  ·  2 new". Once everything is committed, it shows those of the new commits. |
+
+Only file changes and failed commands show a small label, such as "edit ×3" or "command failed". Files changed by shell commands arrive as commands, so they show only in the green ring after the turn. The stream leaves out file names and commands. When a replay brings more than fits on the way, one ring stands for several kinds.
+
+The camera stays with a plane for as long as its turn runs, then moves to another working one. The route passes all seven continents and takes about two minutes while work runs. The sun travels along, so it is always day.
+
+Work sets the speed, in scene units per second:
+
+| Situation | Speed |
+|---|---|
+| Nothing running | 5 |
+| Nothing running, but rings or a new balloon still ahead | 17 |
+| A turn is running | 20.5 |
+| A turn starts or a ring is passed | up to 9 more, fading over a few seconds |
+| Disconnected | slows to a stop |
+
+After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane, the balloons and the headline. It returns as soon as something happens.
+
+A replay has headlines and rings of its own. Going live brings back the live ones. Git changes are not in the history, so a replay has no balloons and no files ring. The flight is kept only while the viewer is open.
+
+## How it is built
+
+`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` to the one in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents, `earth.gd` turns them into the Earth and holds the route, `plane.gd` flies, `pops.gd` holds everything that comes up and `main.gd` connects them.
+
+There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring pulls it to the next ring, and it banks as hard as it is pulled. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them.
+
+## Check
+
+From the repo root, run `node godot/e2e.mjs --path godot-plane`. [Living Type](../godot/README.md#check) explains what it covers.

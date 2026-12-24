@@ -1,0 +1,166 @@
+# A small round Earth and the way around it. The land comes from the rough outlines in land.gd, so nothing has to be downloaded or imported.
+# Everything that flies is placed on `route`, a closed line over all seven continents, by how far along it is.
+extends Node3D
+const R := 220.0
+const HIGH := 19.0 # The usual height of the route.
+const WIDE := 360 # The height map has one point per degree.
+const COLORS := {"green": Color(0.42, 0.70, 0.30), "jungle": Color(0.16, 0.52, 0.27), "sand": Color(0.93, 0.78, 0.48), "dry": Color(0.70, 0.72, 0.34), "cold": Color(0.45, 0.58, 0.42), "snow": Color(0.95, 0.97, 1.0), "rock": Color(0.56, 0.49, 0.44), "beach": Color(0.95, 0.86, 0.62)}
+# Latitude and longitude. The way home from Australia goes along Antarctica.
+const WAY := [[41, -98], [52, -68], [60, -38], [52, -4], [44, 14], [24, 12], [3, 20], [2, 38], [20, 52], [22, 76], [32, 96], [38, 118], [36, 139], [14, 122], [-6, 112], [-24, 128], [-33, 148], [-45, 170], [-66, -170], [-73, -125], [-69, -68], [-44, -66], [-20, -58], [-2, -64], [16, -90], [28, -106]]
+var map := PackedFloat32Array() # 0 is sea and 1 is land, softened at the coast.
+var route := PackedVector3Array()
+var length := 0.0
+var rough := FastNoiseLite.new()
+var clouds := Node3D.new()
+
+static func spot(lat: float, lon: float) -> Vector3:
+	var a := deg_to_rad(lat); var b := deg_to_rad(lon); return Vector3(cos(a) * sin(b), sin(a), cos(a) * cos(b))
+
+func _ready() -> void:
+	rough.seed = 7; rough.frequency = 0.045; rough.fractal_octaves = 3
+	var pic := draw_map(); build_land(); build_sea(pic); build_route(); plant(); build_clouds()
+
+# --- The way around. Positions along it are in scene units and wrap.
+
+func build_route() -> void:
+	var dirs := WAY.map(func(w): return spot(w[0], w[1])); var n := dirs.size(); var fine := PackedVector3Array()
+	for i in n * 60:
+		var k := i / 60; var t := (i % 60) / 60.0
+		var dir: Vector3 = dirs[k].cubic_interpolate(dirs[(k + 1) % n], dirs[(k - 1 + n) % n], dirs[(k + 2) % n], t).normalized()
+		fine.append(dir * (R + HIGH + 3.0 * sin(TAU * i / (n * 60.0) * 9.0))) # Long climbs and descents.
+	var run := 0.0; var next := 0.0
+	for i in fine.size(): length += fine[i].distance_to(fine[(i + 1) % fine.size()])
+	var gap := length / floorf(length)
+	for i in fine.size():
+		var a := fine[i]; var b := fine[(i + 1) % fine.size()]; var d := a.distance_to(b)
+		while next < run + d and route.size() < int(length): route.append(a.lerp(b, (next - run) / d)); next += gap
+		run += d
+
+func at(s: float) -> Vector3:
+	var x := fposmod(s, length) / length * route.size(); var i := int(x) % route.size(); return route[i].lerp(route[(i + 1) % route.size()], x - floorf(x))
+
+func ahead(s: float) -> Vector3: return (at(s + 1.5) - at(s - 1.5)).normalized()
+
+# Right of the route, away from the ground, and back.
+func frame(s: float) -> Basis:
+	var f := ahead(s); var up := at(s).normalized(); var right := f.cross(up).normalized(); return Basis(right, right.cross(f), -f)
+
+func beside(s: float, x: float, y: float) -> Vector3: var b := frame(s); return at(s) + b.x * x + b.y * y
+
+func gap(from: float, to: float) -> float: return fposmod(to - from, length)
+
+# --- The ground.
+
+# Fills each outline row by row, then softens the picture, so that its coast becomes a slope.
+func draw_map() -> Image:
+	var pic := Image.create(WIDE * 4, WIDE * 2, false, Image.FORMAT_RF)
+	for set in [[load("res://land.gd").LAND, 1.0], [load("res://land.gd").LAKES, 0.0]]:
+		for shape in set[0]:
+			for turn in ([0, -360] if shape.max() > 180 else [0]): fill(pic, shape, turn, set[1])
+	pic.shrink_x2(); pic.shrink_x2(); map.resize(WIDE * WIDE / 2)
+	for y in WIDE / 2: for x in WIDE: map[y * WIDE + x] = pic.get_pixel(x, y).r
+	return pic
+
+func fill(pic: Image, shape: Array, turn: int, value: float) -> void:
+	var n := shape.size() / 2; var top := 90.0; var low := -90.0
+	for i in n: top = minf(top, shape[i * 2 + 1]); low = maxf(low, shape[i * 2 + 1])
+	for y in range(maxi(int((90.0 - low) * 4), 0), mini(int((90.0 - top) * 4) + 1, WIDE * 2)):
+		var lat := 90.0 - (y + 0.5) / 4.0; var cuts := []
+		for i in n:
+			var j := (i + 1) % n; var a: float = shape[i * 2 + 1]; var b: float = shape[j * 2 + 1]
+			if (a > lat) != (b > lat): cuts.append(lerpf(shape[i * 2], shape[j * 2], (lat - a) / (b - a)))
+		cuts.sort()
+		for i in range(0, cuts.size() - 1, 2):
+			var from := int((cuts[i] + turn + 180.0) * 4); var to := int((cuts[i + 1] + turn + 180.0) * 4); from = maxi(from, 0); to = mini(to, WIDE * 4)
+			if to > from: pic.fill_rect(Rect2i(from, y, to - from, 1), Color(value, 0, 0))
+
+func shore(lat: float, lon: float) -> float:
+	var x := fposmod(lon + 179.5, 360.0); var y := clampf(89.5 - lat, 0.0, 178.99); var i := int(x); var j := int(y); var k := (i + 1) % WIDE
+	return lerpf(lerpf(map[j * WIDE + i], map[j * WIDE + k], x - i), lerpf(map[(j + 1) * WIDE + i], map[(j + 1) * WIDE + k], x - i), y - j)
+
+func height(dir: Vector3) -> float:
+	var lat := rad_to_deg(asin(clampf(dir.y, -1.0, 1.0))); var lon := rad_to_deg(atan2(dir.x, dir.z)); var m := shore(lat, lon)
+	if m < 0.02: return -3.0
+	var h := minf((m - 0.42) * 5.0, 1.0); if h <= 0.0: return h
+	var bump := rough.get_noise_3dv(dir * R); h += maxf(bump + 0.2, 0.0) * 1.5 * h
+	var peak := 0.0; var coast := minf(h, 1.0)
+	for p in peaks: # The highest one counts, so neighbours form a range instead of a tower.
+		var near: float = dir.dot(p[0]); if near > p[2]: peak = maxf(peak, p[1] * smoothstep(p[2], 1.0, near))
+	return h + peak * maxf(0.8 + bump * 1.4, 0.3) * coast
+var peaks: Array = load("res://land.gd").PEAKS.map(func(p): return [spot(p[1], p[0]), p[2], cos(deg_to_rad(p[3] * 1.3))])
+
+func ground(dir: Vector3, h: float) -> String:
+	var lat := rad_to_deg(asin(clampf(dir.y, -1.0, 1.0))); var lon := rad_to_deg(atan2(dir.x, dir.z)); var ragged := rough.get_noise_3dv(dir * R + Vector3.ONE * 500.0) * 6.0
+	if lat < -60.0 or lat > 76.0 + ragged or (lat > 60.0 and lon > -57.0 and lon < -15.0) or h > 5.6 + ragged * 0.12: return "snow"
+	if h > 3.0 + ragged * 0.1: return "rock"
+	if h < 0.45 and absf(lat) < 50.0: return "beach"
+	for g in load("res://land.gd").GROUND: if Vector2((lon - g[0]) / g[2], (lat - g[1]) / g[3]).length() < 1.0 + ragged * 0.06: return g[4]
+	return "cold" if absf(lat) > 60.0 + ragged else "green"
+
+# Each side of a twenty-sided die becomes many flat triangles. Those deep under water are left out.
+func build_land() -> void:
+	var g := (1.0 + sqrt(5.0)) / 2.0; var c := [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]
+	var sides := [0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11, 1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8, 3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9, 4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1]
+	var verts := PackedVector3Array(); var normals := PackedVector3Array(); var colors := PackedColorArray(); const N := 58
+	for side in range(0, 60, 3):
+		var a: Vector3 = c[sides[side]]; var b: Vector3 = c[sides[side + 1]]; var e: Vector3 = c[sides[side + 2]]; var dirs := []; var tall := []
+		for i in N + 1:
+			var row := []; var up := []
+			for j in N + 1 - i: var dir := (a + (b - a) * i / N + (e - a) * j / N).normalized(); row.append(dir); up.append(height(dir))
+			dirs.append(row); tall.append(up)
+		for i in N: for j in N - i:
+			for half in ([[i, j, i + 1, j, i, j + 1], [i + 1, j, i + 1, j + 1, i, j + 1]] if j < N - i - 1 else [[i, j, i + 1, j, i, j + 1]]):
+				var h := [tall[half[0]][half[1]], tall[half[2]][half[3]], tall[half[4]][half[5]]]; if h.max() <= -0.3: continue
+				var d := [dirs[half[0]][half[1]], dirs[half[2]][half[3]], dirs[half[4]][half[5]]]; var p := [d[0] * (R + h[0]), d[1] * (R + h[1]), d[2] * (R + h[2])]
+				var n: Vector3 = (p[1] - p[0]).cross(p[2] - p[0]).normalized(); var mid: Vector3 = (d[0] + d[1] + d[2]).normalized(); if n.dot(mid) < 0.0: n = -n; p = [p[0], p[2], p[1]]
+				var tone: Color = COLORS[ground(mid, (h[0] + h[1] + h[2]) / 3.0)]; tone = tone.lightened(randf() * 0.07)
+				for v in [p[0], p[2], p[1]]: verts.append(v); normals.append(n); colors.append(tone) # Godot's front faces run clockwise.
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = verts; arrays[Mesh.ARRAY_NORMAL] = normals; arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); var m := paint(Color.WHITE); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; put(mesh, m, Vector3.ZERO, self)
+
+func build_sea(pic: Image) -> void:
+	var ball := SphereMesh.new(); ball.radius = R; ball.height = R * 2; ball.radial_segments = 256; ball.rings = 128
+	var soft := pic.duplicate(); soft.shrink_x2(); soft.shrink_x2(); var m := ShaderMaterial.new(); m.shader = load("res://sea.gdshader"); m.set_shader_parameter("land", ImageTexture.create_from_image(soft)); put(ball, m, Vector3.ZERO, self)
+
+# Trees, larger than life, where the ground is green.
+func plant() -> void:
+	var tree := cone(0.75, 2.4, 6); tree.material = paint(Color(0.15, 0.44, 0.24)); var spots: Array[Transform3D] = []; var dice := RandomNumberGenerator.new(); dice.seed = 3
+	for i in 9000:
+		var dir := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized(); var h := height(dir); if h < 0.8 or h > 2.6: continue
+		var kind := ground(dir, h); if kind in ["sand", "snow", "rock", "beach"] or (kind != "jungle" and dice.randf() < 0.35): continue
+		var size := dice.randf_range(0.6, 1.25); spots.append(Transform3D(Basis(Quaternion(Vector3.UP, dir)).scaled(Vector3.ONE * size), dir * (R + h + 0.9 * size)))
+	scatter(tree, spots, self)
+
+# Flat-bottomed heaps of balls, low over the sea and high above the route, all slowly turning around the Earth.
+func build_clouds() -> void:
+	add_child(clouds); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 1.5; ball.radial_segments = 10; ball.rings = 5; var m := paint(Color.WHITE); m.emission_enabled = true; m.emission = Color(0.36, 0.40, 0.48); ball.material = m
+	var spots: Array[Transform3D] = []; var dice := RandomNumberGenerator.new(); dice.seed = 11
+	for i in 120:
+		var dir := Vector3(dice.randfn(), dice.randfn() * 0.8, dice.randfn()).normalized(); var far := R + (dice.randf_range(34.0, 44.0) if i % 4 == 0 else dice.randf_range(5.5, 8.5))
+		var b := Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, dice.randf() * TAU); var big := dice.randf_range(1.6, 3.2)
+		for k in 5: spots.append(Transform3D(b.scaled(Vector3.ONE * big * (1.0 - absf(k - 2) * 0.22)), dir * far + b * Vector3((k - 2) * big * 0.95, 0, dice.randf_range(-0.5, 0.5) * big)))
+	scatter(ball, spots, clouds)
+
+func _process(d: float) -> void: clouds.rotate_y(d * 0.004)
+
+# --- Small helpers, also used by the planes and by what comes up.
+
+func scatter(mesh: Mesh, spots: Array[Transform3D], to: Node3D) -> void:
+	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = mesh; many.instance_count = spots.size()
+	for i in spots.size(): many.set_instance_transform(i, spots[i])
+	var n := MultiMeshInstance3D.new(); n.multimesh = many; to.add_child(n)
+
+func paint(c: Color) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.9; return m
+
+func glow(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = c; if c.a < 1.0: m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+func cone(wide: float, tall: float, edges := 12, top := 0.0) -> CylinderMesh: var m := CylinderMesh.new(); m.bottom_radius = wide; m.top_radius = top; m.height = tall; m.radial_segments = edges; m.rings = 0; return m
+
+func ball(radius: float) -> SphereMesh: var m := SphereMesh.new(); m.radius = radius; m.height = radius * 2; m.radial_segments = 24; m.rings = 12; return m
+
+func box(size: Vector3) -> BoxMesh: var m := BoxMesh.new(); m.size = size; return m
+
+func put(mesh: Mesh, m: Material, where: Vector3, to: Node3D, size := Vector3.ONE) -> MeshInstance3D:
+	var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = m; n.position = where; n.scale = size; to.add_child(n); return n
