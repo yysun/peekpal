@@ -9,7 +9,7 @@ metadata:
 
 Launch only on request. Mention that progress from eligible sessions may appear on screen. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
 
-Run `/bin/bash "<absolute skill directory>/live.sh"` with one optional argument. Resolve the launcher relative to this SKILL.md. Use normal macOS GUI permissions. First use may download and verify the signed Godot 4.8 runtime.
+Run `/bin/bash "<absolute skill directory>/live.sh"` with an optional view name. Resolve the launcher relative to this SKILL.md. Use normal macOS GUI permissions. First use may download and verify the signed Godot 4.8 runtime.
 
 | Requested view | Argument |
 | --- | --- |
@@ -17,6 +17,8 @@ Run `/bin/bash "<absolute skill directory>/live.sh"` with one optional argument.
 | Voyage | `voyage` |
 | Kart | `kart` |
 | Living Type or live-type | `live-type` |
+
+Append `--ollama` only on explicit request for local headlines. A fresh launch checks for local `gemma4:e4b`. Explain that filtered live progress goes to the selected local model. The dropdown above the view picker switches between installed local chat models and **No Ollama**. Reopening keeps the existing mode. Report the launcher’s actual mode and point to the dropdown if a change is needed. Never install or pull a model automatically.
 
 Without a view, focus the existing window or open Plane. Use the same launcher to switch an open window. The picker also switches views in place. Wait for confirmation and report the workspace, view and eligible session count. Zero means waiting. Relay a note that Codex is paused. Relay permission, runtime or account errors without inspecting chat text or bypassing safeguards.
 

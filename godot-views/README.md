@@ -15,6 +15,14 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 
 Without a view, PeekPal focuses the existing window or starts in Plane. Close the window to stop.
 
+## Local headlines
+
+**No Ollama** is the default. Open the dropdown above the view picker to query the local Ollama service for installed chat models. Select one to shorten the current live progress message and future updates. Choose **No Ollama** to stop and restore the original immediately. The choice lasts until the window closes.
+
+For a fresh window, `$peekpal voyage --ollama` requests `gemma4:e4b`. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
+
+Godot sends the filtered on-screen progress line and fixed instructions directly to `127.0.0.1:11434`. Use this only with a trusted local Ollama installation. Progress may contain private information. Session labels stay local to the viewer. A successful shorter answer is marked **Ollama** and can be inaccurate. The original stays visible on error or timeout. Replay uses the original text. Token and cost figures still refer to Codex activity.
+
 ## Install
 
 The project-level [skill](../.agents/skills/peekpal/SKILL.md) lives in `.agents/skills/peekpal`. To use this checkout from other workspaces, link it once from the repository root with `ln -s "$PWD/.agents/skills/peekpal" "$HOME/.agents/skills/peekpal"` when that destination is free. Restart Codex if the skill is missing from the picker. For Claude Code, link the same folder to `$HOME/.claude/skills/peekpal`.

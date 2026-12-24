@@ -1,0 +1,16 @@
+# Optional local headlines
+Base 96dd32d. One reversible skill-only change. Close the window and relaunch normally to roll back. No migrations or breaking removals.
+
+## Phased Tasks
+
+### 1. Establish local feasibility
+- [x] Within two minutes send one synthetic progress line to installed gemma4:e4b at 127.0.0.1:11434/api/chat using bounded nonstreaming JSON. Check local tags and show metadata for installed chat and embedding models. Require identifiable local chat models and a usable short response or revisit the plan.
+
+### 2. Share one live narrator
+- [ ] User added a model picker. Place a second menu above the view picker. Discover local chat models via tags and show on explicit interaction or --ollama launch only. Exclude remote and embedding entries. Default to No Ollama, use gemma4:e4b for --ollama. On selection cancel stale work, restore direct text, and optionally summarize current live text. No persisted choice.
+- [ ] Parse --ollama at launch. Keep one window per project and home. Report the actual mode and explain how to relaunch if needed. Wire a common Godot HTTPRequest to filtered live narration, fixed loopback only, no redirects. Bound time and response size. Coalesce changes and apply only the latest valid result. Preserve original session prefix and replay. Keep defaults untouched.
+- [ ] Add packaged tests and update English and Chinese setup, command reference, shared resource guide, viewer guide and skill. Validate a packaged launch with synthetic logs and real local inference. Run unit, packaged project and terminal tests plus direct Plane E2E.
+
+Risks include stale model answers, extra resource use, and misleading summaries. Keep generated output labeled, optional and ephemeral. Only use synthetic data in inference checks.
+
+AR passed on the expanded picker scope. Probe produced JSON with a short headline in under five seconds. Both installed chat models advertise completion. The embedding model does not.

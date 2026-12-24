@@ -5,6 +5,8 @@ const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_vie
 var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
 var picker := OptionButton.new()
+var narrator := preload("res://common/ollama.gd").new()
+var models := preload("res://common/model_picker.gd").new()
 var view
 var selected := ""
 var session_count := 0
@@ -22,36 +24,30 @@ func arg(key: String, fallback := "") -> String:
 func _ready() -> void:
 	print("viewer ", OS.get_process_id())
 	request = arg("request")
-	replay.bind_session(client)
 	add_child(client)
 	add_child(replay)
 	var ui := CanvasLayer.new()
 	ui.layer = 10
 	add_child(ui)
-	ui.add_child(picker)
-	picker.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	picker.offset_left = -285
-	picker.offset_right = -58
-	picker.offset_top = -62
-	picker.offset_bottom = -12
-	picker.add_theme_font_size_override("font_size",24)
-	picker.get_popup().add_theme_font_size_override("font_size",24)
+	narrator.unsafe = client.pattern
+	add_child(narrator)
+	models.narrator = narrator
+	style_picker(ui, picker, -12)
+	style_picker(ui, models, -72)
 	picker.tooltip_text = "Switch view"
-	picker.add_theme_color_override("font_color", Color.WHITE)
-	for state in ["normal","hover","pressed"]:
-		var style := StyleBoxFlat.new()
-		style.set_corner_radius_all(18)
-		style.set_border_width_all(1)
-		style.content_margin_left = 20
-		style.content_margin_right = 14
-		style.bg_color = Color(0.04,0.08,0.16,0.76 if state == "normal" else 0.95)
-		style.border_color = Color(0.7,0.8,1.0,0.55)
-		picker.add_theme_stylebox_override(state,style)
+	client.narration.connect(narrator.update)
+	narrator.changed.connect(func():
+		if not replay.playing: view.display_headline(live_text()))
+	if arg("ollama") == "on":
+		print("narrator checking")
+		narrator.discover(true)
+	else: print("narrator off")
 	for label in VIEWS.values(): picker.add_item(label)
 	picker.item_selected.connect(func(index): select_view(VIEWS.keys()[index]))
+	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
-	replay.headline.connect(func(text): view.display_headline(text))
+	replay.headline.connect(func(text): view.display_headline(text if replay.playing else live_text()))
 	replay.switch_view.connect(func(back):
 		view.switch_view(back))
 	replay.note.connect(func(text):
@@ -82,13 +78,14 @@ func select_view(key: String, force := false) -> void:
 		view.awake_to = 1.0 if client.up else 0.0
 		replay.past = view.past
 		if replay.playing: replay.seek(replay.spot)
-		else: view.display_headline(client.visible_text)
+		else: view.display_headline(live_text())
 		picker.select(VIEWS.keys().find(key))
 		get_window().title = "PeekPal · " + VIEWS[key]
 		footer()
 	print("view ", key)
 
 func reset_scene() -> void:
+	narrator.update("")
 	replay.go_live()
 	# Turns of the remaining sessions keep their start time and usage.
 	var kept := {}
@@ -135,3 +132,27 @@ func _process(d: float) -> void:
 		if VIEWS.has(key):
 			select_view(key)
 			if selected == key: DirAccess.remove_absolute(request)
+
+
+func live_text() -> String:
+	return client.visible_text if narrator.headline.is_empty() else narrator.headline
+
+func style_picker(ui: CanvasLayer, button: OptionButton, bottom: int) -> void:
+	ui.add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	button.offset_left = -285
+	button.offset_right = -58
+	button.offset_top = bottom - 50
+	button.offset_bottom = bottom
+	button.add_theme_font_size_override("font_size",24)
+	button.get_popup().add_theme_font_size_override("font_size",24)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	for state in ["normal","hover","pressed"]:
+		var style := StyleBoxFlat.new()
+		style.set_corner_radius_all(18)
+		style.set_border_width_all(1)
+		style.content_margin_left = 20
+		style.content_margin_right = 14
+		style.bg_color = Color(0.04,0.08,0.16,0.76 if state == "normal" else 0.95)
+		style.border_color = Color(0.7,0.8,1.0,0.55)
+		button.add_theme_stylebox_override(state,style)

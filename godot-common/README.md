@@ -7,6 +7,7 @@ Edit these files here. Run `godot-common/stage.sh godot-views/plane` from the re
 | `host.gd` | Keep the reader and timeline alive, switch views, restore active turns and update the picker and footer. |
 | `session.gd` | Select the Claude Code and Codex Desktop chats of the workspace and supply live events and replay snapshots. |
 | `thread_log.gd`, `claude_log.gd` | Decode one Codex or Claude Code chat incrementally and filter its text. Keep the rules in step with `src/activity.js`. |
+| `model_picker.gd`, `ollama.gd` | Discover local chat models on request and shorten filtered live headlines. |
 | `usage.gd` | Count tokens and estimate per-turn API cost using the same rate table as the CLI. |
 | `replay.gd`, `controls.gd` | Select time ranges, pause, seek, restore live activity and handle keyboard input. |
 | `activity.gd`, `pulse.gd`, `word.gdshader` | Track turns and render the activity line. |

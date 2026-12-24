@@ -4,9 +4,17 @@ set -eu
 umask 077
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 viewer=$(cd "$(dirname "$0")" && pwd -P)
-case "${1:-}" in
+ollama=off
+choice=""
+for option in "$@"; do
+  if [[ "$option" == --ollama ]]; then ollama=on
+  elif [[ -z "$choice" ]]; then choice=$option
+  else echo 'Choose one view and optional --ollama.' >&2; exit 2
+  fi
+done
+case "$choice" in
   plan|plane) view=plane ;;
-  voyage|kart) view=$1 ;;
+  voyage|kart) view=$choice ;;
   live-type|living-type|live_type|"living type"|"live type") view=live-type ;;
   "") view="" ;;
   *) echo 'Choose plane, voyage, kart or live-type.' >&2; exit 2 ;;
@@ -25,8 +33,13 @@ report() {
   state=$(awk '/^(watching|mixed|unavailable) / {s=$0} END {print s}' "$log")
   case "$state" in
     watching*|mixed\ [1-9]*)
+      mode=$(awk '/^narrator / {m=$2} END {print m}' "$log")
+      if [[ "$mode" == checking ]]; then return 0; fi
       if [[ "$state" == mixed* ]]; then echo "Codex is paused: two accounts changed chats here in the last day. Claude Code continues."; fi
-      echo "PeekPal watching $project · ${state#* } eligible sessions · $(awk '/^view / {v=$2} END {print v}' "$log")"; exit 0 ;;
+      if [[ "$ollama" == on && "${mode:-off}" == off ]]; then
+        echo "Direct progress active. Check Ollama and select a local model above the view picker." >&2
+      fi
+      echo "PeekPal watching $project · ${state#* } eligible sessions · $(awk '/^view / {v=$2} END {print v}' "$log") · Ollama ${mode:-off}"; exit 0 ;;
     mixed*) echo "Paused. Chats from two Codex accounts changed in this project in the last day. Archive the other account's chats, or wait a day." >&2; exit 1 ;;
     unavailable*) echo "Cannot read the Codex or Claude Code sessions. Check access to their folders and retry." >&2; exit 1 ;;
   esac
@@ -76,7 +89,7 @@ if [[ ! -d "$built" ]]; then
 fi
 : > "$log"
 if [[ -f "$request" ]]; then mv "$request" "$tmp/old-request"; fi
-open -n "$app" --args --path "$built" --resolution 1280x720 --log-file "$log" -- --project="$project" --codex-home="$home" --claude-home="$claude" --view="${view:-plane}" --request="$request"
+open -n "$app" --args --path "$built" --resolution 1280x720 --log-file "$log" -- --project="$project" --codex-home="$home" --claude-home="$claude" --view="${view:-plane}" --request="$request" --ollama="$ollama"
 for ((i=0; i<150; i++)); do
   sleep 0.2
   report

@@ -6,6 +6,8 @@
 
 [PeekPal](../godot-views/README.md) runs independently of the CLI. Invoke `$peekpal` in Codex or `/peekpal` in Claude Code, in the target workspace on macOS. Add `plane`, `voyage`, `kart` or `live-type` to select a view or use the picker without leaving replay. The installed launcher opens or focuses one window per physical workspace, Codex home and `CLAUDE_CONFIG_DIR`. Close it to stop. First use may need network access for verified Godot 4.8 setup. Retry after a failed download or permission error. The viewer reads local session logs directly and keeps filtered progress and activity for manual replay in memory. Chats from two Codex accounts changed within a day pause Codex, live and in replay. Claude Code chats continue. Chats of an account used earlier stay out.
 
+The skill defaults to direct progress. A fresh `$peekpal --ollama` launch requests local `gemma4:e4b`. The [model dropdown](../godot-views/README.md#local-headlines) can change or stop local narration in the current window. The skill uses the fixed Ollama loopback port 11434 independently of server settings.
+
 ## Terminal and development
 
 From the PeekPal repository, run `npm run serve` and `npm run watch` in separate terminals to follow work on PeekPal itself.
