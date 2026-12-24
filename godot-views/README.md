@@ -29,6 +29,10 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 ## Install
 
+For GitHub installs, point Codex’s skill installer at the published directory URL `https://github.com/yysun/peekpal/tree/<ref>/skills/peekpal`. Replace `<ref>` with a branch or tag containing the generated folder. For offline distribution, extract `release/peekpal.zip` into `~/.agents/skills/` on macOS. The first launch needs an installed Godot 4.8 or internet access.
+
+Maintainers run `./scripts/build-skill.sh` from the repository root to build both outputs. Commit [skills/peekpal](../skills/peekpal) alongside the source changes. The ZIP stays local. Run `./scripts/build-skill.sh --check` to compare the folder and any existing ZIP with a fresh build. Edit the development sources and regenerate the folder.
+
 The project-level [skill](../.agents/skills/peekpal/SKILL.md) lives in `.agents/skills/peekpal`. To use this checkout from other workspaces, link it once from the repository root with `ln -s "$PWD/.agents/skills/peekpal" "$HOME/.agents/skills/peekpal"` when that destination is free. Restart Codex if the skill is missing from the picker. For Claude Code, link the same folder to `$HOME/.claude/skills/peekpal`.
 
 For a portable copy, run `godot-views/package.sh /path/to/new/peekpal` or extract the packaged `peekpal` folder into `~/.agents/skills/` or `~/.claude/skills/`. The package includes real files from the viewer sources and [common resources](../godot-common/README.md). It needs no checkout, Node.js, npm, server or additional model. The launcher imports assets in a local cache. Close and reopen PeekPal to load changed sources.

@@ -33,3 +33,10 @@ Milestone e9a5a0a matched both server requests on synthetic input. The live Plan
 - [ ] Probe macOS sqlite3 in read-only mode on an isolated private store within one minute. Require the newest non-future row for an exact project match and unchanged database bytes.
 - [ ] On model selection after ownership checks, try one read off-thread using the private store checks in src/usage-store.js, PEEKPAL_HOME or the default home. No writes, no startup dependency. Validate the saved Markdown. Publish it before fresh generation and include the same on-screen fields. Never reload automatically after withdrawal or account conflict.
 - [ ] Exercise exact workspace selection, read-only fallback, initial display, prompt, disabling and account invalidation. Update privacy guidance in the skill and living docs. Verify a fresh ZIP against synthetic data and the live project.
+
+Milestone 88e3fe2 passed the SQLite, real inference and prompt parity checks. The live window restored four topics and displayed a four-topic follow-up. A standalone extracted skill reused its process on a view change without Node in PATH.
+
+### 5. Build a portable GitHub folder
+
+- [ ] Use scripts/build-skill.sh and the existing packager to generate skills/peekpal and release/peekpal.zip. Track the portable folder for path-based installs. Keep the archive out of Git. Stage to a temporary directory and check the extracted archive. Protect unrelated paths. Document the build and GitHub installation path.
+- [ ] Verify repeat builds and stale-output detection, skill metadata, archive parity, and an isolated Godot import and launch using the generated folder. Do not publish.

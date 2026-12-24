@@ -8,3 +8,6 @@ npm-debug.log*
 
 # macOS
 .DS_Store
+
+# Portable skill archive (the installable directory is tracked)
+/release/peekpal.zip

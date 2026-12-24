@@ -6,7 +6,9 @@ dest=${1:?Pass a new destination directory named peekpal}
 mkdir "$dest"
 dest=$(cd "$dest" && pwd -P)
 cd "$(dirname "$0")/.."
-cp -R .agents/skills/peekpal/{SKILL.md,agents,live.sh,runtime.sh} "$dest/"
+mkdir "$dest/agents"
+cp .agents/skills/peekpal/agents/openai.yaml "$dest/agents/"
+cp .agents/skills/peekpal/{SKILL.md,live.sh,runtime.sh} "$dest/"
 godot-common/stage.sh "$dest"
 cp godot-views/*.gd godot-views/main.tscn "$dest/"
 sed 's/PeekPal Voyage/PeekPal/' godot-space/project.godot > "$dest/project.godot"

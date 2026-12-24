@@ -1,0 +1,183 @@
+# Incremental state for one eligible Desktop log. Only public progress and
+# usage counts, estimated cost and categorical tool outcomes leave this reader. Never log raw input.
+extends RefCounted
+
+var usage := preload("res://common/usage.gd").new()
+var words_revision := 0
+var number: int
+var owners: Array
+var offset: int
+var initial_end: int
+var turn := ""
+var latest := ""
+var latest_id := ""
+var seen := {}
+var echoes := {}
+var commands := 0
+var started := 0
+var pending := PackedByteArray()
+var skipping := false
+var unsafe: RegEx
+var last_event := 0.0
+var history := []
+var skipped_until := 0.0
+const LIMIT := 4194304
+
+func _init(label: int, identity: Array, start: int, end: int, pattern: RegEx) -> void:
+	number = label
+	owners = identity
+	offset = start
+	initial_end = end
+	unsafe = pattern
+
+static func decode(line: String):
+	var parser := JSON.new()
+	return parser.data if parser.parse(line) == OK else null
+
+func event(name: String, fields := {}) -> Dictionary:
+	var data := {"turn":str(number) + "-" + turn, "session":number, "app":"codex"}
+	data.merge(fields)
+	return {"event":name, "data":data}
+
+func total() -> Dictionary:
+	var result := usage.snapshot()
+	result.elapsedMs = Time.get_ticks_msec() - started
+	result.tools = {"finished":commands}
+	return result
+
+func finish(out: Array, outcome: String) -> void:
+	if turn != "":
+		out.append(event("turn.finished", {"outcome":outcome, "total":total()}))
+	turn = ""
+	latest = ""
+	latest_id = ""
+	seen.clear()
+	echoes.clear()
+
+func read_chunk(file: FileAccess, out: Array) -> void:
+	file.seek(offset)
+	var end := initial_end if initial_end else file.get_length()
+	if end > offset:
+		var bytes := file.get_buffer(mini(end-offset, 1048576))
+		offset += bytes.size()
+		var start := 0
+		while start < bytes.size():
+			var newline := bytes.find(10, start)
+			var stop := bytes.size() if newline < 0 else newline
+			if stop - start + pending.size() > LIMIT:
+				skipping = true
+				pending.clear()
+			if not skipping: pending.append_array(bytes.slice(start, stop))
+			if newline < 0: break
+			if not skipping:
+				var row = decode(pending.get_string_from_utf8())
+				if row is Dictionary and row.get("payload") is Dictionary:
+					var payload: Dictionary = row.payload
+					if row.get("type") == "response_item" and payload.get("type") == "message": words_revision += 1
+					if row.get("type") == "event_msg":
+						if payload.get("type") == "user_message" or (payload.get("type") == "item_completed" and payload.get("item") is Dictionary and payload.item.get("type") in ["UserMessage","AgentMessage"]):
+							words_revision += 1
+						record(row, out)
+					elif row.get("type") == "turn_context": usage.model = str(row.payload.get("model",""))
+			skipping = false
+			pending.clear()
+			start = newline + 1
+	if initial_end and offset >= initial_end:
+		initial_end = 0
+		if turn != "" and (last_event == 0 or Time.get_unix_time_from_system()-last_event < 900):
+			out.append(event("turn.started", {"total":total()}))
+			if latest != "": out.append(event("progress", {"text":latest}))
+		elif turn != "":
+			turn = ""
+
+# Initial reads populate replay without animating historical turns as live.
+func record(row: Dictionary, out: Array) -> void:
+	var fresh := []
+	consume(row.payload, fresh)
+	if not initial_end: out.append_array(fresh)
+	var stamp = row.get("timestamp")
+	if not stamp is String or stamp.length() < 19: return
+	last_event = Time.get_unix_time_from_datetime_string(stamp.left(19))
+	if stamp.substr(19,1) == ".": last_event += stamp.substr(20,3).rpad(3,"0").to_float() / 1000.0
+	if last_event < Time.get_unix_time_from_system() - 604800: return
+	for entry in fresh:
+		entry.at = last_event
+		history.append(entry)
+	if history.size() > 5000:
+		skipped_until = history[999].at
+		history = history.slice(1000)
+
+static func plain(value) -> String:
+	if value is Array:
+		var parts := PackedStringArray()
+		for part in value:
+			if not part is Dictionary or part.get("type") not in ["Text","text","output_text"] or not part.get("text") is String: return ""
+			parts.append(part.text)
+		value = " ".join(parts)
+	if not value is String: return ""
+	return value.strip_edges().replace("\n"," ").replace("\t"," ")
+
+func exclude(value) -> void:
+	var text := plain(value)
+	if text != "" and text.length() <= 1800 and echoes.size() < 4096: echoes[text.sha256_text()] = true
+
+func consume(p: Dictionary, out: Array) -> void:
+	if p.get("type") == "token_count":
+		var tokens := usage.read(p.get("info"), turn != "" and p.get("turn_id", turn) == turn)
+		if not tokens.is_empty(): out.append(event("model.replied", {"tokens":tokens, "total":total()}))
+		return
+	var id = p.get("turn_id", turn)
+	if not id is String or id.is_empty(): return
+	if p.get("type") == "task_started" and id != turn:
+		finish(out, "interrupted")
+		turn = id
+		usage.reset_turn()
+		commands = 0
+		started = Time.get_ticks_msec()
+		out.append(event("turn.started"))
+	if id != turn: return
+	match p.get("type"):
+		"task_complete", "turn_aborted":
+			finish(out, "completed" if p.type == "task_complete" else "interrupted")
+		"user_message": exclude(p.get("message"))
+		"exec_command_begin", "exec_command_end": exclude_command(p)
+		"item_completed":
+			var item = p.get("item")
+			if not item is Dictionary or not item.get("id") is String or item.id.is_empty(): return
+			match item.get("type"):
+				"UserMessage": exclude(item.get("content"))
+				"AgentMessage": progress(item, out)
+				"McpToolCall": exclude(item.get("output"))
+				"CommandExecution", "FileChange":
+					exclude_command(item)
+					if seen.has(item.id): return
+					var edit: bool = item.type == "FileChange"
+					if not edit and not (item.get("exit_code") is float or item.get("exit_code") is int): return
+					seen[item.id] = true
+					commands += 1
+					var ok: bool = item.get("status") == "completed" if edit else item.exit_code == 0
+					out.append(event("tool.finished", {"tool":item.id, "kind":"edit" if edit else "command", "ok":ok}))
+
+func exclude_command(item: Dictionary) -> void:
+	for key in ["aggregated_output","stdout","stderr","output","command"]: exclude(item.get(key))
+	if item.get("command") is Array:
+		for part in item.command: exclude(part)
+		if item.command.all(func(part): return part is String): exclude(" ".join(item.command))
+	if item.get("changes") is Dictionary:
+		for path in item.changes:
+			exclude(path)
+			var change = item.changes[path]
+			if change is Dictionary:
+				for key in ["move_path","content","unified_diff"]: exclude(change.get(key))
+
+func progress(item: Dictionary, out: Array) -> void:
+	var text := plain(item.get("content"))
+	if item.get("phase") != "commentary" or item.get("role","assistant") != "assistant" or text.length() > 1800 or unsafe.search(text) or echoes.size() >= 4096 or echoes.has(text.sha256_text()) or owners.any(func(v): return text.contains(v)):
+		text = ""
+	if seen.get(item.id) == text.sha256_text(): return
+	if seen.has(item.id) and latest_id != item.id and not latest_id.is_empty(): return
+	seen[item.id] = text.sha256_text()
+	if text == "" and latest_id != item.id: return
+	latest_id = item.id
+	latest = text if text.length() <= 300 else text.left(299) + "…"
+	out.append(event("progress", {"text":latest}))

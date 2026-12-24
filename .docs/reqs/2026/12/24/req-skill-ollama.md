@@ -15,3 +15,7 @@ No automatic pulls, background daemon management, stored preferences, new provid
 
 - [ ] On explicit local model selection, start from the latest saved PeekPal story for this physical project if available. Restore the headline, context and up to four workstreams for display. Like the server, supply the headline and workstreams as previous state. Existing context suppresses the first README request. The user accepts that saved history is keyed by project only and may include other agents or accounts. Read once per selection. Never require or contact the PeekPal server, poll the store, or write history.
 - [ ] No Ollama skips restoration. Pause on conflicting owners and clear on withdrawal. Missing, unsafe, malformed or locked stores leave fresh local storytelling available.
+
+## GitHub-ready folder
+
+- [ ] Provide a self-contained skills/peekpal directory and a build script for that directory and a ZIP. Preserve .agents/skills/peekpal as the development entry. No publication, new remote or change to the user's global link.

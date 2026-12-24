@@ -1,0 +1,36 @@
+config_version=5
+[application]
+config/name="PeekPal"
+run/main_scene="res://main.tscn"
+run/max_fps=30
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+[rendering]
+anti_aliasing/quality/msaa_3d=2
+viewport/hdr_2d=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+limits/global_shader_variables/buffer_size=262144
+[shader_globals]
+clock={
+"type": "float",
+"value": 0.0
+}
+busy={
+"type": "float",
+"value": 0.0
+}
+think={
+"type": "float",
+"value": 0.0
+}
+hit={
+"type": "float",
+"value": 0.0
+}
+loose={
+"type": "float",
+"value": 0.0
+}
