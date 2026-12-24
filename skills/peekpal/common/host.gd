@@ -16,6 +16,7 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
+var remembered := "" # The model to start with, until it runs or something is picked in the menu.
 
 func arg(key: String, fallback := "") -> String:
 	var prefix := "--" + key + "="
@@ -63,11 +64,12 @@ func _ready() -> void:
 	client.follow_project(arg)
 	var choice := ModelChoice.new(client.project, client.store_home, client.uid)
 	models.picked.connect(func(name):
+		remembered = ""
 		if not choice.remember(name): push_warning("Could not save the model choice."))
-	var start: String = narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
-	if start != "":
+	remembered = narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
+	if remembered != "":
 		print("narrator checking")
-		narrator.discover(start)
+		narrator.discover(remembered)
 	else: print("narrator off")
 
 func select_view(key: String, force := false) -> void:
@@ -142,10 +144,16 @@ func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words" and selected != "plane": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
+	if event in ["turn.started","user.followup"]: check_model()
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
 		footer()
 		print("active ", view.act.turns.size())
+
+# Ollama may not have been ready when the window opened. A message is a good time to look again.
+func check_model() -> void:
+	if narrator.model != "": remembered = ""
+	if remembered != "" and not models.get_popup().visible: narrator.discover(remembered)
 
 func _process(d: float) -> void:
 	interval -= d

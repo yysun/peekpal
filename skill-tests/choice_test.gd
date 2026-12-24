@@ -25,6 +25,14 @@ func run() -> void:
 	while n.discovering: await process_frame
 	await process_frame
 	print("started ", n.model if n.model != "" else "none")
+	if host.arg("later") != "": # Ollama comes up, and then a message is sent.
+		n.names = Array(host.arg("later").split(",", false))
+		host.receive("tool.started", {"turn":"1-a","session":1,"app":"claude","tool":"t","kind":"read"})
+		if n.discovering: return quit(1)
+		host.receive("turn.started", {"turn":"1-a","session":1,"app":"claude"})
+		while n.discovering: await process_frame
+		await process_frame
+		print("message ", n.model if n.model != "" else "none")
 	if host.arg("pick") != "":
 		n.discover()
 		while n.discovering: await process_frame

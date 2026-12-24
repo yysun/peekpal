@@ -17,7 +17,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
       '--project=' + workspace, ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
-    return stdout.match(/^(started|picked) .*$/gm).join(' · ')
+    return stdout.match(/^(started|message|picked) .*$/gm).join(' · ')
   }
   assert.equal(launch(['--has=' + both]), 'started none')
   assert.throws(() => readdirSync(folder), 'nothing is saved without a pick')
@@ -30,6 +30,9 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   // Ollama can be stopped, or the model gone or no longer local. The choice waits.
   assert.equal(launch(['--has=']), 'started none')
   assert.equal(launch(['--has=gemma4:e4b']), 'started none')
+  // The next message looks again.
+  assert.equal(launch(['--has=', '--later=' + both]), 'started none · message other:1b')
+  assert.equal(launch(['--has=', '--later=gemma4:e4b']), 'started none · message none')
   assert.equal(launch(['--has=' + both, '--remote=on']), 'started none')
   const other = join(home, 'elsewhere')
   mkdirSync(other)
@@ -38,6 +41,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   // Turning it off is a choice too, even while the launch still looks for the model.
   assert.equal(launch(['--has=' + both, '--early=off']), 'started none')
   assert.equal(launch(['--has=' + both]), 'started none')
+  assert.equal(launch(['--has=', '--later=' + both]), 'started none · message none')
   writeFileSync(join(folder, file), '{broken')
   assert.equal(launch(['--has=' + both]), 'started none')
 })
