@@ -37,6 +37,16 @@ The camera gently swings behind the ship and pulls back. Each pass varies in dir
 
 The engines and trails brighten during work. When work ends, the ship drifts and the lights fade over 2–3 seconds. After the first story, the flare settles at 65% and the trails at 30%. Before it, they settle at 28% and 15%.
 
+Work sets the ship's speed, in scene units per second. It eases towards each new speed, and the view widens a little above 20.
+
+| Situation | Speed |
+|---|---|
+| Nothing running | 2.5 |
+| Nothing running, but stars still ahead | at least 17, until it has passed them |
+| A turn is running | 20.5 |
+| A new star appears | up to 9 more, fading over a few seconds |
+| Disconnected | slows to a stop |
+
 When several stories arrive at once, the newest is shown and the others are placed further along. From far out, headlines that would overlap move apart, and older ones step back until there is room.
 
 A replay is a journey of its own. Going live returns to where the live one was. The way is kept only while the viewer is open.

@@ -11,7 +11,7 @@ Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/
 | Stream and live activity | `/stories`, event fields, privacy, cost estimates · `src/stream.js`, `src/activity.js`, `src/git-totals.js`, `src/pricing.js` | [Story stream](../docs/reference.md#story-stream) | current |
 | Usage history | `export`, `report`, `/history`, the SQLite store · `src/usage-*.js` | [Usage history](../docs/reference.md#usage-history) | current |
 | Living Type | Text viewer, replay, restart on save, shared viewer checks · `godot/` | [Living Type](../godot/README.md) | current |
-| Voyage | Space flight viewer, camera, event effects · `godot-space/` | [Voyage](../godot-space/README.md) | current |
+| Voyage | Space flight viewer, camera, event effects, ship speed · `godot-space/` | [Voyage](../godot-space/README.md) | current |
 
 ## Not yet covered
 
@@ -19,4 +19,4 @@ Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/
 - **Product principles:** one project per screen, all workstreams visible, settled text stays still. See the [live project stories requirements](reqs/2026/12/16/req-live-project-stories.md), partly superseded.
 - **Internal design decisions:** the separate activity reader, turn rules, export in a child process. See the [live activity plan](plans/2026/12/23/plan-live-activity.md) and [usage history plan](plans/2026/12/23/plan-usage-history.md).
 - **Usage history trial:** when to keep or drop the feature. See the [usage history requirements](reqs/2026/12/23/req-usage-history.md).
-- **Visual design and Voyage's motion:** why the viewers look as they do, and what sets the ship's speed. No record holds these rules. See the [design folder](../design/) and [main.gd](../godot-space/main.gd).
+- **Visual design:** why the viewers look as they do, and which looks were tried and dropped. See the reconstructed requirements for [Living Type](reqs/2026/12/23/req-living-type.md) and [Voyage](reqs/2026/12/23/req-voyage.md), and the [design folder](../design/).
