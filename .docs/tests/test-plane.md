@@ -1,5 +1,7 @@
 # Plane checks
 
+> **Commands superseded on 24 December 2026.** `clients/e2e.mjs` now checks the skill's views, with `npm run test:e2e -- plane` and `npm run show:godot -- plane`. Scenarios 1 and 2 describe the earlier check of the server's viewer, which no longer exists.
+
 Scenarios 1 and 2 use the shared check, `clients/e2e.mjs`. Scenarios 3 to 8 were run by hand while building it, on a temporary stand-in stream that is not kept.
 
 1. **Shared viewer check.** Run `node clients/e2e.mjs --path clients/plane`. Expect `viewer check passed`: a replay of missed work, live work and a story arriving during it, going back an hour, and a server restart, with and without saved stories.

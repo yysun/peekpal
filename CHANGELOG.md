@@ -19,6 +19,8 @@
 - When an agent's answer ends with a question to you, an Ollama headline now is that question, word for word. This also applies to `serve`.
 - The headline has one source: Ollama while a model is on, else what your agents say. They no longer take turns.
 - `npm run dev:godot` opens the skill and needs no server. It replaces `dev:godot-space`, `dev:godot-kart` and `dev:godot-plane`, as the menu switches views. For the server's viewers, run `node clients/dev.mjs --path clients/<viewer>`.
+- `npm run show:godot -- <view>` shows the skill with sample activity and needs no server. It replaces `show:godot-space`, `show:godot-kart` and `show:godot-plane`. Plane is the default.
+- `npm run test:e2e` now checks the four skill views. The server tests it used to run are in `npm run test:server`. The server's own viewers no longer have an automatic check.
 
 ## 1.0.0 - 2026-12-24
 

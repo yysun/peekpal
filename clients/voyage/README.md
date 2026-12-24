@@ -6,10 +6,10 @@
 node clients/dev.mjs --path clients/voyage
 ```
 
-It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/voyage` from that project's root. For sample stories:
+It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/voyage` from that project's root. To preview the skill with sample activity and no server, run the following command.
 
 ```sh
-npm run show:godot-space
+npm run show:godot -- voyage
 ```
 
 ## Move around
@@ -59,4 +59,4 @@ A replay is a journey of its own. Going live returns to where the live one was. 
 
 ## Check
 
-From the repo root, run `node clients/e2e.mjs --path clients/voyage`. [Living Type](../living-type/README.md#check) explains what it covers.
+Run `npm run test:e2e -- voyage` to check the corresponding [skill view](../../docs/skill.md#development) headlessly.

@@ -12,10 +12,10 @@ It restarts when a file here is saved. For another project, run `node /absolute/
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path clients/kart --import
 ```
 
-For sample stories:
+To preview the skill with sample activity and no server, run the following command.
 
 ```sh
-npm run show:godot-kart
+npm run show:godot -- kart
 ```
 
 ## What you see
@@ -56,4 +56,4 @@ The two cars are from [Kenney's Car Kit](https://kenney.nl/assets/car-kit) 3.1, 
 
 ## Check
 
-From the repo root, run `node clients/e2e.mjs --path clients/kart`. [Living Type](../living-type/README.md#check) explains what it covers.
+Run `npm run test:e2e -- kart` to check the corresponding [skill view](../../docs/skill.md#development) headlessly.

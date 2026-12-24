@@ -103,7 +103,7 @@ The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both
 
 PeekPal's own model uses [a shorter prompt](../server/prompts/local-update.md). Run `npm run --silent prompt` to print [the reusable project update prompt](../server/prompts/project-update.md). In a Codex chat with project and chat-history access, the prompt asks Codex to inspect the sources directly.
 
-Run `npm test` for the reader and story tests. Run `PEEKPAL_PORT=24321 npm run test:e2e` for the isolated watcher, fallback, and SSE tests.
+Run `npm test` for the reader and story tests. Run `PEEKPAL_PORT=24321 npm run test:server` for the isolated watcher, fallback, and SSE tests.
 
 ## Early design prototype
 

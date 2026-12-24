@@ -8,10 +8,10 @@ node clients/dev.mjs --path clients/plane
 
 It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/plane` from that project's root. Nothing has to be imported first.
 
-For sample stories:
+To preview the skill with sample activity and no server, run the following command.
 
 ```sh
-npm run show:godot-plane
+npm run show:godot -- plane
 ```
 
 ## Move around
@@ -70,6 +70,6 @@ There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https
 
 ## Check
 
-From the repo root, run `node clients/e2e.mjs --path clients/plane`. [Living Type](../living-type/README.md#check) explains what it covers.
+Run `npm run test:e2e -- plane` to check the corresponding [skill view](../../docs/skill.md#development) headlessly.
 
 Run `/Applications/Godot.app/Contents/MacOS/Godot --headless --path clients/plane --script res://motion_test.gd` to check the three stunts, camera motion and framing during a burst of commands and a failure at 30 fps.

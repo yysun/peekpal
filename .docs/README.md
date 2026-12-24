@@ -16,7 +16,7 @@ The repository holds two separate products that share no code: the macOS skill, 
 |---|---|---|---|
 | Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `live.sh`, `runtime.sh` | [Skill](../docs/skill.md) | current |
 | Local headlines | Optional Ollama stories from Codex chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
-| Development | Direct editing without a build, shared scripts in `common/`, tests | [Development](../docs/skill.md#development) | current |
+| Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests | [Development](../docs/skill.md#development) | current |
 
 ## Server and CLI · `server/`
 
@@ -31,11 +31,11 @@ The repository holds two separate products that share no code: the macOS skill, 
 
 ## Server clients · `clients/`
 
-The four viewers link to the scripts they share in `clients/shared/`. `clients/dev.mjs` restarts a viewer on save and `clients/e2e.mjs` checks one against the real server.
+The four viewers link to the scripts they share in `clients/shared/`. `clients/dev.mjs` restarts a viewer on save and `clients/e2e.mjs` checks the four skill views, not these viewers, on disposable local sessions.
 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
-| Living Type | Text viewer, replay, restart on save, shared viewer checks · `living-type/` | [Living Type](../clients/living-type/README.md) | current |
+| Living Type | Text viewer, replay, restart on save · `living-type/` | [Living Type](../clients/living-type/README.md) | current |
 | Voyage | Space flight viewer, camera, event effects, ship speed · `voyage/` | [Voyage](../clients/voyage/README.md) | current |
 | Kart | Race viewer, cubes and labels, cups, car speed · `kart/` | [Kart](../clients/kart/README.md) | current |
 | Plane | Flight viewer, the Earth and its route, trails, balloons, plane speed · `plane/` | [Plane](../clients/plane/README.md) | current |

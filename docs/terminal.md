@@ -4,22 +4,21 @@ This guide covers the standalone server and viewers. For the macOS skill, see th
 
 ## Try the demo
 
-Watch a failed command, a retry and a commit using sample chats. The demo never reads your chats or calls a model.
+The demo opens the standalone skill view. Watch a failed command, a retry and a commit using sample chats. The demo never reads your chats or calls a model.
 
-On your Mac, install Git and [Node.js 22.15+](https://nodejs.org/). Put [Godot 4.8](https://godotengine.org/download/macos/) in Applications. Paste this into Terminal to install PeekPal and launch Voyage.
+On your Mac, install Git and [Node.js 22.15+](https://nodejs.org/). Put [Godot 4.8](https://godotengine.org/download/macos/) in Applications. Paste this into Terminal to install PeekPal and launch Plane.
 
 ```sh
 git clone https://github.com/yysun/peekpal.git "$HOME/peekpal"
 cd "$HOME/peekpal"
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path clients/voyage --import
-npm run show:godot-space
+npm run show:godot -- plane
 ```
 
-Close the Voyage window, then try the same task in Living Type.
+Close the Plane window, then try the same task in Living Type.
 
 ```sh
 cd "$HOME/peekpal"
-npm run show:godot
+npm run show:godot -- live-type
 ```
 
 ## Watch your own project

@@ -22,13 +22,13 @@ The watcher groups quick saves under `clients/living-type/` into one restart. It
 
 Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to override the executable. To watch another project served from its root, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/living-type` from that directory.
 
-## Sample stories, no model calls
+## Preview the skill
 
 ```sh
-npm run show:godot
+npm run show:godot -- live-type
 ```
 
-Two stories explain PeekPal, with a few seconds of sample work between them. This is the check below with a window, at a speed you can follow. It uses the real server, so the replay buttons work too. `npm run show:godot-space` shows the same in [Voyage](../voyage/README.md), `npm run show:godot-kart` in [Kart](../kart/README.md) and `npm run show:godot-plane` in [Plane](../plane/README.md). Close the window to stop.
+The skill reads a disposable chat and Git repository. No server or model is needed. Close the window to stop.
 
 ## Your real project
 
@@ -42,4 +42,4 @@ Add `--port=N` if you set `PEEKPAL_PORT`.
 
 ## Check
 
-`node clients/e2e.mjs` runs the real server and the viewer on disposable chats, with a stand-in for Ollama and no window. It takes about 25 seconds and ends with `viewer check passed`. It covers the replay on a second visit, live work and a new story arriving during that replay, going back an hour, and a server restart. It runs once with saved stories and once without any, as after an upgrade. Add `--path clients/voyage` to check Voyage, `--path clients/kart` to check Kart, or `--path clients/plane` to check Plane. It draws nothing, so use `npm run show:godot` to judge the picture.
+Run `npm run test:e2e -- live-type` to check the [skill view](../../docs/skill.md#development) headlessly.
