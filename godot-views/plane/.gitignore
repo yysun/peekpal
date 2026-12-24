@@ -1,0 +1,6 @@
+.godot/
+*.avi
+*.mp4
+
+# Materialized from ../godot-common for local development
+/common/

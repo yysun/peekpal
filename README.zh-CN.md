@@ -12,6 +12,10 @@
 
 *这颗带光环的行星代表一次 Git 提交。飞船前方的标题概括了项目的最新进展。*
 
+## 用 PeekPal 技能查看 Codex
+
+在 macOS 上[使用 PeekPal 技能](godot-views/README.md#install)，然后告诉 Codex「用 $peekpal 观察当前项目」。在右下角切换 Plane、Voyage、Kart 或 Living Type，也可以直接输入 `$peekpal voyage`。窗口会跟踪当前工作目录下所有符合条件的本地 Codex Desktop 会话，可回放最近一小时、一天或一周的活动。进度消息可能显示在屏幕上。关闭窗口即可停止观察。技能自动准备 Godot，无需 Node.js 或 Ollama。下方是独立的终端使用方式。
+
 ## 实时动态
 
 **Voyage** 把一次编程会话变成一段太空航程。每次调用工具，都会有一颗星亮起。红星表示这次调用失败了。

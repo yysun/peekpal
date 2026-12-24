@@ -1,0 +1,23 @@
+---
+name: peekpal
+description: Open or focus PeekPal for this project on macOS, or switch its live visualization between Plane, Voyage, Kart and Living Type. Use when the user requests PeekPal, watching project activity or changing a PeekPal view. Currently reads local Codex Desktop sessions.
+metadata:
+  version: "1.1.0"
+---
+
+# Watch a project with PeekPal
+
+Launch only on request. Mention that progress from eligible sessions may appear on screen. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
+
+Run `/bin/bash "<absolute skill directory>/live.sh"` with one optional argument. Resolve the launcher relative to this SKILL.md. Use normal macOS GUI permissions. First use may download and verify the signed Godot 4.8 runtime.
+
+| Requested view | Argument |
+| --- | --- |
+| Plane or plan | `plane` |
+| Voyage | `voyage` |
+| Kart | `kart` |
+| Living Type or live-type | `live-type` |
+
+Without a view, focus the existing window or open Plane. Use the same launcher to switch an open window. The picker also switches views in place. Wait for confirmation and report the workspace, view and eligible session count. Zero means waiting. Relay permission, runtime or account errors without inspecting chat text or bypassing safeguards.
+
+The viewer follows new sessions automatically. Resume the user's work without extra agent turns, polling or forced commentary. Closing the window stops observation.

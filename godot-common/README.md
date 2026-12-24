@@ -1,0 +1,14 @@
+# Shared Godot viewer resources
+
+Edit these files here. Run `godot-common/stage.sh godot-views/plane` from the repository root before opening the project directly in Godot. The launcher, E2E runner and skill packager stage the resources automatically. The generated `common/` directory is ignored in the source project. The installed skill contains regular files.
+
+| Resource | Responsibility |
+| --- | --- |
+| `host.gd` | Keep the reader and timeline alive, switch views, restore active turns and update the picker and footer. |
+| `session.gd`, `thread_log.gd` | Select eligible workspace logs, decode incremental turns, filter text, and supply live events and replay snapshots. |
+| `usage.gd` | Deduplicate Codex token reports and estimate per-turn API cost using the same rate table as the CLI. |
+| `replay.gd`, `controls.gd` | Select time ranges, pause, seek, restore live activity and handle keyboard input. |
+| `activity.gd`, `pulse.gd`, `word.gdshader` | Track turns and render the activity line. |
+| `chase.gd` | Camera input shared by 3D viewers. |
+
+The [project skill](../.agents/skills/peekpal/SKILL.md) uses one session reader and replay timeline for Plane, Voyage, Kart and Living Type. The host swaps the visualization while the same reader continues watching. Keep session formats here and scene effects in the viewers. The existing CLI viewers retain their own entry points.

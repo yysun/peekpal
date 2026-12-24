@@ -5,29 +5,7 @@
 //   https://developers.openai.com/api/docs/pricing
 
 // USD per million tokens: input, cached input, output.
-const rates = {
-  'claude-fable-5-2': [8, 0.2, 40],
-  'claude-fable-5-1': [10, 0.25, 50],
-  'claude-fable-5': [10, 1, 50],
-  'claude-opus-5-6': [4, 0.2, 20],
-  'claude-opus-5-5': [4, 0.2, 20],
-  'claude-opus-5': [5, 0.5, 25],
-  'claude-opus-4-8': [5, 0.5, 25],
-  'claude-sonnet-5-6': [2, 0.1, 10],
-  'claude-sonnet-5-5': [2, 0.1, 10],
-  'claude-sonnet-5': [2, 0.2, 10],
-  'claude-sonnet-4-6': [3, 0.3, 15],
-  'claude-haiku-5-5': [0.1, 0.01, 0.5],
-  'claude-haiku-4-5': [1, 0.1, 5],
-  'gpt-6.3-astra': [8, 0.4, 40],
-  'gpt-6.2-astra': [8, 0.4, 40],
-  'gpt-6.2-sol': [2, 0.1, 10],
-  'gpt-6.1-sol': [2, 0.1, 10],
-  'gpt-6.1-terra': [1, 0.05, 5],
-  'gpt-6-astra': [10, 1, 50],
-  'gpt-6-sol': [2, 0.2, 10],
-  'gpt-6-luna': [0.1, 0.01, 0.5],
-}
+import rates from './rates.json' with { type: 'json' }
 
 // A long prompt raises the rate for its whole request, so replies are priced one at a time.
 function ratesFor(model, prompt) {

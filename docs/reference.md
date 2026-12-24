@@ -2,6 +2,10 @@
 
 [Back to setup and demos](../README.md)
 
+## Codex Desktop skill
+
+[PeekPal](../godot-views/README.md) runs independently of the CLI. Invoke `$peekpal` in the target workspace on macOS. Add `plane`, `voyage`, `kart` or `live-type` to select a view or use the picker without leaving replay. The installed launcher opens or focuses one window per physical workspace and Codex home. Close it to stop. First use may need network access for verified Godot 4.8 setup. Retry after a failed download or permission error. The viewer reads local session logs directly and keeps filtered progress and activity for manual replay in memory. A conflicting creator identity suspends live and replay together.
+
 ## Terminal and development
 
 From the PeekPal repository, run `npm run serve` and `npm run watch` in separate terminals to follow work on PeekPal itself.

@@ -1,0 +1,112 @@
+// Test the distributed folder against isolated Desktop logs and the real scene.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync, symlinkSync, unlinkSync, renameSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+import { storyHome } from '../../fixtures/story-home.js'
+
+for (const custom of [true, false]) test('project sessions with ' + (custom ? 'CODEX_HOME' : 'default home'), {timeout:60000}, async t => {
+  const { home, project, env, chat, event, user, agent } = storyHome(t)
+  if (!custom) delete env.CODEX_HOME
+  const skill = join(home, 'installed peekpal')
+  execFileSync(join(import.meta.dirname, 'package.sh'), [skill])
+  const target = join(project,'my web')
+  mkdirSync(target)
+  const alias = join(home,'alias')
+  symlinkSync(target, alias)
+  const first = chat(user('private request'), alias)
+  chat(user('other'), join(home,'my web'))
+  chat(user('nested'), join(target,'nested'))
+  for (const fields of [{thread_source:'subagent'}, {source:{subagent:'review'}}, {creator_account_id:null}, {originator:'ChatGPT'}]) {
+    const skipped = chat(user('excluded'), target, 'different')
+    const lines = readFileSync(skipped.file,'utf8').split('\n')
+    const header = JSON.parse(lines[0])
+    Object.assign(header.payload,fields)
+    lines[0] = JSON.stringify(header)
+    writeFileSync(skipped.file,lines.join('\n'))
+  }
+  const viewer = spawn(process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot',
+    ['--headless','--path',skill,'--log-file',join(home,'viewer.log'),'--','--project='+target],{env})
+  const closed = new Promise(resolve => viewer.on('close',resolve))
+  t.after(async () => { viewer.kill(); await closed })
+  let out = ''
+  for (const stream of [viewer.stdout,viewer.stderr]) stream.on('data', data => out += data)
+  async function until(re) {
+    const limit = Date.now()+12000
+    while (!re.test(out)) {
+      assert.ok(viewer.exitCode === null && Date.now()<limit, re+'\n'+out)
+      await wait(50)
+    }
+  }
+  await until(/^active 1$/m)
+  assert.match(out,/^watching 1$/m)
+  const say = text => event('item_completed',{item:{id:'shared', type:'AgentMessage',phase:'commentary',content:[{type:'Text',text}]}})
+  const command = (id,code) => event('item_completed',{item:{id,type:'CommandExecution',exit_code:code,aggregated_output:'private result'}})
+  first.append(event('item_completed',{item:{id:'mcp',type:'McpToolCall',output:'Confidential content'}}) + say('Confidential content'))
+  first.append(say('private request')+command('bad',1)+say('private result'))
+  await until(/^tool.finished failed$/m)
+  assert.doesNotMatch(out,/floating headline/)
+  first.append(say('Checking the flight path.'))
+  await until(/floating headline/)
+  const second = chat(user('other task')+say('Working on the wings.'),target)
+  const newDir = join(dirname(second.file),'new')
+  mkdirSync(newDir)
+  const newFile = join(newDir,second.file.split('/').pop())
+  renameSync(second.file,newFile)
+  await until(/^active 2$/m)
+  first.append(command('retry',0)+event('task_complete'))
+  await until(/active 2[\s\S]*tool.finished\nturn.finished\nactive 1/)
+  chat(user('fast')+command('fast',0)+event('task_complete'),target)
+  await until(/watching 3[\s\S]*tool.finished\nturn.finished\nactive 1/)
+  assert.equal(out.match(/^tool.finished/gm)?.length,3)
+  for (let n=0;n<8;n++) chat(user('more'),target)
+  await until(/^active 9$/m)
+  const mixed = chat(user('different account')+command('private',0),target,'other-account')
+  await until(/^mixed 0$/m)
+  assert.match(out,/headline cleared/)
+  assert.equal(out.match(/^tool.finished/gm)?.length,3)
+  unlinkSync(mixed.file)
+  await until(/mixed 0[\s\S]*watching 11[\s\S]*active 9/)
+  assert.doesNotMatch(out,/SCRIPT ERROR|ERROR:|private request|private result|Working on the wings/)
+})
+
+test('packaged replay controls filter time and workspace', {timeout:30000}, async t => {
+  const {home, project, env, chat, event, agent} = storyHome(t)
+  const skill = join(home, 'peekpal')
+  execFileSync(join(import.meta.dirname,'package.sh'),[skill])
+  const context = JSON.stringify({type:'turn_context',payload:{model:'gpt-6.3-astra'}})+'\n'
+  const usage = event('token_count',{turn_id:undefined,info:{
+    total_token_usage:{total_tokens:15000},
+    last_token_usage:{input_tokens:10000,cached_input_tokens:5000,output_tokens:5000,reasoning_output_tokens:200}
+  }})
+  const reply = context + usage + usage
+  for (const minutes of [5, 90, 1600, 11000]) {
+    const file = chat(agent('A safe update')+reply+event('task_complete')).file
+    const timestamp = new Date(Date.now()-minutes*60000).toISOString()
+    writeFileSync(file,readFileSync(file,'utf8').replace(/"timestamp":"[^"]+"/g, '"timestamp":"'+timestamp+'"'))
+  }
+  chat(agent('Elsewhere')+event('task_complete'),join(project,'nested'))
+  const godot = process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot'
+  execFileSync(godot,['--headless','--path',skill,'--import'],{env,stdio:'pipe',timeout:30000})
+  const viewer = spawn(godot,
+    ['--headless','--path',skill,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--','--project='+project],
+    {env,timeout:20000})
+  let output = ''
+  viewer.stdout.on('data', bytes => {
+    output += bytes
+    if (String(bytes).includes('add simultaneous sessions')) {
+      chat(agent('First visible note')+reply)
+      chat(agent('Another visible note')+reply)
+    }
+    if (String(bytes).includes('paused for replacement')) {
+      renameSync(join(home,'.codex','sessions'),join(home,'old'))
+      mkdirSync(join(home,'.codex','sessions'))
+    }
+  })
+  viewer.stderr.on('data', bytes => { output += bytes })
+  assert.equal(await new Promise(resolve => viewer.once('close',resolve)), 0, output)
+  assert.doesNotMatch(output,/SCRIPT ERROR|ERROR:/)
+  assert.match(output,/replay controls passed/)
+})

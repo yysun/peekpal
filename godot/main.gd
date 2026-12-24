@@ -65,6 +65,9 @@ func _ready() -> void:
 	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
 	act = load("res://activity.gd").new(); act.font = sans; add_child(act)
 	past = load("res://activity.gd").new(); past.font = sans; past.visible = false; add_child(past)
+	connect_stream()
+
+func connect_stream() -> void:
 	client = load("res://story_client.gd").new()
 	client.project = arg("project", OS.get_environment("PWD")); client.port = int(arg("port", "4321"))
 	client.connected.connect(func(up):
