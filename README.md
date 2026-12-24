@@ -1,112 +1,105 @@
 # PeekPal
 
-PeekPal watches local Claude Code and Codex Desktop chats, writes a short project story with a model on your Mac, and publishes it over server-sent events (SSE). The separate second-monitor design still uses a scripted replay.
+See what your coding agent is doing without switching back to the chat. PeekPal follows **Claude Code** and **Codex Desktop** on your Mac. It shows live activity on a second screen and uses a local model to summarize what changed and what’s still open.
 
-## Start PeekPal
+## Choose a view
 
-Use Node.js 22.15+ on macOS with [Ollama](https://ollama.com) running and `gemma4:e4b` installed (`ollama pull gemma4:e4b`). Run these in two terminals in the same project directory.
+| [Living Type](godot/README.md) | [Voyage](godot-space/README.md) |
+| --- | --- |
+| ![Living Type showing a project headline, two workstreams and a failed command in red](docs/living-type.jpg) | ![Voyage showing a ship approaching a story headline surrounded by stars](docs/voyage.jpg) |
+| Read the project update at a glance. New sentences form from particles while unchanged passages stay in place. Follow tool calls along the bottom and spot failures in red. | Watch the same work unfold in space. Tool calls light up as stars, Git commits become planets, and the engines dim when work finishes. |
+
+## Try the demo
+
+You’ll need macOS, Git, [Node.js](https://nodejs.org/) 22.15 or newer and [Godot](https://godotengine.org/download/macos/) 4.8. The commands below assume Godot is in Applications. The demos use sample chats and stories. They don’t read your chats or need Ollama.
+
+Clone PeekPal and import Voyage’s sky textures once. There are no npm dependencies to install.
 
 ```sh
-npm run serve
-npm run watch
+git clone https://github.com/yysun/peekpal.git "$HOME/peekpal"
+cd "$HOME/peekpal"
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-space --import
 ```
 
-`watch` prints stories only. Add `-- --sse` to see every raw SSE frame including [live activity](#live-activity), `-- --json` for one JSON object per frame, or `-- --stories` for raw story frames only, as in `npm run --silent watch -- --sse`. [Living Type](godot/README.md) shows the same stream as animated text. [Voyage](godot-space/README.md) shows it as a space flight that leaves every story behind it.
+Run either demo from that folder. Close the window to stop it before trying the other one.
 
-When working on PeekPal itself, use `npm run dev` instead of `npm run serve`. It restarts the server when a file in `bin`, `src` or `prompts` changes. Living Type reconnects by itself. Start `watch` again after a restart.
+```sh
+npm run show:godot        # Living Type
+npm run show:godot-space  # Voyage
+```
 
-For [Godot development](godot/README.md#restart-on-save), run `npm run dev:godot` in a second terminal. Saving viewer code, scenes, shaders or assets restarts only the viewer.
+Both demos show the same task. Look for a failed command, a retry and a new headline as the work finishes.
 
-For a different project, start PeekPal from that project's root with `node /absolute/path/to/peekpal/bin/peekpal.js serve`. Start the viewer the same way with `watch` in the second terminal.
+## Watch your own project
 
-Chat excerpts go only to Ollama at 127.0.0.1. Ctrl+C stops watching and cancels any active narration.
+For project summaries, install and start [Ollama](https://ollama.com/), then download the model once.
 
-## Which chats count
+```sh
+ollama pull gemma4:e4b
+```
 
-- **Claude Code:** main chats under `~/.claude/projects`, or `CLAUDE_CONFIG_DIR`. Claude's working folder moves with every `cd`, so each turn belongs to the folder it started in. Subfolders of the project count. PeekPal keeps what you typed and what Claude replied. It skips tool payloads, thinking, notifications, summaries and subagents. Claude Code does not save every mid-task update as chat text, so expect a story when a turn finishes.
-- **Codex Desktop:** chats whose workspace is exactly this folder. Worktrees and subdirectories are separate projects. Mixed creator identities for the project are refused. Chats hosted by ChatGPT are not shown live, in replay or in reports, even when they edit files here.
+**Before you start**, the viewer shows one project, but the server saves usage history across all supported local projects. [See what gets saved](#usage-history).
 
-Both cover logs modified in the last 24 hours. A project worked on in both apps gets one story.
+**1. Start the server.** Open a terminal in the root of the project you want to follow. Leave this command running.
 
-## How narration starts
+```sh
+node "$HOME/peekpal/bin/peekpal.js" serve
+```
 
-Startup records a baseline of recent chat files by name and metadata and makes no model calls. PeekPal coalesces file notifications for 400 ms, then looks for new, replaced or resized chat files. A 15-second fallback scan catches missed notifications.
+**2. Open a viewer.** In a second terminal in that same project folder, choose one of these commands.
 
-The server then reads the changed chats. If no one said anything new in this project, it stops there. Tool activity alone never calls the model. Otherwise it sends new messages and turn outcomes to Ollama. PeekPal allows one run at a time, at least 20 seconds between model calls, and a two-minute limit. It folds changes received during a run into one pending candidate.
+**Living Type**
 
-The model decides whether the news is worth telling and fills in a headline and one or two workstreams. Code merges them into the last story, so other workstreams keep their exact words. The screen holds four. A fifth replaces the earliest one that did not just change. The first story also uses the README for its one-line introduction.
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot" -- --project="$(pwd -P)"
+```
 
-A small local model can misread a chat. Check the chat before acting on a story.
+**Voyage**
 
-`serve` prints a timing line per model call with token counts. The line contains no message text.
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-space" -- --project="$(pwd -P)"
+```
 
-## Story stream
+Prefer plain text? Run `node "$HOME/peekpal/bin/peekpal.js" watch` in that second terminal to print stories as they arrive.
 
-The authenticated `/stories` endpoint sends an initial `snapshot` with a `story` field once a story is available. A `story.updated` event carries `markdown` and the local `sourceRevision` of its filesystem candidate. Reconnecting returns the last published story. So does restarting `serve`, which continues from the last story it saved for the project. Live activity uses the same connection. `id` counts every event, and missed events are not replayed.
+**3. Give your agent a task.** For example, ask it to run a test and explain the result. Watch the activity line first. PeekPal restores the last saved story if one exists, then waits for new chat messages before asking the model for an update.
 
-### Live activity
+Close the viewer and press **Ctrl+C** in the server terminal to stop PeekPal.
 
-Activity comes straight from the chat files, usually within a second of the app saving it. It uses no model.
+## Live activity
 
-| Event | When | Fields besides `session`, `turn`, `app` and `at` |
-|---|---|---|
-| `turn.started` | Claude or Codex starts working | |
-| `tool.started` | Claude starts a tool | `tool`, `kind` |
-| `tool.finished` | A tool ends | `tool`, `kind`, `ok`, `durationMs` or null |
-| `model.replied` | The model finishes one reply | `model`, `tokens`, `costUsd`, `total` |
-| `turn.finished` | The turn ends | `outcome`, `total` |
-| `git.changed` | After a turn ends, if the project changed | only `commits`, `committed`, `uncommitted`, `untracked` |
+The top line shows the current activity, elapsed time, tokens and estimated API cost. The estimate uses list prices and can differ from your subscription charges. Activity comes directly from local logs. Codex records tool calls when they finish.
 
-- **Ids:** `session`, `turn` and `tool` are numbers made up by this server run. `tool` counts within its turn. A finished turn closes any tool still running in it. After a chat file is replaced, its open turn can continue under a new number without a `turn.started`.
-- **`kind`:** `command`, `edit`, `read`, `search`, `web`, `agent` or `tool`.
-- **`outcome`:** `completed`, `interrupted`, `stopped` (an error or limit) or `unknown` (a new turn began without a recorded end, or the chat file was replaced).
-- **`total`:** the turn so far, as `elapsedMs`, `tools` (`finished`, `failed`), `tokens` and `costUsd`.
-- **`tokens`:** `input`, `cacheRead`, `cacheWrite`, `output` and `thinking`. Input leaves out both cache counts. Output includes thinking. `thinking` is null when the app did not record it.
-- **Git:** `committed` and `uncommitted` hold `files`, `added` and `deleted` lines. `untracked` counts new files, or is null when there are too many to list. They cover the whole project since the last report, whoever made the change.
-- **Joining late:** while a turn is active, `snapshot` also has `active`, a list of turns with `startedAt`, `model`, `running` tools and `total`. A turn silent for 15 minutes drops off until its chat changes again.
+Stories arrive separately. PeekPal combines work from both apps into one project update. The model may skip minor changes or misread a conversation. Check the original chat before relying on a summary.
 
-Activity never contains messages, reasoning, commands, file names, paths, commit messages or tool names.
+**Back after a break?** Each viewer can replay what you missed since your last visit, up to a week. Git changes appear only live.
 
-**`costUsd` is an estimate, not a bill.** It applies the public API prices in [src/pricing.js](src/pricing.js), last checked on 23 December 2026. Subscription plans charge differently. It leaves out subagents, web search fees and Codex fast mode, which Codex does not record. A model missing from the list gives null, and so does the total of any turn that used it.
+| Key | Action |
+| --- | --- |
+| **1** / **2** / **3** | Replay the last hour, day or week |
+| **Space** | Pause or resume replay |
+| **Esc** | Return to live activity |
 
-Codex saves a tool only once it finishes, so it has no `tool.started`. A Claude turn opened by a slash command starts at the first reply, and any Claude turn ends at the first saved part of its last reply, so `elapsedMs` can be a few seconds short. If the server starts more than 64 MiB into a turn, the rest of that turn is not reported.
+In Voyage, drag to look around and scroll or pinch to zoom. Press **R** or double-click to resume the automatic camera.
 
 ## Usage history
 
+PeekPal sends chat excerpts to Ollama on your Mac for summaries. The server listens on `127.0.0.1:4321` by default. The first summary can also use your project README.
+
+At startup and when you request a replay, the server updates `~/.peekpal/usage.sqlite` across supported projects. It stores project and chat file paths, activity counts, timestamps, model names and generated stories. It doesn’t archive raw chat messages or commands. **Keep the database private.** Stories can include sensitive details, and saved history can outlive deleted chats.
+
+To refresh history and see time, tool failures, tokens and estimated costs by project and week, run these commands from the PeekPal folder.
+
 ```sh
+cd "$HOME/peekpal"
 npm run --silent export
 npm run --silent report
 ```
 
-`export` saves the activity of every project's Claude Code and Codex Desktop chats to `~/.peekpal/usage.sqlite`, including compressed and archived Codex chats. It skips chats that have not changed and adds only new events. The first run can take a minute. `report` shows turns, time, tools, failures, tokens and estimated cost by project and week, and tokens and cost by model. Set `PEEKPAL_HOME` to use another folder.
+## Troubleshooting
 
-- **What is saved:** project folders, chat file paths, ids, model names, tool kinds, times and counts, plus every story `serve` writes. Stories are a model's summaries of your chats, so treat the file as private. It holds no chat messages, commands or tool names. Only you can read the file. Deleting it is safe, but stories, and chats whose files are gone, cannot be saved again.
-- **Deleted chats** stay in the history if they were saved first. `serve` also saves when it starts and when a viewer asks for history.
-- **Left out:** subagents, and Codex chats that do not record who created them. `export` counts the second group.
-- **Time** runs from the start to the end of each turn, including waiting for you. Turns can overlap.
+- **Viewer says disconnected.** Check that the server is still running and both terminals are in the same project folder. Compare `pwd -P` in each.
+- **No activity.** Codex Desktop must use the exact project folder. Worktrees and subfolders count separately. Claude Code includes subfolders. PeekPal skips subagents, ChatGPT-hosted chats and Codex projects with mixed account identities.
+- **Activity appears but the story hasn’t changed.** Tool events alone don’t trigger summaries. Wait for a new reply, check the server terminal for errors and run `ollama list` to confirm `gemma4:e4b` is installed. Summaries run at least 20 seconds apart.
 
-`serve` answers `GET /history?since=2026-12-23T10:00:00Z` with this project's saved events later than that UTC time, as `{since, stale, story, skipped, events}`. It needs the same key as `/stories`. Events look like [live activity](#live-activity), with totals for the whole turn. Their `session`, `turn` and `tool` numbers hold only within one answer. `stale` means the latest export failed. `skipped` counts older events left out above 50,000. `story` is the one on screen at that time, or null. Later ones are `story.updated` events with `at` and `markdown`. Git changes are not in the history.
-
-The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. Set `PEEKPAL_OLLAMA_PORT` if Ollama does not use 11434. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
-
-## Saved prompt
-
-PeekPal's own model uses [a shorter prompt](prompts/local-update.md). Run `npm run --silent prompt` to print [the reusable project update prompt](prompts/project-update.md). In a Codex chat with project and chat-history access, the prompt asks Codex to inspect the sources directly.
-
-Run `npm test` for the reader and story tests. Run `PEEKPAL_PORT=24321 npm run test:e2e` for the isolated watcher, fallback, and SSE tests.
-
-## Try the design
-
-Open [PeekPal Monitor](design/PeekPal-Monitor.html) in a browser. Press **Space** to pause or resume and **F** for full screen where supported. The demo replays a scripted example offline. It reads no sessions and makes no model calls.
-
-[Live project stories requirements](.docs/reqs/2026/12/16/req-live-project-stories.md) cover the intended live behavior and acceptance scenarios.
-
-## Design direction
-
-**Midnight · The big picture** shows all current streams together on one project screen. The example uses four streams. Their names and number should follow the goals that emerge from the sessions.
-
-The [design folder](design/) includes the standalone prototype, earlier mockups and their prompts. The three embedded previews preserve the design exploration in order.
-
-1. [Visual styles](design/live-project-stories.html)
-2. [Story angles](design/peekpal-illustrated-stories.html)
-3. [All streams together](design/peekpal-all-streams.html)
+See the [technical reference](docs/reference.md) for custom ports, chat selection, the event stream, history API and development commands.
