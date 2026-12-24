@@ -38,5 +38,5 @@ Milestone 88e3fe2 passed the SQLite, real inference and prompt parity checks. Th
 
 ### 5. Build a portable GitHub folder
 
-- [ ] Use scripts/build-skill.sh and the existing packager to generate skills/peekpal and release/peekpal.zip. Track the portable folder for path-based installs. Keep the archive out of Git. Stage to a temporary directory and check the extracted archive. Protect unrelated paths. Document the build and GitHub installation path.
-- [ ] Verify repeat builds and stale-output detection, skill metadata, archive parity, and an isolated Godot import and launch using the generated folder. Do not publish.
+- [ ] Use scripts/build-skill.sh and the existing packager to generate only skills/peekpal. Track the portable folder for path-based installs. Import a temporary copy in Godot 4.8 and launch all four views with empty sessions. This supersedes the ZIP output in f744100. Protect unrelated paths. Document the build and GitHub installation path.
+- [ ] Verify repeat builds and stale-output detection, skill metadata, and an isolated Godot import and launch using the generated folder. Do not publish.

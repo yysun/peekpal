@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the directory a GitHub skill installer copies, plus a portable ZIP.
+# Assemble the portable Godot project and compile each view in an isolated copy.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "$*" in
@@ -7,14 +7,9 @@ case "$*" in
   *) echo "Usage: scripts/build-skill.sh [--check]" >&2; exit 2 ;;
 esac
 dest=skills/peekpal
-archive=release/peekpal.zip
-for path in skills release "$dest" "$archive"; do
+for path in skills "$dest"; do
   if [[ -L "$path" ]]; then echo "Refusing symlink: $path" >&2; exit 1; fi
 done
-if [[ -e "$archive" && ! -f "$archive" ]]; then
-  echo "Expected an archive file at $archive" >&2
-  exit 1
-fi
 tmp=$(mktemp -d ./.skill-build.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 godot-views/package.sh "$tmp/peekpal"
@@ -25,20 +20,35 @@ if [[ -n "$(find "$tmp/peekpal" \( -type l -o -name .godot -o -name .DS_Store -o
   echo 'Unexpected links, caches or local files in the skill.' >&2
   exit 1
 fi
-check_archive() {
-  unzip -q "$1" -d "$tmp/extracted"
-  diff -qr "$tmp/peekpal" "$tmp/extracted/peekpal"
+# Godot writes imported assets and UIDs beside the sources. Keep those out of Git.
+engine=$(command -v godot || echo /Applications/Godot.app/Contents/MacOS/Godot)
+if [[ ! -x "$engine" || "$("$engine" --version)" != 4.8.* ]]; then
+  echo 'Install Godot 4.8 to build the skill.' >&2
+  exit 1
+fi
+root=$(cd "$tmp" && pwd -P)
+cp -R "$root/peekpal" "$root/app"
+mkdir -p "$root/workspace" "$root/home/sessions"
+run_godot() {
+  if ! "$engine" --headless --path "$root/app" "$@" > "$root/build.log" 2>&1 ||
+      grep -q 'ERROR:' "$root/build.log"; then
+    cat "$root/build.log" >&2
+    exit 1
+  fi
 }
+run_godot --import
+for view in plane voyage kart live-type; do
+  run_godot --quit-after 5 -- --project="$root/workspace" --codex-home="$root/home" --view="$view" --ollama=off
+  grep -Fxq "view $view" "$root/build.log" || { cat "$root/build.log" >&2; exit 1; }
+  echo "Verified $view"
+done
 if [[ "${1:-}" == --check ]]; then
   diff -qr "$tmp/peekpal" "$dest"
   [[ -x "$dest/live.sh" && -x "$dest/runtime.sh" ]]
-  if [[ -f "$archive" ]]; then check_archive "$archive"; fi
   echo "Verified $dest"
   exit
 fi
-(cd "$tmp" && zip -Xqr peekpal.zip peekpal)
-check_archive "$tmp/peekpal.zip"
-mkdir -p skills release
+mkdir -p skills
 if [[ -e "$dest" ]] && ! diff -qr "$tmp/peekpal" "$dest" >/dev/null; then
   # Replace only a clean, previously committed release. Keep local edits.
   changes=$(git status --porcelain --ignored --untracked-files=all -- "$dest")
@@ -54,5 +64,4 @@ if [[ ! -e "$dest" ]]; then
     exit 1
   fi
 fi
-mv "$tmp/peekpal.zip" "$archive"
-echo "Built $dest and $archive"
+echo "Built $dest"

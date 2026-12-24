@@ -18,4 +18,4 @@ No automatic pulls, background daemon management, stored preferences, new provid
 
 ## GitHub-ready folder
 
-- [ ] Provide a self-contained skills/peekpal directory and a build script for that directory and a ZIP. Preserve .agents/skills/peekpal as the development entry. No publication, new remote or change to the user's global link.
+- [ ] Provide a self-contained skills/peekpal directory and a build script that copies the four views into one project and verifies them with Godot. No skill ZIP. Preserve .agents/skills/peekpal as the development entry. No publication, new remote or change to the user's global link.
