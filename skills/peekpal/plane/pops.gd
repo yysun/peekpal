@@ -1,6 +1,7 @@
 # Everything that comes up on the way: headlines in solid letters, a coloured trail for each event, a storm cloud for a failure, and a balloon for each commit.
 # As in Voyage, a headline is a thing in the world: it flies in from far away and floats ahead of the planes. When a newer one comes it is let go and passed.
 extends Node3D
+const Solid := preload("res://common/solid_text.gd")
 const HOLD := 40.0 # How far ahead the newest headline floats.
 const HIGH := 11.8 # And how far above the route.
 const FAR := 150.0 # Where it comes from.
@@ -34,15 +35,15 @@ func burst(where: Vector3, a: Color, b: Color, count: int, power: float, mesh: M
 
 func paper() -> Mesh: return earth.box(Vector3(0.30, 0.05, 0.20))
 
-# A small label that travels above a plane and fades. At most two show at once, and one that stays longer keeps the upper row.
-func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> Label3D:
-	var rows: Array = plane.get_children().filter(func(n): return n is Label3D and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
+# A small label in solid letters that travels above a plane and fades. At most two show at once, and one that stays longer keeps the upper row.
+func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> Solid:
+	var rows: Array = plane.get_children().filter(func(n): return n is Solid and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
 	for other in rows: if other != upper: other.queue_free()
 	if upper != null: upper.position.y = 2.75
-	var l := Label3D.new(); l.text = text; l.font = bold; l.font_size = 96; l.outline_size = 30; l.pixel_size = 0.0055; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1; l.modulate = c; l.outline_modulate = edge
+	var l := Solid.new(); l.font = bold; l.tall = 0.53; l.text = text; l.paint(c, Color(0.16, 0.20, 0.46) if edge == INK else edge)
 	if stay > 2.0: l.set_meta("long", true)
 	plane.add_child(l); l.position = Vector3(0, 2.1, 0); pop(l, 0.0)
-	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free); return l
+	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "alpha", 0.0, 0.5); t.tween_callback(l.queue_free); return l
 
 func launch(plane: Node3D) -> void:
 	plane.color("start", plane.tint)
@@ -51,11 +52,11 @@ func launch(plane: Node3D) -> void:
 # One cue per plane: "go!", or the start of the message.
 func cue(plane: Node3D, text: String, stay: float) -> void:
 	for label in plane.get_children():
-		if label is Label3D and label.has_meta("cue"): label.queue_free()
+		if label is Solid and label.has_meta("cue"): label.queue_free()
 	var l := tell(plane, text, Color(1.0, 0.95, 0.84), INK, stay); l.set_meta("cue", true)
 	if text == "go!": return
 	# A sentence at full size hides the planes beside it. A long one takes a second line, upwards.
-	l.pixel_size = 0.004 if text.length() < 50 else 0.0034; l.width = 13.0 / l.pixel_size; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; l.position.y = 1.8
+	l.fit(0.40 if text.length() < 50 else 0.33, 14.5, VERTICAL_ALIGNMENT_BOTTOM); l.position.y = 1.8
 
 # --- Stories
 
@@ -141,12 +142,12 @@ func work(kind: String, text: String, plane: Node3D) -> void:
 	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c)
 	if text == "": return
 	var n := 1 # The same word again counts up instead of repeating.
-	for l in plane.get_children(): if l is Label3D and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
+	for l in plane.get_children(): if l is Solid and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
 	var l := tell(plane, text if n == 1 else "%s ×%d" % [text, n], c.lerp(Color.WHITE, 0.55)); l.set_meta("word", text); l.set_meta("n", n)
 
 # How much changed in the project is only text, at once. A newer total replaces the older one.
 func changes(text: String, plane: Node3D) -> void:
-	for l in plane.get_children(): if l is Label3D and l.has_meta("long") and not l.has_meta("cue"): l.free()
+	for l in plane.get_children(): if l is Solid and l.has_meta("long") and not l.has_meta("cue"): l.free()
 	tell(plane, text, TINT.edit.lerp(Color.WHITE, 0.55), INK, 6.0)
 
 # A failure is a storm cloud ahead, and the plane flies through it. Another one before it gets there makes it bigger.

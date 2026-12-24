@@ -1,5 +1,6 @@
 # Compare consecutive frames of the real chase camera through a burst of tools.
 extends SceneTree
+const Solid := preload("res://common/solid_text.gd")
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -13,7 +14,7 @@ func run() -> void:
 	var data := {"turn":"test","app":"codex","kind":"command","tool":"test","ok":true}
 	scene.act.receive("turn.started", data)
 	var first = scene.pilot("test")
-	var labels = func(): return first.get_children().filter(func(n): return n is Label3D and n.text == "go!" and not n.is_queued_for_deletion())
+	var labels = func(): return first.get_children().filter(func(n): return n is Solid and n.text == "go!" and not n.is_queued_for_deletion())
 	var opening = labels.call()
 	scene.act.receive("user.followup",data)
 	var followup = labels.call()
@@ -21,7 +22,7 @@ func run() -> void:
 		quit(2)
 		return
 	scene.act.receive("user.words", {"turn":"test","app":"codex","text":"Show my words"})
-	var cues = first.get_children().filter(func(n): return n is Label3D and n.has_meta("cue") and not n.is_queued_for_deletion())
+	var cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
 	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
 		quit(3)
 		return
@@ -84,7 +85,7 @@ func signs(scene, plane) -> bool:
 	tool.call("tool.finished", "a", "Mix the paint")
 	step.call(1.0)
 	step.call(9.0)
-	if plane.tool_text.text != "Dry the paint" or plane.tool_text.modulate.a < 1.0: quit(6); return false
+	if plane.tool_text.text != "Dry the paint" or plane.tool_text.alpha < 1.0: quit(6); return false
 	tool.call("tool.finished", "c", "Dry the paint")
 	step.call(1.0)
 	if plane.tool_text.text == "": quit(7); return false
@@ -147,6 +148,7 @@ func ship(host) -> bool:
 	var at = func(where: Vector3) -> float: return view.eye.unproject_position(where).y
 	if view.above.text != "Dry the paint" or view.below.text != "editing wings.md" or not view.above.visible or not view.below.visible: quit(21); return false
 	if at.call(view.above.position) >= at.call(view.ship.position) or at.call(view.below.position) <= at.call(view.ship.position): quit(22); return false
+	if not view.above.mesh is TextMesh or view.above.mesh.depth <= 0.0 or not view.below.mesh is TextMesh: quit(25); return false
 	if view.act.yours.visible or view.act.tool.text != "": quit(23); return false
 	view._process(6.0)
 	if view.above.visible: quit(24); return false

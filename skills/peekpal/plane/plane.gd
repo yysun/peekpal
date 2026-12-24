@@ -62,13 +62,12 @@ func build() -> void:
 # What its tool does, below it.
 var tool := preload("res://common/tool_label.gd").new()
 var font: Font
-var tool_text := Label3D.new()
+var tool_text := preload("res://common/solid_text.gd").new()
 var heard := "" # The last message of its agent.
 
 func write() -> void:
-	var under := Node3D.new(); add_child(under); under.position = Vector3(0, -1.3, 0); var l := tool_text; under.add_child(l) # Its own node, apart from the labels above.
-	l.font = font; l.font_size = 80; l.outline_size = 24; l.pixel_size = 0.0038; l.outline_modulate = Color(0.05, 0.07, 0.14); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true
-	l.render_priority = 2; l.outline_render_priority = 1; l.width = 2600; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var under := Node3D.new(); add_child(under); under.position = Vector3(0, -1.3, 0); under.add_child(tool_text) # Its own node, apart from the labels above.
+	tool_text.font = font; tool_text.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); tool_text.fit(0.35, 10.0, VERTICAL_ALIGNMENT_TOP)
 
 # True for a message that has not been heard yet.
 func hear(text: String) -> bool:
@@ -79,7 +78,7 @@ func quiet() -> void: heard = ""; tool.clear(); signs(0.0)
 
 func signs(d: float) -> void:
 	tool.step(d, turn == null)
-	tool_text.text = tool.text; tool_text.modulate.a = tool.alpha; tool_text.outline_modulate.a = tool.alpha
+	tool_text.text = tool.text; tool_text.alpha = tool.alpha
 
 # It comes in from the side, a little behind its place.
 func join(id, near: Node3D, first: bool) -> void:

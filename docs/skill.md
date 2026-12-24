@@ -71,7 +71,7 @@ Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. *
 
 ## Your messages on screen
 
-Plane, Voyage and Living Type show each message you send, cut to about 160 letters, for 5 to 8 seconds. Plane has it above the plane, Voyage above the ship, and Living Type in place of the top line. Kart does not show it. **Keep this in mind when you share your screen.** To hide them, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
+Plane, Voyage and Living Type show each message you send, cut to about 160 letters, for 5 to 8 seconds. Plane has it above the plane and Voyage above the ship, in small solid letters, and Living Type in place of the top line. Kart does not show it. **Keep this in mind when you share your screen.** To hide them, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
 
 Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. Plane shows **go!** instead, as it does for a turn that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
 
