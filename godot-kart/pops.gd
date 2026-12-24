@@ -35,13 +35,13 @@ func shatter(where: Vector3, c: Color, count: int, push: Vector3) -> void:
 # What a smashed cube stood for. It rises from the car and fades.
 func say(one: Dictionary) -> void:
 	var l := Label3D.new(); var words: Array = one.words.keys().slice(0, 3).map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
-	l.text = "  ·  ".join(words) + ("  …" if one.words.size() > 3 else ""); l.font = bold; l.font_size = 96; l.outline_size = 26; l.pixel_size = 0.0115; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1
+	l.text = "  ·  ".join(words) + ("  …" if one.words.size() > 3 else ""); l.font = bold; l.font_size = 96; l.outline_size = 26; l.pixel_size = 0.0085; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1
 	l.modulate = one.color if one.kind == "failed" else one.color.lerp(Color.WHITE, 0.55); l.outline_modulate = Color(0.05, 0.07, 0.14) if one.kind != "failed" else Color(1.0, 0.95, 0.92)
 	# It travels with the car. The last one moves up a row, and older ones go, so they never climb into the headline.
 	var rows: Array = one.car.get_children().filter(func(c): return c is Label3D and not c.is_queued_for_deletion())
 	for other in rows.slice(0, -1): other.queue_free()
-	if not rows.is_empty(): rows[-1].position.y = 4.15
-	one.car.add_child(l); l.position = Vector3(0, 2.9, 0); pop(l, 0.0)
+	if not rows.is_empty(): rows[-1].position.y = 3.25
+	one.car.add_child(l); l.position = Vector3(0, 2.4, 0); pop(l, 0.0)
 	var t := l.create_tween(); t.tween_interval(1.3); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free)
 
 func solid(text: String, f: Font, tall: float, face: Color, to: Node3D, where: Vector3, late: float) -> void:

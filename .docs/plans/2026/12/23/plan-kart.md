@@ -41,20 +41,20 @@ The trial in `godot-kart/` already drives, replays and passes `node godot/e2e.mj
 
 ### 1. The trial becomes a viewer
 
-- [ ] `godot-kart/`: name without "trial", trial-only options removed.
-- [ ] `package.json`: `dev:godot-kart` and `show:godot-kart`.
+- [x] `godot-kart/`: name without "trial", trial-only options removed.
+- [x] `package.json`: `dev:godot-kart` and `show:godot-kart`.
 
 ### 2. What is shown can be read
 
-- [ ] `letters.gdshader`, `pops.gd`: the shown headline stays in front of the camera and the scenery, and long ones shrink to two lines where possible.
-- [ ] `pops.gd`: a headline is let go only while work runs.
-- [ ] `pops.gd`: a label for each smashed cube.
-- [ ] `main.gd`: wait for a spin-out, cut to far cars, flash at a cut and at the start and end of a replay, and show parked cars above the controls.
+- [x] `letters.gdshader`, `pops.gd`: the shown headline stays in front of the camera and the scenery, and long ones shrink to two lines where possible.
+- [x] `pops.gd`: a headline is let go only while work runs.
+- [x] `pops.gd`: a label for each smashed cube.
+- [x] `main.gd`: wait for a spin-out, cut to far cars, flash at a cut and at the start and end of a replay, and show parked cars above the controls.
 
 ### 3. It is documented
 
-- [ ] `godot-kart/README.md` for current behaviour, without the trial.
-- [ ] `README.md`, `README.zh-CN.md`, `docs/reference.md`, `godot/README.md` and a picture in `docs/`.
+- [x] `godot-kart/README.md` for current behaviour, without the trial.
+- [x] `README.md`, `README.zh-CN.md`, `docs/reference.md`, `godot/README.md` and a picture in `docs/`.
 
 ## Plan review
 
@@ -65,3 +65,15 @@ The trial in `godot-kart/` already drives, replays and passes `node godot/e2e.mj
 AR risk: low — a separate viewer, no server, stream or stored format changes, removed by deleting a folder.
 AR review round: 1; reviewer: not applicable
 AR passed: no blocking architecture flaws
+
+## Changes while building
+
+- Headlines have a fourth, smaller size on three lines, so 122 letters fit. The plan had two lines "where possible".
+- A commit that lands during a replay still gets its cup. Voyage leaves it out.
+- The search for a free cup place ends after one lap. In the trial it could have run forever on a full circuit.
+- At most two labels show at once, kept below the part names.
+
+## Evidence
+
+- `cf71ca4` viewer, scripts and docs. The delivery commit adds smaller labels and the picture.
+- 58 of 58 unit tests, 6 of 6 terminal E2E cases, and the shared viewer check in this repository and in a fresh clone.
