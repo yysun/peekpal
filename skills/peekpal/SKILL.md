@@ -1,6 +1,6 @@
 ---
 name: peekpal
-description: Open or focus PeekPal for this project on macOS, or switch its live visualization between Plane, Voyage, Kart and Living Type. Use when the user requests PeekPal, watching project activity or changing a PeekPal view. Reads local Claude Code and Codex Desktop chats.
+description: Open or focus PeekPal for this project on macOS or Windows x64, or switch its live visualization between Plane, Voyage, Kart and Living Type. Use when the user requests PeekPal, watching project activity or changing a PeekPal view. Reads local Claude Code and Codex Desktop chats.
 metadata:
   version: "1.0.0"
 ---
@@ -9,7 +9,10 @@ metadata:
 
 Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, may appear on screen. The user’s own messages and the labels of tools and files do not. Only if the user asks to see them, close the window and launch with `PEEKPAL_SHOW_MESSAGES=1` set. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
 
-Run `/bin/bash "<absolute skill directory>/live.sh"` with an optional view name. Resolve the launcher relative to this SKILL.md. Use normal macOS GUI permissions. First use may download and verify the signed Godot 4.8 runtime.
+Resolve the launcher beside this SKILL.md. Run from the selected workspace with normal desktop permissions. First use may download and verify Godot 4.8.
+
+- On Windows x64 use native Windows PowerShell, not WSL. Run `powershell.exe -NoProfile -File "<absolute skill directory>\live.ps1"` with an optional view name. Use the physical local path. If policy blocks scripts or the local helper, report it without changing policy.
+- On macOS run `/bin/bash "<absolute skill directory>/live.sh"` with an optional view name.
 
 | Requested view | Argument |
 | --- | --- |

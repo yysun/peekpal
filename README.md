@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**An agent skill for watching Codex Desktop and Claude Code work** (macOS only for now).
+**An agent skill for watching Codex Desktop and Claude Code work** (macOS and [Windows x64 preview](docs/skill.md#windows-x64)).
 
 Glance at a second screen to see what your agents are working on, what changed and when they finish. Choose one of four Godot views, replay what you missed or use an optional local model to explain the changes.
 
@@ -14,7 +14,7 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 ## Quick start
 
-**1. Install.** Paste this into Codex Desktop or Claude Code on your Mac:
+**1. Install.** Paste this into Codex Desktop or Claude Code on macOS or native Windows x64:
 
 ```text
 Install the PeekPal skill from https://github.com/yysun/peekpal/tree/main/skills/peekpal

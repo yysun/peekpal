@@ -2,7 +2,7 @@
 
 Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/`, and the specs in `tests/`, are history: confirm their rules against the code and the living docs below.
 
-The repository holds two separate products that share no code: the macOS skill, and the server with its CLI and clients. A change wanted in both is made in both. `skill-tests/parity.test.mjs` compares their prices and story prompt.
+The repository holds two separate products that share no code: the macOS and Windows skill, and the server with its CLI and clients. A change wanted in both is made in both. `skill-tests/parity.test.mjs` compares their prices and story prompt.
 
 ## Both
 
@@ -14,7 +14,7 @@ The repository holds two separate products that share no code: the macOS skill, 
 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
-| Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `live.sh`, `runtime.sh` | [Skill](../docs/skill.md) | current |
+| Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `live.ps1`, `inventory.cs`, `live.sh`, `runtime.sh` | [Skill](../docs/skill.md) | current |
 | Local headlines | Optional Ollama stories from Codex chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
 | Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests | [Development](../docs/skill.md#development) | current |
 

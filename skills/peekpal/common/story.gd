@@ -1,5 +1,6 @@
 # Same prompt, JSON fields and merge rules as server/src/ollama-story.js.
 extends RefCounted
+const Win := preload("res://common/windows.gd")
 const Shell := preload("res://common/shell.gd")
 const PROMPT := "res://common/local-update.md"
 var headline := ""
@@ -11,8 +12,13 @@ static func overview(project: String) -> Dictionary:
 	var result := {"name":project.get_file()}
 	var paths := []
 	# Never follow symlinks or read a device, pipe or linked private file.
-	if Shell.run("/usr/bin/find",[project,"-maxdepth","1","-type","f","-links","1","-iname","readme*","-print"],paths) != 0: return result
-	var names: PackedStringArray = paths[0].split("\n",false)
+	var names := PackedStringArray()
+	if OS.get_name() == "Windows":
+		if not Win.run("readme",project,paths): return result
+		for line in paths[0].replace("\r","").split("\n",false): names.append(Marshalls.base64_to_utf8(line))
+	else:
+		if Shell.run("/usr/bin/find",[project,"-maxdepth","1","-type","f","-links","1","-iname","readme*","-print"],paths) != 0: return result
+		names = paths[0].split("\n",false)
 	names.sort()
 	var allowed := RegEx.create_from_string("(?i)^readme([.](md|markdown|mdx|rst|adoc|txt))?$")
 	for path in names:
@@ -112,14 +118,19 @@ static func markdown(title: String, points: Array, about := "") -> String:
 static func saved(project: String, home: String, uid: String) -> String:
 	var path := home.path_join("usage.sqlite")
 	if not path.is_absolute_path() or not FileAccess.file_exists(path): return ""
-	var stat := []
-	if Shell.run("/usr/bin/stat",["-f","%u %l %Op",path],stat) != 0: return ""
-	var fields: PackedStringArray = stat[0].strip_edges().split(" ")
-	if fields.size() != 3 or fields[0] != uid or fields[1] != "1" or not fields[2].begins_with("100") or not fields[2].ends_with("00"): return ""
+	if OS.get_name() == "Windows":
+		project = project.replace("/","\\")
+	else:
+		var stat := []
+		if Shell.run("/usr/bin/stat",["-f","%u %l %Op",path],stat) != 0: return ""
+		var fields: PackedStringArray = stat[0].strip_edges().split(" ")
+		if fields.size() != 3 or fields[0] != uid or fields[1] != "1" or not fields[2].begins_with("100") or not fields[2].ends_with("00"): return ""
 	var now := int(Time.get_unix_time_from_system()*1000)
 	var sql := "PRAGMA trusted_schema=OFF;PRAGMA query_only=ON;SELECT hex(substr(markdown,1,16385)) FROM stories WHERE project='%s' AND at<=%d AND (SELECT user_version FROM pragma_user_version)=2 ORDER BY at DESC,id DESC LIMIT 1;" % [project.replace("'","''"),now]
 	var rows := []
-	if Shell.run("/usr/bin/sqlite3",["-readonly","-init","/dev/null","-batch","-noheader",path,sql],rows) != 0: return ""
+	if OS.get_name() == "Windows":
+		if not Win.run("story",path,rows,sql): return ""
+	elif Shell.run("/usr/bin/sqlite3",["-readonly","-init","/dev/null","-batch","-noheader",path,sql],rows) != 0: return ""
 	var text: String = rows[0].strip_edges().hex_decode().get_string_from_utf8()
 	return text if text.length() <= 16384 else ""
 

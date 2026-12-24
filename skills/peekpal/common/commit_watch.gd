@@ -9,7 +9,10 @@ func git(project: String, args: Array) -> String:
 	var output := []
 	var command := ["LC_ALL=C", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0", "/usr/bin/git",
 		"--no-optional-locks", "-C", project, "-c", "core.fsmonitor=false", "-c", "log.showSignature=false"]
-	if Shell.run("/usr/bin/env", command + args, output) != 0: return ""
+	if OS.get_name() == "Windows":
+		var exe := OS.get_environment("PEEKPAL_GIT")
+		if not exe.is_absolute_path() or Shell.run(exe,command.slice(4) + args,output) != 0: return ""
+	elif Shell.run("/usr/bin/env", command + args, output) != 0: return ""
 	return output[0].strip_edges()
 
 func reset() -> void:

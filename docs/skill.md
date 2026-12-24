@@ -1,6 +1,6 @@
 # PeekPal views
 
-On macOS, ask Codex to **use $peekpal to watch this project**, or type **/peekpal** in Claude Code. Keep the window private. Progress messages from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
+On macOS or native Windows x64, ask Codex to **use $peekpal to watch this project**, or type **/peekpal** in Claude Code. Keep the window private. Progress messages from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
 
 ## Switch views
 
@@ -49,7 +49,19 @@ The skill is the folder [skills/peekpal](../skills/peekpal). It needs no checkou
 
 Restart Codex if the skill is missing from the picker. The first launch needs an installed Godot 4.8 or internet access. The launcher imports assets in a local cache. Close and reopen PeekPal to load changed sources.
 
-The launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. The skill does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
+The Mac launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. The skill does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
+
+### Windows x64
+
+Preview pending a native Windows test. Extract the ZIP so `peekpal\SKILL.md` sits directly under `%USERPROFILE%\.agents\skills` for Codex or `%USERPROFILE%\.claude\skills` for Claude Code. Restart the agent. Both launchers read both sources. From a local project you can also run the Codex copy directly in PowerShell.
+
+```powershell
+powershell.exe -NoProfile -File "$env:USERPROFILE\.agents\skills\peekpal\live.ps1" plane
+```
+
+Use 64-bit Windows PowerShell 5.1 on Windows 10 or 11. Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are outside this preview. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
+
+The launcher downloads the official Windows Godot 4.8 archive, checks SHA-512 and verifies the executable with SHA-256 on each launch. It builds the bundled file helper with the Windows .NET Framework compiler and imports the viewer under %LOCALAPPDATA%\PeekPal. No separate SDK is needed. If a policy blocks scripts or local executables, contact your administrator. Close the viewer before clearing that cache. Saved settings and stories stay in the separate history folder.
 
 ## What you see
 
@@ -82,6 +94,8 @@ Very short messages, pasted blocks and messages that look like they hold a passw
 
 ## Development
 
+On Windows run `node --test skill-tests/windows.test.mjs` to launch a real window using disposable homes. The development commands below target macOS.
+
 Run `npm run show:godot -- plane` to watch a failed command, retry and commit in a temporary copy of the skill. Choose `plane` (default), `voyage`, `kart` or `live-type`. Close the window to stop.
 
 Run `npm run test:e2e` to check all four views headlessly, or `npm run test:e2e -- plane` for one. Both commands use disposable Codex logs and Git history. They need Node.js, Git and Godot 4.8, with no server or model.
@@ -111,6 +125,7 @@ They install a copy of the folder on disposable homes and open no window. Only t
 | `story_cache.gd` | Read and atomically replace the latest JSON story for one workspace and verified owner. |
 | `story_chat.gd` | Keep a chat’s recent messages, state and counts in memory for a day, and pick what a story gets. |
 | `story.gd` | Read the optional SQLite fallback, format local story requests and merge workstreams. |
+| `windows.gd` | Decode Windows file metadata and call the native helper for private storage. |
 | `shell.gd` | Escape arguments and start every system program. Never call `OS.execute` directly. |
 | `usage.gd`, `rates.json` | Count tokens and estimate per-turn API cost. |
 | `replay.gd`, `controls.gd` | Select time ranges, pause, seek, restore live activity and handle keyboard input. |

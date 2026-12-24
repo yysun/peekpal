@@ -174,6 +174,9 @@ func _process(d: float) -> void:
 	interval = 0.25
 	if FileAccess.file_exists(request):
 		var key := FileAccess.get_file_as_string(request).strip_edges()
+		if client.windows:
+			get_window().grab_focus()
+			if key == "focus": key = selected
 		if VIEWS.has(key):
 			select_view(key)
 			if selected == key: DirAccess.remove_absolute(request)

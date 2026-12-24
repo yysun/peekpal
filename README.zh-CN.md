@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-**PeekPal 是一款智能体技能，让你实时看到 Codex Desktop 和 Claude Code 在做什么**（目前仅支持 macOS）。
+**PeekPal 是一款智能体技能，让你实时看到 Codex Desktop 和 Claude Code 在做什么**（支持 macOS 和 [Windows x64 预览版](docs/skill.md#windows-x64)）。
 
 瞥一眼副屏，就知道编程助手在忙什么、改了什么、任务做完了没有。你可以在四种 Godot 视图之间切换，回放错过的进展，也可以让本地模型解释这次改动。
 
@@ -14,7 +14,7 @@
 
 ## 快速上手
 
-**1. 安装。** 在 Mac 上，将下面这段话粘贴到 Codex Desktop 或 Claude Code：
+**1. 安装。** 在 Mac 或 Windows x64 上，将下面这段话粘贴到 Codex Desktop 或 Claude Code：
 
 ```text
 安装 PeekPal 技能：https://github.com/yysun/peekpal/tree/main/skills/peekpal

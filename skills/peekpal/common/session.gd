@@ -7,6 +7,8 @@ signal activity(event: String, data: Dictionary)
 signal narration(text: String)
 signal status(state: String, count: int)
 
+const WindowsLogs = preload("res://common/windows.gd")
+var windows := OS.get_name() == "Windows"
 const CodexLog = preload("res://common/codex_log.gd")
 const Shell = preload("res://common/shell.gd")
 const ClaudeLog = preload("res://common/claude_log.gd")
@@ -65,6 +67,10 @@ func follow(path: String, workspace: String, codex: String, claude: String) -> v
 	claude_home = claude if path == "" else ""
 	claude_root = claude.path_join("projects").path_join(unnamed.sub(project, "-", true))
 	root = path if path != "" else codex.path_join("sessions")
+	if windows:
+		if path == "" and project.is_absolute_path() and root.is_absolute_path():
+			uid = "windows" # The inventory checks the token SID.
+		return
 	var result := []
 	if not project.is_absolute_path() or not root.is_absolute_path() or Shell.run("/usr/bin/id", ["-u"], result) != 0:
 		status.emit("unavailable", 0)
@@ -165,8 +171,11 @@ func header(file: FileAccess, path: String) -> Dictionary:
 	var m = row.get("payload")
 	if not m is Dictionary or m.get("id") != match_id.get_string(1) or m.get("originator") != "Codex Desktop" or not m.get("source") is String or m.source != "vscode" or not m.get("thread_source") is String or m.thread_source != "user" or m.get("parent_thread_id"): return {}
 	var cwd = m.get("cwd")
-	if not cwd is String or not cwd.is_absolute_path(): return {}
-	if cwd != project:
+	if not cwd is String: return {}
+	if windows:
+		if not WindowsLogs.matches(cwd,project): return {}
+	elif not cwd.is_absolute_path(): return {}
+	elif cwd != project:
 		var resolved := []
 		if cwd.contains("\n") or Shell.run("/bin/realpath", [cwd], resolved) != 0 or resolved[0].trim_suffix("\n") != project: return {}
 	var owners := [m.get("creator_account_id"), m.get("creator_user_id")]
@@ -183,6 +192,7 @@ func blocked(reason: String) -> Dictionary:
 # List the logs in a folder, or null if they cannot be read. Codex moves files while this runs, so
 # stat skips the ones that just left, and find gets another try before the folder counts as unreadable.
 func list(folder: String, parent: String, options := []):
+	if windows: return WindowsLogs.list_logs(folder, not options.is_empty())
 	# A new home has no such folder yet. That is waiting, not an error.
 	if parent != "" and not DirAccess.dir_exists_absolute(folder):
 		return null if DirAccess.dir_exists_absolute(parent) and DirAccess.open(parent) == null else PackedStringArray()

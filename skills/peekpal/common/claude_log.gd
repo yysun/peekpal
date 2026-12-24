@@ -65,6 +65,10 @@ func place(row: Dictionary) -> void:
 
 # As inWorkspace in server/src/claude-chats.js: a nested Git checkout has its own conversations.
 func in_workspace(cwd: String) -> bool:
+	if OS.get_name() == "Windows":
+		cwd = cwd.replace("\\","/").trim_prefix("//?/")
+		if cwd.left(project.length()).nocasecmp_to(project) != 0: return false
+		cwd = project + cwd.substr(project.length())
 	if cwd == project: return true
 	if not cwd.begins_with(project + "/") or cwd.simplify_path() != cwd: return false
 	while cwd != project:
