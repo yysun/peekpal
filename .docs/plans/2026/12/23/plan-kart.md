@@ -72,9 +72,10 @@ AR passed: no blocking architecture flaws
 - A commit that lands during a replay still gets its cup. Voyage leaves it out.
 - The search for a free cup place ends after one lap. In the trial it could have run forever on a full circuit.
 - Added at the user's request: a launch when a turn starts, and a cheer when the car passes a new cup. Commits are reported after a turn, when the car only rolls, so a new cup counts as something still ahead.
+- A files cube after a turn, from the Git totals the stream already had. The sample stories use the edit tool, so they hid that real chats mostly edit through commands.
 - At most two labels show at once, kept below the part names. They were later made smaller and kept to file changes and failed commands, at the user's request.
 
 ## Evidence
 
-- `cf71ca4` viewer, scripts and docs. The delivery commit adds smaller labels and the picture.
+- `cf71ca4` viewer, scripts and docs. `917c26b` labels clear of the headline. `9548b0c` launch, commit cheer and fewer, smaller labels. The delivery commit adds the files cube.
 - 58 of 58 unit tests, 6 of 6 terminal E2E cases, and the shared viewer check in this repository and in a fresh clone.

@@ -166,11 +166,21 @@ func trophies(d: Dictionary) -> void:
 func label(d: Dictionary) -> String:
 	return "edit" if d.kind == "edit" and d.ok else "command failed" if d.kind == "command" and not d.ok else ""
 
+# The work not committed yet, or that of the new commits once nothing is left. Git counts every change, also those made by shell commands.
+func files(d: Dictionary) -> String:
+	var g: Dictionary = d.uncommitted if d.uncommitted.files > 0 else d.committed; var out: Array[String] = []
+	if g.files > 0: out.append("%d file%s +%d −%d" % [g.files, "" if g.files == 1 else "s", g.added, g.deleted])
+	if d.untracked != null and d.untracked > 0: out.append("%d new" % d.untracked)
+	return "  ·  ".join(out)
+
 func react(event: String, d: Dictionary) -> void:
 	var k: Node3D = driver(d.turn) if d.has("turn") else null
 	if event == "turn.finished" and d.outcome == "stopped" and k != null: k.spin = 1.0
 	crew()
-	if event == "git.changed": trophies(d); return
+	if event == "git.changed":
+		trophies(d); var text := files(d)
+		if text != "": pops.cube("files", text, star)
+		return
 	k = driver(d.turn) if d.has("turn") else null
 	if k == null: return
 	if event == "turn.started": k.boost = 1.0; pops.ring(k, TINT.get(k.app, Color.WHITE)); pops.tell(k, "go!", Color(1.0, 0.95, 0.84))

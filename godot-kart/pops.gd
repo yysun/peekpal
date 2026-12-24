@@ -4,7 +4,7 @@ extends Node3D
 const READ := 8.0
 const INK := Color(0.05, 0.07, 0.14)
 const GOLD := Color(1.0, 0.84, 0.35)
-const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.85, 0.45), "read": Color(0.25, 0.55, 1.0), "search": Color(0.30, 0.80, 1.0), "web": Color(0.15, 0.85, 0.85), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.80, 0.85, 0.95), "thought": Color(0.65, 0.35, 1.0), "failed": Color(1.0, 0.10, 0.08)}
+const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.85, 0.45), "files": Color(0.15, 0.85, 0.45), "read": Color(0.25, 0.55, 1.0), "search": Color(0.30, 0.80, 1.0), "web": Color(0.15, 0.85, 0.85), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.80, 0.85, 0.95), "thought": Color(0.65, 0.35, 1.0), "failed": Color(1.0, 0.10, 0.08)}
 const PALETTE := [Color(1.0, 0.62, 0.30), Color(0.50, 0.72, 1.0), Color(0.35, 0.95, 0.70), Color(0.92, 0.60, 1.0), Color(0.80, 0.95, 0.40), Color(0.45, 0.90, 1.0)]
 var track: Node3D
 var bold: Font
@@ -42,18 +42,20 @@ func say(one: Dictionary) -> void:
 	if one.words.is_empty(): return
 	var words: Array = one.words.keys().map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
 	var bad: bool = one.kind == "failed"
-	tell(one.car, "  ·  ".join(words), one.color if bad else TINT.edit.lerp(Color.WHITE, 0.55), Color(1.0, 0.95, 0.92) if bad else INK)
+	tell(one.car, "  ·  ".join(words), one.color if bad else TINT.edit.lerp(Color.WHITE, 0.55), Color(1.0, 0.95, 0.92) if bad else INK, 6.0 if one.kind == "files" else 1.8)
 
 # A small label that rises from a car and fades.
-func tell(car: Node3D, text: String, c: Color, edge := INK) -> void:
+func tell(car: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> void:
 	var l := Label3D.new(); l.text = text; l.font = bold; l.font_size = 96; l.outline_size = 30; l.pixel_size = 0.0055; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1
 	l.modulate = c; l.outline_modulate = edge
-	# It travels with the car. The last one moves up a row, and older ones go, so they never climb into the headline.
+	# It travels with the car. The last one moves up a row, and older ones go, so they never climb into the headline. One that stays longer keeps the upper row.
 	var rows: Array = car.get_children().filter(func(c): return c is Label3D and not c.is_queued_for_deletion())
-	for other in rows.slice(0, -1): other.queue_free()
-	if not rows.is_empty(): rows[-1].position.y = 2.95
+	var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
+	for other in rows: if other != upper: other.queue_free()
+	if upper != null: upper.position.y = 2.95
+	if stay > 2.0: l.set_meta("long", true)
 	car.add_child(l); l.position = Vector3(0, 2.4, 0); pop(l, 0.0)
-	var t := l.create_tween(); t.tween_interval(1.3); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free)
+	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free)
 
 # A ring of light that runs out from a car and travels with it.
 func ring(car: Node3D, c: Color) -> void:

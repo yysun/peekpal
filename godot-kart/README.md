@@ -28,9 +28,9 @@ npm run show:godot-kart
 | `tool.finished` | A glass cube on the car's lane, coloured by kind. The car smashes it and gets a short boost. The same kind again makes the cube bigger. A failure is red and makes the car wobble. |
 | `model.replied` | Thinking is a violet cube. |
 | `turn.finished` | The car slows to a roll. An error or limit makes it spin out first. |
-| `git.changed` | Each commit, up to three at once, is a gold cup that pops up beside the road and stays. It is larger from 40 changed lines, and again from 200. The car drives there at once and passes it through confetti, with a small gold "commit". |
+| `git.changed` | Each commit, up to three at once, is a gold cup that pops up beside the road and stays. It is larger from 40 changed lines, and again from 200. The car drives there at once and passes it through confetti, with a small gold "commit". A green cube also comes up after a turn if the project changed. Its label stays for 6 seconds and has the files and lines not committed yet, and the new files Git does not track, such as "3 files +120 −40  ·  2 new". Once everything is committed, it shows the files and lines of the new commits. |
 
-Among cubes, only file changes and failed commands show a small label when smashed, such as "edit ×3" or "command failed". The stream leaves out file names and commands, so a label cannot name them. When a replay brings more cubes than fit on the road, one cube stands for several kinds.
+Among cubes, only file changes and failed commands show a small label when smashed, such as "edit ×3" or "command failed". Files changed by shell commands arrive as commands, so they show only in the green cube after the turn. The stream leaves out file names and commands, so a label cannot name them. When a replay brings more cubes than fit on the road, one cube stands for several kinds.
 
 The camera stays with a car for as long as its turn runs, then moves to another working car. If that one is far away, it cuts there behind a short flash. The small map shows every car.
 
@@ -46,7 +46,7 @@ Work sets a car's speed, in scene units per second:
 
 After 90 seconds without work or a new story, the car drives to the pits and parks, and the headline floats over the lawn. A car the camera is not following goes there as soon as its turn ends.
 
-A replay has headlines and cubes of its own. Going live brings back the live ones. Git changes are not in the history, so a replay has no cups. The race is kept only while the viewer is open.
+A replay has headlines and cubes of its own. Going live brings back the live ones. Git changes are not in the history, so a replay has no cups and no files cube. The race is kept only while the viewer is open.
 
 ## How it is built
 

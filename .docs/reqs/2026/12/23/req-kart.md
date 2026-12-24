@@ -22,6 +22,7 @@ The user likes [Voyage](req-voyage.md) and wants another way to watch the same l
 - [x] **Events** are glass cubes on the car's lane, coloured by kind, which the car smashes. A failed one is red and makes the car wobble.
 - [x] **Smashed file changes and failed commands say so.** A small label pops up and fades: "edit", "edit ×3", or "command failed" in red. Other cubes break without words. File names are not shown, because the stream leaves them out, and the user chose on 23 December not to change the server for this.
 - [x] **Commits** are gold cups that pop up beside the road and stay. More changed lines make a larger cup. The car reaches a new cup soon after, even with nothing running, and passes it through confetti with a small "commit".
+- [x] **A files cube after a turn.** If the project changed, one green cube says how much is not committed yet, such as "3 files +120 −40", for about 6 seconds. On real chats most edits are made by shell commands, so "edit" alone hardly ever showed: 0 edits in 161 tools over two hours.
 - [x] **A turn starts with a launch:** a ring of light as in Voyage, flame, a short boost and a small "go!". The stream does not say whether a person wrote, so a turn that Claude starts by itself looks the same.
 
 ### Shared behaviour
