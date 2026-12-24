@@ -1,6 +1,6 @@
 # Plane plan
 
-[Requirements](../../../../reqs/2026/12/24/req-plane.md) · [Checks](../../../../tests/test-plane.md) · Git base `3f9f950` (branch `kart`, not yet in `main`)
+[Requirements](../../../../reqs/2026/12/24/req-plane.md) · [Checks](../../../../tests/test-plane.md) · Git base `b3ae431` (rebased on `main`)
 
 ## Decisions
 
@@ -66,6 +66,6 @@ AR passed: no blocking architecture flaws
 
 ## Evidence
 
-- `b313ab3` viewer and scripts. The delivery commit adds the documents.
+- `b0f76fd` viewer and scripts. The delivery commit adds the documents.
 - 58 of 58 unit tests, 6 of 6 terminal E2E cases, and the shared viewer check.
 - The terminal E2E cases need a free port. With `peekpal serve` running, set `PEEKPAL_PORT`.
