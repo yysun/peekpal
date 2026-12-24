@@ -1,58 +1,73 @@
 # PeekPal
 
-See what your coding agent is doing without switching back to the chat. PeekPal follows **Claude Code** and **Codex Desktop** on your Mac. It shows live activity on a second screen and uses a local model to summarize what changed and what’s still open.
+**Follow your coding agent without switching back to chat.**
 
-## Choose a view
+PeekPal turns a second screen into a live view of Claude Code and Codex Desktop on your Mac. Glance over to see whether a command failed or work finished. When you come back from a break, read a short summary or replay what you missed.
 
-| [Living Type](godot/README.md) | [Voyage](godot-space/README.md) |
+[Try the demo](#try-the-demo) · [Watch your own project](#watch-your-own-project) · [Replay what you missed](#replay-what-you-missed)
+
+![Voyage showing a ship passing a ringed planet as a new project headline appears](docs/voyage-commit.jpg)
+
+*That ringed planet is a Git commit. The headline ahead is the next project update.*
+
+## Live activity
+
+**Voyage** turns your coding session into a space flight. Tool calls light up as stars. A red star means a tool failed.
+
+| While the agent works | When the update arrives |
 | --- | --- |
-| ![Living Type showing a project headline, two workstreams and a failed command in red](docs/living-type.jpg) | ![Voyage showing a ship approaching a story headline surrounded by stars](docs/voyage.jpg) |
-| Read the project update at a glance. New sentences form from particles while unchanged passages stay in place. Follow tool calls along the bottom and spot failures in red. | Watch the same work unfold in space. Tool calls light up as stars, Git commits become planets, and the engines dim when work finishes. |
+| ![Bright engine trails while Claude runs a command](docs/voyage-active.jpg) | ![Dimmed engines and a new headline with four named stars](docs/voyage.jpg) |
+| The engines flare. The top left shows Claude running a command. | The engines dim. A new headline appears with a star for each part of the story. |
+
+Drag to look back at the route you’ve flown. Scroll or pinch to zoom out. Double-click to return to the ship.
+
+**Living Type** is for reading the details. See what changed and what’s still open, grouped by topic. Updated sentences dissolve into light and reform while the rest stays in place.
+
+![Living Type showing what changed and what remains open under Live activity and Stories, with a failed command in red below](docs/living-type.jpg)
 
 ## Try the demo
 
-You’ll need macOS, Git, [Node.js](https://nodejs.org/) 22.15 or newer and [Godot](https://godotengine.org/download/macos/) 4.8. The commands below assume Godot is in Applications. The demos use sample chats and stories. They don’t read your chats or need Ollama.
+Watch a failed command, a retry and a commit using sample chats. The demo never reads your chats or calls a model.
 
-Clone PeekPal and import Voyage’s sky textures once. There are no npm dependencies to install.
+On your Mac, install Git and [Node.js 22.15+](https://nodejs.org/). Put [Godot 4.8](https://godotengine.org/download/macos/) in Applications. Paste this into Terminal to install PeekPal and launch Voyage.
 
 ```sh
 git clone https://github.com/yysun/peekpal.git "$HOME/peekpal"
 cd "$HOME/peekpal"
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-space --import
+npm run show:godot-space
 ```
 
-Run either demo from that folder. Close the window to stop it before trying the other one.
+Close the Voyage window, then try the same task in Living Type.
 
 ```sh
-npm run show:godot        # Living Type
-npm run show:godot-space  # Voyage
+cd "$HOME/peekpal"
+npm run show:godot
 ```
-
-Both demos show the same task. Look for a failed command, a retry and a new headline as the work finishes.
 
 ## Watch your own project
 
-For project summaries, install and start [Ollama](https://ollama.com/), then download the model once.
+The viewer follows one project. The server saves [usage history](#usage-history) across all supported local projects. These steps assume you installed PeekPal in `~/peekpal` above.
+
+### 1. Set up summaries once
+
+Start [Ollama](https://ollama.com/) and download the model that writes project updates on your Mac.
 
 ```sh
 ollama pull gemma4:e4b
 ```
 
-**Before you start**, the viewer shows one project, but the server saves usage history across all supported local projects. [See what gets saved](#usage-history).
+### 2. Start PeekPal in the folder your agent uses
 
-**1. Start the server.** Open a terminal in the root of the project you want to follow. Leave this command running.
+In Terminal, open your project folder. For Codex Desktop, use the exact workspace folder. Run this command and leave it running.
 
 ```sh
 node "$HOME/peekpal/bin/peekpal.js" serve
 ```
 
-**2. Open a viewer.** In a second terminal in that same project folder, choose one of these commands.
+### 3. Open your preferred view
 
-**Living Type**
-
-```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot" -- --project="$(pwd -P)"
-```
+Open a second Terminal tab in **the same project folder**. Run one of the following commands.
 
 **Voyage**
 
@@ -60,35 +75,36 @@ node "$HOME/peekpal/bin/peekpal.js" serve
 /Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-space" -- --project="$(pwd -P)"
 ```
 
-Prefer plain text? Run `node "$HOME/peekpal/bin/peekpal.js" watch` in that second terminal to print stories as they arrive.
+**Living Type**
 
-**3. Give your agent a task.** For example, ask it to run a test and explain the result. Watch the activity line first. PeekPal restores the last saved story if one exists, then waits for new chat messages before asking the model for an update.
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot" -- --project="$(pwd -P)"
+```
 
-Close the viewer and press **Ctrl+C** in the server terminal to stop PeekPal.
+### 4. Give your agent a task
 
-## Live activity
+Ask your agent to run a test and explain the result. Activity appears first. The local model updates the headline when it has something worth reporting.
 
-The top line shows the current activity, elapsed time, tokens and estimated API cost. The estimate uses list prices and can differ from your subscription charges. Activity comes directly from local logs. Codex records tool calls when they finish.
+On first launch, PeekPal waits for new messages. Next time, it restores your last saved story.
 
-Stories arrive separately. PeekPal combines work from both apps into one project update. The model may skip minor changes or misread a conversation. Check the original chat before relying on a summary.
+**To stop**, close the viewer and press **Ctrl+C** in the first terminal.
 
-**Back after a break?** Each viewer can replay what you missed since your last visit, up to a week. Git changes appear only live.
+## Replay what you missed
 
-| Key | Action |
-| --- | --- |
-| **1** / **2** / **3** | Replay the last hour, day or week |
-| **Space** | Pause or resume replay |
-| **Esc** | Return to live activity |
+PeekPal automatically replays work since your last visit, up to a week back. It skips through quiet stretches. Git changes appear only live, so replays don’t include commit planets.
 
-In Voyage, drag to look around and scroll or pinch to zoom. Press **R** or double-click to resume the automatic camera.
+- **1**, **2** or **3** replay the last hour, day or week.
+- **Space** pauses or resumes playback.
+- **Esc** jumps to live activity.
 
 ## Usage history
 
-PeekPal sends chat excerpts to Ollama on your Mac for summaries. The server listens on `127.0.0.1:4321` by default. The first summary can also use your project README.
+PeekPal sends chat excerpts to Ollama on your Mac. It can also use your README for the first summary. Check important details against the original chat.
 
-At startup and when you request a replay, the server updates `~/.peekpal/usage.sqlite` across supported projects. It stores project and chat file paths, activity counts, timestamps, model names and generated stories. It doesn’t archive raw chat messages or commands. **Keep the database private.** Stories can include sensitive details, and saved history can outlive deleted chats.
+At startup and on replay, PeekPal saves usage counts, timestamps, model names, project and chat paths, and generated stories in `~/.peekpal/usage.sqlite`. It doesn’t store raw chats or commands there. **Keep this file private.** Summaries can contain sensitive details and survive chat deletion.
 
-To refresh history and see time, tool failures, tokens and estimated costs by project and week, run these commands from the PeekPal folder.
+<details>
+<summary>See time, tokens, failed tools and estimated cost by project</summary>
 
 ```sh
 cd "$HOME/peekpal"
@@ -96,10 +112,14 @@ npm run --silent export
 npm run --silent report
 ```
 
+Costs use public API prices. Your subscription charges may differ.
+
+</details>
+
 ## Troubleshooting
 
-- **Viewer says disconnected.** Check that the server is still running and both terminals are in the same project folder. Compare `pwd -P` in each.
-- **No activity.** Codex Desktop must use the exact project folder. Worktrees and subfolders count separately. Claude Code includes subfolders. PeekPal skips subagents, ChatGPT-hosted chats and Codex projects with mixed account identities.
-- **Activity appears but the story hasn’t changed.** Tool events alone don’t trigger summaries. Wait for a new reply, check the server terminal for errors and run `ollama list` to confirm `gemma4:e4b` is installed. Summaries run at least 20 seconds apart.
+- **Disconnected?** Check that the server is running. Both terminals must start in the same project folder.
+- **Missing activity?** Claude Code includes subfolders. Codex worktrees and subfolders count separately. PeekPal skips subagents, ChatGPT-hosted chats and Codex projects with mixed account identities.
+- **No new story?** Codex reports tools when they finish. Tool calls alone don’t trigger summaries. Wait for a reply, then check the server for errors and run `ollama list` to confirm `gemma4:e4b` is installed.
 
-See the [technical reference](docs/reference.md) for custom ports, chat selection, the event stream, history API and development commands.
+[Voyage controls](godot-space/README.md#move-around) · [Living Type replay](godot/README.md#replay) · [Terminal commands and technical reference](docs/reference.md)
