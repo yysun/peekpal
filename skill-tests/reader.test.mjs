@@ -344,12 +344,17 @@ test('tools carry a short label and plans their steps, for any view', async t =>
   const item = fields => event('item_completed', { item: { id: 'i' + ++n, status: 'completed', ...fields } })
   c.append(claudeUser('Paint the wings') + call('Bash', { command: 'Private command', description: 'Fix the paint' }) + call('Edit', { file_path: '/Private/wings.md', old_string: 'Private' }) +
     call('Grep', { pattern: 'tail' }) + call('Bash', { command: 'Private', description: 'Use password=Private' }) + call('Skill', { skill: 'Private' }) +
-    plan({ items: [step('Mix', 'completed'), step('Paint', 'in_progress'), step('Dry', 'pending')] }) + plan({ advance: true }) + plan({ done: [3], start: 1 }) + plan({ done: [9], start: 9 }) +
+    claudeRow('assistant', [{ type: 'text', text: 'Mixing now' }], {}, { id: 'both', stop_reason: 'tool_use' }) +
+    claudeRow('assistant', [{ type: 'tool_use', id: 'both1', name: 'mcp__ccd_turn__update_plan', input: { intro: 'Private, as this reply has text' } }], {}, { id: 'both', stop_reason: 'tool_use' }) +
+    plan({ intro: 'I will paint the wings.', items: [step('Mix', 'completed'), step('Paint', 'in_progress'), step('Dry', 'pending')] }) + plan({ advance: true }) + plan({ done: [3], start: 1 }) + plan({ done: [9], start: 9 }) +
     call('mcp__mail__search', { query: 'Private', description: 'Private' }) + call('mcp__ccd_turn__wrap_up', { recap: 'Private' }))
   codex.append(item({ type: 'CommandExecution', exit_code: 0, command: ['/bin/zsh', '-lc', 'make wings\nPrivate'], aggregated_output: 'Private' }) +
     item({ type: 'FileChange', changes: { '/Private/wing.md': { type: 'update' }, '/Private/tail.md': { type: 'add' } } }) + item({ type: 'CommandExecution', exit_code: 0, command: 'export API_KEY=Private' }))
   await r.until((name, d) => name === 'plan.changed' && d.steps.every(s => s.state === 'done'), 'plan')
   await r.until((name, d) => name === 'tool.finished' && d.tool === 'i' + n, 'codex')
+  // The sentence above the steps is a message. Text in the same reply comes first.
+  const said = r.seen().filter(([name, text]) => name === 'headline' && text).map(([, text]) => text.replace(/^Session \d — /, ''))
+  assert.deepEqual([...new Set(said)], ['Mixing now', 'I will paint the wings.'])
   const tools = (name, app) => r.seen().filter(([event, d]) => event === name && d.app === app).map(([, d]) => d.label)
   assert.deepEqual(tools('tool.started', 'claude').slice(0, 5), ['Fix the paint', 'wings.md', 'tail', undefined, undefined])
   assert.deepEqual(tools('tool.finished', 'codex'), ['make wings', 'wing.md +1 more', undefined])

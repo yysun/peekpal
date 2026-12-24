@@ -76,6 +76,7 @@ function readSession(path, project, budget, changedAt, now) {
     let inProject = false
     let state
     let updated = 0
+    let worded // The last reply with text of its own.
     let before
     let start = offset ? bytes.indexOf(10) + 1 : 0
     if (offset) conversation.gap()
@@ -115,12 +116,16 @@ function readSession(path, project, budget, changedAt, now) {
       for (const part of Array.isArray(row.message.content) ? row.message.content : []) {
         if (row.type === 'assistant' && part?.type === 'text') {
           const final = row.message.stop_reason === 'end_turn'
+          if (typeof part.text === 'string' && part.text.trim()) worded = row.message.id
           conversation.assistant(part.text, final ? 'final_answer' : 'commentary', date, row.uuid)
           if (final) {
             state = 'ended'
             if (fresh) { appended.finalAnswers++; appended.completedTurns++ }
           }
         } else if (part?.type === 'tool_use') {
+          // Claude's app shows this sentence above the step list, so it is a message too. Text in the same reply comes first.
+          const intro = String(part.name).endsWith('__update_plan') && part.input?.intro
+          if (typeof intro === 'string' && intro.trim() && (!row.message.id || worded !== row.message.id)) conversation.assistant(intro, 'commentary', date, 'intro:' + part.id)
           calls.set(part.id, part.name === 'Bash' ? commands : editTools.has(part.name) ? edits : null)
         } else if (part?.type === 'tool_result') {
           const counter = calls.get(part.tool_use_id)

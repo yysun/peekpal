@@ -16,10 +16,11 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   const text = value => ({ type: 'text', text: value })
   const call = (id, name) => ({ type: 'tool_use', id, name, input: { command: 'Private input' } })
   const result = (id, is_error = false, content = 'Private output') => claudeRow('user', [{ type: 'tool_result', tool_use_id: id, is_error, content }])
+  const plan = (id, intro) => ({ type: 'tool_use', id, name: 'mcp__ccd_turn__update_plan', input: { intro, items: [{ content: 'Private step', status: 'in_progress' }] } })
   const shots = long ? Array.from({ length: 10 }, (_, n) => result('shot' + n, false, 'x'.repeat(1024 * 1024))).join('') : ''
   const { file } = claudeChat(claudeUser('Private work elsewhere', { cwd: home }) + say('e', [text('Private words elsewhere')], 'end_turn', { cwd: home }) +
-    claudeUser('Keep the wings steady.') + shots + say('m1', [{ type: 'thinking', thinking: 'Private thought' }, text('Checking the wings.'), call('a', 'Bash'), call('b', 'Edit')]) +
-    result('a') + result('b', true) + claudeRow('assistant', [text('Private helper')], { isSidechain: true }), project.replace(/[^a-zA-Z0-9]/g, '-'))
+    claudeUser('Keep the wings steady.') + shots + say('m1', [{ type: 'thinking', thinking: 'Private thought' }, text('Checking the wings.'), call('a', 'Bash'), call('b', 'Edit'), plan('p1', 'Private, as this reply has text')]) +
+    result('a') + result('b', true) + say('m1b', [plan('p2', 'I will check every view.')]) + claudeRow('assistant', [text('Private helper')], { isSidechain: true }), project.replace(/[^a-zA-Z0-9]/g, '-'))
   const later = [say('m2', [text('The wings stay steady in every view.')], 'end_turn')]
   const queued = JSON.stringify({ type: 'attachment', uuid: 'q', timestamp: new Date().toISOString(), cwd: project, isSidechain: false,
     attachment: { type: 'queued_command', prompt: 'Also steady the tail.', commandMode: 'prompt', origin: { kind: 'human' } } }) + '\n'
@@ -56,6 +57,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
     assert.deepEqual(evidence(sent[n]), evidence(requests[n]))
     assert.deepEqual(sent[n], requests[n])
   }
+  assert.ok(evidence(sent[0]).sessions[0].messages.some(message => message.kind === 'progress' && message.text === 'I will check every view.'))
   assert.ok(evidence(sent[2]).sessions[0].messages.some(message => message.text === 'Also steady the tail.' && message.appended))
   // Saved without a Codex account, as privately as any other story.
   const folder = join(home, '.peekpal/skills'), [saved] = readdirSync(folder)

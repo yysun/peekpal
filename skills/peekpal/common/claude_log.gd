@@ -158,6 +158,14 @@ func planned(name: String, input: Dictionary, out: Array) -> void:
 			list[next].state = "current"
 	if list != steps: plan(list, out)
 
+# The app shows this sentence above the step list, so it is a message too. Text in the same reply comes first.
+var worded := "" # The last reply with text of its own.
+func introduced(call: Dictionary, reply: String, out: Array) -> void:
+	var intro = call.input.get("intro")
+	if not str(call.get("name")).ends_with("__update_plan") or not intro is String or intro.strip_edges() == "" or worded == reply: return
+	chat.write("progress", intro, "assistant", "intro:" + call.id)
+	progress("intro:" + call.id, intro, out)
+
 func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	var id = message.get("id")
 	var parts: Array = message.content if message.get("content") is Array else []
@@ -182,10 +190,12 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 		if not part is Dictionary: continue
 		# Only text followed by more work is commentary. Anything else may be the answer.
 		if part.get("type") == "text" and stop == "tool_use":
+			if str(part.get("text")).strip_edges() != "": worded = str(id)
 			progress("%s:%d" % [row.get("uuid", id), i], part.get("text"), out)
 		elif part.get("type") == "tool_use" and part.get("id") is String and not seen.has(part.id):
 			seen[part.id] = true
 			if part.get("input") is Dictionary:
+				introduced(part, str(id), out) # First, as an input is never shown.
 				for value in part.input.values(): exclude(value)
 				planned(str(part.get("name")), part.input, out)
 			work(part.id, TOOLS.get(part.get("name"), "tool"), describe(part.get("name"), part.get("input")), out)
