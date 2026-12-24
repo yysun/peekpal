@@ -6,7 +6,7 @@ const Road := preload("res://road.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.45, 0.52, 0.66)
 const READ := 6.5 # A new headline is left alone this long.
-const LINGER := 90.0 # Once the chats have stopped, the last headline waits this long before it is passed.
+const LINGER := 30.0 # Once the chats have stopped, the last headline waits this long before it is passed.
 var kit: RefCounted = load("res://kit.gd").new()
 var clock := 0.0
 var client: Node
@@ -133,7 +133,7 @@ func react(event: String, d: Dictionary) -> void:
 
 func ring(c: Color, size: float) -> void: road.wave(ship.position, c, size, ship.basis)
 
-# Nothing new is coming, so the last headline is let go and the ship drifts past it.
+# Nothing new is coming, so the last headline is let go. The ship passes it, then drifts.
 func rest(d: float) -> void:
 	if road != live or awake < 0.9: return
 	idle = idle + d if act.busy < 0.05 and queue.is_empty() else 0.0

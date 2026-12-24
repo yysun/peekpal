@@ -15,7 +15,7 @@ The operator liked [Living Type](req-living-type.md) and wanted to keep its timi
 - [x] **Git is visible.** Uncommitted lines circle the ship as green dust. Commits become planets that stay. Changed lines pick one of three kinds, and the colour is random from five, never the same twice in a row. Arrival is always green.
 - [x] **Failure in proportion.** A failed command is a small red star. Only a turn stopped by an error or limit shakes the ship and sends a red ring.
 - [x] **Free camera.** Drag, zoom and return home. Left alone, it swings gently and differently on each pass.
-- [x] **Rest looks like rest.** When work ends, engines and trails dim even if the ship is still catching up. After 90 seconds without work or a new story, the ship drifts past the last headline, which stays passed after a reconnect.
+- [x] **Rest looks like rest.** When work ends, engines and trails dim even if the ship is still catching up. After 30 seconds without work or a new story, the ship passes the last headline in about 6 seconds and then drifts. The headline stays passed after a reconnect.
 - [x] **Same replay as Living Type.** A replay is a journey of its own, and live continues where it was.
 - [x] **Load.** It draws at most 30 frames a second.
 

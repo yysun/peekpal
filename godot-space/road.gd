@@ -4,6 +4,7 @@ extends Node3D
 const HOLD := 64.0
 const SIDE := Vector2(-17.0, 11.5)
 const LOW := Vector2(-40.0, -9.0) # Stories there was no time to read pass here, clear of the headline and the ship.
+const CLEAR := 20.0 # A headline this far behind the ship is also behind the camera.
 const AHEAD := 175.0 # Where an event appears.
 const CHUNK := 160.0
 const KEPT := 1500 # Older stars become part of the trail.
@@ -29,7 +30,10 @@ func begin(from: float) -> void:
 	bin = Node3D.new(); add_child(bin); start = from; s = from; wake_to = from
 	for list in [heads, stars, behind, litter, jobs]: list.clear()
 
-func unmet() -> bool: return not stars.is_empty() and stars[-1].s > s
+# Something is still ahead: a star, or a headline that was let go.
+func unmet() -> bool:
+	var now := headline()
+	return (not stars.is_empty() and stars[-1].s > s) or (not now.is_empty() and not now.held and now.s + CLEAR > s)
 
 func gleam(to: Node, c: Color, born: float, size: float) -> MeshInstance3D:
 	var n: MeshInstance3D = kit.put(kit.flat, kit.star, to); n.extra_cull_margin = 60.0

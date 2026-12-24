@@ -26,7 +26,7 @@ The camera gently swings behind the ship and pulls back. Each pass varies in dir
 
 | Event | Effect |
 |---|---|
-| Story | Dust gathers into the headline. Each part of the story is a small named star beside it. What the project is about takes the top line for 8 seconds, once nothing is running. The same headline again only changes the parts. After 90 seconds without work or a new story, the ship drifts past the last headline. |
+| Story | Dust gathers into the headline. Each part of the story is a small named star beside it. What the project is about takes the top line for 8 seconds, once nothing is running. The same headline again only changes the parts. After 30 seconds without work or a new story, the ship speeds up to pass the last headline, which takes about 6 seconds, then drifts. |
 | `turn.started` | A ring of light. The engines burn in the app's colour: orange for Claude, blue for Codex. |
 | `tool.finished` | A small star, coloured by kind. The same kind again makes it a little bigger. A failure is red. |
 | `model.replied` | Thinking is a small violet star, and turns the clouds violet. |
@@ -42,7 +42,7 @@ Work sets the ship's speed, in scene units per second. It eases towards each new
 | Situation | Speed |
 |---|---|
 | Nothing running | 2.5 |
-| Nothing running, but stars still ahead | at least 17, until it has passed them |
+| Nothing running, but stars or a headline it has let go still ahead | at least 17, until it has passed them |
 | A turn is running | 20.5 |
 | A new star appears | up to 9 more, fading over a few seconds |
 | Disconnected | slows to a stop |
