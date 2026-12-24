@@ -6,7 +6,6 @@ const API := "http://127.0.0.1:11434/api/"
 const DEFAULT := "gemma4:e4b"
 const Story := preload("res://common/story.gd")
 var story := Story.new()
-var story_at := 0 # When this window wrote the story, in ticks. A restored one is older than anything seen here.
 var next_start := 0
 var models: Array[String] = []
 var discovering := false
@@ -87,7 +86,6 @@ func reset() -> void:
 		pending.queue_free()
 		pending = null
 	story = Story.new()
-	story_at = 0
 	story.unsafe = unsafe
 	next_start = 0
 
@@ -115,7 +113,6 @@ func generate(evidence: Dictionary) -> void:
 	var parsed := JSON.new()
 	if parsed.parse(message.content) != OK or not parsed.data is Dictionary: return
 	if story.merge(parsed.data):
-		story_at = Time.get_ticks_msec()
 		if evidence.has("cache"):
 			var points := story.streams.duplicate(true)
 			for point in points:

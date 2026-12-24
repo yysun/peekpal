@@ -48,7 +48,7 @@ func response(p: Dictionary) -> void:
 # records without putting the message itself into the activity stream.
 func user(source: String, id, content, out: Array) -> void:
 	exclude(content)
-	chat.write("user",content,source,id)
+	chat.write("user",content,"full" if source == "item" else source,id)
 	if id is String and not id.is_empty():
 		var key: String = "user:" + source + ":" + id
 		if seen.has(key): return

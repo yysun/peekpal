@@ -23,6 +23,18 @@ func append(path: String, data: String) -> void:
 	f.store_string(data)
 
 func run() -> void:
+	# Words older than a day are dropped, and never stored when an old log is read.
+	var chat = load("res://common/story_chat.gd").new()
+	chat.clock(1000.0,"2026-01-01T00:00:00Z")
+	chat.open("t")
+	chat.write("user","Old words","event","a")
+	chat.clock(1000.0 + chat.DAY,"2026-01-02T00:00:00Z")
+	chat.write("user","New words","event","b")
+	chat.forget(2000.0)
+	if chat.entries.size() != 1 or chat.entries[0].text != "New words" or not chat.earlier: return quit(41)
+	chat.clock(1500.0,"2026-01-01T00:00:00Z")
+	chat.write("user","Older words","event","c")
+	if chat.entries.size() != 1: return quit(42)
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	var oracle = JSON.parse_string(FileAccess.get_file_as_string(host.arg("oracle")))
@@ -137,16 +149,16 @@ func run() -> void:
 	var restored = n.story.request(model,evidence).messages[1].content
 	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
 	if host.view.pops.heads[-1].name != n.story.headline: return quit(30)
-	# The newest words lead: any agent's progress passes an older story, and the next story leads again.
+	# One source: Ollama has the headline until an agent says something. After that it only adds topics.
 	var say := func(app: String, text: String): host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":"progress","data":{"turn":"9-"+app,"session":9,"app":app,"text":text}}]})
 	var leads := func(text: String) -> bool: return host.live_text().ends_with(text) and host.view.pops.heads[-1].name.ends_with(text)
 	host.client.dispatch({"state":"watching","count":1,"more":false,"events":["codex","claude"].map(func(app): return {"event":"turn.started","data":{"turn":"9-"+app,"session":9,"app":app}})})
-	say.call("claude","") # Held back. The headline is never blank while there is a story.
+	say.call("claude","") # Held back.
 	if not leads.call(n.story.headline) or not host.view.foot.text.contains("Ollama"): return quit(32)
 	say.call("codex","Checking the engine")
 	if not leads.call("Checking the engine"): return quit(38)
 	say.call("claude","Painting the wings")
-	if not leads.call("Painting the wings") or host.view.foot.text.contains("Ollama"): return quit(33)
+	if not leads.call("Painting the wings") or not host.view.foot.text.contains("Ollama") or host.view.pops.heads[-1].parts.get_child_count() == 0: return quit(33)
 	for index in [1,2,3,0]:
 		host.picker.item_selected.emit(index)
 		await process_frame
@@ -157,10 +169,15 @@ func run() -> void:
 	if host.view.pops.heads[-1].name != "Original": return quit(35)
 	host.replay.go_live()
 	if not leads.call("Painting the tail"): return quit(36)
-	n.story_at = Time.get_ticks_msec()
-	n.changed.emit()
-	if not leads.call(n.story.headline): return quit(37)
-	await create_timer(0.05).timeout
+	n.changed.emit() # A new story does not take the headline.
+	if not leads.call("Painting the tail"): return quit(37)
+	# A new prompt clears old words from the view, and nothing is left there under Ollama's name.
+	for event in ["turn.finished","turn.started"]:
+		for app in ["codex","claude"]:
+			host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":event,"data":{"turn":"9-"+app,"session":9,"app":app,"outcome":"interrupted","total":{"elapsedMs":0,"tools":{"finished":0}}}}]})
+	if host.live_text() != "" or not host.view.pops.heads.is_empty() or host.view.foot.text.contains("Ollama"): return quit(40)
+	n.changed.emit() # A story written in a turn without words shows, until an agent speaks.
+	if not leads.call(n.story.headline): return quit(43)
 	say.call("claude","Painting the nose")
 	if not leads.call("Painting the nose"): return quit(39)
 	host.client.dispatch({"state":"mixed","count":0,"events":[]})
@@ -191,9 +208,9 @@ func run() -> void:
 		await process_frame
 		if index == 3:
 			var story = host.view.parse(host.view.live_story)
-			if story.streams[0].chg != n.story.streams[0].changed or story.streams[0].open != n.story.streams[0].open or story.head != "PeekPal · " + n.story.headline: return quit(16)
+			if story.streams[0].chg != n.story.streams[0].changed or story.streams[0].open != n.story.streams[0].open or story.head != "PeekPal · " + host.live_text(): return quit(16)
 		if index == 0 and host.view.pops.heads[-1].parts.get_child_count() == 0: return quit(17)
-		if host.live_text() != n.story.headline or n.next_start != version: return quit(18)
+		if host.live_text() == "" or n.next_start != version: return quit(18)
 	host.replay.playing = true
 	host.replay.headline.emit("Original")
 	if host.view.pops.heads[-1].name != "Original": return quit(19)

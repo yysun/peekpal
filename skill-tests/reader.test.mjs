@@ -316,9 +316,9 @@ test('every progress message shows, for both agents, unless it could hold a cred
   const r = reader(t, home)
   await r.until(status('watching', 2), 'chats')
   const long = 'Steady wings. '.repeat(200).trim(), output = 'Private output. '.repeat(200).trim()
-  const shown = ['Run `npm test` in "server/src", then read ~/notes.md', 'First line\n\n- a list, with C:\\tail', 'prompt: it is done', long, 'The last one']
+  const shown = ['Windows\r\nlines and a family 👩‍👧', 'Run `npm test` in "server/src", then read ~/notes.md', 'First line\n\n- a list, with C:\\tail', 'prompt: it is done', long, 'The last one']
   const hidden = ['Private sk-abcdefgh12345', 'Private password is hunter2', 'Private someone@example.com', output]
-  const texts = [...hidden, ...shown], expected = shown.map(text => text.replace(/\n/g, ' ')).map(text => text.length > 300 ? text.slice(0, 299) + '…' : text)
+  const texts = [...hidden, ...shown], expected = shown.map(text => text.replace(/\r?\n/g, ' ')).map(text => text.length > 300 ? text.slice(0, 299) + '…' : text)
   let n = 0
   const claude = text => claudeRow('assistant', [{ type: 'text', text }], {}, { id: 'r' + ++n, stop_reason: 'tool_use' })
   const agent = text => event('item_completed', { item: { type: 'AgentMessage', id: 'a' + ++n, phase: 'commentary', content: [{ type: 'Text', text }] } })
@@ -327,7 +327,7 @@ test('every progress message shows, for both agents, unless it could hold a cred
   c.append(claudeUser('Paint the wings') + claudeRow('user', [{ type: 'tool_result', tool_use_id: 'x', content: output }]) + texts.map(claude).join(''))
   for (const session of [1, 2]) await r.until((name, text) => name === 'headline' && text === `Session ${session} — The last one`, 'chat ' + session)
   const said = session => r.seen().filter(([name, text]) => name === 'headline' && text.startsWith(`Session ${session} — `)).map(([, text]) => text.slice(12))
-  assert.deepEqual(said(1).slice(0, 5), expected)
-  assert.deepEqual(said(2).slice(-5), expected)
+  assert.deepEqual(said(1).slice(0, 6), expected)
+  assert.deepEqual(said(2).slice(-6), expected)
   assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
 })

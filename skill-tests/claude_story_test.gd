@@ -41,7 +41,7 @@ func run() -> void:
 		if n.calls.size() != i+1: return quit(10+i)
 		await process_frame
 		print("request ", JSON.stringify(n.calls[i]))
-		if host.live_text() != oracle.replies[i].headline: return quit(20+i)
+		if n.story.headline != oracle.replies[i].headline: return quit(20+i)
 	n.next_start = 0 # Tools alone are no reason for a story.
 	append(oracle.file,oracle.tool)
 	await create_timer(1.6).timeout

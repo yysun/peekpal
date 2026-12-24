@@ -23,7 +23,6 @@ var last_status := ""
 var headlines := {}
 var active := {}
 var visible_text := ""
-var said_at := 0 # When an agent last said something, in ticks.
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
 var cues := false
@@ -112,12 +111,10 @@ func _process(delta: float) -> void:
 func dispatch(batch: Dictionary) -> void:
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
 	if batch.get("withdrawn", false):
-		said_at = 0
 		show("")
 		invalidate.emit()
 	if not up:
 		since = 0.0
-		said_at = 0
 		active.clear()
 		headlines.clear()
 		show("")
@@ -128,7 +125,6 @@ func dispatch(batch: Dictionary) -> void:
 	for item in batch.events:
 		var d: Dictionary = item.data
 		var said: bool = item.event == "progress" and d.text != ""
-		if said: said_at = Time.get_ticks_msec()
 		match item.event:
 			"turn.started":
 				active[d.turn] = d.session

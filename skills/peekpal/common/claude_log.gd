@@ -23,7 +23,7 @@ func accept(row: Dictionary, out: Array) -> void:
 	if row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
 	elif queued(row) or (turn != "" and waiting(row)): record(row, out)
 
-func too_long() -> void: pass # Screenshots make such rows. They are no loss to a story.
+func unreadable() -> void: pass # Screenshots make rows too long to hold. They are no loss to a story.
 
 # A message typed while Claude works is no user row. It joins the running turn as an attachment.
 func queued(row: Dictionary) -> bool:

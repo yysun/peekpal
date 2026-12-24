@@ -16,6 +16,7 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
+var silent := false # A story came while no agent had anything on screen.
 var remembered := "" # The model to start with, until it runs or something is picked in the menu.
 
 func arg(key: String, fallback := "") -> String:
@@ -40,7 +41,9 @@ func _ready() -> void:
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
 	client.evidence_ready.connect(narrator.generate)
+	client.narration.connect(func(_text): silent = false) # Before the replay, which redraws on it.
 	narrator.changed.connect(func():
+		if client.visible_text == "": silent = true
 		if narrator.story.headline.is_empty():
 			# Changing models must also discard any old animated text.
 			if view != null: select_view(selected,true)
@@ -52,10 +55,10 @@ func _ready() -> void:
 	client.invalidate.connect(reset_scene)
 	replay.headline.connect(func(text):
 		if replay.playing: view.display_headline(text)
-		elif not story_leads(): display_live())
+		else: display_live())
 	replay.switch_view.connect(func(back):
 		view.switch_view(back)
-		if not back and story_leads(): display_live())
+		if not back and has_story(): display_live())
 	replay.note.connect(func(text):
 		message = text
 		footer())
@@ -137,7 +140,7 @@ func footer() -> void:
 	if message == "" and selected in ["plane","kart"] and view.act.turns.size() > 8:
 		view.foot.text += "   ·   %d waiting" % (view.act.turns.size() - 8)
 
-	if message == "" and not replay.playing and story_leads():
+	if message == "" and not replay.playing and has_story() and live_text() != "":
 		view.foot.text += "   ·   Ollama"
 
 func receive(event: String, data: Dictionary) -> void:
@@ -166,17 +169,17 @@ func _process(d: float) -> void:
 			if selected == key: DirAccess.remove_absolute(request)
 
 
+# What agents say is the headline, and Ollama adds the topics beside it. Only a story that is written while
+# no agent's words are up has the headline, until an agent speaks.
+func live_text() -> String:
+	return client.visible_text if client.visible_text != "" else narrator.story.headline if silent else ""
+
 func display_live() -> void:
-	if story_leads(): view.display_headline(narrator.story.headline, narrator.story.streams, narrator.story.context)
-	else: view.display_headline(client.visible_text)
+	if live_text() == "": view.display_headline("")
+	else: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
 	footer()
 
-# The newest words lead: a story until an agent says something, then that until the next story.
-func story_leads() -> bool:
-	return not narrator.story.headline.is_empty() and (client.visible_text == "" or client.said_at <= narrator.story_at)
-
-func live_text() -> String:
-	return narrator.story.headline if story_leads() else client.visible_text
+func has_story() -> bool: return not narrator.story.headline.is_empty()
 
 func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:
 	ui.add_child(button)

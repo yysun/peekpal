@@ -33,7 +33,7 @@ Rules the merge must keep (from the plan review):
 - Progress and typed messages share one check, `held()` in `agent_log.gd`: a credential pattern or an account id, on the full text before it is cut. The other rules for typed messages (first line only, no short lines, none that start with `<` or `#`) stay theirs.
 - Tool outputs, tool inputs and prompts are remembered as hashes for the turn, at any length and without a limit on their number, so a long turn is never silenced and a long output is never shown as progress.
 - `session.gd` keeps the strict pattern for text Ollama writes.
-- `host.gd` compares when the last progress and the last story arrived, for every agent, and the two-minute rule goes. With no progress on screen the story leads, so the headline is never blank while there is a story.
+- `host.gd` shows what agents say as the headline and passes Ollama's topics with it. Changed after the code review: comparing times left old progress on screen under Ollama's name, and the user asked for one headline.
 - A message sent while Claude works shows from its `queue-operation` row, which is an event only. Its attachment row always reaches the story. Messages shown early are remembered as hashes, 100 at most.
 
 ## Risks
@@ -50,7 +50,7 @@ Rules the merge must keep (from the plan review):
 
 - [x] Add `agent_log.gd` and `codex_log.gd`, rewrite `claude_log.gd`, reduce `story_chat.gd`, and delete `thread_log.gd`, `story_codex_chat.gd` and `story_claude_chat.gd`.
 - [x] Use the readers' chats in `session.gd`.
-- [x] Apply the shared text rule to progress in `agent_log.gd`, and let the newest words lead in `host.gd`. Test both, for both agents.
+- [x] Apply the shared text rule to progress in `agent_log.gd`, and give the headline one source in `host.gd`. Test both, for both agents.
 - [x] Add tests to `claude-story.test.mjs`: an answer after a thinking row, in one scan and in two, a wake-up without a message, and a model chosen in the middle of a turn. `reader.test.mjs` already covers a quiet chat that resumes.
 
 ### 2. Proof that nothing else moved

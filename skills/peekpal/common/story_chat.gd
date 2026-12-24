@@ -21,15 +21,17 @@ var now := 0.0 # The time of the row being read. Rows without one are no part of
 var stamp := ""
 var strip := RegEx.create_from_string(r"""\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f\x{202a}-\x{202e}\x{2066}-\x{2069}]""")
 
+func is_text(part: Dictionary) -> bool: return str(part.get("type")).to_lower().ends_with("text") and part.get("text") is String
+
 func text_of(content, user: bool) -> String:
 	var lines := PackedStringArray()
 	if content is String: lines.append(content)
 	elif content is Array:
 		for part in content:
 			if not part is Dictionary: continue
-			if part.get("type") in ["Text","text","input_text","output_text"] and part.get("text") is String:
+			if is_text(part):
 				lines.append(part.text)
-			elif user and part.get("type") in ["image","local_image","input_image"]:
+			elif user and str(part.get("type")).ends_with("image"):
 				lines.append("[Image attached]")
 	return strip.sub("\n".join(lines).replace("\r\n","\n").replace("\r","\n"),"",true)
 
@@ -62,7 +64,7 @@ func forget(before: float) -> void:
 	oldest = before
 	while not entries.is_empty() and entries.front().date < before: discard(entries.front())
 
-# The same message can arrive from several places in a log, each an origin.
+# The same message can arrive from several places in a log, each an origin. The words of "full" win.
 func write(kind: String, content, origin: String, id) -> void:
 	if turn == "" or now <= 0: return
 	if now < oldest:
@@ -80,7 +82,7 @@ func write(kind: String, content, origin: String, id) -> void:
 	var first := text
 	if kind == "user" and content is Array:
 		for part in content:
-			if part is Dictionary and part.get("type") in ["Text","text","input_text","output_text"] and part.get("text") is String and part.text.strip_edges() != "":
+			if part is Dictionary and is_text(part) and part.text.strip_edges() != "":
 				first = text_of(part.text,true)
 				break
 	if kind == "user" and entry.is_empty() and not entries.is_empty():
@@ -91,7 +93,7 @@ func write(kind: String, content, origin: String, id) -> void:
 		serial += 1
 		entry = {"id":serial,"turn":turn,"date":now,"sources":[],"keys_used":[],"bytes":0,"prior":"","text":""}
 		entries.append(entry)
-	if origin != "item" and "item" in entry.sources: text = entry.text
+	if origin != "full" and "full" in entry.sources: text = entry.text
 	if kind != "tool" and text != entry.text: said += 1
 	if key != "":
 		index[key] = entry

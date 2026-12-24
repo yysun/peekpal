@@ -94,7 +94,7 @@ func read_chunk(file: FileAccess, out: Array) -> void:
 			var newline := bytes.find(10, start)
 			var stop := bytes.size() if newline < 0 else newline
 			if stop - start + pending.size() > LIMIT:
-				if not skipping: too_long()
+				if not skipping: unreadable()
 				skipping = true
 				pending.clear()
 			if not skipping: pending.append_array(bytes.slice(start, stop))
@@ -102,6 +102,7 @@ func read_chunk(file: FileAccess, out: Array) -> void:
 			if not skipping:
 				var row = decode(pending.get_string_from_utf8())
 				if row is Dictionary: accept(row, out)
+				else: unreadable()
 			skipping = false
 			pending.clear()
 			start = newline + 1
@@ -115,7 +116,7 @@ func read_chunk(file: FileAccess, out: Array) -> void:
 func accept(_row: Dictionary, _out: Array) -> void: pass
 func consume(_row: Dictionary, _out: Array) -> void: pass
 func continues(_row: Dictionary) -> bool: return true
-func too_long() -> void: chat.gap()
+func unreadable() -> void: chat.gap() # Broken, or too long to hold.
 
 func clock(row: Dictionary) -> bool:
 	var stamp = row.get("timestamp")
@@ -150,15 +151,15 @@ func record(row: Dictionary, out: Array) -> void:
 		skipped_until = history[999].at
 		history = history.slice(1000)
 
-static func plain(value) -> String:
+func plain(value) -> String:
 	if value is Array:
 		var parts := PackedStringArray()
 		for part in value:
-			if not part is Dictionary or part.get("type") not in ["Text","text","input_text","output_text"] or not part.get("text") is String: return ""
+			if not part is Dictionary or not chat.is_text(part): return ""
 			parts.append(part.text)
 		value = " ".join(parts)
 	if not value is String: return ""
-	return value.strip_edges().replace("\n"," ").replace("\t"," ")
+	return value.strip_edges().replace("\r\n"," ").replace("\r"," ").replace("\n"," ").replace("\t"," ")
 
 # Prompts, tool inputs and tool outputs of this turn, as hashes. Progress never repeats one of them.
 func exclude(value) -> void:
@@ -166,8 +167,8 @@ func exclude(value) -> void:
 	if text != "": echoes[text.sha256_text()] = true
 
 # The one rule for text on screen, for every agent: a credential or an account id is held back. Quotes,
-# paths and commands show. Text comes here as one line, and before it is cut.
-static var credential := RegEx.create_from_string(r"(?i)[\p{Cc}\p{Cf}]|-----BEGIN|bearer\b|sk-[\w-]{8}|passw|passphrase|api[ _-]?key|secret|credential|token\s*[:=]|authorization|cookie|://[^/\s]*@|[\w.+-]+@[\w.-]+|\b(?=[\w+/=-]*\d)(?=[\w+/=-]*[a-z])[\w+=-]{20,}")
+# paths, commands and joined emoji show. Text comes here as one line, and before it is cut.
+static var credential := RegEx.create_from_string(r"(?i)(?![\x{200c}\x{200d}])[\p{Cc}\p{Cf}]|-----BEGIN|bearer\b|sk-[\w-]{8}|passw|passphrase|api[ _-]?key|secret|credential|token\s*[:=]|authorization|cookie|://[^/\s]*@|[\w.+-]+@[\w.-]+|\b(?=[\w+/=-]*\d)(?=[\w+/=-]*[a-z])[\w+=-]{20,}")
 func held(text: String) -> bool:
 	return credential.search(text) != null or owners.any(func(v): return text.contains(v))
 
