@@ -19,12 +19,12 @@ CR fixed: hurrying after old rings following a replay, a rejoining plane left be
 ### Final verification review
 
 VR risk: low — a separate viewer that nothing else depends on
-VR review round: 6, after the floating headlines, country names, the roll, the camera controls the slower flight and the coloured trails; reviewer: not applicable
+VR review round: 7, after the floating headlines, country names, the roll, the camera controls, the slower flight, the coloured trails and the painted names; reviewer: not applicable
 
 - **It flies itself:** there is no input for steering. Claude's plane was orange and Codex's blue.
 - **It looks like flying:** the plane banked, climbed and dived after events, with the camera close behind.
 - **Earth:** all seven continents were recognisable in six views and passed below in one trip, in daylight.
-- **Country names:** all 66 names stand on land. A script found no overlaps and at least 3 units between every name and the route. They were read in pictures of a flight and of the resting view.
+- **Country names:** all 66 names lie on land. A script found no overlaps between their places. They followed the slopes and were read in pictures of a flight and of the resting view.
 - **Formation:** one orange and two blue planes were in view together. They joined from the side and left when their turns ended.
 - **Speeds:** 6.2 working and up to 8.4 with many events, so a trip of 2,149 units takes four to six minutes. A balloon was passed 4 seconds after its commit. Idle is 0.8.
 - **Camera:** scripted mouse and key events turned it all the way round, above and below the plane, zoomed from close up to the whole Earth, turned the Earth, and went back with R each time, also from the resting view. Pinch and double click use the same code of Voyage and were not tried here.

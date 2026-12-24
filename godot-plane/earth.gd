@@ -12,7 +12,7 @@ var route := PackedVector3Array()
 var length := 0.0
 var rough := FastNoiseLite.new()
 var clouds := Node3D.new()
-var names: Array[Label3D] = []
+var names: Array[Decal] = []
 
 static func spot(lat: float, lon: float) -> Vector3:
 	var a := deg_to_rad(lat); var b := deg_to_rad(lon); return Vector3(cos(a) * sin(b), sin(a), cos(a) * cos(b))
@@ -122,11 +122,11 @@ func build_land() -> void:
 				var tone: Color = COLORS[ground(mid, (h[0] + h[1] + h[2]) / 3.0)]; tone = tone.lightened(randf() * 0.07)
 				for v in [p[0], p[2], p[1]]: verts.append(v); normals.append(n); colors.append(tone) # Godot's front faces run clockwise.
 	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = verts; arrays[Mesh.ARRAY_NORMAL] = normals; arrays[Mesh.ARRAY_COLOR] = colors
-	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); var m := paint(Color.WHITE); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; put(mesh, m, Vector3.ZERO, self)
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); var m := paint(Color.WHITE); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; put(mesh, m, Vector3.ZERO, self).layers = 3 # The second layer is for the names.
 
 func build_sea(pic: Image) -> void:
 	var ball := SphereMesh.new(); ball.radius = R; ball.height = R * 2; ball.radial_segments = 256; ball.rings = 128
-	var soft := pic.duplicate(); soft.shrink_x2(); soft.shrink_x2(); var m := ShaderMaterial.new(); m.shader = load("res://sea.gdshader"); m.set_shader_parameter("land", ImageTexture.create_from_image(soft)); put(ball, m, Vector3.ZERO, self)
+	var soft := pic.duplicate(); soft.shrink_x2(); soft.shrink_x2(); var m := ShaderMaterial.new(); m.shader = load("res://sea.gdshader"); m.set_shader_parameter("land", ImageTexture.create_from_image(soft)); put(ball, m, Vector3.ZERO, self).layers = 3
 
 # Trees, larger than life, where the ground is green.
 func plant() -> void:
@@ -147,22 +147,29 @@ func build_clouds() -> void:
 		for k in 5: spots.append(Transform3D(b.scaled(Vector3.ONE * big * (1.0 - absf(k - 2) * 0.22)), dir * far + b * Vector3((k - 2) * big * 0.95, 0, dice.randf_range(-0.5, 0.5) * big)))
 	scatter(ball, spots, clouds)
 
-# Country names, just above the ground below them.
+# Country names, painted on the ground: each is projected down onto the land and the sea, so it follows every slope. They are drawn into one picture first.
 func write_names(font: Font) -> void:
-	for n in load("res://land.gd").NAMES:
-		var l := Label3D.new(); l.text = n[0]; l.font = font; l.font_size = 72; l.outline_size = 14; l.pixel_size = n[3] / 52.0; l.modulate = Color(1.0, 0.98, 0.92); l.outline_modulate = Color(0.07, 0.12, 0.20, 0.85); l.shaded = false; l.double_sided = false; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		var dir := spot(n[2], n[1]); var side := Vector3.UP.cross(dir).normalized(); var wide: float = font.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x * l.pixel_size / 2.0; var high := 0.0
-		for i in range(-2, 3): for j in range(-2, 3): high = maxf(high, height((dir * R + (side * i + dir.cross(side) * j) * wide / 2.0).normalized())) # It is turned about, so the whole circle counts.
-		l.set_meta("dir", dir); l.set_meta("far", R + high + 1.2); l.set_meta("tall", n[3]); add_child(l); names.append(l)
+	const LINE := 112; const HALF := 1024; var all: Array = load("res://land.gd").NAMES; var rows := ceili(all.size() / 2.0)
+	var page := SubViewport.new(); page.size = Vector2i(HALF * 2, rows * LINE); page.transparent_bg = true; page.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(page)
+	for i in all.size():
+		var l := Label.new(); l.text = all[i][0]; l.add_theme_font_override("font", font); l.add_theme_font_size_override("font_size", 72); l.add_theme_constant_override("outline_size", 22); l.add_theme_color_override("font_color", Color.WHITE); l.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.16))
+		l.position = Vector2(i % 2 * HALF + 8, i / 2 * LINE); page.add_child(l)
+	if DisplayServer.get_name() == "headless": return # Nothing is drawn there.
+	await RenderingServer.frame_post_draw
+	var pic := page.get_texture().get_image(); page.queue_free()
+	for i in all.size():
+		var n: Array = all[i]; var wide := mini(ceili(font.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x) + 16, HALF); var cut := pic.get_region(Rect2i(i % 2 * HALF, i / 2 * LINE, wide, LINE)); cut.generate_mipmaps()
+		var l := Decal.new(); l.texture_albedo = ImageTexture.create_from_image(cut); l.cull_mask = 2; l.upper_fade = 0.0; l.lower_fade = 0.0; l.visible = false
+		l.set_meta("dir", spot(n[2], n[1])); l.set_meta("tall", n[3]); l.set_meta("size", Vector2(wide, LINE) / 52.0); add_child(l); names.append(l)
 
-# They turn with the view and lean back like signs, as flat letters could not be read from a low plane. They stay smaller than a headline. From far away they lie flat, and only the large ones are left.
+# They turn with the view. Near the plane they are stretched away from it, as letters on a road are, or they would look flat. They stay smaller than a headline. From far away only the large ones are left.
 func turn_names(eye: Camera3D, rest: float) -> void:
-	var up := eye.basis.y - eye.basis.z
 	for l in names:
-		var dir: Vector3 = l.get_meta("dir"); l.visible = dir.dot(eye.position.normalized()) > lerpf(0.75, 0.2, rest) and (l.get_meta("tall") > 2.9 or rest < 0.4)
+		var dir: Vector3 = l.get_meta("dir"); var tall: float = l.get_meta("tall"); l.visible = dir.dot(eye.position.normalized()) > lerpf(0.75, 0.2, rest) and (tall > 2.9 or rest < 0.4)
 		if not l.visible: continue
-		var top := (up - dir * up.dot(dir)).normalized(); var tall: float = l.get_meta("tall"); var size := lerpf(clampf(tall * 0.8, 1.3, 2.4), clampf(tall * 2.0, 7.5, 10.5), rest) / tall; var lean := lerpf(0.95, 0.0, rest)
-		l.basis = Basis(top.cross(dir), top, dir).rotated(top.cross(dir), lean).scaled(Vector3.ONE * size); l.position = dir * (l.get_meta("far") + sin(lean) * l.get_meta("tall") * size * 0.6)
+		var up: Vector3 = ((dir * R - eye.position).normalized() + eye.basis.y * 0.3).lerp(eye.basis.y, rest) # Straight away from the viewer, or the ones at the side would slant.
+		var top := (up - dir * up.dot(dir)).normalized(); var size: Vector2 = l.get_meta("size") * lerpf(clampf(tall * 0.8, 1.3, 2.4), clampf(tall * 2.0, 7.5, 10.5), rest)
+		l.transform = Transform3D(Basis(top.cross(dir), dir, -top), dir * (R + 5.0)); l.size = Vector3(size.x, 40.0, size.y * lerpf(3.2, 1.0, rest))
 
 func _process(d: float) -> void: clouds.rotate_y(d * 0.004)
 

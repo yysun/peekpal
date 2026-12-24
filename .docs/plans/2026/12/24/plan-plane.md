@@ -57,7 +57,7 @@ AR passed: no blocking architecture flaws
 - Going live after a replay clears old rings. Before, the plane hurried after them for a whole trip.
 - The route was smoothed and its U-turn at Japan rounded. Its sharpest bend went from 61 to 18 degrees in 10 units. Before, the headline was thrown out of the picture there.
 - Speeds follow Voyage's rule and easing, and every ring gives the full boost. Its numbers crossed a country in seconds, which the user found too fast, so they are now 30% of that. Rings and balloons come up closer to the plane, so they are still reached soon, and an old headline drifts back by itself.
-- Country names were added at the user's request. Lying flat they could not be read from the plane, so they lean back like signs. Their places were checked for overlaps and for room below the route.
+- Country names were added at the user's request. Lying flat they could not be read from the plane. Leaning back like signs, they floated above uneven ground, which the user did not like. Now they are projected onto the ground and stretched away from the viewer, like letters on a road. Their places were checked for overlaps.
 - The start of a turn got a full roll, also at the user's request.
 - Coloured trails from the wing ends replaced the rings, which the user did not like. Coloured smoke was tried in between and removed, also at the user's request. A trail needs no place on the way, so it comes at once, and the merging and catching up went away. The ring of light at the start went too. Total file changes became text only.
 - The sky is drawn first now. It used to cover everything transparent in front of it, so trails and propellers showed only against the ground.

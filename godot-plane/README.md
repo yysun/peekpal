@@ -42,7 +42,7 @@ Without an event the trails are white and thin. When many events come at once, a
 
 The camera stays with a plane for as long as its turn runs, then moves to another working one. The route passes all seven continents and takes four to six minutes while work runs. The sun travels along, so it is always day.
 
-The larger countries have their names on the land, 63 in all, and so do Greenland and Antarctica. The names turn towards you, so they can always be read. From far away only the large ones are shown.
+The larger countries have their names on the land, 63 in all, and so do Greenland and Antarctica. They are painted on the ground, follow its slopes and turn towards you, so they can be read. From far away only the large ones are shown.
 
 Work sets the speed, in scene units per second. It is slower than Voyage, so that a country takes a while to cross:
 
