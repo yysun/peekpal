@@ -14,7 +14,7 @@ The views say only "running a command". The user wants the short line that Claud
 - [x] **Codex labels** name the changed file, or the start of the command.
 - [x] **The plan is a common fact:** the steps in order, each waiting, current or done. It ends with its turn. An agent without one reports nothing.
 - [x] **Plane shows the label under the plane** that does the work, long enough to read, without covering another plane.
-- [x] **Voyage and Living Type show the tool label** at the top right, with Plane's timing. (Asked for the same day. Kart does not show it.)
+- [x] **Voyage and Living Type show the tool label**, under the ship and at the top right, with Plane's timing. (Asked for the same day. Kart does not show it.)
 - [x] **Only the tool label is under the plane**, not the agent's message. Each new message sends light across the headline instead. Ollama only writes the headline and its topics. (The user's choice the same day, after seeing the message there.)
 - [x] **Connector tools have no label.** Their inputs can hold somebody's mail.
 - [x] **Every view shows where the plan stands** on a line of its own under the activity line: the number and the text of the current step. (Revised the same day: beside the activity line the text was cut too much. The full list would cover the headline.)

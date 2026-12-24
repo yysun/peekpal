@@ -50,7 +50,9 @@ func run() -> void:
 		travel = maxf(travel, pos.distance_to(scene.eye.unproject_position(scene.star.position)) / root.get_visible_rect().size.y)
 	print("Peak per frame: FOV %.2f deg, rotation %.2f deg, movement %.2f%% of height" % [zoom, roll, travel * 100])
 	print("Stunts ", moves, " inside camera: ", inside)
-	quit(0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1)
+	var code := 0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1
+	if code == 0 and not ship(host): return
+	quit(code)
 
 # A message sends light across the headline. Below a plane hang tool labels, long enough to read.
 func signs(scene, plane) -> bool:
@@ -131,4 +133,21 @@ func line(scene) -> bool:
 	act._process(0.1)
 	if act.yours.visible or not act.status.visible or not act.meter.visible or not act.step.visible: quit(20); return false
 	act.free()
+	return true
+
+# In Voyage your message is over the ship and the tool message under it, not at the top.
+func ship(host) -> bool:
+	host.select_view("voyage")
+	var view = host.view
+	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
+	host.receive("tool.started", {"turn":"one","app":"claude","kind":"edit","tool":"a","label":"wings.md"})
+	view._process(0.1)
+	view.act._process(0.1)
+	view._process(0.1)
+	var at = func(where: Vector3) -> float: return view.eye.unproject_position(where).y
+	if view.above.text != "Dry the paint" or view.below.text != "editing wings.md" or not view.above.visible or not view.below.visible: quit(21); return false
+	if at.call(view.above.position) >= at.call(view.ship.position) or at.call(view.below.position) <= at.call(view.ship.position): quit(22); return false
+	if view.act.yours.visible or view.act.tool.text != "": quit(23); return false
+	view._process(6.0)
+	if view.above.visible: quit(24); return false
 	return true

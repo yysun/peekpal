@@ -23,6 +23,8 @@ var step: Label # Where the plan stands, under the line it belongs to.
 var tool: Label # What its tool does, at the right of that line.
 var yours: Label # Your message. It takes the top line for a moment, and the one below if it is long.
 var yours_left := 0.0
+var doing := "" # The same words, for a view that puts them elsewhere.
+var doing_alpha := 0.0
 var tells := false # Set by a view that shows these two here.
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
@@ -192,11 +194,11 @@ func _process(d: float) -> void:
 	var subject := line
 	if current != null:
 		# Tools sent together are logged as started at once, but mostly run in turn. The oldest is at work.
-		var doing: String = NOW.get(current.running.values()[0], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
-		if holding: doing = held_doing
-		elif not is_same(current, held) or doing != held_doing: held = current; held_doing = doing; held_until = clock + HOLD
+		var word_now: String = NOW.get(current.running.values()[0], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
+		if holding: word_now = held_doing
+		elif not is_same(current, held) or word_now != held_doing: held = current; held_doing = word_now; held_until = clock + HOLD
 		subject = current.app
-		line = "%s is %s  ·  %s" % [current.app.capitalize(), doing, span(clock - current.since)]
+		line = "%s is %s  ·  %s" % [current.app.capitalize(), word_now, span(clock - current.since)]
 		if live.size() > 1: line += "   +%d more" % (live.size() - 1)
 		show_meter(current.total)
 	elif line == "": meter.text = ""
@@ -210,8 +212,9 @@ func _process(d: float) -> void:
 	meter.position.y = 80 if status.position.x + status.get_minimum_size().x + 24 > RIGHT - meter.get_minimum_size().x else 37
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
 	for t in turns.values(): t.tool.step(d)
-	var tells_now: bool = tells and current != null
-	show_step(progress(current.get("steps", [])) if current != null else "", current.tool.text if tells_now else "", current.tool.alpha if tells_now else 0.0)
+	doing = current.tool.text if current != null else ""
+	doing_alpha = current.tool.alpha if current != null else 0.0
+	show_step(progress(current.get("steps", [])) if current != null else "", doing if tells else "", doing_alpha)
 	yours_left = maxf(yours_left - d, 0.0)
 	var heard := yours_left > 0.0
 	yours.visible = heard; yours.modulate.a = clampf(yours_left / 0.5, 0.0, 1.0)
