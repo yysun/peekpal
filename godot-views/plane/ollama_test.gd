@@ -4,13 +4,14 @@ class Stub extends "res://common/ollama.gd":
 	var calls := []
 	var reply := {}
 	var delayed := false
+	var remote := false
 	func fetch(route: String, data: Dictionary, http: HTTPRequest) -> Dictionary:
-		if delayed: add_child(http)
+		if delayed and route == "chat": add_child(http)
 		else: http.queue_free()
 		calls.append([route,data])
 		match route:
 			"tags": return {"models":[{"name":"chat"},{"name":"chat:cloud"},{"name":"alias"},{"name":"embed"}]}
-			"show": return {"capabilities":["embedding" if data.model == "embed" else "completion"], "model_info":{"size":42}} if data.model != "alias" else {"capabilities":["completion"],"remote_host":"elsewhere","model_info":{"size":42}}
+			"show": return {"capabilities":["embedding" if data.model == "embed" else "completion"], "model_info":{"size":42}} if data.model != "alias" and not remote else {"capabilities":["completion"],"remote_host":"elsewhere","model_info":{"size":42}}
 		if delayed: await get_tree().create_timer(0.35).timeout
 		return reply
 
@@ -40,6 +41,12 @@ func run() -> void:
 		stub.update(LINE,true)
 		await create_timer(0.55).timeout
 		if stub.headline != "": return quit(5)
+	stub.remote = true
+	var before := stub.calls.size()
+	stub.update(LINE,true)
+	await create_timer(0.55).timeout
+	if stub.calls.size() != before+1 or stub.calls[-1][0] != "show" or not stub.headline.is_empty(): return quit(16)
+	stub.remote = false
 	stub.delayed = true
 	stub.reply = {"message":{"content":JSON.stringify({"headline":"Obsolete headline"})}}
 	stub.update(LINE,true)

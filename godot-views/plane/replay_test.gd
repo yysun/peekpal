@@ -32,6 +32,10 @@ func run() -> void:
 				scene.picker.item_selected.emit(index)
 				await process_frame
 				var picker = scene.picker.get_global_rect()
+				var models = scene.models.get_global_rect()
+				if models.position.y != picker.position.y or models.intersects(picker) or models.intersects(scene.view.controls.get_global_rect()) or scene.models.get_theme_stylebox("normal").draw_center or scene.picker.get_theme_stylebox("normal").draw_center:
+					quit(14)
+					return
 				if picker.position.y < root.get_visible_rect().size.y * 0.85 or picker.intersects(scene.view.controls.get_global_rect()):
 					quit(13)
 					return

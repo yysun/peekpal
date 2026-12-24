@@ -32,8 +32,8 @@ func _ready() -> void:
 	narrator.unsafe = client.pattern
 	add_child(narrator)
 	models.narrator = narrator
-	style_picker(ui, picker, -12)
-	style_picker(ui, models, -72)
+	style_picker(ui, picker, -204, -28)
+	style_picker(ui, models, -430, -216)
 	picker.tooltip_text = "Switch view"
 	client.narration.connect(narrator.update)
 	narrator.changed.connect(func():
@@ -72,6 +72,10 @@ func select_view(key: String, force := false) -> void:
 				t.touched -= view.act.clock
 			view.free()
 		selected = key
+		var ink := Color(0.24,0.31,0.44) if key == "live-type" else Color.WHITE
+		for button in [picker, models]:
+			for state in ["font_color","font_hover_color","font_pressed_color"]:
+				button.add_theme_color_override(state,ink)
 		view = script.new()
 		add_child(view)
 		view.act.turns.assign(previous)
@@ -137,22 +141,21 @@ func _process(d: float) -> void:
 func live_text() -> String:
 	return client.visible_text if narrator.headline.is_empty() else narrator.headline
 
-func style_picker(ui: CanvasLayer, button: OptionButton, bottom: int) -> void:
+func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:
 	ui.add_child(button)
 	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	button.offset_left = -285
-	button.offset_right = -58
-	button.offset_top = bottom - 50
-	button.offset_bottom = bottom
-	button.add_theme_font_size_override("font_size",24)
+	button.offset_left = left
+	button.offset_right = right
+	button.offset_top = -54
+	button.offset_bottom = -12
+	button.add_theme_font_size_override("font_size",22)
 	button.get_popup().add_theme_font_size_override("font_size",24)
-	button.add_theme_color_override("font_color", Color.WHITE)
-	for state in ["normal","hover","pressed"]:
+	for state in ["normal","hover","pressed","hover_pressed"]:
 		var style := StyleBoxFlat.new()
 		style.set_corner_radius_all(18)
 		style.set_border_width_all(1)
-		style.content_margin_left = 20
-		style.content_margin_right = 14
-		style.bg_color = Color(0.04,0.08,0.16,0.76 if state == "normal" else 0.95)
-		style.border_color = Color(0.7,0.8,1.0,0.55)
+		style.content_margin_left = 12
+		style.content_margin_right = 10
+		style.draw_center = false
+		style.border_color = Color(0.7,0.8,1.0,0.35 if state == "normal" else 0.95)
 		button.add_theme_stylebox_override(state,style)

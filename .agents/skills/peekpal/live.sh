@@ -37,7 +37,7 @@ report() {
       if [[ "$mode" == checking ]]; then return 0; fi
       if [[ "$state" == mixed* ]]; then echo "Codex is paused: two accounts changed chats here in the last day. Claude Code continues."; fi
       if [[ "$ollama" == on && "${mode:-off}" == off ]]; then
-        echo "Direct progress active. Check Ollama and select a local model above the view picker." >&2
+        echo "Direct progress active. Check Ollama and select a local model beside the view picker." >&2
       fi
       echo "PeekPal watching $project · ${state#* } eligible sessions · $(awk '/^view / {v=$2} END {print v}' "$log") · Ollama ${mode:-off}"; exit 0 ;;
     mixed*) echo "Paused. Chats from two Codex accounts changed in this project in the last day. Archive the other account's chats, or wait a day." >&2; exit 1 ;;

@@ -16,7 +16,7 @@ PeekPal turns a second screen into a live view of Claude Code and Codex Desktop 
 
 On macOS, [use the PeekPal skill](godot-views/README.md#install) and ask Codex to **use $peekpal to watch this project**, or type **/peekpal** in Claude Code. Choose Plane, Voyage, Kart or Living Type in the bottom-right picker or ask for `$peekpal voyage`. The window follows the local Claude Code and Codex Desktop chats of the exact workspace and offers replay for the last hour, day or week. Progress messages can appear on screen. Close the window to stop. The skill handles Godot setup and runs without Node.js or Ollama. The terminal setup below is separate.
 
-Optional local headlines are available from **No Ollama** above the view picker. Select an installed chat model to send filtered progress to Ollama on this Mac. [How it works](godot-views/README.md#local-headlines).
+Optional local headlines are available from **No Ollama** beside the view picker. Select an installed chat model to send filtered progress to Ollama on this Mac. [How it works](godot-views/README.md#local-headlines).
 
 ## Live activity
 

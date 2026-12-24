@@ -37,6 +37,9 @@ func fetch(route: String, data: Dictionary, http: HTTPRequest) -> Dictionary:
 func local(entry: Dictionary) -> bool:
 	return not entry.has("remote_host") and not entry.has("remote_model") and not entry.get("cloud", false)
 
+func eligible(info: Dictionary) -> bool:
+	return local(info) and info.get("capabilities") is Array and "completion" in info.capabilities and info.get("model_info") is Dictionary and not info.model_info.is_empty()
+
 func discover(start := false) -> void:
 	if discovering: return
 	discovering = true
@@ -49,7 +52,7 @@ func discover(start := false) -> void:
 			if not name is String or not valid_name.search(name) or name.to_lower().contains("cloud"): continue
 			if start and name != DEFAULT: continue
 			var info := await fetch("show", {"model":name}, HTTPRequest.new())
-			if local(info) and info.get("capabilities") is Array and "completion" in info.capabilities and info.get("model_info") is Dictionary and not info.model_info.is_empty():
+			if eligible(info):
 				found.append(name)
 	models = found
 	discovering = false
@@ -79,6 +82,12 @@ func update(text: String, force := false) -> void:
 	var version := revision
 	await get_tree().create_timer(0.45).timeout
 	if version != revision: return
+	# A tag can be reassigned after the menu was opened.
+	pending = HTTPRequest.new()
+	var info := await fetch("show", {"model":model}, pending)
+	if version != revision: return
+	pending = null
+	if not eligible(info): return
 	var label = prefix.search(text)
 	var tag: String = label.get_string() if label else ""
 	var line := text.trim_prefix(tag)

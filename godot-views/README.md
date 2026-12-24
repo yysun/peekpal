@@ -17,7 +17,7 @@ Without a view, PeekPal focuses the existing window or starts in Plane. Close th
 
 ## Local headlines
 
-**No Ollama** is the default. Open the dropdown above the view picker to query the local Ollama service for installed chat models. Select one to shorten the current live progress message and future updates. Choose **No Ollama** to stop and restore the original immediately. The choice lasts until the window closes.
+**No Ollama** is the default. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Select one to shorten the current live progress message and future updates. Choose **No Ollama** to stop and restore the original immediately. The choice lasts until the window closes.
 
 For a fresh window, `$peekpal voyage --ollama` requests `gemma4:e4b`. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
 
