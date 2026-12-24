@@ -14,7 +14,7 @@ The views say only "running a command". The user wants the short line that Claud
 - [x] **Codex labels** name the changed file, or the start of the command.
 - [x] **The plan is a common fact:** the steps in order, each waiting, current or done. It ends with its turn. An agent without one reports nothing.
 - [x] **Plane shows the label under the plane** that does the work, long enough to read, without covering another plane.
-- [x] **Plane shows each agent's latest message under its plane**, up to 300 letters, whatever Ollama is set to, with the tool label under it. Ollama only writes the headline and its topics. (Asked for by the user the same day.)
+- [x] **Only the tool label is under the plane**, not the agent's message. Each new message sends light across the headline instead. Ollama only writes the headline and its topics. (The user's choice the same day, after seeing the message there.)
 - [x] **Connector tools have no label.** Their inputs can hold somebody's mail.
 - [x] **Every view shows where the plan stands** on a line of its own under the activity line: the number and the text of the current step. (Revised the same day: beside the activity line the text was cut too much. The full list would cover the headline.)
 - [x] **The text rule holds.** Labels and steps pass the same check as progress text. Held back means today's words.

@@ -5,7 +5,8 @@
 ### Added
 
 - Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off.
-- Plane shows each agent's latest message under its plane, with or without Ollama, and below it what the tool does, such as "Fix the leftover name", with file names, searches and the start of Codex commands.
+- Plane shows what each tool does under its plane, such as "Fix the leftover name", with file names, searches and the start of Codex commands.
+- In Plane, light crosses the headline each time an agent sends a message.
 - Every view shows the current step of Claude's plan under the activity line.
 - PeekPal remembers the last Ollama model picked for each project, or **No Ollama**, and starts new windows with it.
 

@@ -52,7 +52,7 @@ func run() -> void:
 	print("Stunts ", moves, " inside camera: ", inside)
 	quit(0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1)
 
-# What hangs below a plane: the message with or without a story, and labels that stay long enough to read.
+# A message sends light across the headline. Below a plane hang tool labels, long enough to read.
 func signs(scene, plane) -> bool:
 	var step := func(seconds: float): plane.signs(seconds)
 	var tool := func(event: String, id: String, label := ""):
@@ -61,7 +61,16 @@ func signs(scene, plane) -> bool:
 		scene.react(event, d)
 	scene.client.headlines["test"] = "Painting the wings"
 	scene._process(0.0)
-	if plane.words.text != "Painting the wings": quit(4); return false
+	if plane.heard != "Painting the wings" or plane.tool_text.text != "": quit(4); return false
+	scene.display_headline("Painting day")
+	var head: Dictionary = scene.pops.heads[-1]
+	scene._process(0.1)
+	head.age = 5.0
+	if head.beam != INF: quit(10); return false # The same message again is no news.
+	scene.client.headlines["test"] = "Painting the tail"
+	scene._process(0.1)
+	if head.beam > 0.2 or scene.pops.heads[-1].root != head.root: quit(11); return false
+	scene.display_headline("")
 	tool.call("tool.started", "a", "Mix the paint")
 	tool.call("tool.started", "b") # Nothing to say, so the last label stays.
 	step.call(0.5)
@@ -78,7 +87,6 @@ func signs(scene, plane) -> bool:
 	tool.call("tool.finished", "d", "make wings") # Codex names a tool only at the end.
 	if plane.tool_text.text != "make wings": quit(8); return false
 	scene.client.headlines.clear()
-	scene._process(0.0)
 	plane.signs(4.0)
-	if plane.words.text != "" or plane.tool_text.text != "": quit(9); return false
+	if plane.tool_text.text != "": quit(9); return false
 	return true

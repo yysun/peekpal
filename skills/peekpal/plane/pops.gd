@@ -81,7 +81,16 @@ func headline(p: Dictionary) -> void:
 		for word in lines[i].split(" ", false):
 			solid(word, bold, tall, Color(1.0, 0.96, 0.86), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "held": true, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null}; heads.append(h); names(h, p, late + 0.3)
+	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "held": true, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
+
+# Light crosses the headline once for each message. A headline that has just come up is let in first.
+const SWEEP := 1.3
+func flash() -> void: if not heads.is_empty(): heads[-1].beam = minf(heads[-1].age - 1.2, 0.0)
+
+func shine(h: Dictionary, d: float) -> void:
+	if h.beam > SWEEP: return
+	h.beam += d
+	for word in h.words.get_children(): word.material_override.set_shader_parameter("beam", lerpf(-8.0, h.wide + 8.0, h.beam / SWEEP) - word.position.x)
 
 # Each part of the story is a small star beside the headline, with its name. Together they are centred.
 func names(h: Dictionary, p: Dictionary, late: float) -> void:
@@ -102,7 +111,7 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 	elif leader != star and not heads.is_empty(): heads[-1].hold -= star.s - leader_s # Another plane is followed now. The headline stays where it is.
 	leader = star; leader_s = star.s; course = course.slerp(way, 1.0 - exp(-d * 3.0))
 	for i in heads.size():
-		var h := heads[i]; var fresh: bool = h.age == 0.0; h.age += d
+		var h := heads[i]; var fresh: bool = h.age == 0.0; h.age += d; shine(h, d)
 		if h.held and i < heads.size() - 1: h.held = false; h.age = 0.01
 		if h.held:
 			if heads.size() == 1: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 1.0))

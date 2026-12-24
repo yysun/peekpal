@@ -266,7 +266,7 @@ func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
-	for p in planes: if p.turn != null: p.say(said().get(p.turn, ""))
+	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	star.step(d, awake, pops.unmet(star), null)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star)
 	film(d); earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
