@@ -32,11 +32,12 @@ func poll(project: String, events: Array) -> void:
 	branch = ref
 	head = tip
 	if not same or tip.is_empty() or previous == tip: return
-	# A new repository starts with an unborn branch. Count only its first
-	# local work, never an existing branch checked out in place of it.
-	var span := tip if previous.is_empty() else previous + "..." + tip
-	var counts := git(project, ["rev-list", "--left-right", "--count", span, "--", "."]).split("\t")
-	if counts.size() != 2 or counts[0] != "0" or counts[1].to_int() <= 0: return
+	# Test ancestry before path filtering. An amended sibling-only commit
+	# disappears from path-limited history even when its replacement is here.
+	if not previous.is_empty() and git(project, ["merge-base", previous, tip]) != previous: return
+	var span := tip if previous.is_empty() else previous + ".." + tip
+	var count := git(project, ["rev-list", "--count", span, "--", "."]).to_int()
+	if count <= 0: return
 	var args := ["diff", "--shortstat", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all"]
 	if previous.is_empty():
 		args[0] = "diff-tree"
@@ -47,5 +48,5 @@ func poll(project: String, events: Array) -> void:
 	for field in stats.split(","):
 		var key := "files" if "file" in field else "added" if "insertion" in field else "deleted"
 		committed[key] = field.strip_edges().get_slice(" ", 0).to_int()
-	events.append({"event":"git.changed","data":{"commits":counts[1].to_int(),"committed":committed,
+	events.append({"event":"git.changed","data":{"commits":count,"committed":committed,
 		"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}})

@@ -113,7 +113,9 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
 
 test('Plane shows only new project commits, including during replay', {timeout:90000}, async t => {
   const {home, project, env, chat, agent} = storyHome(t)
-  chat(agent('Checking the flight path.'))
+  const watched = join(project,'watched')
+  mkdirSync(watched)
+  chat(agent('Checking the flight path.'),watched)
   const skill = join(home, 'peekpal')
   execFileSync(join(import.meta.dirname,'package.sh'),[skill])
   const git = (cwd, ...args) => execFileSync('/usr/bin/git', ['-c','user.name=Fixture','-c','user.email=fixture@example.org', ...args], {cwd,env,stdio:'pipe'})
@@ -126,14 +128,14 @@ test('Plane shows only new project commits, including during replay', {timeout:9
   const other = join(home,'other')
   const godot = process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot'
   execFileSync(godot,['--headless','--path',skill,'--import'],{env,stdio:'pipe',timeout:30000})
-  const viewer = spawn(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project='+project],{env,timeout:45000})
+  const viewer = spawn(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project='+watched],{env,timeout:60000})
   t.after(() => viewer.kill())
   let output = ''
   viewer.stdout.on('data', bytes => {
     output += bytes
-    if (String(bytes).includes('step start')) commit(project,'first')
-    if (String(bytes).includes('step advance')) commit(project,'second')
-    if (String(bytes).includes('step amend')) commit(project,'edited','--amend')
+    if (String(bytes).includes('step start')) commit(watched,'first')
+    if (String(bytes).includes('step advance')) commit(watched,'second')
+    if (String(bytes).includes('step amend')) commit(watched,'edited','--amend')
     if (String(bytes).includes('step other')) {
       git(project,'worktree','add','-b','feature',other)
       commit(other,'elsewhere')
@@ -142,11 +144,13 @@ test('Plane shows only new project commits, including during replay', {timeout:9
       git(other,'switch','--detach')
       git(project,'switch','feature')
     }
-    if (String(bytes).includes('step replay')) commit(project,'live')
+    if (String(bytes).includes('step sibling')) commit(project,'sibling only')
+    if (String(bytes).includes('step rewrite')) commit(watched,'amended sibling','--amend')
+    if (String(bytes).includes('step replay')) commit(watched,'live')
   })
   viewer.stderr.on('data', bytes => { output += bytes })
   assert.equal(await new Promise(resolve => viewer.once('close',resolve)),0,output)
   assert.doesNotMatch(output,/SCRIPT ERROR|ERROR:/)
-  assert.deepEqual([...output.matchAll(/^step \w+ (\d+)/gm)].map(m=>Number(m[1])),[0,1,2,2,2,2,3],output)
+  assert.deepEqual([...output.matchAll(/^step \w+ (\d+)/gm)].map(m=>Number(m[1])),[0,1,2,2,2,2,2,2,3],output)
   assert.match(output,/final balloons 3/)
 })

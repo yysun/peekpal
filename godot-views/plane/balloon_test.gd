@@ -8,7 +8,7 @@ func run() -> void:
 	var scene = load("res://main.tscn").instantiate()
 	root.add_child(scene)
 	while not scene.client.up: await process_frame
-	for step in ["start", "advance", "amend", "other", "switch", "replay", "idle"]:
+	for step in ["start", "advance", "amend", "other", "switch", "sibling", "rewrite", "replay", "idle"]:
 		if step == "replay":
 			scene.view.controls.back[0].pressed.emit()
 			while scene.replay.waiting: await process_frame
