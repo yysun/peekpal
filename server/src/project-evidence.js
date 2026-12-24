@@ -30,15 +30,6 @@ async function gitText(project, ...args) {
   return error ? null : stdout.toString('utf8')
 }
 
-async function patch(project, args) {
-  const { error, stdout } = await git(project, ['diff', '--patch', '--relative', '--no-renames', '--no-color',
-    '--no-ext-diff', '--no-textconv', '--submodule=short', ...args], 64 * KiB)
-  if (error && error.code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return null
-  const shortened = Boolean(error)
-  const text = new TextDecoder().decode(stdout, { stream: shortened })
-  return { text, shortened }
-}
-
 function localFile(project, path) {
   try {
     const absolute = resolve(project, path)
@@ -83,33 +74,6 @@ function collectFiles(project, paths, budget, count) {
     }
   }
   return { entries, omitted: paths.length - entries.length }
-}
-
-export async function readProjectEvidence(project) {
-  const [status, untrackedPaths, trackedPaths, log, stagedDiff, unstagedDiff] = await Promise.all([
-    gitText(project, 'status', '--porcelain=v1', '--untracked-files=normal'),
-    gitText(project, 'ls-files', '--others', '--exclude-standard', '-z'),
-    gitText(project, 'ls-files', '--cached', '-z'),
-    gitText(project, 'log', '-5', '--format=%h %s'),
-    patch(project, ['--cached']),
-    patch(project, []),
-  ])
-  const changes = status?.trimEnd().split('\n').filter(Boolean) ?? null
-  const untracked = untrackedPaths?.split('\0').filter(Boolean) ?? []
-  const tracked = trackedPaths?.split('\0').filter(Boolean) ?? readdirSync(project)
-  const docs = [...new Set([...tracked, ...untracked])].filter(isDocument)
-  const newSources = untracked.filter(path => !isDocument(path) && sourceFile.test(path))
-  return {
-    workingTree: changes?.slice(0, 40) ?? null,
-    workingTreeEntriesOmitted: changes === null ? null : Math.max(0, changes.length - 40),
-    recentCommits: log?.trimEnd() ?? null,
-    stagedDiff,
-    unstagedDiff,
-    projectDocuments: { ...collectFiles(project, docs, 48 * KiB, 20),
-      discoveryIncomplete: trackedPaths === null || untrackedPaths === null },
-    untrackedSources: { ...collectFiles(project, newSources, 16 * KiB, 8),
-      discoveryIncomplete: untrackedPaths === null },
-  }
 }
 
 async function diffOverview(project, ...args) {

@@ -23,7 +23,7 @@ The repository holds two separate products that share no code: the macOS and Win
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
 | Setup and demo | Demo, watching a project, automatic replay, troubleshooting | [Terminal setup](../docs/terminal.md) | current |
-| Commands and settings | `serve`, `watch`, `prompt`, dev and test commands, ports, credentials · `bin/`, `src/viewer.js`, `e2e/`, root `package.json` | [Terminal](../docs/reference.md#terminal-and-development), [server settings](../docs/reference.md#usage-history), [prompt and tests](../docs/reference.md#saved-prompt) | current |
+| Commands and settings | `serve`, `watch`, dev and test commands, ports, credentials · `bin/`, `src/viewer.js`, `e2e/`, root `package.json` | [Terminal](../docs/reference.md#terminal-and-development), [server settings](../docs/reference.md#usage-history), [tests](../docs/reference.md#server-tests) | current |
 | Chat sources | Which Claude Code and Codex chats count, and what is skipped · `src/claude-chats.js`, `src/read-story-chats.js`, `src/session-files.js`, `src/archive.js`, `src/history.js`, `src/conversation.js` | [Which chats count](../docs/reference.md#which-chats-count) | current |
 | Stories | When the model runs, how stories merge, Ollama · `src/ollama-story.js`, `src/story-updates.js`, `src/story-prompt.js`, `src/session-wakeup.js`, `src/project-evidence.js`, `prompts/` | [How narration starts](../docs/reference.md#how-narration-starts) | current |
 | Stream and live activity | `/stories`, event fields, privacy, cost estimates · `src/stream.js`, `src/activity.js`, `src/git-totals.js`, `src/pricing.js` | [Story stream](../docs/reference.md#story-stream) | current |

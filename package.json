@@ -15,7 +15,6 @@
     "watch": "node server/bin/peekpal.js watch",
     "export": "node server/bin/peekpal.js export",
     "report": "node server/bin/peekpal.js report",
-    "prompt": "node server/bin/peekpal.js prompt",
     "test": "node --test server/test/*.test.js",
     "test:skill": "node --test skill-tests/*.test.mjs",
     "test:server": "node --test server/e2e/terminal.test.js"

@@ -4,10 +4,10 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { buildStoryPrompt } from '../src/story-prompt.js'
+import { storyChatEvidence } from '../src/story-prompt.js'
 import { readProjectOverview } from '../src/project-evidence.js'
 
-test('story prompt exports scoped Git evidence, current docs, and earlier decisions', async t => {
+test('story evidence covers scoped Git changes, current docs, and earlier decisions', async t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'peekpal-story-')))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const project = join(root, 'peekpal')
@@ -43,19 +43,9 @@ test('story prompt exports scoped Git evidence, current docs, and earlier decisi
     ...Array.from({ length: 60 }, (_, index) => ({ kind: 'progress', text: index + ' ' + 'x'.repeat(1600) })),
     { kind: 'answer', text: 'Latest correction preserves the caveat.' },
   ]
-  const prompt = await buildStoryPrompt(project, { loading: 0, unavailable: 0, sessions: [
+  const { sessions: [session] } = storyChatEvidence({ loading: 0, unavailable: 0, sessions: [
     { id: 1, state: 'ended', updatedAt: '2026-12-16T17:00:00Z', entries },
   ] })
-  const evidence = JSON.parse(prompt.split('\n## Evidence from PeekPal\n\n')[1])
-  assert.match(evidence.recentCommits, /Commit the baseline/)
-  assert.match(evidence.stagedDiff.text, /\+export const state = 'staged'/)
-  assert.match(evidence.unstagedDiff.text, /\+export const state = 'unstaged'/)
-  assert.match(evidence.untrackedSources.entries[0].text, /export const view = "conversation"/)
-  assert.ok(evidence.projectDocuments.entries.some(doc => doc.path === '.docs/reqs/monitor.md'))
-  assert.ok(evidence.projectDocuments.entries.some(doc => doc.text.includes('verified in a local replay')))
-  assert.doesNotMatch(prompt, /Ignored draft evidence|New evidence for a different project/)
-
-  const [session] = evidence.sessions
   assert.ok(session.messages.length > 12)
   assert.ok(session.omittedMessages > 0)
   assert.deepEqual(session.messages.slice(0, 2), entries.slice(0, 2))
@@ -65,4 +55,9 @@ test('story prompt exports scoped Git evidence, current docs, and earlier decisi
   assert.ok(update.evidence.unstagedChanges.some(entry => entry.path === 'package.json'))
   assert.ok(update.paths.has('package.json'))
   assert.ok(!update.paths.has('outside.md'))
+  assert.match(update.evidence.recentCommits, /Commit the baseline/)
+  assert.ok(update.evidence.stagedChanges.some(entry => entry.path === 'src/reader.js'))
+  for (const path of ['src/new-view.js', '.docs/reqs/monitor.md', '.docs/done/current.md']) assert.ok(update.paths.has(path), path)
+  assert.ok(!update.paths.has('.docs/ignored.md'))
+  assert.equal(update.evidence.projectDocuments.overview.text, 'PeekPal project overview\n')
 })

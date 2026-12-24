@@ -1,7 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { basename } from 'node:path'
-import { readProjectEvidence } from './project-evidence.js'
-
 const conversationBudget = 72 * 1024
 
 function excerpt({ kind, text }, limit = kind === 'progress' ? 1600 : 4800) {
@@ -40,10 +36,6 @@ function conversationEvidence(sessions) {
     omittedMessages: messages.length - selected.length,
     messages: selected.sort((a, b) => a.index - b.index).map(({ message }) => message),
   }))
-}
-
-export function storyInstructions() {
-  return readFileSync(new URL('../prompts/project-update.md', import.meta.url), 'utf8').trimEnd()
 }
 
 export function storyChatEvidence(snapshot) {
@@ -100,15 +92,4 @@ export function storyChatDigest(snapshot, hasPrevious) {
   }
   return { sessions, sessionsUnavailable: snapshot.unavailable, changedSessions: snapshot.changedSessions,
     appendedEvidence: snapshot.appendedEvidence }
-}
-
-export async function buildStoryPrompt(project, snapshot) {
-  const evidence = {
-    projectName: basename(project),
-    workspace: project,
-    capturedAt: new Date().toISOString(),
-    ...await readProjectEvidence(project),
-    ...storyChatEvidence(snapshot),
-  }
-  return storyInstructions() + '\n\n## Evidence from PeekPal\n\n' + JSON.stringify(evidence, null, 2) + '\n'
 }

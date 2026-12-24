@@ -110,9 +110,7 @@ npm run --silent report
 
 The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both terminals to use another port. Set `PEEKPAL_OLLAMA_PORT` if Ollama does not use 11434. The CLI finds the per-run credential in an owner-only temporary file for the project and port. Treat the stories and redirected copies as private.
 
-## Saved prompt
-
-PeekPal's own model uses [a shorter prompt](../server/prompts/local-update.md). Run `npm run --silent prompt` to print [the reusable project update prompt](../server/prompts/project-update.md). In a Codex chat with project and chat-history access, the prompt asks Codex to inspect the sources directly.
+## Server tests
 
 Run `npm test` for the reader and story tests. Run `PEEKPAL_PORT=24321 npm run test:server` for the isolated watcher, fallback, and SSE tests.
 

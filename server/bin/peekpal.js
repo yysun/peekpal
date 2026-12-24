@@ -209,10 +209,7 @@ if (action === 'serve' && [undefined, '--stories'].includes(mode) && !rest.lengt
     console.error(error.code === 'ENOENT' ? 'Nothing saved yet. Run peekpal export first.' : 'Cannot read usage. ' + error.message)
     process.exitCode = 1
   }
-} else if (action === 'prompt' && !mode && !rest.length) {
-  const { storyInstructions } = await import('../src/story-prompt.js')
-  process.stdout.write(storyInstructions() + '\n')
 } else {
-  console.error('Usage: peekpal serve | peekpal watch [--sse | --json | --stories] | peekpal export | peekpal report | peekpal prompt')
+  console.error('Usage: peekpal serve | peekpal watch [--sse | --json | --stories] | peekpal export | peekpal report')
   if (action && action !== '--help') process.exitCode = 1
 }
