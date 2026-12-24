@@ -23,6 +23,7 @@ var narrator: Node
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
 const Story := preload("res://common/story.gd")
+const StoryCache := preload("res://common/story_cache.gd")
 
 # Only accessed by the scan worker after follow().
 var uid := ""
@@ -214,15 +215,18 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 	else: commits.poll(project, events)
 	baseline = false
 	var batch := {"state":"watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
-	if ready and not withdrawn and restore:
+	if not ready or withdrawn or owner.is_empty(): return batch
+	var cache_file := StoryCache.new(project,store_home,uid,owner)
+	if restore:
 		batch.epoch = epoch
 		batch.owners = owner
-		batch.saved = Story.saved(project,store_home,uid)
-	if ready and not withdrawn and not more:
+		batch.saved = cache_file.read_story()
+		if batch.saved.is_empty(): batch.saved = Story.saved(project,store_home,uid)
+	if not more:
 		var sessions := collect_stories(found,epoch)
 		if not sessions.is_empty():
 			batch.epoch = epoch
-			batch.evidence = {"owners":owner,"sessions":sessions,"overview":Story.overview(project) if about else {}}
+			batch.evidence = {"cache":cache_file,"owners":owner,"sessions":sessions,"overview":Story.overview(project) if about else {}}
 	return batch
 
 # Build the model context off the render thread only when a request can

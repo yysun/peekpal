@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
 import {join} from 'node:path'
-import {chmodSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs'
+import {chmodSync, copyFileSync, existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs'
 import {storyHome} from '../../fixtures/story-home.js'
 import {summarizeWithOllama, mergeStory, parseStory} from '../../src/ollama-story.js'
 
@@ -77,4 +77,40 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   assert.match(result,/controlled narration passed/)
   assert.doesNotMatch(result,/Private|Checking the layout/)
   if (real) assert.match(result,/real narration passed/)
+
+  const folder = join(home,'.peekpal','skills')
+  const files = readdirSync(folder)
+  assert.equal(files.length,1)
+  assert.match(files[0],/^[a-f0-9]{64}\.json$/)
+  const cache = join(folder,files[0])
+  assert.equal(statSync(folder).mode & 0o777,0o700)
+  assert.equal(statSync(cache).mode & 0o777,0o600)
+  const body = readFileSync(cache,'utf8')
+  assert.doesNotMatch(body,/Private|account|user|Checking the layout|quote|messages/)
+  assert.equal(JSON.parse(body).headline,replies[1].headline)
+  const fallback = join(home,'.peekpal','usage.sqlite')
+  assert.equal(existsSync(fallback),false)
+  function restart(title,points,workspace=project) {
+    const result = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--expected='+title,'--points='+points],{...options,timeout:12000})
+    assert.equal(result.status,0,result.stdout+result.stderr)
+    assert.match(result.stdout,/cache restart passed/)
+  }
+  restart(replies[1].headline,2)
+  restart('',0,join(project,'nested'))
+  const changeOwner = (from,to) => {
+    for (const name of readdirSync(join(file,'..'))) {
+      const path = join(file,'..',name)
+      writeFileSync(path,readFileSync(path,'utf8').replaceAll('"creator_account_id":"'+from+'"','"creator_account_id":"'+to+'"'))
+    }
+  }
+  changeOwner('account','second')
+  restart('',0)
+  changeOwner('second','account')
+  assert.equal(existsSync(fallback),false)
+  copyFileSync(db,fallback)
+  restart(replies[1].headline,2)
+  writeFileSync(cache,'{broken')
+  restart(expected.headline,4)
+  assert.deepEqual(readFileSync(fallback),before)
+  assert.equal(readFileSync(cache,'utf8'),'{broken')
 })

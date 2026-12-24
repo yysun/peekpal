@@ -28,6 +28,7 @@ var narrator: Node
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
 const Story := preload("res://common/story.gd")
+const StoryCache := preload("res://common/story_cache.gd")
 
 # Only accessed by the scan worker after follow().
 var uid := ""
@@ -284,15 +285,19 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
-	if ready and not withdrawn and restore and not paused and not account.is_empty():
+	# Stories need one verified Codex owner. Without one, Claude activity goes on alone.
+	if not ready or withdrawn or paused or account.is_empty(): return batch
+	var cache_file := StoryCache.new(project,store_home,uid,account)
+	if restore:
 		batch.epoch = epoch
 		batch.owners = account
-		batch.saved = Story.saved(project,store_home,uid)
-	if ready and not withdrawn and not more:
+		batch.saved = cache_file.read_story()
+		if batch.saved.is_empty(): batch.saved = Story.saved(project,store_home,uid)
+	if not more:
 		var sessions := collect_stories(found,epoch)
 		if not sessions.is_empty():
 			batch.epoch = epoch
-			batch.evidence = {"owners":owner,"sessions":sessions,"overview":Story.overview(project) if about else {}}
+			batch.evidence = {"cache":cache_file,"owners":account,"sessions":sessions,"overview":Story.overview(project) if about else {}}
 	return batch
 
 # Build the model context off the render thread only when a request can

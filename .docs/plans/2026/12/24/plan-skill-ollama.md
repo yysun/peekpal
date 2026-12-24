@@ -45,5 +45,12 @@ Milestone a66cbf8 verified both build modes with all four views and detected sta
 
 ### 6. Restore commit balloons
 
-- [ ] The standalone app publishes git.changed but the skill only consumed it. Sample the watched worktree in the shared scan worker and emit counts on a straight advance. Start from a baseline and forget it on loss of scope. Route commits during replay to live Plane. Keep camera and standalone code unchanged.
-- [ ] Within two minutes of isolated execution, verify actual balloons with a temporary Git repository. Rebuild the portable skill, run regressions and refresh the live skill.
+- [x] The standalone app publishes git.changed but the skill only consumed it. Sample the watched worktree in the shared scan worker and emit counts on a straight advance. Start from a baseline and forget it on loss of scope. Route commits during replay to live Plane. Keep camera and standalone code unchanged.
+- [x] Within two minutes of isolated execution, verify actual balloons with a temporary Git repository. Rebuild the portable skill, run regressions and refresh the live skill.
+
+Milestones cc44620 and 24ee4df passed the packaged scene test. The expanded 35-second run recorded three balloons across the first commit, another advance and a commit during replay. Amends including a sibling-only rewrite, another worktree, a branch switch and idle scans produced no extras. Build and check launched all four views. The live release opened Plane with ten eligible sessions.
+
+### 7. Persist the latest skill story
+
+- [x] Supersede the memory-only policy. Save accepted updates as private JSON per physical project and account/user. On model selection try JSON first, then read-only SQLite, then fresh context.
+- [x] Relaunch isolated packaged viewers with different projects and owners. Verify that valid JSON wins and invalid JSON falls back without creating or changing SQLite.

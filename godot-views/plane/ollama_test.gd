@@ -145,6 +145,7 @@ func run() -> void:
 	while not host.client.up: await process_frame
 	print("controlled narration passed")
 	if not "--real" in OS.get_cmdline_user_args(): return quit(0)
+	host.client.store_home = store.path_join("real")
 	var menu = host.models
 	if menu.text != "No Ollama" or n.discovering or menu.get_global_rect().intersects(host.picker.get_global_rect()): return quit(12)
 	menu.show_popup()

@@ -13,6 +13,7 @@ var model := ""
 var revision := 0
 var restore_pending := false
 var pending: HTTPRequest
+var writer := Thread.new()
 var unsafe: RegEx
 var valid_name := RegEx.create_from_string("^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}$")
 
@@ -110,6 +111,21 @@ func generate(evidence: Dictionary) -> void:
 	var parsed := JSON.new()
 	if parsed.parse(message.content) != OK or not parsed.data is Dictionary: return
 	if story.merge(parsed.data):
+		if evidence.has("cache"):
+			var points := story.streams.duplicate(true)
+			for point in points:
+				for key in point: point[key] = Story.redact(point[key],evidence.owners)
+			var data := JSON.stringify({"version":1,"headline":Story.redact(story.headline,evidence.owners),
+				"context":Story.redact(story.context,evidence.owners),"workstreams":points})
+			finish_write()
+			if writer.start(evidence.cache.save.bind(data)) != OK: push_warning("Could not save the local story.")
 		print("local story ", story.streams.size(), " workstreams")
 		changed.emit()
 	else: print("story unchanged")
+
+func finish_write() -> void:
+	if writer.is_started() and not writer.wait_to_finish():
+		push_warning("Could not save the local story.")
+
+func _exit_tree() -> void:
+	finish_write()
