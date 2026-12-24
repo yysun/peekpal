@@ -26,9 +26,9 @@ PEEKPAL_PORT=24411 node godot/demo.mjs --path "$PWD/godot-space"
 |---|---|
 | Story | Dust gathers into the headline. The events since the last story join up around it as a constellation. Each part of the story is a small named star beside it. The same headline again only changes the parts. |
 | `turn.started` | A ring of light. The engines burn in the app's colour: orange for Claude, blue for Codex. |
-| `tool.finished` | A small star, coloured by kind. The same kind again makes it a little bigger. A failure is large and red with its name, and shakes the ship as it passes. |
+| `tool.finished` | A small star, coloured by kind. The same kind again makes it a little bigger. A failure is red. |
 | `model.replied` | Thinking is a small violet star, and turns the clouds violet. |
-| `turn.finished` | A wider ring. Pale means interrupted or unknown. Red means an error or limit. |
+| `turn.finished` | A wider ring. Pale means interrupted or unknown. Red means an error or limit, and shakes the ship. |
 | `git.changed` | Lines not committed yet circle the ship as green dust. Each commit, up to three at once, becomes a planet that stays. |
 
 `tool.started` only changes the line at the top. The ship drifts when nothing runs. Git changes are reported when a turn ends and are not in the history, so a replay has no planets.

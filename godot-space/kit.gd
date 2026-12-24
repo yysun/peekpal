@@ -8,7 +8,6 @@ var way := PackedVector3Array() # One point per unit. Any distance always lies a
 var head := 0.0
 var font := SystemFont.new()
 var thin := SystemFont.new()
-var words := {}
 var ball := SphereMesh.new()
 var flat := QuadMesh.new()
 var rocks: Array[Mesh] = []
@@ -73,14 +72,9 @@ func wrap(text: String, f: Font, tall: float, wide: float, most: int) -> PackedS
 	if p.get_line_count() > most: out[-1] = out[-1].left(-2).rstrip(" ,.;:") + "…"
 	return out
 
-func solid(text: String, tall: float, thick: float, f: Font, keep := false) -> TextMesh:
-	var key := "%s/%s" % [text, tall]
-	if words.has(key): return words[key]
+func solid(text: String, tall: float, thick: float, f: Font) -> TextMesh:
 	var m := TextMesh.new(); m.font = f; m.text = text; m.font_size = EM; m.pixel_size = tall / EM; m.depth = thick; m.curve_step = 1.0 if tall > 5.0 else 3.0
 	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; m.line_spacing = -14.0
-	if keep:
-		if words.size() > 200: words.clear()
-		words[key] = m
 	return m
 
 static func strip(im: ImmediateMesh, a: Vector3, b: Vector3, ca: Color, cb: Color, ta := 0.0, tb := 0.0) -> void:

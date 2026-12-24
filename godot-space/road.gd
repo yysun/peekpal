@@ -20,7 +20,6 @@ var since: Array = [] # Colours of the events since the last story.
 var jobs: Array[Callable] = [] # Building text takes a moment, so it is spread over frames.
 var app := Color(1.0, 0.47, 0.17)
 var clock := 0.0
-var struck := false # A failure was just passed.
 
 func begin(from: float) -> void:
 	if bin != null: bin.queue_free()
@@ -33,27 +32,16 @@ func gleam(to: Node, c: Color, born: float, size: float) -> MeshInstance3D:
 	var n: MeshInstance3D = kit.put(kit.flat, kit.star, to); n.extra_cull_margin = 60.0
 	n.set_instance_shader_parameter("tint", kit.rgb(c)); n.set_instance_shader_parameter("born", born); n.set_instance_shader_parameter("size", size); return n
 
-func star(text: String, kind: String, x := -1.0) -> void:
+# Events are small wordless stars at the side, as the top line names what is running. A failure is a red one.
+func star(kind: String, x := -1.0) -> void:
 	var past := x >= 0.0; var c: Color = kit.TINT.get(kind, kit.TINT.tool)
-	# Only a failure gets a large star and its name. The rest are small, wordless and further from the way, as the top line names what is running.
-	var small := kind != "failed"
-	if not past and small and not stars.is_empty():
+	if not past and not stars.is_empty():
 		var last: Dictionary = stars[-1] # The same kind again only makes its star a little bigger.
 		if last.kind == kind and last.s > s + 20.0:
 			last.n += 1; last.node.set_instance_shader_parameter("size", minf(0.45 + 0.07 * last.n, 0.9)); return
 	if not past: x = maxf(s + AHEAD, stars[-1].s + 9.0 if not stars.is_empty() else 0.0)
-	var by := Vector2((randf_range(13.0, 27.0) if small else randf_range(5.5, 15.0)) * (-1.0 if randf() < 0.5 else 1.0), randf_range(-6.0, 3.0))
-	var n := gleam(bin, c, -50.0 if past else clock, 0.45 if small else randf_range(0.75, 1.15) * (1.5 if kind == "failed" else 1.0)); n.position = kit.beside(x, by)
-	since.append(c); var k := {"s": x, "node": n, "word": null, "n": 1, "color": c, "kind": kind, "show": 1.0}
-	if past: behind.append(k); return
-	stars.append(k)
-	if not small: label(k, text, clock)
-
-func label(k: Dictionary, text: String, born: float) -> void:
-	var mesh: TextMesh = kit.solid(text, 1.25, 0.22, kit.thin, true); var box := mesh.get_aabb(); var c: Color = k.color
-	var m: ShaderMaterial = kit.shade("letters", {"span": Vector2(box.position.x, box.end.x), "depth": 0.22, "write": born + 0.2, "dur": 0.4, "face": kit.rgb(c.lerp(Color.WHITE, 0.72)), "tint": kit.rgb(c)})
-	k.word = Node3D.new(); bin.add_child(k.word); k.word.position = k.node.position; k.half = Vector2(box.size.x * 0.5 + 1.0, box.size.y * 0.7); k.middle = 1.5 + box.size.x * 0.5
-	kit.put(mesh, m, k.word).position = Vector3(1.5, 0, 0) - Vector3(box.position.x, box.get_center().y, 0)
+	var n := gleam(bin, c, -50.0 if past else clock, 0.45); n.position = kit.beside(x, Vector2(randf_range(13.0, 27.0) * (-1.0 if randf() < 0.5 else 1.0), randf_range(-6.0, 3.0)))
+	since.append(c); (behind if past else stars).append({"s": x, "node": n, "n": 1, "color": c, "kind": kind})
 
 func headline() -> Dictionary: return heads[-1] if not heads.is_empty() else {}
 
@@ -151,7 +139,7 @@ func lay(events: Array) -> void:
 			if told: x -= 90.0; aside(e[2].markdown, x); x -= 90.0
 			told = true # The newest one is being shown already.
 		elif e[1] in ["tool.finished", "turn.finished"]:
-			star("", "failed" if e[2].get("ok") == false else e[2].get("kind", e[2].app), x); x -= 9.0
+			star("failed" if e[2].get("ok") == false else e[2].get("kind", e[2].app), x); x -= 9.0
 	heads.sort_custom(func(a, b): return a.s < b.s); since.clear()
 
 # Glitter and the engines' light, baked into the scene once the ship is well past.
@@ -175,7 +163,7 @@ func wake() -> void:
 	while not litter.is_empty() and litter[0].s < s - 700.0: litter.pop_front().node.queue_free()
 
 func step(d: float, now: float, eye: Camera3D) -> void:
-	clock = now; struck = false
+	clock = now
 	if not jobs.is_empty(): jobs.pop_front().call()
 	for h in heads:
 		if h.held: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 0.55)); h.s = s + h.hold; h.spot = kit.at(s) + eye.heading * Vector3(SIDE.x, SIDE.y, -h.hold); h.root.position = h.spot # Straight ahead, so a bend in the way does not carry it out of sight.
@@ -183,13 +171,8 @@ func step(d: float, now: float, eye: Camera3D) -> void:
 		if h.details != null: h.details.visible = far < 400.0 if h.held else far < 210.0 and h.s < s - 60.0
 	for r in litter: r.node.rotation += r.spin * d
 	for k in stars:
-		var far: float = k.node.position.distance_to(eye.position); if k.word != null: k.word.visible = far < 150.0 and far > 7.0
-		if k.word != null and k.word.visible: face(k.word, eye, d, 9.0, clampf(far / 60.0, 1.0, 1.7))
-		if s > k.s and not k.has("met"):
-			k.met = true; k.node.set_instance_shader_parameter("met", clock); struck = struck or k.kind == "failed"
-	while not stars.is_empty() and stars[0].s < s - 170.0:
-		var k: Dictionary = stars.pop_front(); if k.word != null: k.word.queue_free(); k.word = null
-		behind.append(k)
+		if s > k.s and not k.has("met"): k.met = true; k.node.set_instance_shader_parameter("met", clock)
+	while not stars.is_empty() and stars[0].s < s - 170.0: behind.append(stars.pop_front())
 	untangle(eye, d); wake()
 
 # Turn text towards the viewer, and from far out keep it large enough to read.
@@ -197,33 +180,27 @@ func face(n: Node3D, eye: Camera3D, d: float, quick: float, size: float) -> void
 	var to := eye.position - n.position; var up := eye.basis.y if to.length() > 700.0 or absf(to.normalized().y) > 0.95 else Vector3.UP
 	n.basis = n.basis.orthonormalized().slerp(Basis.looking_at(-to, up), 1.0 - exp(-d * quick)).orthonormalized().scaled(Vector3.ONE * size)
 
-# Text further away makes room for text in front of it: a headline moves up or down, then steps back. A star's word just steps back.
+# Headlines that would overlap make room for newer ones: they move up or down, then step back.
 func untangle(eye: Camera3D, d: float) -> void:
-	var taken: Array[Rect2] = []; var order: Array = []; var k := eye.get_viewport().get_visible_rect().size.y * 0.5 / tan(deg_to_rad(eye.fov) * 0.5)
-	for i in range(heads.size() - 1, -1, -1): order.append([heads[i], true]) # The newest come first.
-	var near := stars.filter(func(w): return w.word != null and w.word.visible); near.sort_custom(func(a, b): return absf(a.s - s) < absf(b.s - s))
-	for w in near: order.append([w, false])
-	var now := headline() # Words also step back from the story's parts and context.
+	var taken: Array[Rect2] = []; var k := eye.get_viewport().get_visible_rect().size.y * 0.5 / tan(deg_to_rad(eye.fov) * 0.5)
+	var now := headline() # The parts and context of the story being shown keep their place too.
 	if not now.is_empty() and now.held and now.hold < 120.0 and now.details != null:
 		for part in now.details.find_children("*", "MeshInstance3D", true, false):
 			var b: AABB = part.mesh.get_aabb(); var mid: Vector3 = part.to_global(b.get_center()); if eye.is_position_behind(mid): continue
 			var half := Vector2(b.size.x, b.size.y) * 0.5 * k / maxf(mid.distance_to(eye.position), 1.0); taken.append(Rect2(eye.unproject_position(mid) - half, half * 2.0))
 	var reach := maxf(1100.0, eye.view.z * 6.0) # Close to the ship, older turns of the spiral keep quiet.
-	for o in order:
-		var t: Dictionary = o[0]; var big: bool = o[1]; var n: Node3D = t.root if big else t.word
-		var centre: Vector3 = t.spot if big else n.position
-		if big: n.visible = s - t.s < reach
-		if not n.visible or eye.is_position_behind(centre): continue
-		var size := n.basis.get_scale().x; var px: float = k * size / maxf(centre.distance_to(eye.position), 1.0); var half: Vector2 = t.half * px
-		var spot := eye.unproject_position(centre + (Vector3.ZERO if big else n.basis.x * t.middle)); var free := false; var place := 0.0
-		if big and not t.held:
+	for i in range(heads.size() - 1, -1, -1): # The newest come first.
+		var t: Dictionary = heads[i]; var n: Node3D = t.root; n.visible = s - t.s < reach
+		if not n.visible or eye.is_position_behind(t.spot): continue
+		var size := n.basis.get_scale().x; var half: Vector2 = t.half * k * size / maxf(t.spot.distance_to(eye.position), 1.0)
+		var spot := eye.unproject_position(t.spot); var free: bool = t.held; var place := 0.0
+		if not t.held:
 			for y in [0.0] if t.s > s else ([t.place, 0.0, 1.0, -1.0, 2.0, -2.0] if not is_zero_approx(t.place) else [0.0, 1.0, -1.0, 2.0, -2.0]):
 				if clear_of(taken, Rect2(spot - half - Vector2(0, y * half.y * 2.1), half * 2.0)): place = y; free = true; break
-		else: free = t.get("held", false) or clear_of(taken, Rect2(spot - half, half * 2.0))
 		if free: taken.append(Rect2(spot - half - Vector2(0, place * half.y * 2.1), half * 2.0))
-		t.show = lerpf(t.show, 1.0 if free else 0.0, 1.0 - exp(-d * 6.0)); n.visible = n.visible and t.show > 0.03
-		if big: t.place = place; t.shift = lerpf(t.get("shift", 0.0), place, 1.0 - exp(-d * 5.0))
-		if big and not t.held: n.position = t.spot + eye.basis.y * t.shift * t.half.y * size * 2.1
+		t.show = lerpf(t.show, 1.0 if free else 0.0, 1.0 - exp(-d * 6.0)); n.visible = t.show > 0.03
+		t.place = place; t.shift = lerpf(t.get("shift", 0.0), place, 1.0 - exp(-d * 5.0))
+		if not t.held: n.position = t.spot + eye.basis.y * t.shift * t.half.y * size * 2.1
 		n.basis = n.basis.scaled(Vector3.ONE * maxf(t.show, 0.03))
 
 func clear_of(taken: Array[Rect2], r: Rect2) -> bool:

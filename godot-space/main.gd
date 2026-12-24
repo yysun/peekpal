@@ -69,7 +69,7 @@ func build_hud() -> void:
 
 func connect_stream() -> void:
 	for a in [act, past]:
-		a.said.connect(func(text, kind): if a.visible: road.star(text, kind); burst = 1.0)
+		a.said.connect(func(kind): if a.visible: road.star(kind); burst = 1.0)
 		a.happened.connect(func(event, data): if a.visible: react(event, data))
 	past.cleared.connect(func():
 		queue.clear(); busy_until = 0.0
@@ -122,7 +122,7 @@ func react(event: String, d: Dictionary) -> void:
 			if d.tokens.thinking != null and d.tokens.thinking > 0: think = clampf(log(d.tokens.thinking) / 8.0, 0.4, 1.0)
 		"turn.finished":
 			ring({"completed": kit.TINT.get(d.app, app), "stopped": Color(1.0, 0.12, 0.08)}.get(d.outcome, Color(0.45, 0.52, 0.65)), 60.0)
-			if d.outcome == "stopped": hit = 1.0
+			if d.outcome == "stopped": hit = 1.0 # Only a whole turn ending in an error shakes the ship. A failed command is routine.
 		"git.changed":
 			# Lines not committed yet gather around the ship. A commit turns them into a planet.
 			var u: Dictionary = d.uncommitted; var c: Dictionary = d.committed; var new: float = d.untracked if d.untracked != null else 40.0
@@ -156,7 +156,6 @@ func _process(d: float) -> void:
 	var want: float = maxf(2.5 + 18.0 * now.busy + 9.0 * burst, 17.0 if road.unmet() else 0.0) * awake
 	speed = lerpf(speed, want, 1.0 - exp(-d * 1.2)); road.s += speed * d; road.app = app; fly(d, now.busy)
 	road.step(d, clock, eye)
-	if road.struck: hit = 1.0
 	for g in {"clock": clock, "busy": now.busy * awake, "think": think, "hit": hit, "loose": loose}.keys(): RenderingServer.global_shader_parameter_set(g, {"clock": clock, "busy": now.busy * awake, "think": think, "hit": hit, "loose": loose}[g])
 	var full := get_viewport().get_visible_rect().size; hud.offset = Vector2((full.x - 1920.0) / 2.0, full.y - 1080.0)
 	for a in [act, past]: a.position.y = 1080.0 - full.y # The top line keeps to the top.
