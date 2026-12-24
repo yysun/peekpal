@@ -1,12 +1,10 @@
 # One plane, as in KidsCanCode's "Simplified Airplane Controller": no physics, it banks into turns and lifts its nose to climb.
-# It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation, or to a storm cloud.
+# It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation.
 extends Node3D
 # Slow, so that a country takes a while to cross. They ease from one to the next as in Voyage.
 const WORK := 5.4 # More than gliding while a turn runs.
-const BOOST := 2.7 # On top, after an event.
 const CATCH := 5.0 # Nothing is running, but a storm cloud or a new balloon is still ahead.
 const GLIDE := 0.8 # Nothing is running.
-const AIM := 14.0 # How far ahead it starts to steer to a storm cloud.
 const SPRING := 3.4
 const TRAIL := 60
 const LONG := 14.0 # How far one event colours the trail, in scene units.
@@ -19,13 +17,9 @@ var s := 0.0
 var speed := 0.0
 var off := Vector2.ZERO # Right of the route and above it.
 var pull := Vector2.ZERO # How fast that changes.
-var lean := Vector2.ZERO # A swing to one side after an event.
 var bank := 0.0
-var boost := 0.0
 var busy := 0.0 # Eases to 1 while its turn runs.
-var wobble := 0.0
 var spin := 0.0 # Counts down while it tumbles after an error.
-var flip := 0.0 # Counts down during the full roll at the start of a turn.
 var here := 0.0 # 0 is gone, 1 has joined.
 var clock := randf() * 10.0
 var body := Node3D.new()
@@ -63,23 +57,20 @@ func join(id, near: Node3D, first: bool) -> void:
 	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
 	if not first: s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
-# To either side: 1 is right and -1 left. Many events at once are one swing, and then it is 0.
-func swing() -> float:
-	if lean.length() >= 1.6: return 0.0
-	var side := -1.0 if randf() < 0.5 else 1.0; lean = Vector2(randf_range(2.8, 4.2) * side, randf_range(-1.8, 1.8)); return side
+# Place storm clouds on the route so a failure never forces an abrupt course change.
+func offset_at(distance: float) -> Vector2:
+	return Vector2(place.x + sin(distance * 0.045) * 4.0, place.y + sin(distance * 0.031 + 1.0) * 1.8)
 
-# `goal` is the next storm cloud as distance, right and up, or null. `lead` is the followed plane, or null for that plane itself.
-func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
+func step(d: float, awake: float, unmet: bool, lead: Node3D) -> void:
 	if not visible: return
-	clock += d; lean *= exp(-d * 0.7); boost *= exp(-d * 0.5); busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5); flip = move_toward(flip, 0.0, d * 0.8)
+	clock += d; busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; return
-	var want := maxf(GLIDE + WORK * busy + BOOST * boost, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
-	if lead != null: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0) + BOOST * 0.5 * boost, 0.0)
+	var want := maxf(GLIDE + WORK * busy, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
+	if lead != null: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s += speed * d
 	# It wanders gently, so that it never flies like on a rail.
-	var to := Vector2(place.x + sin(s * 0.045) * 4.0, place.y + sin(s * 0.031 + 1.0) * 1.8) + lean
-	if goal != null and goal.x < AIM: to = Vector2(goal.y, goal.z)
+	var to := offset_at(s)
 	if leaving: to += Vector2(26.0 if place.x >= 0.0 else -26.0, 16.0)
 	to.y -= 3.0 * sin(minf(spin, 1.0) * PI)
 	var push := (to - off) * SPRING * SPRING - pull * 2.0 * SPRING; push = push.limit_length(26.0) * minf(awake + 0.05, 1.0)
@@ -89,11 +80,11 @@ func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 8.0) * 0.075, -1.15, 1.15), 1.0 - exp(-d * 4.0))
 	var near: Camera3D = get_viewport().get_camera_3d(); body.visible = near == null or lead == null or near.position.distance_to(position) > 5.0 # Never fill the picture when the camera moves past.
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
-	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb) + 0.10 * boost)
+	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb))
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
-	body.rotation = Vector3(sin(clock * 17.0) * 0.10 * wobble, sin(clock * 11.0) * 0.12 * wobble, -bank + sin(clock * 14.0) * 0.45 * wobble + sin(clock * 1.3) * 0.04 + tumble - smoothstep(0.0, 1.0, 1.0 - flip) * TAU)
+	body.rotation = Vector3(0, 0, -bank + sin(clock * 1.3) * 0.04 + tumble)
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
-	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0 or wobble > 0.4; trail(d)
+	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0; trail(d)
 
 # An event colours the lines from the wing tips for a while. The same kind again makes that longer.
 func color(kind: String, c: Color) -> void:
@@ -101,9 +92,9 @@ func color(kind: String, c: Color) -> void:
 	colors.append({"kind": kind, "color": c, "left": LONG})
 	if colors.size() > 6: colors.pop_front() # More than it can show, as in a fast replay.
 
-# Without an event the lines are white and thin, stronger in a hard turn or a boost.
+# Without an event the lines are white and thin, stronger in a hard turn.
 func trail(d: float) -> void:
-	var c := Color(1, 1, 1, clampf(absf(bank) * 0.9 + boost * 0.7 - 0.15, 0.0, 0.6)); var wide := 0.05
+	var c := Color(1, 1, 1, clampf(absf(bank) * 0.9 - 0.15, 0.0, 0.6)); var wide := 0.05
 	if not colors.is_empty():
 		c = Color(colors[0].color, 1.0); wide = 0.09; colors[0].left -= speed * d * (1.0 + 0.5 * (colors.size() - 1)) # Shorter when others wait.
 		if colors[0].left <= 0.0: colors.pop_front()

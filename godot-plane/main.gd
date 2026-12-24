@@ -191,8 +191,7 @@ func react(event: String, d: Dictionary) -> void:
 	p = pilot(d.turn) if d.has("turn") else null
 	if p == null: return
 	if event == "turn.started":
-		if p.boost < 0.9: p.flip = 1.0; pops.launch(p) # Moving through a replay can start the same turn many times at once.
-		p.boost = 1.0
+		pops.launch(p)
 	elif event == "tool.finished": pops.work(d.kind if d.ok else "failed", label(d), p)
 	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
 
@@ -203,7 +202,7 @@ func film(d: float) -> void:
 	if eye.homed: eye.homed = false; idle = 0.0; rest = 0.0
 	pick(); glide += d; rest = move_toward(rest, 1.0 if idle > float(arg("linger", str(LINGER))) else 0.0, d * (0.16 if idle > 0.0 else 0.45))
 	var way: Basis = earth.frame(star.s); var up: Vector3 = way.y; var ahead: Vector3 = -way.z; var base: Vector3 = earth.beside(star.s, star.off.x * 0.72, star.off.y * 0.72)
-	var want: Vector3 = up * 3.3 - ahead * (9.2 + star.boost * 2.0) + way.x * star.off.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * star.pull.x * 0.25
+	var want: Vector3 = up * 3.3 - ahead * 9.2 + way.x * star.off.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * star.pull.x * 0.25
 	# Both are kept relative to the plane, so speed does not leave the camera behind.
 	var e := 1.0 if glide > 2.5 or d == 0.0 else 1.0 - exp(-d * (1.2 + glide * glide * 5.0)); from = from.lerp(base, e) if d > 0.0 else base; look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
 	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
@@ -212,7 +211,7 @@ func film(d: float) -> void:
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
 	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
 	eye.transform = eye.around(home, (from + up * 0.9).lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
-	eye.fov = lerpf(64.0 + 6.0 * star.boost, 52.0, r)
+	eye.fov = lerpf(64.0, 52.0, r)
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r) # A toy plane that can be seen from space.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
@@ -221,8 +220,8 @@ func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
-	star.step(d, awake, pops.unmet(star), pops.goal(star), null)
-	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), pops.goal(p), star)
+	star.step(d, awake, pops.unmet(star), null)
+	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star)
 	film(d); earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
 	var full := get_viewport().get_visible_rect().size; controls.position = Vector2((full.x - 1000.0) / 2.0, full.y - 54.0)
 	for a in [act, past]: a.position = Vector2((full.x - 1920.0) / 2.0, 0)

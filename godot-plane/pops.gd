@@ -115,17 +115,10 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 
 func mine(plane: Node3D) -> Array: return items.filter(func(one): return one.plane == plane)
 
-# The way bends to the side of the swing, by 9 to 17 degrees. It begins behind what a plane is still flying to.
-func turn(plane: Node3D, side: float) -> void:
-	if side == 0.0: return
-	var from: float = maxf(plane.s, leader.s if leader != null else plane.s) + 9.0
-	for one in items + balloons: if one.plane != null: from = maxf(from, one.s + 9.0)
-	earth.bend(side * randf_range(0.15, 0.30), from)
-
-# Work colours the trail by its kind, and the plane swings to one side.
+# Activity changes the trail and labels while the flight path stays continuous.
 func work(kind: String, text: String, plane: Node3D) -> void:
 	if kind == "failed": cloud(text, plane); return
-	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c); plane.boost = 1.0; turn(plane, plane.swing())
+	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c)
 	if text == "": return
 	var n := 1 # The same word again counts up instead of repeating.
 	for l in plane.get_children(): if l is Label3D and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
@@ -141,9 +134,9 @@ func cloud(text: String, plane: Node3D) -> void:
 	var before := mine(plane)
 	if not before.is_empty() and before[-1].s - plane.s > 8.0:
 		var last: Dictionary = before[-1]; last.n += 1; last.words[text] = last.words.get(text, 0) + 1; pop(last.node, 0.0, minf(1.0 + 0.15 * last.n, 1.7)); return
-	var s: float = plane.s + NEXT; var off := Vector2(plane.place.x, plane.place.y) + Vector2(randf_range(-2.5, 2.5), randf_range(-1.0, 1.6))
+	var s: float = plane.s + NEXT; var off: Vector2 = plane.offset_at(s)
 	var root := Node3D.new(); add_child(root); root.position = earth.beside(s, off.x, off.y); root.basis = earth.frame(s); storm(root)
-	pop(root, 0.0); items.append({"node": root, "plane": plane, "s": s, "off": off, "n": 1, "words": {text: 1}})
+	pop(root, 0.0); items.append({"node": root, "plane": plane, "s": s, "n": 1, "words": {text: 1}})
 
 # Dark balls with a red bolt below them.
 func storm(root: Node3D) -> void:
@@ -151,16 +144,10 @@ func storm(root: Node3D) -> void:
 	for p in [[0.0, 0.5, 1.7], [-1.7, 0.1, 1.25], [1.7, 0.2, 1.3], [-0.8, 1.2, 1.1], [0.9, 1.3, 1.0], [-2.8, -0.1, 0.8], [2.8, 0.0, 0.8]]: earth.put(puff, dark, Vector3(p[0], p[1], randf_range(-0.4, 0.4)), root, Vector3.ONE * p[2])
 	for p in [[0.25, -1.5, -0.45], [-0.1, -2.3, 0.75], [0.1, -3.1, -0.45]]: earth.put(earth.box(Vector3(0.32, 1.15, 0.2)), earth.glow(TINT.failed), Vector3(p[0], p[1], 0.7), root).rotation.z = p[2]
 
-func goal(plane: Node3D): # What this plane steers to next: how far, right and up.
-	var next = null
-	for one in items: if one.plane == plane:
-		var far: float = one.s - plane.s; if next == null or far < next.x: next = Vector3(far, one.off.x, one.off.y)
-	return next
-
 func unmet(plane: Node3D) -> bool: return items.any(func(one): return one.plane == plane) or balloons.any(func(one): return one.plane == plane) or heads.size() > 1
 
 func met(one: Dictionary) -> void:
-	var plane: Node3D = one.plane; plane.boost = 1.0; plane.wobble = 1.0
+	var plane: Node3D = one.plane
 	burst(one.node.position, Color(0.16, 0.16, 0.22), Color(0.34, 0.34, 0.42), 34, 7.0, puffs(), -plane.basis.z * plane.speed * 0.055)
 	var t: Tween = one.node.create_tween(); t.tween_property(one.node, "scale", one.node.scale * 0.01, 0.22).set_ease(Tween.EASE_OUT); t.tween_callback(one.node.queue_free)
 	var words: Array = one.words.keys().filter(func(w): return w != "").map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])

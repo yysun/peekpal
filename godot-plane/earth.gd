@@ -1,5 +1,5 @@
 # A small round Earth and the way around it. The land comes from the rough outlines in land.gd, so nothing has to be downloaded or imported.
-# Everything that flies is placed on the way by how far along it is. The way is made up while flying, and events turn it.
+# Everything that flies is placed on the way by how far along it is. The way is made up while flying.
 extends Node3D
 const R := 220.0
 const HIGH := 19.0 # The usual height of the route.
@@ -11,7 +11,6 @@ var first := -60 # The position of the first one. What is far behind is forgotte
 var goals: Array = load("res://land.gd").NAMES.map(func(n): return spot(n[2], n[1]))
 var aim := Vector3.ZERO
 var seen: Array[Vector3] = []
-var veer := 0.0 # How far events still turn the way.
 var stops: Array[Vector3] = [] # Where balloons are.
 var rough := FastNoiseLite.new()
 var clouds := Node3D.new()
@@ -34,8 +33,7 @@ func begin() -> void:
 func grow() -> void:
 	var p: Dictionary = way[-1]; var dir: Vector3 = p.dir; var head: Vector3 = p.head; var right := head.cross(dir)
 	if aim.dot(head) < 0.0 or aim.dot(dir) > 0.995: aim = pick(dir, head)
-	var turn := clampf(veer * 0.15, -0.014, 0.014); veer -= turn
-	var curve := lerpf(p.curve, clampf(atan2(aim.dot(right), aim.dot(head)) * 0.03, -0.012, 0.012) + turn, 0.12)
+	var curve := lerpf(p.curve, clampf(atan2(aim.dot(right), aim.dot(head)) * 0.03, -0.012, 0.012), 0.12)
 	var low := 0.0
 	for k in [[0, 0], [10, 0], [20, 0], [30, 0], [10, 10], [10, -10], [20, 10], [20, -10]]: low = maxf(low, height((dir * R + head * k[0] + right * k[1]).normalized()))
 	var want := maxf(HIGH + 3.0 * sin((first + way.size()) * 0.026), low + 13.0)
@@ -51,11 +49,6 @@ func pick(dir: Vector3, head: Vector3) -> Vector3:
 	if good.is_empty(): good = goals.filter(func(g): return g.dot(dir) < 0.94 and g.dot(head) > 0.0)
 	var one: Vector3 = good.pick_random(); seen.append(one); if seen.size() > 12: seen.pop_front()
 	return one
-
-# Turns the way a little to the right, or to the left below zero. All before `from` stays, as planes and clouds are there. From the new heading it looks for another country.
-func bend(by: float, from: float) -> void:
-	veer = clampf(veer + by, -0.45, 0.45); aim = -way[-1].dir
-	var keep := maxi(ceili(from) - first + 2, 2); if keep < way.size(): way.resize(keep); aim = -way[-1].head
 
 func at(s: float) -> Vector3:
 	var x := maxf(s - first, 0.0); var i := int(x)

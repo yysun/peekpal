@@ -29,9 +29,9 @@ The controls are Voyage's. The camera follows the plane by itself until you drag
 | Event | Effect |
 |---|---|
 | A turn is running | A plane flies along: orange for Claude, blue for Codex. Several fly in a loose formation, with the others ahead of the one you follow. Up to eight planes, and more turns wait for a free one. |
-| `turn.started` | The plane joins from the side and rolls once all the way round, with trails in its colour, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
+| `turn.started` | The plane joins the formation with trails in its colour and a small "go!". This is usually your message, but also Claude waking up by itself. |
 | Story | As in [Voyage](../godot-space/README.md), the headline is a thing in the world. It flies in from far ahead in solid letters, with a small named star for each part, and floats before the planes, drifting a little in bends. When a newer one comes, it is let go and drifts back over the planes. |
-| `tool.finished` | The trails from the wing ends change colour for about 2 seconds, and the plane swings to one side and gets a short boost. The way ahead bends a little to the same side. Green is an edit, orange a command, blue reading, light blue searching, teal the web, pink a helper and white any other tool. The same kind again keeps the colour longer. A failure is a dark storm cloud ahead with a red bolt, which shakes the plane. |
+| `tool.finished` | The trails from the wing ends change colour for about 2 seconds. The flight path and camera stay steady. Green is an edit, orange a command, blue reading, light blue searching, teal the web, pink a helper and white any other tool. The same kind again keeps the colour longer. A failure is a dark storm cloud with a red bolt on the flight path. The cloud breaks apart as the plane passes. |
 | `model.replied` | Thinking is violet. |
 | `turn.finished` | The plane slows to a glide, or leaves the formation if others are still working. After an error or limit it trails smoke and tumbles first. |
 | `git.changed` | Each commit, up to three at once, is a hot-air balloon that stays. It is larger from 40 changed lines, and again from 200. The plane flies there at once and passes it through confetti, with a small "commit". If the project changed, a green text also shows above the plane after a turn, for 6 seconds. It has the files and lines not committed yet, such as "3 files +120 −40  ·  2 new". Once everything is committed, it shows those of the new commits. |
@@ -40,7 +40,7 @@ Only file changes and failed commands show a small label, such as "edit ×3" or 
 
 Without an event the trails are white and thin. When many events come at once, as in a fast replay, each colour is shorter and the oldest ones waiting are left out.
 
-The camera stays with a plane for as long as its turn runs, then moves to another working one. The route is different every time: it goes from one country to the next one picked at random, and every event turns it by 9 to 17 degrees. Many events at once count as one turn. It climbs over mountains and over balloons from earlier commits. The sun travels along, so it is always day.
+The camera stays with a plane for as long as its turn runs, then moves to another working one. The plane banks naturally as it follows a different route each time, flying from one country to the next at random. It climbs over mountains and over balloons from earlier commits. The sun travels along, so it is always day.
 
 The larger countries have their names on the land, 63 in all, and so do Greenland and Antarctica. They are painted on the ground, follow its slopes and turn towards you, so they can be read. From far away only the large ones are shown.
 
@@ -51,7 +51,6 @@ Work sets the speed, in scene units per second. It is slower than Voyage, so tha
 | Nothing running | 0.8 |
 | Nothing running, but a storm cloud, a new balloon or a headline it has let go still ahead | at least 5 |
 | A turn is running | 6.2 |
-| A turn starts or an event comes | up to 2.7 more, fading over a few seconds |
 | Disconnected | slows to a stop |
 
 After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane, the balloons and the headline. It returns as soon as something happens, unless you have moved it yourself.
@@ -67,3 +66,5 @@ There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https
 ## Check
 
 From the repo root, run `node godot/e2e.mjs --path godot-plane`. [Living Type](../godot/README.md#check) explains what it covers.
+
+Run `/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-plane --script res://motion_test.gd` to measure frame-to-frame movement during a burst of commands and a failure at 30 fps.
