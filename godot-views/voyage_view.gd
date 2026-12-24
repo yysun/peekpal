@@ -17,12 +17,12 @@ func connect_stream() -> void:
 	controls.font = kit.thin
 	hud.add_child(controls)
 
-func display_headline(text: String) -> void:
+func display_headline(text: String, points := [], about := "") -> void:
 	queue.clear()
 	busy_until = 0.0
 	if text.is_empty():
 		if not road.heads.is_empty(): road.begin(road.s)
-	else: queue.append("# PeekPal · " + text)
+	else: queue.append(preload("res://common/story.gd").markdown(text, points, about))
 
 func switch_view(back: bool) -> void:
 	act.visible = not back

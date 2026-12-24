@@ -6,14 +6,14 @@ func connect_stream() -> void:
 	replay = get_parent().replay
 	controls.replay = replay
 
-func display_headline(text: String) -> void:
+func display_headline(text: String, points := [], _about := "") -> void:
 	if text.is_empty():
 		title.text = ""
 		for h in pops.heads: h.root.queue_free()
 		pops.heads.clear()
 	else:
 		fit(text)
-		pops.headline({"head":text,"streams":[]})
+		pops.headline({"head":text,"streams":points})
 		idle = 0.0
 
 func switch_view(back: bool) -> void:

@@ -33,6 +33,11 @@ func run() -> void:
 				await process_frame
 				var picker = scene.picker.get_global_rect()
 				var models = scene.models.get_global_rect()
+				for item in [scene.view.foot, scene.view.controls, scene.models]:
+					if absf(item.get_global_rect().get_center().y - picker.get_center().y) > 1.0 or item.anchor_bottom != 1.0:
+						print("misaligned bottom row ", item, item.get_global_rect(), picker)
+						quit(15)
+						return
 				if models.position.y != picker.position.y or models.intersects(picker) or models.intersects(scene.view.controls.get_global_rect()) or scene.models.get_theme_stylebox("normal").draw_center or scene.picker.get_theme_stylebox("normal").draw_center:
 					quit(14)
 					return

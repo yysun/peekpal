@@ -4,6 +4,7 @@ extends RefCounted
 
 var usage := preload("res://common/usage.gd").new()
 var app := "codex"
+var words_revision := 0
 var number: int
 var owners: Array
 var offset: int
@@ -102,7 +103,12 @@ func read_chunk(file: FileAccess, out: Array) -> void:
 
 func accept(row: Dictionary, out: Array) -> void:
 	if not row.get("payload") is Dictionary: return
-	if row.get("type") == "event_msg": record(row, out)
+	var payload: Dictionary = row.payload
+	if row.get("type") == "response_item" and payload.get("type") == "message": words_revision += 1
+	if row.get("type") == "event_msg":
+		if payload.get("type") == "user_message" or (payload.get("type") == "item_completed" and payload.get("item") is Dictionary and payload.item.get("type") in ["UserMessage","AgentMessage"]):
+			words_revision += 1
+		record(row, out)
 	elif row.get("type") == "turn_context": usage.model = str(row.payload.get("model",""))
 
 func continues(row: Dictionary) -> bool:

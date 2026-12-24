@@ -1,5 +1,4 @@
 extends SceneTree
-const LINE := "I am checking the layout of the replay controls to make sure the new view picker stays clear of the buttons."
 class Stub extends "res://common/ollama.gd":
 	var calls := []
 	var reply := {}
@@ -10,7 +9,7 @@ class Stub extends "res://common/ollama.gd":
 		else: http.queue_free()
 		calls.append([route,data])
 		match route:
-			"tags": return {"models":[{"name":"chat"},{"name":"chat:cloud"},{"name":"alias"},{"name":"embed"}]}
+			"tags": return {"models":[{"name":"gemma4:e4b"},{"name":"chat:cloud"},{"name":"alias"},{"name":"embed"}]}
 			"show": return {"capabilities":["embedding" if data.model == "embed" else "completion"], "model_info":{"size":42}} if data.model != "alias" and not remote else {"capabilities":["completion"],"remote_host":"elsewhere","model_info":{"size":42}}
 		if delayed: await get_tree().create_timer(0.35).timeout
 		return reply
@@ -18,81 +17,120 @@ class Stub extends "res://common/ollama.gd":
 func _initialize() -> void:
 	run.call_deferred()
 
+func append(path: String, data: String) -> void:
+	var f := FileAccess.open(path,FileAccess.READ_WRITE)
+	f.seek_end()
+	f.store_string(data)
+
 func run() -> void:
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
+	var oracle = JSON.parse_string(FileAccess.get_file_as_string(host.arg("oracle")))
 	var stub := Stub.new()
 	root.add_child(stub)
 	stub.unsafe = host.client.pattern
-	stub.update(LINE)
-	await create_timer(0.55).timeout
+	host.client.narrator = stub
+	host.client.evidence_ready.connect(stub.generate)
+	while not host.client.up: await process_frame
 	if not stub.calls.is_empty(): return quit(1)
 	stub.discover()
-	if stub.models != ["chat"]: return quit(2)
-	stub.choose("chat")
-	stub.update("Session 2 — " + LINE)
-	stub.reply = {"message":{"content":JSON.stringify({"headline":"Checking controls"})}}
-	await create_timer(0.6).timeout
-	if stub.headline != "Session 2 — Ollama · Checking controls": return quit(3)
-	var body = stub.calls[-1][1]
-	if body.messages.size() != 2 or body.messages[1].content != LINE or body.model != "chat": return quit(4)
-	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"headline":"password=private"})}}]:
+	if stub.models != ["gemma4:e4b"]: return quit(2)
+	stub.choose("gemma4:e4b")
+	for i in 2:
+		stub.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
+		if i == 1:
+			append(oracle.file,oracle.later.left(27))
+			await create_timer(1.0).timeout
+			if stub.calls.size() != 6: return quit(3)
+			append(oracle.file,oracle.later.substr(27))
+			stub.next_start = 0
+		for tick in 60:
+			if stub.story.streams.size() == i+1: break
+			await create_timer(0.1).timeout
+		if stub.story.streams.size() != i+1: return quit(4)
+		var req = JSON.parse_string(JSON.stringify(stub.calls[-1][1]))
+		if req != oracle.requests[i]:
+			# All evidence is synthetic. Emit only mismatched keys.
+			for key in req:
+				if req[key] != oracle.requests[i].get(key): print("mismatch ",key)
+			return quit(5)
+	var count := stub.calls.size()
+	stub.next_start = 0
+	append(oracle.file,oracle.tool)
+	await create_timer(1.2).timeout
+	if stub.calls.size() != count: return quit(6)
+	# Two new eligible files in one scan, with identical item and turn IDs.
+	var contents := FileAccess.get_file_as_string(oracle.file)
+	var original_id = JSON.parse_string(contents.get_slice("\n",0)).payload.id
+	for digit in ["1","2"]:
+		var id: String = digit.repeat(8)+"-1234-1234-1234-123456789012"
+		var out := FileAccess.open(oracle.file.replace(original_id,id),FileAccess.WRITE)
+		out.store_string(contents.replace(original_id,id))
+		out.close()
+	for tick in 45:
+		if stub.calls.size() > count: break
+		await create_timer(0.1).timeout
+	if stub.calls.size() != count+2: return quit(22)
+	var section = stub.calls.back()[1].messages[1].content.split("\n\n")[1]
+	if JSON.parse_string(section).sessions.size() != 2: return quit(23)
+	var evidence := {"sessions":[{}],"overview":{}}
+	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"meaningful":false})}},{"message":{"content":JSON.stringify({"meaningful":true,"headline":"password=private","workstreams":oracle.replies[0].workstreams})}}]:
 		stub.reply = bad
-		stub.update(LINE,true)
-		await create_timer(0.55).timeout
-		if stub.headline != "": return quit(5)
+		stub.next_start = 0
+		stub.generate(evidence)
+		if stub.story.headline != oracle.replies[1].headline: return quit(7)
 	stub.remote = true
 	var before := stub.calls.size()
-	stub.update(LINE,true)
-	await create_timer(0.55).timeout
-	if stub.calls.size() != before+1 or stub.calls[-1][0] != "show" or not stub.headline.is_empty(): return quit(16)
+	stub.next_start = 0
+	stub.generate(evidence)
+	if stub.calls.size() != before+1 or stub.calls[-1][0] != "show": return quit(8)
 	stub.remote = false
+	stub.reset()
+	for update in oracle.updates: stub.story.merge(update)
+	if stub.story.streams != oracle.expected.streams or stub.story.context != oracle.expected.context or stub.story.headline != oracle.expected.headline: return quit(9)
 	stub.delayed = true
-	stub.reply = {"message":{"content":JSON.stringify({"headline":"Obsolete headline"})}}
-	stub.update(LINE,true)
-	await create_timer(0.55).timeout
-	stub.update("Replacement message")
-	stub.update(LINE)
-	await create_timer(0.35).timeout
-	if stub.headline != "": return quit(14)
-	await create_timer(0.2).timeout
-	stub.update("")
-	await create_timer(0.4).timeout
-	if stub.headline != "": return quit(15)
+	stub.reply = {"message":{"content":JSON.stringify(oracle.replies[0])}}
+	stub.generate(evidence)
+	stub.generate(evidence)
+	if stub.pending == null: return quit(10)
+	stub.choose("")
+	await create_timer(0.5).timeout
+	if not stub.story.streams.is_empty() or stub.pending != null: return quit(11)
+	host.client.narrator = host.narrator
 	stub.queue_free()
 	print("controlled narration passed")
 	if not "--real" in OS.get_cmdline_user_args(): return quit(0)
-	while not host.client.up: await process_frame
 	var menu = host.models
 	var n = host.narrator
-	if menu.text != "No Ollama" or n.discovering or menu.get_global_rect().intersects(host.picker.get_global_rect()): return quit(6)
+	if menu.text != "No Ollama" or n.discovering or menu.get_global_rect().intersects(host.picker.get_global_rect()): return quit(12)
 	menu.show_popup()
 	while n.discovering: await process_frame
-	await process_frame
-	print("local chat models ", n.models, " popup ", menu.get_popup().size)
-	if not "gemma4:e4b" in n.models or "qwen3-embedding:0.6b" in n.models: return quit(7)
+	if not "gemma4:e4b" in n.models or "qwen3-embedding:0.6b" in n.models: return quit(13)
 	menu.get_popup().hide()
-	host.client.show(LINE)
 	menu.item_selected.emit(n.models.find("gemma4:e4b")+1)
-	if host.live_text() != LINE: return quit(8)
-	while n.pending == null and n.headline.is_empty(): await process_frame
-	menu.item_selected.emit(0)
-	if n.pending != null or host.live_text() != LINE: return quit(9)
-	if "llama3.2:3b" in n.models: menu.item_selected.emit(n.models.find("llama3.2:3b")+1)
-	menu.item_selected.emit(n.models.find("gemma4:e4b")+1)
-	while n.headline.is_empty(): await process_frame
-	print("synthetic result ",n.headline)
-	var version = n.revision
+	var lines = oracle.later.split("\n",false)
+	var start := {"type":"event_msg","payload":{"type":"task_started","turn_id":"another"},"timestamp":JSON.parse_string(lines[0]).timestamp}
+	append(oracle.file,JSON.stringify(start)+"\n"+oracle.later.replace("test-turn","another"))
+	for tick in 1250:
+		if n.story.headline != "": break
+		if n.next_start > 0 and n.pending == null: return quit(14)
+		await create_timer(0.1).timeout
+	if n.story.streams.is_empty(): return quit(15)
+	var version = n.next_start
 	for index in [1,2,3,0]:
 		host.picker.item_selected.emit(index)
 		await process_frame
-		if host.live_text() != n.headline or n.revision != version: return quit(10)
+		if index == 3:
+			var story = host.view.parse(host.view.live_story)
+			if story.streams[0].chg != n.story.streams[0].changed or story.streams[0].open != n.story.streams[0].open or story.head != "PeekPal · " + n.story.headline: return quit(16)
+		if index == 0 and host.view.pops.heads[-1].parts.get_child_count() == 0: return quit(17)
+		if host.live_text() != n.story.headline or n.next_start != version: return quit(18)
 	host.replay.playing = true
-	host.replay.headline.emit(LINE)
-	if host.view.pops.heads[-1].name != LINE: return quit(11)
+	host.replay.headline.emit("Original")
+	if host.view.pops.heads[-1].name != "Original": return quit(19)
 	host.replay.go_live()
-	if host.view.pops.heads[-1].name != n.headline or n.revision != version: return quit(12)
+	if host.view.pops.heads[-1].name != n.story.headline or n.next_start != version: return quit(20)
 	menu.item_selected.emit(0)
-	if host.live_text() != LINE or menu.text != "No Ollama": return quit(13)
+	if host.live_text() != host.client.visible_text or menu.text != "No Ollama" or not n.story.streams.is_empty(): return quit(21)
 	print("real narration passed")
 	quit(0)

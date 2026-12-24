@@ -21,9 +21,18 @@ func button(text: String, tip: String, pressed: Callable) -> Button:
 		box.border_color = Color(0.62, 0.70, 0.82, 0.35); b.add_theme_stylebox_override(state, box)
 	b.pressed.connect(pressed); add_child(b); return b
 
+# Follow the viewport edge even when stretch mode expands the canvas.
+static func bottom_row(item: Control, anchor: Control.LayoutPreset, left: float, right: float) -> void:
+	item.set_anchors_and_offsets_preset(anchor)
+	item.offset_left = left
+	item.offset_right = right
+	item.offset_top = -54
+	item.offset_bottom = -12
+
 func _ready() -> void:
 	z_index = 5; alignment = BoxContainer.ALIGNMENT_CENTER; add_theme_constant_override("separation", 12)
-	position = Vector2(460, 1026); size = Vector2(1000, 42)
+	bottom_row(self, Control.PRESET_CENTER_BOTTOM, -500, 500)
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	title = Label.new(); title.text = "Replay"; title.add_theme_font_override("font", font); title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", QUIET); add_child(title)
 	for code in replay.BACK: back.append(button(replay.BACK[code][0], "Replay the %s (%s)" % [replay.BACK[code][0], OS.get_keycode_string(code)], replay.key.bind(code)))

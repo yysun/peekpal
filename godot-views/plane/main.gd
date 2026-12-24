@@ -128,7 +128,7 @@ func connect_stream() -> void:
 	add_child(client)
 	client.follow_project(arg)
 
-func display_headline(text: String) -> void:
+func display_headline(text: String, points := [], _about := "") -> void:
 	if text.is_empty():
 		if not pops.heads.is_empty(): print("headline cleared")
 		for h in pops.heads: h.root.queue_free()
@@ -136,7 +136,7 @@ func display_headline(text: String) -> void:
 		check_headline = false
 		return
 	idle = 0
-	pops.headline({"head":text, "streams":[]})
+	pops.headline({"head":text, "streams":points})
 	check_headline = true
 
 func switch_view(back: bool) -> void:

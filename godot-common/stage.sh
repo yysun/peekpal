@@ -6,3 +6,4 @@ mkdir -p "$dest"
 src=$(cd "$(dirname "$0")" && pwd -P)
 cp "$src"/*.gd "$src"/*.gdshader "$dest/"
 cp "$src/../src/rates.json" "$dest/"
+cp "$src/../prompts/local-update.md" "$dest/"

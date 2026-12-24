@@ -17,11 +17,15 @@ Without a view, PeekPal focuses the existing window or starts in Plane. Close th
 
 ## Local headlines
 
-**No Ollama** is the default. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Select one to shorten the current live progress message and future updates. Choose **No Ollama** to stop and restore the original immediately. The choice lasts until the window closes.
+**No Ollama** is the default. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Selecting one enables project stories for this window. This gives the local model access to more than the visible progress line. Choose **No Ollama** to stop and restore the original immediately. The choice lasts until the window closes.
 
 For a fresh window, `$peekpal voyage --ollama` requests `gemma4:e4b`. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
 
-Godot sends the filtered on-screen progress line and fixed instructions directly to `127.0.0.1:11434`. Use this only with a trusted local Ollama installation. Progress may contain private information. Session labels stay local to the viewer. A successful shorter answer is marked **Ollama** and can be inaccurate. The original stays visible on error or timeout. Replay uses the original text. Token and cost figures still refer to Codex activity.
+With local stories enabled, Godot sends recent user requests, progress, final answers, session state, activity counts and the previous on-screen story directly to Ollama at `127.0.0.1:11434`. The first story also includes the project name and up to 1 KiB from its root README when available. Use a trusted local model. Chat excerpts and the README can contain private information.
+
+Godot packages the [same instructions](../prompts/local-update.md) and uses the same story format as the server. It watches this skill’s eligible Codex Desktop sessions only. It starts from current active turns, combines subsequent changes and starts at most one generation every 20 seconds. Tool activity alone cannot start generation. A window has its own story history. It can differ from another window started earlier.
+
+A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine or failed updates leave the last story in place. Until the first story arrives, the viewer shows filtered progress. Changing models, losing access or withdrawing sessions resets the story. Replay uses the original progress and token figures still refer to Codex activity.
 
 ## Install
 
@@ -41,7 +45,7 @@ Only the exact workspace counts. Aliases resolving to the same folder qualify. S
 
 For Claude Code, it reads the main chats of the last week that were started in this exact folder, under `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. As in the CLI, a turn counts if it began in the folder or below it, because Claude's folder moves with every `cd`. Subagents are skipped, and so are chats started elsewhere that moved here later. Only text that Claude followed with more work can become a headline, never its final answer.
 
-The latest eligible commentary becomes a floating headline. Some updates are withheld to limit exposure of command output, prompts and credentials. This filter cannot guarantee secrecy. A turn without commentary still shows tool activity. MCP, web, image and helper-agent calls appear as activity without their names or content. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory and writes diagnostic counts and event types to its cache.
+In direct mode, the latest eligible commentary becomes a floating headline. Some updates are withheld to limit exposure of command output, prompts and credentials. This filter cannot guarantee secrecy. A turn without commentary still shows tool activity. MCP, web, image and helper-agent calls appear as activity without their names or content. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory and writes diagnostic counts and event types to its cache.
 
 ## Replay
 

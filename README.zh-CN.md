@@ -16,7 +16,7 @@
 
 在 macOS 上[使用 PeekPal 技能](godot-views/README.md#install)，然后告诉 Codex「用 $peekpal 观察当前项目」，或在 Claude Code 中输入 `/peekpal`。在右下角切换 Plane、Voyage、Kart 或 Living Type，也可以直接输入 `$peekpal voyage`。窗口会跟踪当前工作目录下的本地 Claude Code 和 Codex Desktop 会话，可回放最近一小时、一天或一周的活动。进度消息可能显示在屏幕上。关闭窗口即可停止观察。技能自动准备 Godot，无需 Node.js 或 Ollama。下方是独立的终端使用方式。
 
-如需本地短标题，请点击视图菜单旁边的 **No Ollama**，选择已安装的聊天模型。筛选后的进度消息会发送给本机的 Ollama。选择 **No Ollama** 可恢复原文。
+如需本地短标题，请点击视图菜单旁边的 **No Ollama**，选择已安装的聊天模型。启用后，最近的用户请求、进度消息、最终答复、活动统计和上一版摘要会发送给本机的 Ollama。首次生成时还会发送项目名和 README 摘录。选择 **No Ollama** 可恢复原文。
 
 ## 实时动态
 

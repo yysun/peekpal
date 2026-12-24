@@ -23,6 +23,10 @@ var last_status := ""
 var headlines := {}
 var active := {}
 var visible_text := ""
+signal evidence_ready(evidence: Dictionary)
+var narrator: Node
+const Chat := preload("res://common/story_chat.gd")
+const Story := preload("res://common/story.gd")
 
 # Only accessed by the scan worker after follow().
 var uid := ""
@@ -74,6 +78,8 @@ func _process(delta: float) -> void:
 			status.emit("unavailable", 0)
 			return
 		dispatch(batch)
+		if up and batch.has("evidence") and narrator != null and batch.epoch == narrator.revision:
+			evidence_ready.emit(batch.evidence)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -87,7 +93,15 @@ func _process(delta: float) -> void:
 			snapshot.emit(rows, limited)
 		wait = 0.02 if batch.more else 0.65
 	wait -= delta
-	if wait <= 0: worker.start(scan)
+	if wait <= 0:
+		var epoch := -1
+		var ready := false
+		var about := false
+		if narrator != null and narrator.model != "":
+			epoch = narrator.revision
+			ready = narrator.available()
+			about = narrator.story.context.is_empty()
+		worker.start(scan.bind(epoch,ready,about))
 
 func dispatch(batch: Dictionary) -> void:
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
@@ -194,7 +208,7 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
-func scan() -> Dictionary:
+func scan(epoch: int, ready: bool, about: bool) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
 	var claude_files = list(claude_root, claude_home, ["-maxdepth","1"]) if claude_home != "" else []
@@ -242,7 +256,7 @@ func scan() -> Dictionary:
 			number += 1
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
 			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known, pattern) if is_claude else Log.new(number, account, info.meta.start, known, pattern)
-			readers[id] = {"reader":reader, "inode":info.inode}
+			readers[id] = {"reader":reader, "inode":info.inode, "epoch":-1 if known else epoch, "cursor":0, "words":0}
 		var log_reader = readers[id].reader
 		if info.size == log_reader.offset and not log_reader.initial_end: continue
 		var source := FileAccess.open(info.path, FileAccess.READ)
@@ -255,4 +269,43 @@ func scan() -> Dictionary:
 		if log_reader.offset < info.size: more = true
 	codex_baseline = paused
 	claude_baseline = false
-	return {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	if ready and not withdrawn and not more:
+		var sessions := collect_stories(found,epoch)
+		if not sessions.is_empty():
+			batch.epoch = epoch
+			batch.evidence = {"sessions":sessions,"overview":Story.overview(project) if about else {}}
+	return batch
+
+# Build the model context off the render thread only when a request can
+# start. Offsets remain at the last attempted story during inference.
+func collect_stories(found: Dictionary, epoch: int) -> Array:
+	var now := Time.get_unix_time_from_system()
+	var budget := 32 * Chat.MIB
+	var remaining := 12 * 1024
+	var sessions := []
+	# Stories read Codex only. Claude chats carry no account and stay out of the request.
+	var ids := found.keys().filter(func(id): return found[id].has("meta"))
+	ids.sort_custom(func(a,b): return found[a].changed > found[b].changed)
+	for id in ids:
+		var info: Dictionary = found[id]
+		var entry: Dictionary = readers[id]
+		var reader = entry.reader
+		var initial: bool = entry.epoch != epoch
+		if not initial and entry.words == reader.words_revision: continue
+		var cursor: int = entry.cursor
+		entry.epoch = epoch
+		entry.words = reader.words_revision
+		entry.cursor = reader.offset
+		if info.changed < now-Chat.DAY or (initial and (reader.turn == "" or reader.dormant)): continue
+		var file := FileAccess.open(info.path,FileAccess.READ)
+		if not file or header(file,info.path) != info.meta: return []
+		var snapshot := Chat.new()
+		budget -= snapshot.read(file,info.meta.start,reader.offset,cursor,budget)
+		var result := snapshot.digest(reader.number,now,initial,remaining,reader.owners)
+		if not result.is_empty() and not result.chat.messages.is_empty():
+			sessions.append(result.chat)
+			remaining = result.remaining
+		if budget <= 0 or remaining <= 0: break
+	sessions.sort_custom(func(a,b): return a.updatedAt > b.updatedAt)
+	return sessions

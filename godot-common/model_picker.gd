@@ -5,7 +5,7 @@ var narrator: Node
 func _ready() -> void:
 	fit_to_longest_item = false
 	clip_text = true
-	tooltip_text = "Shorten live progress with a local Ollama model"
+	tooltip_text = "Local stories use project requests, progress, answers and README excerpts"
 	narrator.discovered.connect(refresh)
 	narrator.changed.connect(sync)
 	get_popup().about_to_popup.connect(func():

@@ -1,5 +1,6 @@
 # One project observer and one timeline outlive the selected scene.
 extends Node
+const Controls := preload("res://common/controls.gd")
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
 var client := preload("res://common/session.gd").new()
@@ -35,9 +36,13 @@ func _ready() -> void:
 	style_picker(ui, picker, -204, -28)
 	style_picker(ui, models, -430, -216)
 	picker.tooltip_text = "Switch view"
-	client.narration.connect(narrator.update)
+	client.narrator = narrator
+	client.evidence_ready.connect(narrator.generate)
 	narrator.changed.connect(func():
-		if not replay.playing: view.display_headline(live_text()))
+		if narrator.story.headline.is_empty():
+			# Changing models must also discard any old animated text.
+			if view != null: select_view(selected,true)
+		elif not replay.playing: display_live())
 	if arg("ollama") == "on":
 		print("narrator checking")
 		narrator.discover(true)
@@ -47,9 +52,12 @@ func _ready() -> void:
 	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
-	replay.headline.connect(func(text): view.display_headline(text if replay.playing else live_text()))
+	replay.headline.connect(func(text):
+		if replay.playing: view.display_headline(text)
+		elif narrator.story.headline.is_empty(): display_live())
 	replay.switch_view.connect(func(back):
-		view.switch_view(back))
+		view.switch_view(back)
+		if not back and not narrator.story.headline.is_empty(): display_live())
 	replay.note.connect(func(text):
 		message = text
 		footer())
@@ -72,24 +80,27 @@ func select_view(key: String, force := false) -> void:
 				t.touched -= view.act.clock
 			view.free()
 		selected = key
-		var ink := Color(0.24,0.31,0.44) if key == "live-type" else Color.WHITE
 		for button in [picker, models]:
 			for state in ["font_color","font_hover_color","font_pressed_color"]:
-				button.add_theme_color_override(state,ink)
+				button.add_theme_color_override(state,Color.WHITE)
 		view = script.new()
 		add_child(view)
+		view.foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		view.foot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		view.foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		Controls.bottom_row(view.foot, Control.PRESET_BOTTOM_LEFT, 48, 438)
 		view.act.turns.assign(previous)
 		view.awake_to = 1.0 if client.up else 0.0
 		replay.past = view.past
 		if replay.playing: replay.seek(replay.spot)
-		else: view.display_headline(live_text())
+		else: display_live()
 		picker.select(VIEWS.keys().find(key))
 		get_window().title = "PeekPal · " + VIEWS[key]
 		footer()
 	print("view ", key)
 
 func reset_scene() -> void:
-	narrator.update("")
+	narrator.reset()
 	replay.go_live()
 	# Turns of the remaining sessions keep their start time and usage.
 	var kept := {}
@@ -119,6 +130,9 @@ func footer() -> void:
 	if message == "" and selected in ["plane","kart"] and view.act.turns.size() > 8:
 		view.foot.text += "   ·   %d waiting" % (view.act.turns.size() - 8)
 
+	if message == "" and not replay.playing and narrator.story.headline != "":
+		view.foot.text += "   ·   Ollama"
+
 func receive(event: String, data: Dictionary) -> void:
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
@@ -138,16 +152,16 @@ func _process(d: float) -> void:
 			if selected == key: DirAccess.remove_absolute(request)
 
 
+func display_live() -> void:
+	view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
+	footer()
+
 func live_text() -> String:
-	return client.visible_text if narrator.headline.is_empty() else narrator.headline
+	return client.visible_text if narrator.story.headline.is_empty() else narrator.story.headline
 
 func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:
 	ui.add_child(button)
-	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	button.offset_left = left
-	button.offset_right = right
-	button.offset_top = -54
-	button.offset_bottom = -12
+	Controls.bottom_row(button, Control.PRESET_BOTTOM_RIGHT, left, right)
 	button.add_theme_font_size_override("font_size",22)
 	button.get_popup().add_theme_font_size_override("font_size",24)
 	for state in ["normal","hover","pressed","hover_pressed"]:
