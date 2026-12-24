@@ -29,7 +29,7 @@ var awake := 0.0
 var awake_to := 0.0
 var foot: Label
 var sv: SubViewport
-var serif := SystemFont.new()
+var heading := SystemFont.new()
 var body := SystemFont.new()
 var sans := SystemFont.new()
 
@@ -49,7 +49,7 @@ func points(n: int, file: String, z: int) -> ShaderMaterial:
 	return mi.material
 
 func _ready() -> void:
-	serif.font_names = ["Iowan Old Style", "Charter", "Georgia"]; serif.font_weight = 700
+	heading.font_names = ["Avenir Next", "Helvetica Neue"]; heading.font_weight = 700
 	body.font_names = ["Iowan Old Style", "Charter", "Georgia"]; body.font_weight = 400
 	sans.font_names = ["Avenir Next", "Helvetica Neue"]; sans.font_weight = 500
 	var env := Environment.new(); env.background_mode = Environment.BG_CANVAS
@@ -173,7 +173,7 @@ func show_story(md: String) -> void:
 	var head: String = s.head
 	if " · " in head: head = head.split(" · ", true, 1)[1]
 	if not past.visible and not (blocks.has("head") and blocks.head.text == head): act.introduce(s.ctx)
-	var todo: Array = [[block("head", 90000, 132, serif, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 92), 2, 1.9, FULL]]
+	var todo: Array = [[block("head", 90000, 132, heading, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 92), 2, 1.9, FULL]]
 	var keep := {"head": true}
 	for i in n:
 		var st: Dictionary = s.streams[i]

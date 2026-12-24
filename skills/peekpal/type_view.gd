@@ -20,7 +20,7 @@ func connect_stream() -> void:
 func display_headline(text: String, points := [], about := "") -> void:
 	title_size = 132
 	if not points.is_empty():
-		var width := serif.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
+		var width := heading.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
 		title_size = clampi(floori(title_size * (FULL - 16) / maxf(1.0, width)), 92, 132)
 	live_story = preload("res://common/story.gd").markdown(text, points, about)
 	queue.assign([live_story])
