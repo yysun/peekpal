@@ -1,15 +1,26 @@
-import { spawn } from 'node:child_process'
-import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { port } from '../server/src/stream.js'
 
 const app = '/Applications/Godot.app/Contents/MacOS/Godot'
 const godot = process.env.GODOT ?? (existsSync(app) ? app : 'godot')
 const project = realpathSync(process.cwd())
-// `--path clients/voyage` runs and watches another viewer. Living Type is the default.
-const extra = process.argv.slice(2), at = extra.indexOf('--path')
-const root = at < 0 ? join(import.meta.dirname, 'living-type') : resolve(extra.splice(at, 2)[1])
-const args = ['--path', root, ...extra, '--', '--project=' + project, '--port=' + port]
+// By default this runs the skill, which reads the chats itself: `--view plane` picks the view.
+// `--path clients/voyage` runs one of the server's viewers instead, which needs `npm run serve`.
+const extra = process.argv.slice(2)
+const option = name => { const at = extra.indexOf(name); return at < 0 ? undefined : extra.splice(at, 2)[1] }
+const path = option('--path'), view = option('--view') ?? 'live-type'
+const root = path ? resolve(path) : join(import.meta.dirname, '../skills/peekpal')
+// Godot writes imported assets beside the sources, so the skill runs from a copy.
+const stage = path ? null : mkdtempSync(join(tmpdir(), 'peekpal-dev-'))
+if (stage) process.on('exit', () => rmSync(stage, { recursive: true, force: true }))
+const home = (path, fallback) => { const dir = path || join(homedir(), fallback); return existsSync(dir) ? realpathSync(dir) : dir }
+const args = path ? ['--path', root, ...extra, '--', '--project=' + project, '--port=' + port]
+  : ['--path', stage, ...extra, '--', '--project=' + project, '--view=' + view,
+    '--codex-home=' + home(process.env.CODEX_HOME, '.codex'), '--claude-home=' + home(process.env.CLAUDE_CONFIG_DIR, '.claude'),
+    '--prompt-cue=' + (process.env.PEEKPAL_PROMPT_CUE === '0' ? 'off' : 'on')]
 const source = /\.(gd|gdshader|gdshaderinc|tscn|scn|tres|res|godot|theme|json|svg|png|jpe?g|webp|ttf|otf|wav|ogg|mp3|glb|gltf)$/i
 
 // Poll this small source tree so saves work even when native file events are unavailable.
@@ -48,8 +59,19 @@ function fail(error) {
   shutdown()
 }
 
+// Bring the copy up to date. The import is quick when no asset changed.
+function prepare() {
+  for (const name of readdirSync(stage)) if (name !== '.godot') rmSync(join(stage, name), { recursive: true, force: true })
+  cpSync(root, stage, { recursive: true, filter: from => !/\/(\.godot|\.DS_Store)$/.test(from) })
+  const { error, stdout, stderr } = spawnSync(godot, ['--headless', '--path', stage, '--import'], { encoding: 'utf8' })
+  if (error) throw error
+  const problems = (stdout + stderr).split('\n').filter(line => line.includes('ERROR:'))
+  if (problems.length) console.error('[dev:godot] Import reported:\n' + problems.join('\n'))
+}
+
 function start() {
   restarting = false
+  try { if (stage) prepare() } catch (error) { return fail(error) }
   viewer = spawn(godot, args, { stdio: 'inherit' })
   viewer.on('error', fail)
   viewer.once('close', (code, signal) => {

@@ -20,6 +20,11 @@ func run() -> void:
 	if opening.size() != 1 or followup.size() != 1 or opening[0] == followup[0]:
 		quit(2)
 		return
+	scene.act.receive("user.words", {"turn":"test","app":"codex","text":"Show my words"})
+	var cues = first.get_children().filter(func(n): return n is Label3D and n.has_meta("cue") and not n.is_queued_for_deletion())
+	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
+		quit(3)
+		return
 	var moves := []
 	var inside := true
 	var zoom := 0.0

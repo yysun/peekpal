@@ -24,7 +24,7 @@ From the PeekPal repository, run `npm run serve` and `npm run watch` in separate
 
 When working on PeekPal itself, use `npm run dev` instead of `npm run serve`. It restarts the server when a file in `bin`, `src` or `prompts` changes. Living Type reconnects by itself. Start `watch` again after a restart.
 
-For [Godot development](../clients/living-type/README.md#restart-on-save), run `npm run dev:godot` in a second terminal. Saving viewer code, scenes, shaders or assets restarts only the viewer.
+For [work on the server’s viewers](../clients/living-type/README.md#restart-on-save), run `node clients/dev.mjs --path clients/living-type` in a second terminal, or name another folder in `clients/`. The `npm run dev:godot` commands open [the skill’s views](skill.md#development) and need no server. Saving viewer code, scenes, shaders or assets restarts only the viewer.
 
 To watch a different project, follow the [project setup](terminal.md#watch-your-own-project).
 

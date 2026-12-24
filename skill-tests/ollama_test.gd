@@ -137,6 +137,34 @@ func run() -> void:
 	var restored = n.story.request(model,evidence).messages[1].content
 	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
 	if host.view.pops.heads[-1].name != n.story.headline: return quit(30)
+	# Newest wins: Claude's progress passes an older story, Codex progress does not, and the next story leads again.
+	var say := func(app: String, text: String): host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":"progress","data":{"turn":"9-"+app,"session":9,"app":app,"text":text}}]})
+	var leads := func(text: String) -> bool: return host.live_text().ends_with(text) and host.view.pops.heads[-1].name.ends_with(text)
+	host.client.dispatch({"state":"watching","count":1,"more":false,"events":["codex","claude"].map(func(app): return {"event":"turn.started","data":{"turn":"9-"+app,"session":9,"app":app}})})
+	say.call("codex","Checking the engine")
+	say.call("claude","") # Withheld by the filter.
+	if not leads.call(n.story.headline) or not host.view.foot.text.contains("Ollama"): return quit(32)
+	say.call("claude","Painting the wings")
+	if not leads.call("Painting the wings") or host.view.foot.text.contains("Ollama"): return quit(33)
+	for index in [1,2,3,0]:
+		host.picker.item_selected.emit(index)
+		await process_frame
+	if not leads.call("Painting the wings"): return quit(34)
+	host.replay.playing = true
+	host.replay.headline.emit("Original")
+	say.call("claude","Painting the tail")
+	if host.view.pops.heads[-1].name != "Original": return quit(35)
+	host.replay.go_live()
+	if not leads.call("Painting the tail"): return quit(36)
+	n.story_at = Time.get_ticks_msec()
+	n.changed.emit()
+	if not leads.call(n.story.headline): return quit(37)
+	await create_timer(0.05).timeout
+	say.call("claude","Painting the nose") # A story written here stays while it keeps up.
+	if not leads.call(n.story.headline): return quit(38)
+	host.client.claude_at = n.story_at + host.BEHIND
+	n.changed.emit()
+	if not leads.call("Painting the nose"): return quit(39)
 	host.client.dispatch({"state":"mixed","count":0,"events":[]})
 	if n.story.headline != "" or n.restore_pending: return quit(31)
 	n.choose("")

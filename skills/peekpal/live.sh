@@ -69,6 +69,8 @@ if [[ -f "$log" ]]; then
     exit 1
   fi
 fi
+cue=on # Plane shows the start of a message. This counts for a window that this launch opens.
+if [[ "${PEEKPAL_PROMPT_CUE:-}" == 0 ]]; then cue=off; fi
 history_home=${PEEKPAL_HOME:-$HOME/.peekpal}
 if [[ "$history_home" != /* ]]; then history_home="$project/$history_home"; fi
 app=$(/bin/bash "$viewer/runtime.sh") || { echo "Could not verify or acquire Godot 4.8. Check connectivity and retry." >&2; exit 1; }
@@ -86,7 +88,7 @@ if [[ ! -d "$built" ]]; then
 fi
 : > "$log"
 if [[ -f "$request" ]]; then mv "$request" "$tmp/old-request"; fi
-open -n "$app" --args --path "$built" --log-file "$log" -- --project="$project" --codex-home="$home" --claude-home="$claude" --view="${view:-plane}" --request="$request" --ollama="$ollama" --history-home="$history_home"
+open -n "$app" --args --path "$built" --log-file "$log" -- --project="$project" --codex-home="$home" --claude-home="$claude" --view="${view:-plane}" --request="$request" --ollama="$ollama" --history-home="$history_home" --prompt-cue="$cue"
 for ((i=0; i<150; i++)); do
   sleep 0.2
   report

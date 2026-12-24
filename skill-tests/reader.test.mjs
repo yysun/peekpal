@@ -242,3 +242,47 @@ test('launches take turns, and a failed import says so', async t => {
   assert.ok(existsSync(join(home, 'order')))
   assert.equal(readFileSync(join(home, 'order'), 'utf8'), 'start\nend\nstart\nend\n')
 })
+
+test('the start of a message leaves the reader only when asked for, and never into replay', async t => {
+  const home = storyHome(t), { project, chat, event, user, claudeChat, claudeRow, claudeUser } = home
+  const folder = project.replace(/[^a-zA-Z0-9]/g, '-')
+  const codex = chat(event('task_complete')), claude = claudeChat(claudeUser('before the launch'), folder)
+  const quiet = reader(t, home), r = reader(t, home, '--prompt-cue=on', '--replay=1')
+  for (const one of [quiet, r]) await one.until(status('watching', 2), 'chats')
+  const item = (id, text) => event('item_completed', { item: { type: 'UserMessage', id, content: [{ type: 'Text', text }] } })
+  codex.append(event('task_started') + item('one', 'Make the clouds softer\nand more') + user('Make the clouds softer\nand more') + item('two', 'Then check the replay'))
+  const typed = ['yes', 'my password is hunter2', '<pasted_content id="1">\nconfidential log\n</pasted_content>', '把飞机的颜色改成绿色',
+    'Please make every single balloon rise a little more slowly today', `I still see 'go!' in plane/pops.gd`, 'use sk-abcdefgh12345 here', 'log in as me@example.org']
+  claude.append(typed.map(text => claudeUser(text)).join('') + claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }))
+  for (const one of [quiet, r]) await one.until((name, d) => name === 'turn.finished' && d.outcome === 'completed' && d.app === 'claude', 'end')
+  const words = app => r.seen().filter(([name, d]) => name === 'user.words' && d.app === app).map(([, d]) => d.text)
+  assert.deepEqual(words('codex'), ['Make the clouds softer', 'Then check the replay'])
+  assert.deepEqual(words('claude'), ['把飞机的颜色改成绿色', 'Please make every single balloon rise a…', `I still see 'go!' in plane/pops.gd`])
+  // Each one follows the event whose "go!" it replaces.
+  const seen = r.seen().filter(([name]) => name !== 'headline')
+  seen.forEach(([name, d], i) => { if (name === 'user.words') assert.match(seen[i - 1][0], /^(turn\.started|user\.followup)$/, d.text) })
+  assert.doesNotMatch(r.out(), /hunter2|confidential|before the launch|abcdefgh|example\.org/)
+  assert.doesNotMatch(quiet.out(), /user\.words|clouds|balloon/)
+  assert.ok(!r.seen().filter(([name]) => name === 'replay').some(([, rows]) => rows.some(row => row.event === 'user.words')))
+})
+
+test('a message sent while Claude works is a follow-up in the same turn', async t => {
+  const home = storyHome(t), { project, claudeChat, claudeRow, claudeUser } = home
+  const c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home, '--prompt-cue=on')
+  await r.until(status('watching', 1), 'chat')
+  let n = 0
+  const queued = (prompt, commandMode = 'prompt', kind = 'human', fields = {}) => JSON.stringify({ type: 'attachment', uuid: 'q' + ++n, timestamp: new Date().toISOString(),
+    cwd: project, isSidechain: false, attachment: { type: 'queued_command', prompt, commandMode, origin: { kind } }, ...fields }) + '\n'
+  const once = queued('Also fix the wing colours')
+  c.append(claudeUser('Paint the wings') + once + once + queued([{ type: 'text', text: 'And the tail please' }]) +
+    queued('<task-notification>private</task-notification>', 'task-notification', 'task-notification') + queued('Private helper message', 'prompt', 'human', { isSidechain: true }) +
+    claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }) + queued('Too late for this turn'))
+  await r.until((name, d) => name === 'turn.finished' && d.outcome === 'completed', 'end')
+  await wait(800)
+  const seen = r.seen().filter(([name]) => /^(turn|user)\./.test(name)), at = seen.findIndex(([, d]) => d.text === 'Paint the wings')
+  assert.deepEqual(seen.slice(at - 1).map(([name, d]) => d.text ?? name),
+    ['turn.started', 'Paint the wings', 'user.followup', 'Also fix the wing colours', 'user.followup', 'And the tail please', 'turn.finished'])
+  assert.equal(new Set(seen.slice(at - 1).map(([, d]) => d.turn)).size, 1)
+  assert.doesNotMatch(r.out(), /[Pp]rivate|Too late|SCRIPT ERROR/)
+})

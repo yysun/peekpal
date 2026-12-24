@@ -23,8 +23,10 @@ var last_status := ""
 var headlines := {}
 var active := {}
 var visible_text := ""
+var claude_at := 0 # When Claude last said something, in ticks.
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
+var cues := false
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
 const Story := preload("res://common/story.gd")
@@ -52,6 +54,7 @@ func follow_project(arg: Callable) -> void:
 	store_home = OS.get_environment("PEEKPAL_HOME")
 	if store_home.is_empty(): store_home = OS.get_environment("HOME").path_join(".peekpal")
 	store_home = arg.call("history-home",store_home)
+	cues = arg.call("prompt-cue", "") == "on"
 	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", codex), arg.call("claude-home", claude))
 
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
@@ -108,10 +111,12 @@ func _process(delta: float) -> void:
 func dispatch(batch: Dictionary) -> void:
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
 	if batch.get("withdrawn", false):
+		claude_at = 0
 		show("")
 		invalidate.emit()
 	if not up:
 		since = 0.0
+		claude_at = 0
 		active.clear()
 		headlines.clear()
 		show("")
@@ -121,6 +126,8 @@ func dispatch(batch: Dictionary) -> void:
 		status.emit(batch.state, batch.count)
 	for item in batch.events:
 		var d: Dictionary = item.data
+		var said: bool = item.event == "progress" and d.app == "claude" and d.text != ""
+		if said: claude_at = Time.get_ticks_msec()
 		match item.event:
 			"turn.started":
 				active[d.turn] = d.session
@@ -136,12 +143,12 @@ func dispatch(batch: Dictionary) -> void:
 			if not headlines.is_empty():
 				var last = headlines.keys().back()
 				var prefix := "Session %d — " % active[last] if active.size() > 1 else ""
-				show(prefix + headlines[last])
+				show(prefix + headlines[last], said)
 			elif not active.is_empty() or d.get("outcome") != "completed":
 				show("")
 
-func show(text: String) -> void:
-	if visible_text == text: return
+func show(text: String, again := false) -> void:
+	if visible_text == text and not again: return
 	visible_text = text
 	narration.emit(text)
 
@@ -259,11 +266,12 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 			number += 1
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
 			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known, pattern) if is_claude else Log.new(number, account, info.meta.start, known, pattern)
+			reader.cues = cues
 			readers[id] = {"reader":reader, "inode":info.inode, "epoch":-1 if known else epoch, "cursor":0, "words":0}
 		var log_reader = readers[id].reader
 		# Preserve the last observed byte boundary when enabling a model.
 		# A whole short turn can arrive before the first enabled scan.
-		if not is_claude and readers[id].epoch != epoch and log_reader.offset > info.meta.start and not log_reader.initial_end:
+		if readers[id].epoch != epoch and log_reader.offset > log_reader.body and not log_reader.initial_end:
 			readers[id].cursor = log_reader.offset
 			readers[id].words = log_reader.words_revision
 		if info.size == log_reader.offset and not log_reader.initial_end: continue
@@ -280,30 +288,30 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
-	# Stories need one verified Codex owner. Without one, Claude activity goes on alone.
-	if not ready or withdrawn or paused or account.is_empty(): return batch
-	var cache_file := StoryCache.new(project,store_home,uid,account)
+	# Codex joins a story with one verified owner only. Claude chats carry no account, and can make a story alone.
+	if not ready or withdrawn: return batch
+	var owners: Array = [] if paused else account
+	var cache_file := StoryCache.new(project,store_home,uid,owners)
 	if restore:
 		batch.epoch = epoch
-		batch.owners = account
+		batch.owners = owners
 		batch.saved = cache_file.read_story()
 		if batch.saved.is_empty(): batch.saved = Story.saved(project,store_home,uid)
 	if not more:
-		var sessions := collect_stories(found,epoch)
+		var sessions := collect_stories(found,epoch,owners)
 		if not sessions.is_empty():
 			batch.epoch = epoch
-			batch.evidence = {"cache":cache_file,"owners":account,"sessions":sessions,"overview":Story.overview(project) if about else {}}
+			batch.evidence = {"cache":cache_file,"owners":owners,"sessions":sessions,"overview":Story.overview(project) if about else {}}
 	return batch
 
 # Build the model context off the render thread only when a request can
 # start. Offsets remain at the last attempted story during inference.
-func collect_stories(found: Dictionary, epoch: int) -> Array:
+func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 	var now := Time.get_unix_time_from_system()
 	var budget := 32 * Chat.MIB
 	var remaining := 12 * 1024
 	var sessions := []
-	# Stories read Codex only. Claude chats carry no account and stay out of the request.
-	var ids := found.keys().filter(func(id): return found[id].has("meta"))
+	var ids := found.keys()
 	# A tool-only batch never triggers inference. When another chat has
 	# new words, include concurrent activity and the other chat's context.
 	var spoke := false
@@ -329,10 +337,10 @@ func collect_stories(found: Dictionary, epoch: int) -> Array:
 		entry.cursor = reader.offset
 		if info.changed < now-Chat.DAY or (initial and (reader.turn == "" or reader.dormant)): continue
 		var file := FileAccess.open(info.path,FileAccess.READ)
-		if not file or header(file,info.path) != info.meta: return []
-		var snapshot := Chat.new()
-		budget -= snapshot.read(file,info.meta.start,reader.offset,cursor,budget)
-		var result := snapshot.digest(reader.number,now,initial,remaining,reader.owners)
+		if not file or (info.has("meta") and header(file,info.path) != info.meta): return []
+		var snapshot: Chat = reader.story_chat()
+		budget -= snapshot.read(file,reader.body,reader.offset,cursor,budget)
+		var result := snapshot.digest(reader.number,now,initial,remaining,owners)
 		if not result.is_empty() and not result.chat.messages.is_empty():
 			sessions.append(result.chat)
 			remaining = result.remaining

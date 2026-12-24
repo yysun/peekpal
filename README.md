@@ -43,7 +43,7 @@ The top line shows who’s working and what they’re doing.
 
 ## Optional AI narration
 
-By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes **Codex chats only**. Claude Code activity stays visible.
+By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project.
 
 - **The headline** tells you what just changed.
 - **Up to four labels** beside it show what you’ve been working on lately. Topics carry over across updates, so some may already be finished.
@@ -51,9 +51,9 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 ## Privacy and requirements
 
-PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Git commit effects include other worktrees of the same repository.
+PeekPal reads local sessions for the selected workspace. Progress can appear on screen, and Plane shows the [start of your messages](docs/skill.md#your-messages-in-plane). Git commit effects include other worktrees of the same repository.
 
-With narration enabled, local Ollama receives Codex requests, progress, answers, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`. If it’s missing or unreadable, PeekPal may load a [previous server story](docs/skill.md#local-headlines) containing updates from other accounts or agents.
+With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`. If it’s missing or unreadable, PeekPal may load a [previous server story](docs/skill.md#local-headlines) containing updates from other accounts or agents.
 
 ## Further documentation
 

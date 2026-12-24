@@ -1,6 +1,7 @@
 # One project observer and one timeline outlive the selected scene.
 extends Node
 const Controls := preload("res://common/controls.gd")
+const ModelChoice := preload("res://common/model_choice.gd")
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
 var client := preload("res://common/session.gd").new()
@@ -43,10 +44,6 @@ func _ready() -> void:
 			# Changing models must also discard any old animated text.
 			if view != null: select_view(selected,true)
 		elif not replay.playing: display_live())
-	if arg("ollama") == "on":
-		print("narrator checking")
-		narrator.discover(true)
-	else: print("narrator off")
 	for label in VIEWS.values(): picker.add_item(label)
 	picker.item_selected.connect(func(index): select_view(VIEWS.keys()[index]))
 	replay.bind_session(client)
@@ -54,16 +51,24 @@ func _ready() -> void:
 	client.invalidate.connect(reset_scene)
 	replay.headline.connect(func(text):
 		if replay.playing: view.display_headline(text)
-		elif narrator.story.headline.is_empty(): display_live())
+		elif not story_leads(): display_live())
 	replay.switch_view.connect(func(back):
 		view.switch_view(back)
-		if not back and not narrator.story.headline.is_empty(): display_live())
+		if not back and story_leads(): display_live())
 	replay.note.connect(func(text):
 		message = text
 		footer())
 	client.status.connect(status)
 	select_view(arg("view","plane"))
 	client.follow_project(arg)
+	var choice := ModelChoice.new(client.project, client.store_home, client.uid)
+	models.picked.connect(func(name):
+		if not choice.remember(name): push_warning("Could not save the model choice."))
+	var start: String = narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
+	if start != "":
+		print("narrator checking")
+		narrator.discover(start)
+	else: print("narrator off")
 
 func select_view(key: String, force := false) -> void:
 	if not VIEWS.has(key): return
@@ -130,10 +135,11 @@ func footer() -> void:
 	if message == "" and selected in ["plane","kart"] and view.act.turns.size() > 8:
 		view.foot.text += "   ·   %d waiting" % (view.act.turns.size() - 8)
 
-	if message == "" and not replay.playing and narrator.story.headline != "":
+	if message == "" and not replay.playing and story_leads():
 		view.foot.text += "   ·   Ollama"
 
 func receive(event: String, data: Dictionary) -> void:
+	if event == "user.words" and selected != "plane": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if event.begins_with("turn."):
@@ -153,11 +159,19 @@ func _process(d: float) -> void:
 
 
 func display_live() -> void:
-	view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
+	if story_leads(): view.display_headline(narrator.story.headline, narrator.story.streams, narrator.story.context)
+	else: view.display_headline(client.visible_text)
 	footer()
 
+# A story leads while it keeps up. Claude's progress takes over from one restored at launch,
+# and from one that has fallen behind, such as when Ollama stopped.
+const BEHIND := 120000
+func story_leads() -> bool:
+	if narrator.story.headline.is_empty(): return false
+	return client.claude_at == 0 or (narrator.story_at > 0 and client.claude_at - narrator.story_at < BEHIND)
+
 func live_text() -> String:
-	return client.visible_text if narrator.story.headline.is_empty() else narrator.story.headline
+	return narrator.story.headline if story_leads() else client.visible_text
 
 func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:
 	ui.add_child(button)

@@ -3,7 +3,7 @@
 [Living Type](../living-type/README.md) as a flight around a small round Earth. Running turns are propeller planes, and the camera follows one of them. Stories, events and commits come up on the way. It flies itself. It uses the same stream, activity words and [replay](../living-type/README.md#replay) as the other viewers. Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
 
 ```sh
-npm run dev:godot-plane
+node clients/dev.mjs --path clients/plane
 ```
 
 It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/plane` from that project's root. Nothing has to be imported first.

@@ -1,15 +1,17 @@
 # Incremental state for one Claude Code chat, with the rules of server/src/activity.js.
-# The same limits apply as for Codex: no prompts, tool payloads, thinking or final answers leave it.
+# The same limits apply as for Codex: no tool payloads, thinking or final answers leave it, and of a prompt only the start, for Plane.
 extends "res://common/thread_log.gd"
 
 const TOOLS := {"Bash":"command", "Read":"read", "Grep":"search", "Glob":"search", "ToolSearch":"search",
 	"WebFetch":"web", "WebSearch":"web", "Agent":"agent", "Task":"agent",
 	"Edit":"edit", "Write":"edit", "MultiEdit":"edit", "NotebookEdit":"edit"}
 static var injected := RegEx.create_from_string(r"(?s)<(system-reminder|local-command-[a-z]+|ide_[a-z]+)>.*?</\1>|</?pasted_content[^>]*>")
+static var injected_only := RegEx.create_from_string(r"(?s)<(system-reminder|local-command-[a-z]+|ide_[a-z]+)>.*?</\1>") # Leaves pasted blocks marked, for cue.
 static var command := RegEx.create_from_string(r"^\s*<(?:command-message|command-name|bash-input)>")
 var project := ""
 var in_project := false
 var last_reply = null
+var opening := {} # The row that began this turn, for a story about a turn too long to read again. Memory only.
 
 func _init(label: int, workspace: String, start: int, end: int, pattern: RegEx) -> void:
 	super(label, [], start, end, pattern)
@@ -17,12 +19,20 @@ func _init(label: int, workspace: String, start: int, end: int, pattern: RegEx) 
 	project = workspace
 	skipping = start > 0 # It starts in the middle of a row.
 
+func story_chat() -> RefCounted: return preload("res://common/story_claude_chat.gd").new(self)
+
 func accept(row: Dictionary, out: Array) -> void:
 	if row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
+	elif queued(row): record(row, out)
+
+# A message typed while Claude works is no user row. It joins the running turn as an attachment.
+func queued(row: Dictionary) -> bool:
+	var a = row.get("attachment")
+	return row.get("type") == "attachment" and not row.get("isSidechain") and a is Dictionary and a.get("type") == "queued_command" and a.get("commandMode") == "prompt" and a.get("origin") is Dictionary and a.origin.get("kind") == "human"
 
 # Any row but a new prompt continues the turn.
 func continues(row: Dictionary) -> bool:
-	return row.type == "assistant" or not typed(row).has("text")
+	return row.type != "user" or not typed(row).has("text")
 
 func texts(content) -> String:
 	if content is String: return content
@@ -67,6 +77,16 @@ func begin(id, out: Array) -> void:
 	out.append(event("turn.started"))
 
 func consume_row(row: Dictionary, out: Array) -> void:
+	if row.type == "attachment":
+		var id := "user:" + str(row.get("uuid"))
+		if turn == "" or seen.has(id): return
+		words_revision += 1
+		seen[id] = true
+		var words := injected_only.sub(texts(row.attachment.get("prompt")), "", true)
+		exclude(words)
+		out.append(event("user.followup"))
+		cue(words, out)
+		return
 	var message: Dictionary = row.message
 	if row.type == "user": from_user(row, message.get("content"), out)
 	elif in_project: from_claude(row, message, out)
@@ -76,9 +96,12 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 	if prompt.has("text"):
 		finish(out, "unknown")
 		place(row)
+		opening = row if in_project else {}
 		if in_project:
+			words_revision += 1
 			begin(row.get("uuid"), out)
 			exclude(prompt.text)
+			cue(injected_only.sub(texts(content), "", true), out)
 	elif prompt.has("interrupted"): finish(out, "interrupted")
 	# A command such as /model never gets a reply, so it sets the project without starting a turn.
 	elif turn == "":
@@ -109,6 +132,7 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	for i in parts.size():
 		var part = parts[i]
 		if not part is Dictionary: continue
+		if part.get("type") == "text": words_revision += 1
 		# Only text followed by more work is commentary. Anything else may be the answer.
 		if part.get("type") == "text" and stop == "tool_use":
 			progress({"id":"%s:%d" % [row.get("uuid", id), i], "phase":"commentary", "content":part.get("text")}, out)

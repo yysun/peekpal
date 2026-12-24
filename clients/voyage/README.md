@@ -3,7 +3,7 @@
 [Living Type](../living-type/README.md) as a space flight, seen from behind the ship. Events are stars it meets. Every story is a headline in solid letters that waits ahead, then stays behind on the way. It uses the same stream, activity words and [replay](../living-type/README.md#replay). Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
 
 ```sh
-npm run dev:godot-space
+node clients/dev.mjs --path clients/voyage
 ```
 
 It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/voyage` from that project's root. For sample stories:

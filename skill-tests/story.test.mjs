@@ -25,8 +25,8 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   const first = input+user(ask)+tool+progress+progress+agent(answer,'final_answer')
   const {file,append} = chat(first)
   chat(user('Private nested project'),join(project,'nested'))
-  // Claude activity shows beside a story, but its words never enter the request.
-  claudeChat(claudeUser('Private Claude prompt')+claudeRow('assistant',[{type:'tool_use',id:'c',name:'Bash',input:{command:'Private Claude command'}}],{},{id:'m',stop_reason:'tool_use'}),
+  // Claude turns that began elsewhere never enter the request. Those from here have their own test.
+  claudeChat(claudeUser('Private Claude prompt',{cwd:home})+claudeRow('assistant',[{type:'tool_use',id:'c',name:'Bash',input:{command:'Private Claude command'}}],{},{id:'m',stop_reason:'tool_use'}),
     project.replace(/[^a-zA-Z0-9]/g,'-'))
   const odd = join(project,'$(touch pwned) `touch pwned`')
   mkdirSync(odd)
@@ -86,7 +86,7 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   if (real) assert.match(result,/real narration passed/)
 
   const folder = join(home,'.peekpal','skills')
-  const files = readdirSync(folder)
+  const files = readdirSync(folder).filter(name => !name.startsWith('model-')) // The real run also picks from the menu.
   assert.equal(files.length,1)
   assert.match(files[0],/^[a-f0-9]{64}\.json$/)
   const cache = join(folder,files[0])

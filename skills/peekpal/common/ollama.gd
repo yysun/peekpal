@@ -6,10 +6,12 @@ const API := "http://127.0.0.1:11434/api/"
 const DEFAULT := "gemma4:e4b"
 const Story := preload("res://common/story.gd")
 var story := Story.new()
+var story_at := 0 # When this window wrote the story, in ticks. A restored one is older than anything seen here.
 var next_start := 0
 var models: Array[String] = []
 var discovering := false
 var model := ""
+var wanted := "" # To choose once found at launch. A pick in the menu cancels it.
 var revision := 0
 var restore_pending := false
 var pending: HTTPRequest
@@ -40,8 +42,9 @@ func local(entry: Dictionary) -> bool:
 func eligible(info: Dictionary) -> bool:
 	return local(info) and info.get("capabilities") is Array and "completion" in info.capabilities and info.get("model_info") is Dictionary and not info.model_info.is_empty()
 
-func discover(start := false) -> void:
+func discover(start := "") -> void:
 	if discovering: return
+	wanted = start
 	discovering = true
 	var tags := await fetch("tags", {}, HTTPRequest.new())
 	var found: Array[String] = []
@@ -50,15 +53,15 @@ func discover(start := false) -> void:
 			if not entry is Dictionary or not local(entry): continue
 			var name = entry.get("name")
 			if not name is String or not valid_name.search(name) or name.to_lower().contains("cloud"): continue
-			if start and name != DEFAULT: continue
+			if start != "" and name != start: continue
 			var info := await fetch("show", {"model":name}, HTTPRequest.new())
 			if eligible(info):
 				found.append(name)
 	models = found
 	discovering = false
-	if start and DEFAULT in models: choose(DEFAULT)
+	if wanted != "" and wanted in models: choose(wanted)
 	elif model != "" and model not in models: choose("")
-	if start and model.is_empty(): print("narrator off")
+	if start != "" and model.is_empty(): print("narrator off")
 	discovered.emit()
 
 func choose(name: String) -> void:
@@ -84,6 +87,7 @@ func reset() -> void:
 		pending.queue_free()
 		pending = null
 	story = Story.new()
+	story_at = 0
 	story.unsafe = unsafe
 	next_start = 0
 
@@ -111,6 +115,7 @@ func generate(evidence: Dictionary) -> void:
 	var parsed := JSON.new()
 	if parsed.parse(message.content) != OK or not parsed.data is Dictionary: return
 	if story.merge(parsed.data):
+		story_at = Time.get_ticks_msec()
 		if evidence.has("cache"):
 			var points := story.streams.duplicate(true)
 			for point in points:

@@ -22,7 +22,7 @@ A developer wants to see what Codex is doing and why, without leaving the task t
 - [x] Read local Codex JSONL sessions under `$CODEX_HOME/sessions`, defaulting to `~/.codex/sessions`. Verify both locations with isolated fixtures. Discover new sessions and appended records while Plane is open. No database, log relay or Codex push integration is required.
 - [ ] During an active turn, append two completed assistant `AgentMessage` items with phase `commentary`. Show each update as it arrives, before the turn finishes. The latest eligible message replaces the previous one for that turn. Preserve the wording and keep simultaneous turns distinct.
 - [ ] Record the same message as both an `item_completed` event and a `response_item`. Show it once. A revision to the same item updates it in place. Split a JSON line across writes and verify it appears once, only when complete. A malformed line must not prevent later valid updates.
-- [x] Run a turn without commentary. Keep tool activity visible and clear stale narration from the prior turn. Never substitute a user prompt, tool payload, reasoning, final answer or generated summary. Do not ask Codex to write extra progress messages.
+- [x] Run a turn without commentary. Keep tool activity visible and clear stale narration from the prior turn. Never substitute a user prompt, tool payload, reasoning, final answer or generated summary. Do not ask Codex to write extra progress messages. (Revised 24 December 2026: this is about headlines. Plane’s start cue shows the first line of a user message, at the user’s request.)
 
 ### Keep the workspace and its messages private
 
@@ -64,7 +64,7 @@ This supersedes the Plane-only scope above. When following two sessions in a wor
 
 Added on 24 December 2026. This supersedes the Codex-only scope above.
 
-- [x] Show Claude Code chats started in the exact workspace beside Codex, live and in replay, with the CLI's turn, tool, token and cost rules. Never show prompts, tool payloads, thinking, final answers or subagents. A Codex account conflict does not stop them.
+- [x] Show Claude Code chats started in the exact workspace beside Codex, live and in replay, with the CLI's turn, tool, token and cost rules. Never show tool payloads, thinking, final answers or subagents. Of prompts, show only the start, in Plane’s cue, unless `PEEKPAL_PROMPT_CUE=0` is set. (Revised 24 December 2026 at the user’s request. The first version never showed prompts.) A Codex account conflict does not stop them.
 
 ## Usage and layout
 

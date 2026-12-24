@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off.
+
+- PeekPal remembers the last Ollama model picked for each project, or **No Ollama**, and starts new windows with it.
+
+### Changed
+
+- **Ollama stories now read Claude Code chats too.** If a model is selected, your messages to Claude and its replies go to that local model.
+- New Claude Code progress replaces an Ollama headline that was restored from disk or has fallen two minutes behind.
+- The `npm run dev:godot` commands open the skill's views and need no server. For the server's viewers, run `node clients/dev.mjs --path clients/<viewer>`.
+
 ## 1.0.0 - 2026-12-24
 
 First public release of the PeekPal skill for Codex Desktop and Claude Code on macOS.

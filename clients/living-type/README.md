@@ -16,11 +16,11 @@ The [server](../../docs/reference.md#usage-history) only supplies saved activity
 
 ## Restart on save
 
-From the PeekPal repo root, run `npm run dev` in one terminal and `npm run dev:godot` in another. If the server is already running, just start the viewer.
+From the PeekPal repo root, run `npm run dev` in one terminal and `node clients/dev.mjs --path clients/living-type` in another. The `npm run dev:godot` commands open [the skill’s views](../../docs/skill.md#development) instead. If the server is already running, just start the viewer.
 
 The watcher groups quick saves under `clients/living-type/` into one restart. It skips the `.godot/` cache and generated import files. Each restart resets the animation and reconnects to the existing server. Closing the window leaves the watcher waiting for the next save. Press Ctrl+C in the viewer terminal to stop both the watcher and its window.
 
-Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to override the executable. To watch another project served from its root, run `node /absolute/path/to/peekpal/clients/dev.mjs` from that directory.
+Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to override the executable. To watch another project served from its root, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/living-type` from that directory.
 
 ## Sample stories, no model calls
 

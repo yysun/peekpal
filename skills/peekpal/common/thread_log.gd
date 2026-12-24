@@ -5,9 +5,11 @@ extends RefCounted
 var usage := preload("res://common/usage.gd").new()
 var app := "codex"
 var words_revision := 0
+var cues := false # Let the start of a typed message leave this reader, for Plane. The launcher turns it on.
 var number: int
 var owners: Array
 var offset: int
+var body: int # Where the chat begins in the file, after any header.
 var initial_end: int
 var turn := ""
 var latest := ""
@@ -35,8 +37,12 @@ func _init(label: int, identity: Array, start: int, end: int, pattern: RegEx) ->
 	number = label
 	owners = identity
 	offset = start
+	body = start
 	initial_end = end
 	unsafe = pattern
+
+# Reads the same file for a story. Another agent returns its own reader here.
+func story_chat() -> RefCounted: return preload("res://common/story_codex_chat.gd").new()
 
 static func decode(line: String):
 	var parser := JSON.new()
@@ -140,6 +146,7 @@ func record(row: Dictionary, out: Array) -> void:
 	last_event = at
 	if last_event < Time.get_unix_time_from_system() - 604800: return
 	for entry in fresh:
+		if entry.event == "user.words": continue # Live only. Replay keeps "go!".
 		entry.at = last_event
 		history.append(entry)
 	if history.size() > 5000:
@@ -174,6 +181,33 @@ func user(source: String, id, content, out: Array) -> void:
 		return
 	if not last_user.is_empty(): out.append(event("user.followup"))
 	last_user = {"source":source,"digest":digest}
+	cue(content, out)
+
+# The first line typed, cut to about 40 letters. Pasted blocks are dropped. A line that looks
+# like it holds a credential, or is as short as "yes", is withheld and the plane keeps "go!".
+# These are the user's own words, so quotes, paths and commands may show, unlike in progress text.
+static var credential := RegEx.create_from_string(r"(?i)[\p{Cc}\p{Cf}]|-----BEGIN|bearer\b|sk-[\w-]{8}|passw|passphrase|api[ _-]?key|secret|credential|token\s*[:=]|authorization|cookie|://[^/\s]*@|[\w.+-]+@[\w.-]+|\b(?=[\w+/=-]*\d)(?=[\w+/=-]*[a-z])[\w+=-]{20,}")
+static var pasted := RegEx.create_from_string(r"(?s)<pasted_content[^>]*>.*?(?:</pasted_content[^>]*>|$)")
+static var spaces := RegEx.create_from_string(r"\s+")
+
+func cue(value, out: Array) -> void:
+	if not cues: return
+	if value is Array: value = "\n".join(value.filter(func(part): return part is Dictionary and part.get("text") is String).map(func(part): return part.text))
+	if not value is String: return
+	var line := spaces.sub(pasted.sub(value, "", true).strip_edges().get_slice("\n", 0), " ", true).strip_edges()
+	# Bytes, so that a few Chinese characters count as a real message.
+	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or credential.search(line) or owners.any(func(v): return line.contains(v)): return
+	out.append(event("user.words", {"text":clip(line)}))
+
+static func clip(line: String) -> String:
+	var room := 40
+	for i in line.length():
+		room -= 2 if line.unicode_at(i) >= 0x2E80 else 1
+		if room >= 0: continue
+		var cut := line.left(i)
+		var gap := cut.rfind(" ")
+		return (cut.left(gap) if gap > i / 2 else cut).rstrip(" ,.;:") + "…"
+	return line
 
 func consume(p: Dictionary, out: Array) -> void:
 	if p.get("type") == "token_count":

@@ -1,5 +1,6 @@
 # Discover only on deliberate interaction. Refresh the open popup in place.
 extends OptionButton
+signal picked(name: String)
 var narrator: Node
 
 func _ready() -> void:
@@ -12,7 +13,11 @@ func _ready() -> void:
 		narrator.discover()
 		refresh()
 		position_popup.call_deferred())
-	item_selected.connect(func(index): narrator.choose(get_item_metadata(index)))
+	item_selected.connect(func(index):
+		var name: String = get_item_metadata(index)
+		narrator.wanted = ""
+		narrator.choose(name)
+		if narrator.model == name: picked.emit(name))
 	refresh()
 
 func sync() -> void:

@@ -3,7 +3,7 @@
 [Living Type](../living-type/README.md) as a kart race in a cartoon park. Running turns are race cars, and the camera rides behind one of them. Stories, events and commits pop up on the way. It drives itself, and nobody wins, because the agents are not racing. It uses the same stream, activity words and [replay](../living-type/README.md#replay) as the other viewers. Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
 
 ```sh
-npm run dev:godot-kart
+node clients/dev.mjs --path clients/kart
 ```
 
 It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/kart` from that project's root. In a new copy of the repository, import the cars once:

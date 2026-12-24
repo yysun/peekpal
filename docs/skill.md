@@ -1,6 +1,6 @@
 # PeekPal views
 
-On macOS, ask Codex to **use $peekpal to watch this project**, or type **/peekpal** in Claude Code. Keep the window private. Progress messages from the matching local Claude Code and Codex Desktop chats can appear on screen.
+On macOS, ask Codex to **use $peekpal to watch this project**, or type **/peekpal** in Claude Code. Keep the window private. Progress messages from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
 
 ## Switch views
 
@@ -15,7 +15,7 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 
 Without a view, PeekPal focuses the existing window or starts in Plane. Close the window to stop.
 
-Plane shows **go!** at turn start and again for a follow-up message in the same Codex turn. The cue carries no message text and keeps the same plane and stunt sequence.
+Plane shows the [start of your message](#your-messages-in-plane) above its plane at turn start, and again for a message you send while a turn is running. When there is nothing to show, the cue is **go!**. It keeps the same plane and stunt sequence.
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.
 
@@ -25,19 +25,19 @@ Only aggregate commit and change counts cross worktrees. Narration, session coun
 
 First use needs no PeekPal server or database. Direct progress comes from local sessions. When you select a local model without saved history, the first meaningful update starts the story and later updates fill in the topics.
 
-**No Ollama** is the default. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Selecting one enables project stories for this window. This gives the local model access to more than the visible progress line. Choose **No Ollama** to stop and restore the original immediately. The choice lasts until the window closes.
+**No Ollama** is the default until you pick a model. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Selecting one enables project stories for this window. This gives the local model access to more than the visible progress line. Choose **No Ollama** to stop and restore the original immediately. PeekPal remembers the last pick for this project, so **a new window starts with that model and sends it the excerpts below without asking again**. If the model is not available at launch, the window starts on **No Ollama** and keeps the pick for next time. The pick is stored in `~/.peekpal/skills/` and holds only the model name.
 
-For a fresh window, `$peekpal voyage --ollama` requests `gemma4:e4b`. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
+For a fresh window, `$peekpal voyage --ollama` requests `gemma4:e4b` for that window only. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
 
-With local stories enabled, Godot sends recent user requests, progress, final answers, session state, activity counts and the previous on-screen story directly to Ollama at `127.0.0.1:11434`. The first story also includes the project name and up to 1 KiB from its root README when available. Use a trusted local model. Chat excerpts and the README can contain private information. Stories read Codex chats only. Claude Code chats never go to Ollama, and their activity stays visible.
+With local stories enabled, Godot sends recent user requests, progress, final answers, session state, activity counts and the previous on-screen story directly to Ollama at `127.0.0.1:11434`. The first story also includes the project name and up to 1 KiB from its root README when available. Use a trusted local model. Chat excerpts and the README can contain private information. Stories read Codex and Claude Code chats of this project, with the same rules as live activity. Tool inputs and outputs, thinking and subagents stay out.
 
-Godot carries the [same instructions](../skills/peekpal/common/local-update.md) and uses the same story format as the server. It watches this skill’s eligible Codex Desktop sessions only. It starts from current active turns, combines subsequent changes and starts at most one generation every 20 seconds. Tool activity alone cannot start generation.
+Godot carries the [same instructions](../skills/peekpal/common/local-update.md) and uses the same story format as the server. It starts from current active turns, combines subsequent changes and starts at most one generation every 20 seconds. Tool activity alone cannot start generation.
 
-Each meaningful model update replaces one private JSON file in `~/.peekpal/skills/`. Its name hashes the physical workspace path and Codex account and user IDs. The file contains a version, headline, context and up to four workstreams in plain text. It can contain sensitive project details. Prompts and session logs are excluded. Set `PEEKPAL_HOME` to change the storage root.
+Each meaningful model update replaces one private JSON file in `~/.peekpal/skills/`. Its name hashes the physical workspace path and the Codex account and user IDs, or the path alone when there is no Codex account. The file contains a version, headline, context and up to four workstreams in plain text. It can contain sensitive project details. Prompts and session logs are excluded. Set `PEEKPAL_HOME` to change the storage root.
 
-When you select a model, the skill waits for an eligible account and restores its JSON story once. If it is missing or unusable, the skill tries `usage.sqlite` in the same storage root in read-only mode. **The SQLite fallback is keyed only by project path and may include other accounts or agents.** Those topics can carry into your next saved update. The skill never creates or updates SQLite. If neither source works, the story starts fresh. **No Ollama** skips both stores and leaves existing files in place. To forget a skill story, close the viewer and delete its JSON file. The SQLite fallback remains available.
+When you select a model, the skill restores the JSON story once. If it is missing or unusable, the skill tries `usage.sqlite` in the same storage root in read-only mode. **The SQLite fallback is keyed only by project path and may include other accounts or agents.** Those topics can carry into your next saved update. The skill never creates or updates SQLite. If neither source works, the story starts fresh. **No Ollama** skips both stores and leaves existing files in place. To forget a skill story, close the viewer and delete its JSON file. The SQLite fallback remains available.
 
-A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine or failed updates leave the last story in place. Until the first story arrives, the viewer shows filtered progress. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
+A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine or failed updates leave the last story in place. A story stays on screen while it keeps up. New progress from Claude replaces a story restored from disk, and one that is two minutes behind, until the next one is written. The footer shows **Ollama** only while a story leads. Until the first story arrives, the viewer shows filtered progress. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
 
 ## Install
 
@@ -67,9 +67,17 @@ In direct mode, the latest eligible commentary becomes a floating headline. Some
 
 Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. **Space** pauses or resumes. Drag the slider to seek. **Escape** or **Live** returns to current activity. Live monitoring continues while replay is open. Replay uses local event timestamps, up to 5,000 recent events per session and up to 900 per playback. A partial replay is marked. No previous-visit tracking or automatic playback.
 
+## Your messages in Plane
+
+Plane shows the first line of each message you send, cut to about 40 letters, for 5 seconds. **Keep this in mind when you share your screen.** To see only **go!**, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
+
+Very short messages, pasted blocks and lines that look like they hold a password, key, token or email address show **go!** instead, and so do turns that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed, and other views never show them.
+
 ## Development
 
 Edit [skills/peekpal](../skills/peekpal) directly. It is the source and the release, with no build step. It shares no files with the [server and its viewers](reference.md), so a visual change wanted in both is made in both.
+
+To edit with restart on save, run `npm run dev:godot-plane`, `dev:godot-space` (Voyage), `dev:godot-kart` or `dev:godot` (Living Type) from the repo root. Each opens its own window on this project from a temporary copy of the skill. No server is needed. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --view plane` from its root.
 
 From the repo root, run `skills/peekpal/live.sh` in the workspace to watch, or use its absolute path from a different project. Run the checks with:
 
@@ -97,3 +105,5 @@ They install a copy of the folder on disposable homes and open no window. Only t
 | `chase.gd` | Camera input shared by the 3D views. |
 
 Kart includes the [Kenney Car Kit license](../skills/peekpal/kart/kit/License.txt).
+
+To add an agent, write two small readers for its log format in `common/`: a live one that extends `thread_log.gd` and a story one that extends `story_chat.gd`, returned from the live reader’s `story_chat()`. Then find its files in `session.gd`. The Ollama and story scripts name no agent and need no change. `claude_log.gd` and `story_claude_chat.gd` are the shorter example.

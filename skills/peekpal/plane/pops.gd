@@ -46,9 +46,14 @@ func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> La
 
 func launch(plane: Node3D) -> void:
 	plane.color("start", plane.tint)
+	cue(plane, "go!", 2.8)
+
+# One cue per plane: "go!", or the start of the message.
+func cue(plane: Node3D, text: String, stay: float) -> void:
 	for label in plane.get_children():
-		if label is Label3D and label.text == "go!": label.queue_free()
-	tell(plane, "go!", Color(1.0, 0.95, 0.84), INK, 2.8)
+		if label is Label3D and label.has_meta("cue"): label.queue_free()
+	var l := tell(plane, text, Color(1.0, 0.95, 0.84), INK, stay); l.set_meta("cue", true)
+	if text != "go!": l.pixel_size = 0.004 # A sentence at full size hides the planes beside it.
 
 # --- Stories
 
@@ -130,7 +135,7 @@ func work(kind: String, text: String, plane: Node3D) -> void:
 
 # How much changed in the project is only text, at once. A newer total replaces the older one.
 func changes(text: String, plane: Node3D) -> void:
-	for l in plane.get_children(): if l is Label3D and l.has_meta("long") and l.text != "go!": l.free()
+	for l in plane.get_children(): if l is Label3D and l.has_meta("long") and not l.has_meta("cue"): l.free()
 	tell(plane, text, TINT.edit.lerp(Color.WHITE, 0.55), INK, 6.0)
 
 # A failure is a storm cloud ahead, and the plane flies through it. Another one before it gets there makes it bigger.

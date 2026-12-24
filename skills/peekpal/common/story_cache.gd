@@ -1,4 +1,4 @@
-# One latest story per physical project and verified Codex account/user pair.
+# One latest story per physical project and verified Codex account/user pair. Without one, the pair is empty.
 extends RefCounted
 const Shell := preload("res://common/shell.gd")
 const Story := preload("res://common/story.gd")
