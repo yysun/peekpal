@@ -286,3 +286,26 @@ test('a message sent while Claude works is a follow-up in the same turn', async 
   assert.equal(new Set(seen.slice(at - 1).map(([, d]) => d.turn)).size, 1)
   assert.doesNotMatch(r.out(), /[Pp]rivate|Too late|SCRIPT ERROR/)
 })
+
+test('a message shows the moment it is sent, and only once', async t => {
+  const home = storyHome(t), { project, claudeChat, claudeRow, claudeUser } = home
+  const c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home, '--prompt-cue=on')
+  await r.until(status('watching', 1), 'chat')
+  const now = () => new Date().toISOString()
+  const sent = content => JSON.stringify({ type: 'queue-operation', operation: 'enqueue', timestamp: now(), content }) + '\n'
+  const taken = (uuid, prompt) => JSON.stringify({ type: 'attachment', uuid, timestamp: now(), cwd: project, isSidechain: false,
+    attachment: { type: 'queued_command', prompt, commandMode: 'prompt', origin: { kind: 'human' } } }) + '\n'
+  c.append(claudeUser('Paint the wings') + sent('Also fix the wing colours') + sent('<task-notification>private</task-notification>'))
+  await r.until((name, d) => d.text === 'Also fix the wing colours', 'message before Claude picks it up')
+  c.append(taken('q1', 'Also fix the wing colours') + sent('Now the tail please') +
+    claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }) +
+    // Sent between turns, or picked up as the next one: that turn shows it.
+    sent('Sent while nothing runs') + claudeUser('Now the tail please') + taken('q2', 'And the cockpit window'))
+  await r.until((name, d) => d.text === 'And the cockpit window', 'end')
+  const seen = r.seen().filter(([name]) => /^(turn|user)\./.test(name)), at = seen.findIndex(([, d]) => d.text === 'Paint the wings')
+  assert.deepEqual(seen.slice(at - 1).map(([name, d]) => d.text ?? name),
+    ['turn.started', 'Paint the wings', 'user.followup', 'Also fix the wing colours', 'user.followup', 'Now the tail please', 'turn.finished',
+      'turn.started', 'Now the tail please', 'user.followup', 'And the cockpit window'])
+  assert.doesNotMatch(r.out(), /private|nothing runs|SCRIPT ERROR/)
+})

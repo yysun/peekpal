@@ -11,6 +11,7 @@ static var command := RegEx.create_from_string(r"^\s*<(?:command-message|command
 var project := ""
 var in_project := false
 var last_reply = null
+var shown := {} # Messages shown when they were sent, until Claude picks them up.
 var opening := {} # The row that began this turn, for a story about a turn too long to read again. Memory only.
 
 func _init(label: int, workspace: String, start: int, end: int, pattern: RegEx) -> void:
@@ -23,12 +24,16 @@ func story_chat() -> RefCounted: return preload("res://common/story_claude_chat.
 
 func accept(row: Dictionary, out: Array) -> void:
 	if row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
-	elif queued(row): record(row, out)
+	elif queued(row) or (turn != "" and waiting(row)): record(row, out)
 
 # A message typed while Claude works is no user row. It joins the running turn as an attachment.
 func queued(row: Dictionary) -> bool:
 	var a = row.get("attachment")
 	return row.get("type") == "attachment" and not row.get("isSidechain") and a is Dictionary and a.get("type") == "queued_command" and a.get("commandMode") == "prompt" and a.get("origin") is Dictionary and a.origin.get("kind") == "human"
+
+# The same message the moment it is sent. Claude can take minutes to pick it up. Only what a person typed has no tag.
+func waiting(row: Dictionary) -> bool:
+	return row.get("type") == "queue-operation" and row.get("operation") == "enqueue" and row.get("content") is String and not row.content.begins_with("<")
 
 # Any row but a new prompt continues the turn.
 func continues(row: Dictionary) -> bool:
@@ -77,6 +82,12 @@ func begin(id, out: Array) -> void:
 	out.append(event("turn.started"))
 
 func consume_row(row: Dictionary, out: Array) -> void:
+	if row.type == "queue-operation":
+		shown[row.content.strip_edges()] = true
+		exclude(row.content)
+		out.append(event("user.followup"))
+		cue(injected_only.sub(row.content, "", true), out)
+		return
 	if row.type == "attachment":
 		var id := "user:" + str(row.get("uuid"))
 		if turn == "" or seen.has(id): return
@@ -84,6 +95,7 @@ func consume_row(row: Dictionary, out: Array) -> void:
 		seen[id] = true
 		var words := injected_only.sub(texts(row.attachment.get("prompt")), "", true)
 		exclude(words)
+		if shown.erase(texts(row.attachment.get("prompt")).strip_edges()): return
 		out.append(event("user.followup"))
 		cue(words, out)
 		return
@@ -95,6 +107,7 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 	var prompt := typed(row)
 	if prompt.has("text"):
 		finish(out, "unknown")
+		shown.erase(prompt.text)
 		place(row)
 		opening = row if in_project else {}
 		if in_project:

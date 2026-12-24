@@ -4,8 +4,7 @@
 
 ### Added
 
-- Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off.
-
+- Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off.
 - PeekPal remembers the last Ollama model picked for each project, or **No Ollama**, and starts new windows with it.
 
 ### Changed
