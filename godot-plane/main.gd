@@ -113,7 +113,7 @@ func turn_to(back: bool) -> void:
 	if back != replaying: flash.color.a = 0.55
 	pops = then if back else live; live.visible = not back; idle = 0.0
 	earth.stops.assign(pops.balloons.map(func(b): return b.node.position)) # The way avoids only the balloons that are shown.
-	for p in planes: p.turn = null; p.colors.clear()
+	for p in planes: p.turn = null; p.colors.clear(); p.reset_stunts()
 
 func now() -> Node2D: return past if past.visible else act
 
@@ -182,7 +182,9 @@ func files(d: Dictionary) -> String:
 
 func react(event: String, d: Dictionary) -> void:
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
-	if event == "turn.finished" and d.outcome == "stopped" and p != null: p.spin = 1.6
+	if event == "turn.finished" and d.outcome == "stopped" and p != null:
+		p.reset_stunts()
+		p.spin = 1.6
 	crew()
 	if event == "git.changed":
 		commits(d); var text := files(d)
@@ -192,7 +194,14 @@ func react(event: String, d: Dictionary) -> void:
 	if p == null: return
 	if event == "turn.started":
 		pops.launch(p)
-	elif event == "tool.finished": pops.work(d.kind if d.ok else "failed", label(d), p)
+		p.perform("waggle")
+	elif event == "tool.finished":
+		pops.work(d.kind if d.ok else "failed", label(d), p)
+		if d.ok and d.kind == "edit": p.perform("waggle")
+		if d.ok and d.kind == "command":
+			p.successes += 1
+			if p.successes == 1: p.perform("barrel")
+			if p.successes == 3: p.perform("loop")
 	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
 
 # --- The camera

@@ -36,6 +36,10 @@ The controls are Voyage's. The camera follows the plane by itself until you drag
 | `turn.finished` | The plane slows to a glide, or leaves the formation if others are still working. After an error or limit it trails smoke and tumbles first. |
 | `git.changed` | Each commit, up to three at once, is a hot-air balloon that stays. It is larger from 40 changed lines, and again from 200. The plane flies there at once and passes it through confetti, with a small "commit". If the project changed, a green text also shows above the plane after a turn, for 6 seconds. It has the files and lines not committed yet, such as "3 files +120 −40  ·  2 new". Once everything is committed, it shows those of the new commits. |
 
+The camera follows the route while the plane performs three stunts. A turn start or successful edit triggers a wing waggle. The first successful command in a turn triggers a barrel roll, and the third triggers a vertical loop. Waggles and rolls leave cyan trails. Loops leave gold trails.
+
+Each plane finishes one stunt and waits 1.4 seconds before the next. During a burst, it keeps one upcoming stunt and gives the loop priority. Switching between replay and live clears the stunts.
+
 Only file changes and failed commands show a small label, such as "edit ×3" or "command failed". Files changed by shell commands arrive as commands, so they show only in the green text after the turn. The stream leaves out file names and commands.
 
 Without an event the trails are white and thin. When many events come at once, as in a fast replay, each colour is shorter and the oldest ones waiting are left out.
@@ -61,10 +65,10 @@ A replay has headlines and events of its own. Going live brings back the live on
 
 `story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` and `chase.gd`, the camera controls, to those in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents and the country names, `earth.gd` turns them into the Earth and makes up the route, `plane.gd` flies, `view.gd` fits Voyage's camera controls to a round Earth, `pops.gd` holds everything that comes up and `main.gd` connects them.
 
-There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring pulls it to one side after an event, and it banks as hard as it is pulled. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them. The names are placed by hand too, and there are no borders.
+There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring eases it into formation, and it banks through turns. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them. The names are placed by hand too, and there are no borders.
 
 ## Check
 
 From the repo root, run `node godot/e2e.mjs --path godot-plane`. [Living Type](../godot/README.md#check) explains what it covers.
 
-Run `/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-plane --script res://motion_test.gd` to measure frame-to-frame movement during a burst of commands and a failure at 30 fps.
+Run `/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-plane --script res://motion_test.gd` to check the three stunts, camera motion and framing during a burst of commands and a failure at 30 fps.

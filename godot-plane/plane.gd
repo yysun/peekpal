@@ -23,6 +23,13 @@ var spin := 0.0 # Counts down while it tumbles after an error.
 var here := 0.0 # 0 is gone, 1 has joined.
 var clock := randf() * 10.0
 var body := Node3D.new()
+# Only the model leaves the flight path. The camera follows the parent.
+const DURATION := {"waggle":1.65, "barrel":2.5, "loop":3.4}
+var stunt := ""
+var pending := ""
+var elapsed := 0.0
+var cooldown := 0.0
+var successes := 0
 var prop := Node3D.new()
 var smoke: CPUParticles3D
 var ribbon := ImmediateMesh.new()
@@ -53,13 +60,57 @@ func build() -> void:
 
 # It comes in from the side, a little behind its place.
 func join(id, near: Node3D, first: bool) -> void:
-	turn = id; if visible: return
-	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
+	# Planes are reused across turns and when switching between replay and live.
+	turn = id
+	if visible:
+		successes = 0
+		pending = ""
+		return
+	reset_stunts()
+	visible = true; here = 1.0 if first else 0.0; colors.clear()
 	if not first: s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
 # Place storm clouds on the route so a failure never forces an abrupt course change.
 func offset_at(distance: float) -> Vector2:
 	return Vector2(place.x + sin(distance * 0.045) * 4.0, place.y + sin(distance * 0.031 + 1.0) * 1.8)
+
+func reset_stunts() -> void:
+	stunt = ""
+	pending = ""
+	cooldown = 0.0
+	successes = 0
+	tips = [[], []]
+
+# A burst can reserve one follow-up. Always give the milestone priority.
+func perform(move: String) -> void:
+	if move == stunt or pending == "loop": return
+	if move == "loop" or pending == "": pending = move
+
+func aerobatics(d: float, cruise: float) -> void:
+	body.position = Vector3.ZERO
+	body.rotation = Vector3(0, 0, cruise)
+	cooldown = maxf(0.0, cooldown - d)
+	if stunt == "":
+		if pending == "" or cooldown > 0.0 or here < 0.95: return
+		stunt = pending
+		pending = ""
+		elapsed = 0.0
+	elapsed += d
+	var t: float = minf(elapsed / DURATION[stunt], 1.0)
+	var angle := TAU * smoothstep(0.0, 1.0, t)
+	var lift := 1.0 - cos(angle)
+	match stunt:
+		"waggle":
+			body.rotation.z += 0.48 * sin(2.0 * TAU * t) * pow(sin(PI * t), 2)
+		"barrel":
+			body.position = Vector3(0.85 * sin(angle), 0.65 * lift, -0.4 * lift)
+			body.rotation.z -= angle
+		"loop":
+			body.position = Vector3(0, 1.95 * lift, -1.95 * sin(angle) - 0.8 * lift)
+			body.rotation = Vector3(angle, 0, cruise * (1.0 - 0.5 * lift))
+	if t >= 1.0:
+		stunt = ""
+		cooldown = 1.4
 
 func step(d: float, awake: float, unmet: bool, lead: Node3D) -> void:
 	if not visible: return
@@ -82,7 +133,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D) -> void:
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
 	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb))
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
-	body.rotation = Vector3(0, 0, -bank + sin(clock * 1.3) * 0.04 + tumble)
+	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble)
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
 	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0; trail(d)
 
@@ -98,9 +149,12 @@ func trail(d: float) -> void:
 	if not colors.is_empty():
 		c = Color(colors[0].color, 1.0); wide = 0.09; colors[0].left -= speed * d * (1.0 + 0.5 * (colors.size() - 1)) # Shorter when others wait.
 		if colors[0].left <= 0.0: colors.pop_front()
+	if stunt != "":
+		c = Color(1.0, 0.88, 0.42) if stunt == "loop" else Color(0.34, 0.92, 1.0)
+		wide = 0.085
 	c.a *= here; ribbon.clear_surfaces(); var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
 	for side in 2:
-		var line: Array = tips[side]; var tip: Vector3 = to_global(body.basis * Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))
+		var line: Array = tips[side]; var tip: Vector3 = body.to_global(Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))
 		if line.size() < 2 or line[-2][0].distance_to(tip) > 0.45: line.append([tip, c, wide])
 		else: line[-1] = [tip, c, wide] # The newest point stays at the wing.
 		if line.size() > TRAIL: line.pop_front()
