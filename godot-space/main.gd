@@ -140,7 +140,9 @@ func tell(d: float) -> void:
 		var md: String = queue.pop_front(); var head: String = md.get_slice("\n", 0); var now: Dictionary = road.headline()
 		if head == queue[0].get_slice("\n", 0) or (not now.is_empty() and head == now.md.get_slice("\n", 0)): continue
 		road.aside(md, road.s + 260.0 + 150.0 * queue.size())
+	var told: int = road.heads.size()
 	if road.story(queue.pop_front()): busy_until = clock + READ
+	if road == live and road.heads.size() > told: act.introduce(road.headline().story.ctx)
 
 func _process(d: float) -> void:
 	clock += d; tour()

@@ -79,7 +79,7 @@ func milestone(p: Dictionary, md: String, x: float, held: bool) -> void:
 	jobs.append(func(): constellation(h, write + 1.2))
 	details(h, write + 1.5)
 
-# The context goes under the headline. Each part of the story is a small star beside it, with its name.
+# Each part of the story is a small star beside the headline, with its name.
 func details(h: Dictionary, write: float) -> void:
 	jobs.append(func():
 		if h.details != null: h.details.queue_free()
@@ -90,7 +90,6 @@ func details(h: Dictionary, write: float) -> void:
 			var lines: PackedStringArray = kit.wrap(text, kit.thin, tall, wide, most); var m: TextMesh = kit.solid("\n".join(lines), tall, tall * 0.08, kit.thin); var b := m.get_aabb(); var at: Vector2 = corner.call(b.size.y)
 			# Kept just below the brightness that glows, as a glow blurs small letters.
 			kit.put(m, kit.shade("letters", {"span": Vector2(b.position.x, b.end.x), "depth": tall * 0.08, "write": write + late, "dur": 0.8, "face": kit.rgb(c) * 0.76, "tint": kit.rgb(h.tint * 0.6)}), h.details).position = Vector3(at.x - b.position.x, at.y - b.end.y, 0))
-	say.call(h.story.ctx, func(_t): return Vector2(-h.size.x * 0.5, -h.size.y * 0.5 - 1.8), 2.3, 58.0, 2, Color(0.80, 0.86, 1.0), 0.0)
 	var count := mini(h.story.streams.size(), 6)
 	for i in count:
 		var c: Color = kit.PALETTE[i % kit.PALETTE.size()]; var late := 0.3 + i * 0.35
@@ -183,7 +182,7 @@ func face(n: Node3D, eye: Camera3D, d: float, quick: float, size: float) -> void
 # Headlines that would overlap make room for newer ones: they move up or down, then step back.
 func untangle(eye: Camera3D, d: float) -> void:
 	var taken: Array[Rect2] = []; var k := eye.get_viewport().get_visible_rect().size.y * 0.5 / tan(deg_to_rad(eye.fov) * 0.5)
-	var now := headline() # The parts and context of the story being shown keep their place too.
+	var now := headline() # The parts of the story being shown keep their place too.
 	if not now.is_empty() and now.held and now.hold < 120.0 and now.details != null:
 		for part in now.details.find_children("*", "MeshInstance3D", true, false):
 			var b: AABB = part.mesh.get_aabb(); var mid: Vector3 = part.to_global(b.get_center()); if eye.is_position_behind(mid): continue

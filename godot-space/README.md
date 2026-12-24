@@ -24,7 +24,7 @@ PEEKPAL_PORT=24411 node godot/demo.mjs --path "$PWD/godot-space"
 
 | Event | Effect |
 |---|---|
-| Story | Dust gathers into the headline. The events since the last story join up around it as a constellation. Each part of the story is a small named star beside it. The same headline again only changes the parts. |
+| Story | Dust gathers into the headline. The events since the last story join up around it as a constellation. Each part of the story is a small named star beside it. What the project is about takes the top line for 8 seconds, once nothing is running. The same headline again only changes the parts. |
 | `turn.started` | A ring of light. The engines burn in the app's colour: orange for Claude, blue for Codex. |
 | `tool.finished` | A small star, coloured by kind. The same kind again makes it a little bigger. A failure is red. |
 | `model.replied` | Thinking is a small violet star, and turns the clouds violet. |
