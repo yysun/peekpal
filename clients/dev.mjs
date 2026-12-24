@@ -20,7 +20,7 @@ const home = (path, fallback) => { const dir = path || join(homedir(), fallback)
 const args = path ? ['--path', root, ...extra, '--', '--project=' + project, '--port=' + port]
   : ['--path', stage, ...extra, '--', '--project=' + project, '--view=' + view,
     '--codex-home=' + home(process.env.CODEX_HOME, '.codex'), '--claude-home=' + home(process.env.CLAUDE_CONFIG_DIR, '.claude'),
-    '--prompt-cue=' + (process.env.PEEKPAL_PROMPT_CUE === '0' ? 'off' : 'on')]
+    '--messages=' + (process.env.PEEKPAL_SHOW_MESSAGES === '1' ? 'on' : 'off')]
 const source = /\.(gd|gdshader|gdshaderinc|tscn|scn|tres|res|godot|theme|json|svg|png|jpe?g|webp|ttf|otf|wav|ogg|mp3|glb|gltf)$/i
 
 // Poll this small source tree so saves work even when native file events are unavailable.

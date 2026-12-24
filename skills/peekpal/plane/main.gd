@@ -226,7 +226,7 @@ func react(event: String, d: Dictionary) -> void:
 		p.perform("waggle")
 	elif event == "user.followup":
 		pops.launch(p)
-	elif event == "user.words": pops.cue(p, d.text, 5.0 if d.text.length() < 50 else 8.0) # Right after either of them, so it takes the place of "go!".
+	elif event == "user.words": pops.cue(p, d.text) # Right after either of them, so it takes the place of "go!".
 	elif event == "tool.finished":
 		pops.work(d.kind if d.ok else "failed", label(d), p)
 		if d.ok and d.kind == "edit": p.perform("waggle")

@@ -15,7 +15,7 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 
 Without a view, PeekPal focuses the existing window, or starts in the view you last picked in the menu for this project. At first that is Plane. A view you name wins for that window and does not change the pick. Close the window to stop.
 
-Plane shows the [start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. When there is nothing to show, the cue is **go!**. It keeps the same plane and stunt sequence.
+Plane shows [**go!**](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. It keeps the same plane and stunt sequence.
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.
 
@@ -61,7 +61,7 @@ Only sessions in the exact workspace count. Aliases resolving to the same folder
 
 For Claude Code, it reads the main chats of the last week that were started in this exact folder, under `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. As in the CLI, a turn counts if it began in the folder or below it, because Claude's folder moves with every `cd`. A nested Git worktree counts as its own workspace. Subagents are skipped, and so are chats started elsewhere that moved here later. Only text that Claude followed with more work can become a headline, never its final answer.
 
-Every progress message of an agent becomes a headline as soon as it is in the log, cut to 300 letters. The sentence Claude Code puts above its step list counts as one, unless the same reply already has text. **Quotes, file names, paths and commands in it show on screen.** Only text that looks like a password, key, token or email address, or that repeats a prompt or tool output word for word, is held back. This filter cannot guarantee secrecy. Final answers never show. A turn without commentary still shows tool activity. A tool shows a short label when its log has one, up to 60 letters: Claude Code’s description of the step, a file name or a search, and for Codex the file name or the first line of the command. Plane shows the label under the plane. Voyage shows it under the ship and Living Type above the headline. In Plane, light crosses the headline each time an agent sends a message. Neither depends on Ollama, which only writes the headline and its topics. Connector tools have no label. Tool outputs, full commands and tool names stay out.
+Every progress message of an agent becomes a headline as soon as it is in the log, cut to 300 letters. The sentence Claude Code puts above its step list counts as one, unless the same reply already has text. **Quotes, file names, paths and commands in it show on screen.** Only text that looks like a password, key, token or email address, or that repeats a prompt or tool output word for word, is held back. This filter cannot guarantee secrecy. Final answers never show. A turn without commentary still shows tool activity. In Plane, light crosses the headline each time an agent sends a message. This does not depend on Ollama, which only writes the headline and its topics. Tool outputs, full commands and tool names stay out. Labels of tools and files are [off by default](#your-messages-on-screen).
 
 When Claude’s app keeps a plan, every view shows the current step under the activity line, such as “step 2 of 6”. Codex logs no plan. Labels and steps follow the same rule for held-back text. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory, and the unfiltered messages of the last day so that a story can start at any time. They leave memory only when you select a model. It writes diagnostic counts and event types to its cache.
 
@@ -71,9 +71,14 @@ Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. *
 
 ## Your messages on screen
 
-Plane, Voyage and Living Type show each message you send, cut to about 160 letters, for 5 to 8 seconds. It is gold. Plane has it above the plane and Voyage above the ship, in small solid letters that bank with the wings and turn and scale as you look around, and Living Type above the headline. Kart does not show it. **Keep this in mind when you share your screen.** To hide them, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
+When you send a message, every view shows a short **go!**: Plane, Voyage and Kart above the plane, ship or car, and Living Type above the headline. The words of your messages do not show, nor do the names of tools and files at work. The activity line still says what kind of work it is, such as "Claude is editing".
 
-Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. Plane shows **go!** instead, as it does for a turn that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
+To show the words too, close the window and launch with `PEEKPAL_SHOW_MESSAGES=1`. An open window keeps the setting it started with. **Keep this in mind when you share your screen.** Then:
+
+- **Your message** takes the place of "go!", cut to about 160 letters, for 5 to 8 seconds. It is gold. In Plane and Voyage it is in small solid letters that bank with the wings and turn and scale as you look around. Kart keeps "go!".
+- **A tool** shows a short label when its log has one, up to 60 letters: Claude Code’s description of the step, a file name or a search, and for Codex the file name or the first line of the command. Plane has it under the plane, Voyage under the ship and Living Type below the headline. Connector tools have no label.
+
+Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. "go!" stays instead, as it does for a turn that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
 
 ## Development
 

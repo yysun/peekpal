@@ -4,8 +4,9 @@
 
 ### Added
 
-- Plane shows the start of each message you send, in gold, in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off. Voyage shows it above the ship, and Living Type above its headline. Living Type animates what is new from top to bottom. When you start a new turn, it dims the old headline until the next one.
-- Plane shows what each tool does under its plane, such as "Fix the leftover name", with file names, searches and the start of Codex commands. Voyage shows the same line under the ship. Living Type has it below its headline. In Plane and Voyage your message and this line are solid letters, like the headlines. They bank with the wings, and turn and scale as you look around.
+- When you send a message, Voyage and Living Type show "go!", as Plane and Kart do, also for messages sent while Claude Code works.
+- Launch with `PEEKPAL_SHOW_MESSAGES=1` to show the start of your messages in place of "go!", in gold, and what each tool does, such as "Fix the leftover name", with file names, searches and the start of Codex commands. **Both are off by default.** Plane and Voyage have them above and below the plane or ship, in solid letters that bank with the wings, and turn and scale as you look around. Living Type has them above and below its headline. Kart has neither.
+- Living Type animates what is new from top to bottom. When you start a new turn, it dims the old headline until the next one.
 - In Plane, light crosses the headline each time an agent sends a message.
 - Every view shows the current step of Claude's plan under the activity line. The sentence above the plan shows as a headline, and Ollama reads it as a message. Ollama stories from `serve` read it too.
 - The window opens taller, at 1920 × 1200.

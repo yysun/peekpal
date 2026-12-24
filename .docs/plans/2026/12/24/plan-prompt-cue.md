@@ -1,5 +1,7 @@
 # Your prompt in place of "go!" in Plane
 
+> Superseded on 24 December 2026: messages are off by default and `PEEKPAL_SHOW_MESSAGES=1` turns them on. See [Your messages on screen](../../../../../docs/skill.md#your-messages-on-screen).
+
 **Status:** on by default since 2026-12-24. The user promoted it the same day, before the planned week of use, so whether it helps is unverified. `PEEKPAL_PROMPT_CUE=0` turns it off. Built on branch `plane`.
 
 - **Question:** does seeing the start of a message help tell several planes apart? Color only separates Claude from Codex.

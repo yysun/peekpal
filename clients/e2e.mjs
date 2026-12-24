@@ -31,7 +31,7 @@ async function run(view) {
     git('commit', '--allow-empty', '-qm', 'Start')
     const session = chat(user('Fix the failing replay test.'))
     viewer = spawn(godot, [...show ? [] : ['--headless'], '--path', app, '--log-file', join(home, 'viewer.log'),
-      '--', '--project=' + project, '--view=' + view, '--prompt-cue=on'], { env })
+      '--', '--project=' + project, '--view=' + view], { env })
     closed = once(viewer, 'close')
     process.once('SIGINT', stop)
     process.once('SIGTERM', stop)

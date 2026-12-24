@@ -47,15 +47,15 @@ func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> So
 
 func launch(plane: Node3D) -> void:
 	plane.color("start", plane.tint)
-	cue(plane, "go!", 2.8)
+	cue(plane, Activity.GO)
 
 # One cue per plane: "go!", or the start of the message.
-func cue(plane: Node3D, text: String, stay: float) -> void:
+const Activity := preload("res://common/activity.gd")
+func cue(plane: Node3D, text: String) -> void:
 	for label in plane.get_children():
 		if label is Solid and label.has_meta("cue"): label.queue_free()
-	var l := tell(plane, text, Color(1.0, 0.95, 0.84), INK, stay); l.set_meta("cue", true)
-	if text == "go!": return
-	l.paint(preload("res://common/activity.gd").YOU, Color(0.16, 0.20, 0.46))
+	var l := tell(plane, text, Activity.YOU, INK, Activity.stay(text)); l.set_meta("cue", true)
+	if text == Activity.GO: return
 	# A sentence at full size hides the planes beside it. A long one takes a second line, upwards.
 	l.fit(0.40 if text.length() < 50 else 0.33, 14.5, VERTICAL_ALIGNMENT_BOTTOM); l.lift = 1.8
 

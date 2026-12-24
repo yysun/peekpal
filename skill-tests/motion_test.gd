@@ -128,6 +128,9 @@ func line(scene) -> bool:
 	act.tells = true
 	act._process(0.1)
 	if act.tool.text != "editing wings.md" or act.tool.modulate.a < 1.0: quit(15); return false
+	act.receive("turn.started", {"turn":"one","app":"claude"}) # A cue, unless the words are to show.
+	act._process(0.1)
+	if act.yours.text != "go!" or not act.yours.visible: quit(39); return false
 	d.ok = true
 	act.receive("tool.finished", d)
 	d.tool = "b"; d.kind = "command"; d.label = "Paint ".repeat(10)
@@ -159,6 +162,9 @@ func line(scene) -> bool:
 func ship(host) -> bool:
 	host.select_view("voyage")
 	var view = host.view
+	host.receive("user.followup", {"turn":"one","app":"claude"})
+	view._process(0.1)
+	if view.above.text != "go!" or not view.above.visible or view.below.text != "": quit(40); return false
 	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
 	host.receive("tool.started", {"turn":"one","app":"claude","kind":"edit","tool":"a","label":"wings.md"})
 	view._process(0.1)

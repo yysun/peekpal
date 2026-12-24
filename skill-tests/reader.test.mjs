@@ -243,17 +243,17 @@ test('launches take turns, and a failed import says so', async t => {
   assert.equal(readFileSync(join(home, 'order'), 'utf8'), 'start\nend\nstart\nend\n')
 })
 
-test('the start of a message leaves the reader only when asked for, and never into replay', async t => {
+test('messages and tool labels leave the reader only when asked for, and messages never into replay', async t => {
   const home = storyHome(t), { project, chat, event, user, claudeChat, claudeRow, claudeUser } = home
   const folder = project.replace(/[^a-zA-Z0-9]/g, '-')
   const codex = chat(event('task_complete')), claude = claudeChat(claudeUser('before the launch'), folder)
-  const quiet = reader(t, home), r = reader(t, home, '--prompt-cue=on', '--replay=1')
+  const quiet = reader(t, home), r = reader(t, home, '--messages=on', '--replay=1')
   for (const one of [quiet, r]) await one.until(status('watching', 2), 'chats')
   const item = (id, text) => event('item_completed', { item: { type: 'UserMessage', id, content: [{ type: 'Text', text }] } })
   codex.append(event('task_started') + item('one', 'Make the clouds softer\nand more') + user('Make the clouds softer\nand more') + item('two', 'Then check the replay'))
   const typed = ['yes', 'my password is hunter2', '<pasted_content id="1">\nconfidential log\n</pasted_content>', '把飞机的颜色改成绿色',
     'Please make every single balloon rise a little more slowly today, then look at the picture and tell me whether the clouds still cover the planes when there are many of them in the sky', 'Paint the wings\npassword is hunter2', `I still see 'go!' in plane/pops.gd`, 'use sk-abcdefgh12345 here', 'log in as me@example.org']
-  claude.append(typed.map(text => claudeUser(text)).join('') + claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }))
+  claude.append(typed.map(text => claudeUser(text)).join('') + claudeRow('assistant', [{ type: 'tool_use', id: 'mix', name: 'Bash', input: { command: 'mix', description: 'Stir the paint' } }], {}, { id: 'stir', stop_reason: 'tool_use' }) + claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }))
   for (const one of [quiet, r]) await one.until((name, d) => name === 'turn.finished' && d.outcome === 'completed' && d.app === 'claude', 'end')
   const words = app => r.seen().filter(([name, d]) => name === 'user.words' && d.app === app).map(([, d]) => d.text)
   assert.deepEqual(words('codex'), ['Make the clouds softer and more', 'Then check the replay'])
@@ -262,14 +262,16 @@ test('the start of a message leaves the reader only when asked for, and never in
   const seen = r.seen().filter(([name]) => name !== 'headline')
   seen.forEach(([name, d], i) => { if (name === 'user.words') assert.match(seen[i - 1][0], /^(turn\.started|user\.followup)$/, d.text) })
   assert.doesNotMatch(r.out(), /hunter2|confidential|before the launch|abcdefgh|example\.org/)
-  assert.doesNotMatch(quiet.out(), /user\.words|clouds|balloon/)
+  assert.match(r.out(), /Stir the paint/)
+  assert.ok(quiet.seen().some(([name, d]) => name === 'tool.started' && d.kind === 'command'))
+  assert.doesNotMatch(quiet.out(), /user\.words|clouds|balloon|Stir|"label"/)
   assert.ok(!r.seen().filter(([name]) => name === 'replay').some(([, rows]) => rows.some(row => row.event === 'user.words')))
 })
 
 test('a message sent while Claude works is a follow-up in the same turn', async t => {
   const home = storyHome(t), { project, claudeChat, claudeRow, claudeUser } = home
   const c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
-  const r = reader(t, home, '--prompt-cue=on')
+  const r = reader(t, home, '--messages=on')
   await r.until(status('watching', 1), 'chat')
   let n = 0
   const queued = (prompt, commandMode = 'prompt', kind = 'human', fields = {}) => JSON.stringify({ type: 'attachment', uuid: 'q' + ++n, timestamp: new Date().toISOString(),
@@ -290,7 +292,7 @@ test('a message sent while Claude works is a follow-up in the same turn', async 
 test('a message shows the moment it is sent, and only once', async t => {
   const home = storyHome(t), { project, claudeChat, claudeRow, claudeUser } = home
   const c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
-  const r = reader(t, home, '--prompt-cue=on')
+  const r = reader(t, home, '--messages=on')
   await r.until(status('watching', 1), 'chat')
   const now = () => new Date().toISOString()
   const sent = content => JSON.stringify({ type: 'queue-operation', operation: 'enqueue', timestamp: now(), content }) + '\n'
@@ -335,7 +337,7 @@ test('every progress message shows, for both agents, unless it could hold a cred
 test('tools carry a short label and plans their steps, for any view', async t => {
   const home = storyHome(t), { project, chat, user, event, claudeChat, claudeRow, claudeUser } = home
   const codex = chat(user('paint')), c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
-  const r = reader(t, home)
+  const r = reader(t, home, '--messages=on')
   await r.until(status('watching', 2), 'chats')
   let n = 0
   const call = (name, input) => claudeRow('assistant', [{ type: 'tool_use', id: 't' + ++n, name, input }], {}, { id: 'r' + n, stop_reason: 'tool_use' })

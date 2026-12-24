@@ -3,7 +3,7 @@ extends "res://voyage/main.gd"
 const Solid := preload("res://common/solid_text.gd")
 var controls: HBoxContainer
 var mast := Node3D.new() # Where the ship is, banked like its wings.
-var above: Solid # Your message, over the ship.
+var above: Solid # "go!" or your message, over the ship.
 var above_left := 0.0
 var below: Solid # What the tool does, under it.
 
@@ -17,8 +17,9 @@ func connect_stream() -> void:
 				burst = 1.0)
 		a.happened.connect(func(event, data):
 			if a.visible: react(event, data)
-			if a.visible and event == "user.words":
-				above.text = data.text; above_left = 5.0 if data.text.length() < 50 else 8.0)
+			if a.visible and event in ["turn.started","user.followup","user.words"]:
+				above.text = data.get("text", a.GO); above_left = a.stay(above.text)
+				above.fit(0.52 if above.text == a.GO else 0.32, 12.5, VERTICAL_ALIGNMENT_BOTTOM))
 	add_child(mast)
 	above = sign_at(act.YOU, VERTICAL_ALIGNMENT_BOTTOM, 0.32, 1.55)
 	below = sign_at(Color.WHITE, VERTICAL_ALIGNMENT_TOP, 0.35, -1.3)
@@ -34,7 +35,7 @@ func _process(d: float) -> void:
 	super(d)
 	if above == null: return
 	var now := past if past.visible else act
-	above_left = 0.0 if past.visible else maxf(above_left - d, 0.0)
+	above_left = maxf(above_left - d, 0.0)
 	below.text = now.doing
 	above.alpha = clampf(above_left / 0.5, 0.0, 1.0)
 	below.alpha = now.doing_alpha
@@ -48,6 +49,7 @@ func display_headline(text: String, points := [], about := "") -> void:
 	else: queue.append(preload("res://common/story.gd").markdown(text, points, about))
 
 func switch_view(back: bool) -> void:
+	above_left = 0.0
 	act.visible = not back
 	past.visible = back
 	if then != null: then.queue_free()

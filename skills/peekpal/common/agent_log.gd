@@ -8,7 +8,7 @@ extends RefCounted
 var usage := preload("res://common/usage.gd").new()
 var app := ""
 var chat := preload("res://common/story_chat.gd").new()
-var cues := false # Let the start of a typed message leave this reader, for Plane. The launcher turns it on.
+var messages := false # Let typed messages and tool labels leave this reader. Off unless the launcher is asked.
 var number: int
 var owners: Array
 var offset: int
@@ -183,9 +183,9 @@ static var pasted := RegEx.create_from_string(r"(?s)<pasted_content[^>]*>.*?(?:<
 static var spaces := RegEx.create_from_string(r"\s+")
 
 # What was typed, as one line cut to about 160 letters. Pasted blocks are dropped. When it is held back,
-# or as short as "yes", the plane keeps "go!".
+# or as short as "yes", the views keep "go!".
 func cue(value, out: Array) -> void:
-	if not cues: return
+	if not messages: return
 	if value is Array: value = "\n".join(value.filter(func(part): return part is Dictionary and part.get("text") is String).map(func(part): return part.text))
 	if not value is String: return
 	var line := spaces.sub(pasted.sub(value, "", true), " ", true).strip_edges()
@@ -213,7 +213,7 @@ func work(id: String, kind: String, label, out: Array) -> void:
 	out.append(event("tool.started", named({"tool":id, "kind":kind})))
 
 func named(fields: Dictionary) -> Dictionary:
-	if labels.get(fields.tool, "") != "": fields.label = labels[fields.tool]
+	if messages and labels.get(fields.tool, "") != "": fields.label = labels[fields.tool]
 	return fields
 
 # The whole plan, each time it changes. The views get a copy.

@@ -20,7 +20,7 @@ var words: Array = []
 var status: Label
 var meter: Label
 var step: Label # Where the plan stands, under the line it belongs to.
-var yours: Label # Your message, for a moment, between the step and the headline.
+var yours: Label # "go!" or your message, for a moment, between the step and the headline.
 var tool: Label # What its tool does, or the file it edits or reads, below the headline.
 var yours_left := 0.0
 var doing := "" # The same words, for a view that puts them elsewhere.
@@ -30,6 +30,7 @@ var under := 150.0 # Where that view has room for the tool: below its headline.
 const NEXT := 0.6 # What is higher on the screen starts this much sooner.
 var wait := 0.0 # How long the headline above the tool still needs before that starts.
 var yours_born := -INF
+const GO := "go!" # Stands for a message, unless its words are to show. They come right after it.
 const YOU := Color(1.0, 0.94, 0.42) # Your messages look the same in every view.
 const ABOVE := 146.0 # Your message has the two lines from here to the headline.
 var rest := "" # The line that stays after a turn ends.
@@ -94,7 +95,9 @@ func hear(text: String) -> void:
 	yours.add_theme_font_size_override("font_size", 28 if long else 36)
 	yours.text = text; yours.size = Vector2(RIGHT - LEFT, 0); yours.position.y = ABOVE if long else ABOVE + 16.0
 	yours.material.set_shader_parameter("born", clock)
-	yours_born = clock; yours_left = 5.0 if text.length() < 50 else 8.0
+	yours_born = clock; yours_left = stay(text)
+
+static func stay(text: String) -> float: return 2.8 if text == GO else 5.0 if text.length() < 50 else 8.0
 
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
 	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new()}
@@ -140,6 +143,7 @@ func receive(event: String, d: Dictionary) -> void:
 			t.running.erase(d.tool)
 			flow_in(PAST.get(d.kind, "tool") + ("" if d.ok else " failed"), PLAIN if d.ok else FAILED)
 		"plan.changed": t.steps = d.steps
+		"turn.started", "user.followup": if tells and not quiet: hear(GO)
 		"user.words": if tells: hear(d.text)
 		"model.replied":
 			t.running.clear() # A reply comes after all tools of the last one. A result can be missing.

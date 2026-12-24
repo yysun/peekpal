@@ -51,7 +51,7 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 ## Privacy and requirements
 
-PeekPal reads local sessions for the selected workspace. Progress can appear on screen, and every view except Kart shows the [start of your messages](docs/skill.md#your-messages-on-screen). Git commit effects include other worktrees of the same repository.
+PeekPal reads local sessions for the selected workspace. Progress can appear on screen. The [words of your messages](docs/skill.md#your-messages-on-screen) do not, unless you turn them on. Git commit effects include other worktrees of the same repository.
 
 With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`. If it’s missing or unreadable, PeekPal may load a [previous server story](docs/skill.md#local-headlines) containing updates from other accounts or agents.
 

@@ -7,7 +7,7 @@ metadata:
 
 # Watch a project with PeekPal
 
-Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, and, except in Kart, the start of the user’s own messages may appear on screen. If the user does not want their messages shown, close the window and launch with `PEEKPAL_PROMPT_CUE=0` set. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
+Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, may appear on screen. The user’s own messages and the labels of tools and files do not. Only if the user asks to see them, close the window and launch with `PEEKPAL_SHOW_MESSAGES=1` set. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
 
 Run `/bin/bash "<absolute skill directory>/live.sh"` with an optional view name. Resolve the launcher relative to this SKILL.md. Use normal macOS GUI permissions. First use may download and verify the signed Godot 4.8 runtime.
 
