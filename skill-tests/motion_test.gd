@@ -25,6 +25,7 @@ func run() -> void:
 	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
 		quit(3)
 		return
+	if not signs(scene, first): return
 	var moves := []
 	var inside := true
 	var zoom := 0.0
@@ -50,3 +51,34 @@ func run() -> void:
 	print("Peak per frame: FOV %.2f deg, rotation %.2f deg, movement %.2f%% of height" % [zoom, roll, travel * 100])
 	print("Stunts ", moves, " inside camera: ", inside)
 	quit(0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1)
+
+# What hangs below a plane: the message with or without a story, and labels that stay long enough to read.
+func signs(scene, plane) -> bool:
+	var step := func(seconds: float): plane.signs(seconds)
+	var tool := func(event: String, id: String, label := ""):
+		var d := {"turn":"test","app":"codex","kind":"tool","tool":id,"ok":true}
+		if label != "": d.label = label
+		scene.react(event, d)
+	scene.client.headlines["test"] = "Painting the wings"
+	scene._process(0.0)
+	if plane.words.text != "Painting the wings": quit(4); return false
+	tool.call("tool.started", "a", "Mix the paint")
+	tool.call("tool.started", "b") # Nothing to say, so the last label stays.
+	step.call(0.5)
+	if plane.tool_text.text != "Mix the paint": quit(5); return false
+	tool.call("tool.started", "c", "Dry the paint")
+	tool.call("tool.finished", "a", "Mix the paint") # Must not come back while c runs.
+	step.call(1.0)
+	step.call(9.0)
+	if plane.tool_text.text != "Dry the paint" or plane.tool_text.modulate.a < 1.0: quit(6); return false
+	tool.call("tool.finished", "c", "Dry the paint")
+	step.call(1.0)
+	if plane.tool_text.text == "": quit(7); return false
+	step.call(3.0)
+	tool.call("tool.finished", "d", "make wings") # Codex names a tool only at the end.
+	if plane.tool_text.text != "make wings": quit(8); return false
+	scene.client.headlines.clear()
+	scene._process(0.0)
+	plane.signs(4.0)
+	if plane.words.text != "" or plane.tool_text.text != "": quit(9); return false
+	return true

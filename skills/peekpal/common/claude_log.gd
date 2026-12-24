@@ -128,6 +128,36 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 			running.erase(id)
 			tool(id, kind, not part.get("is_error"), out)
 
+# Only the built-in tools: the input of a connector can be somebody's mail.
+func describe(name, input) -> String:
+	if not TOOLS.has(name) or not input is Dictionary: return ""
+	if input.get("description") is String: return input.description
+	if input.get("file_path") is String: return input.file_path.get_file()
+	for key in ["pattern","query"]: if input.get(key) is String: return input[key]
+	return ""
+
+# The step list of Claude's app: sent whole at first, then as moves. Steps count from 1.
+const STATES := {"completed":"done", "in_progress":"current"}
+func planned(name: String, input: Dictionary, out: Array) -> void:
+	var list := steps.duplicate(true)
+	if name.ends_with("__wrap_up"):
+		for s in list: s.state = "done"
+	elif not name.ends_with("__update_plan"): return
+	elif input.get("items") is Array:
+		list = input.items.filter(func(s): return s is Dictionary and s.get("content") is String).map(func(s): return {"text":s.content, "state":STATES.get(s.get("status"),"waiting")})
+	else:
+		var next := -1
+		if input.get("done") is Array:
+			for n in input.done: if n is float and n >= 1 and n <= list.size(): list[int(n) - 1].state = "done"
+		if input.get("start") is float: next = int(input.start) - 1
+		if input.get("advance") == true:
+			for s in list: if s.state == "current": s.state = "done"
+			next = list.find_custom(func(s): return s.state == "waiting")
+		if next >= 0 and next < list.size():
+			for s in list: if s.state == "current": s.state = "waiting"
+			list[next].state = "current"
+	if list != steps: plan(list, out)
+
 func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	var id = message.get("id")
 	var parts: Array = message.content if message.get("content") is Array else []
@@ -155,6 +185,6 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 			seen[part.id] = true
 			if part.get("input") is Dictionary:
 				for value in part.input.values(): exclude(value)
-			running[part.id] = TOOLS.get(part.get("name"), "tool")
-			out.append(event("tool.started", {"tool":part.id, "kind":running[part.id]}))
+				planned(str(part.get("name")), part.input, out)
+			work(part.id, TOOLS.get(part.get("name"), "tool"), describe(part.get("name"), part.get("input")), out)
 	if stop is String and stop not in ["tool_use","pause_turn"]: finish(out, "completed" if stop == "end_turn" else "stopped")

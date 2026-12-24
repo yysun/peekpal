@@ -18,6 +18,7 @@ var turns := {}
 var words: Array = []
 var status: Label
 var meter: Label
+var step: Label # Where the plan stands, under the line it belongs to.
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var about := "" # What the project is about. It takes the top line for a moment with each new headline.
@@ -39,6 +40,7 @@ func word(text: String, size: int, c: Color) -> Label:
 func _ready() -> void:
 	z_index = 4
 	status = word("", 36, PLAIN); status.position = Vector2(LEFT, 30)
+	step = word("", 27, Color(0.80, 0.86, 0.95)); step.position = Vector2(LEFT, 78)
 	meter = word("", 27, Color(0.56, 0.63, 0.74)); meter.position = Vector2(LEFT, 37)
 	meter.size = Vector2(RIGHT - LEFT, 38); meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -111,6 +113,7 @@ func receive(event: String, d: Dictionary) -> void:
 		"tool.finished":
 			t.running.erase(d.tool)
 			flow_in(PAST.get(d.kind, "tool") + ("" if d.ok else " failed"), PLAIN if d.ok else FAILED)
+		"plan.changed": t.steps = d.steps
 		"model.replied":
 			if d.tokens.thinking != null and d.tokens.thinking > 0: flow_in("thought  " + short(d.tokens.thinking), THOUGHT, false)
 		"turn.finished":
@@ -121,6 +124,20 @@ func receive(event: String, d: Dictionary) -> void:
 			rest_until = clock + 90.0
 			if endings: flow_in("%s %s  %s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0)], APP.get(d.app, PLAIN), false)
 			show_meter(d.total)
+
+# "4 of 7", and the step being worked on. Once all are done it says so.
+func progress(steps: Array) -> String:
+	if steps.is_empty(): return ""
+	var at := steps.find_custom(func(s): return s.state == "current")
+	var done := steps.filter(func(s): return s.state == "done").size()
+	if at < 0: return "%d of %d steps done" % [done, steps.size()]
+	return "step %d of %d" % [at + 1, steps.size()] + ("  ·  " + steps[at].text if steps[at].text != "" else "")
+
+# A line of its own under the activity, so that a whole step fits. The numbers can need part of it.
+func show_step(text: String) -> void:
+	var room := RIGHT - LEFT - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0)
+	while text.length() > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > room: text = text.trim_suffix("…").left(-1).rstrip(" ,.;:·") + "…"
+	if step.text != text: step.text = text
 
 func show_meter(total: Dictionary) -> void:
 	if not total.has("tokens"): meter.text = ""; return
@@ -164,6 +181,7 @@ func _process(d: float) -> void:
 	if status.text != line: status.text = line
 	meter.position.y = 80 if status.position.x + status.get_minimum_size().x + 24 > RIGHT - meter.get_minimum_size().x else 37
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
+	show_step(progress(current.get("steps", [])) if current != null else "")
 	status.material.set_shader_parameter("sweep", 1.0 if current != null else 0.0)
 	busy = lerpf(busy, 1.0 if current != null else 0.0, 1.0 - exp(-d * 1.5))
 	# Words drift into the past, faster while newer ones are still waiting off screen.

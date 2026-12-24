@@ -107,6 +107,7 @@ func consume(row: Dictionary, out: Array) -> void:
 					if seen.has(item.id): return
 					var edit: bool = item.type == "FileChange"
 					if not edit and not (item.get("exit_code") is float or item.get("exit_code") is int): return
+					labels[item.id] = brief(edited(item.get("changes")) if edit else typed(item.get("command")))
 					tool(item.id, "edit" if edit else "command", item.get("status") == "completed" if edit else item.exit_code == 0, out)
 					if edit and item.get("status") == "completed": count_files(item.get("changes"))
 					chat.touch()
@@ -115,6 +116,15 @@ func consume(row: Dictionary, out: Array) -> void:
 func tool(id: String, kind: String, ok: bool, out: Array) -> void:
 	super(id, kind, ok, out)
 	chat.write("tool","","tool",id)
+
+# The file, or the command without the shell around it.
+func edited(changes) -> String:
+	if not changes is Dictionary or changes.is_empty(): return ""
+	return str(changes.keys()[0]).get_file() + (" +%d more" % (changes.size() - 1) if changes.size() > 1 else "")
+
+func typed(line) -> String:
+	if line is Array: line = line.back() if line.size() == 3 and str(line[1]).begins_with("-") else " ".join(line.map(func(part): return str(part)))
+	return line.strip_edges().get_slice("\n", 0) if line is String else ""
 
 func count_files(changes) -> void:
 	if not changes is Dictionary: return

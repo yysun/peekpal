@@ -10,7 +10,7 @@ The skill parses each chat log twice: `thread_log.gd` and `claude_log.gd` for li
 - [x] **Nothing above it knows an agent's format.** The shared log, story, Ollama and view scripts contain no row, item or event names of an agent.
 - [x] **Live activity is unchanged** apart from the progress text below. On real local logs, the same rows give the same events in the same order as before, for both agents.
 - [x] **Every progress message shows when it is logged.** One rule in the shared layer, for every agent: only text that looks like a credential, holds an account id, or repeats a prompt or tool output word for word is held back. Quotes, code formatting, file names, paths and commands show. Long text is cut, not dropped.
-- [x] **One headline source.** What agents say is the headline. Ollama adds topics beside it, and has the headline only when a story is written while no agent message is up, as in a turn without commentary. It never takes over from an agent's words. A new prompt clears old words.
+- [x] **One headline source.** Ollama while a model is on, with its topics beside it, else what agents say. (Revised 24 December 2026 at the user's request. For an hour it was what agents say in both cases.)
 - [x] **Stories say the same.** The existing comparisons with the server's request pass for both agents. On real logs the chosen messages match the old reader's, apart from the intended changes below.
 - [x] **A Claude answer after a thinking row triggers a story**, with a regression test.
 - [x] **Privacy holds.** Only filtered facts reach events, replay, the log file and the cache. Message text for stories stays in memory, for the last day only and within the existing size limit.

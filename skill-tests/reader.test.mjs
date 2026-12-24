@@ -331,3 +331,29 @@ test('every progress message shows, for both agents, unless it could hold a cred
   assert.deepEqual(said(2).slice(-6), expected)
   assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
 })
+
+test('tools carry a short label and plans their steps, for any view', async t => {
+  const home = storyHome(t), { project, chat, user, event, claudeChat, claudeRow, claudeUser } = home
+  const codex = chat(user('paint')), c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home)
+  await r.until(status('watching', 2), 'chats')
+  let n = 0
+  const call = (name, input) => claudeRow('assistant', [{ type: 'tool_use', id: 't' + ++n, name, input }], {}, { id: 'r' + n, stop_reason: 'tool_use' })
+  const plan = input => call('mcp__ccd_turn__update_plan', input)
+  const step = (content, status) => ({ content, status })
+  const item = fields => event('item_completed', { item: { id: 'i' + ++n, status: 'completed', ...fields } })
+  c.append(claudeUser('Paint the wings') + call('Bash', { command: 'Private command', description: 'Fix the paint' }) + call('Edit', { file_path: '/Private/wings.md', old_string: 'Private' }) +
+    call('Grep', { pattern: 'tail' }) + call('Bash', { command: 'Private', description: 'Use password=Private' }) + call('Skill', { skill: 'Private' }) +
+    plan({ items: [step('Mix', 'completed'), step('Paint', 'in_progress'), step('Dry', 'pending')] }) + plan({ advance: true }) + plan({ done: [3], start: 1 }) + plan({ done: [9], start: 9 }) +
+    call('mcp__mail__search', { query: 'Private', description: 'Private' }) + call('mcp__ccd_turn__wrap_up', { recap: 'Private' }))
+  codex.append(item({ type: 'CommandExecution', exit_code: 0, command: ['/bin/zsh', '-lc', 'make wings\nPrivate'], aggregated_output: 'Private' }) +
+    item({ type: 'FileChange', changes: { '/Private/wing.md': { type: 'update' }, '/Private/tail.md': { type: 'add' } } }) + item({ type: 'CommandExecution', exit_code: 0, command: 'export API_KEY=Private' }))
+  await r.until((name, d) => name === 'plan.changed' && d.steps.every(s => s.state === 'done'), 'plan')
+  await r.until((name, d) => name === 'tool.finished' && d.tool === 'i' + n, 'codex')
+  const tools = (name, app) => r.seen().filter(([event, d]) => event === name && d.app === app).map(([, d]) => d.label)
+  assert.deepEqual(tools('tool.started', 'claude').slice(0, 5), ['Fix the paint', 'wings.md', 'tail', undefined, undefined])
+  assert.deepEqual(tools('tool.finished', 'codex'), ['make wings', 'wing.md +1 more', undefined])
+  assert.deepEqual(r.seen().filter(([name]) => name === 'plan.changed').map(([, d]) => d.steps.map(s => s.text + ' ' + s.state)), [
+    ['Mix done', 'Paint current', 'Dry waiting'], ['Mix done', 'Paint done', 'Dry current'], ['Mix current', 'Paint done', 'Dry done'], ['Mix done', 'Paint done', 'Dry done']])
+  assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
+})

@@ -5,13 +5,15 @@
 ### Added
 
 - Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off.
+- Plane shows each agent's latest message under its plane, with or without Ollama, and below it what the tool does, such as "Fix the leftover name", with file names, searches and the start of Codex commands.
+- Every view shows the current step of Claude's plan under the activity line.
 - PeekPal remembers the last Ollama model picked for each project, or **No Ollama**, and starts new windows with it.
 
 ### Changed
 
 - **Ollama stories now read Claude Code chats too.** If a model is selected, your messages to Claude and its replies go to that local model.
 - **Every progress message now shows, as soon as it is logged.** Quotes, file names, paths and commands in it appear on screen. Only text that looks like a credential, or repeats a prompt or tool output word for word, is held back.
-- The headline has one source, what your agents say. Ollama adds the topics beside it, and gives the headline only when no agent message is on screen.
+- The headline has one source: Ollama while a model is on, else what your agents say. They no longer take turns.
 - The `npm run dev:godot` commands open the skill's views and need no server. For the server's viewers, run `node clients/dev.mjs --path clients/<viewer>`.
 
 ## 1.0.0 - 2026-12-24

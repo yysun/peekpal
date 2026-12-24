@@ -38,6 +38,7 @@ var colors: Array[Dictionary] = [] # The events the trail still has to show, the
 
 func start(on: Node3D, whose: String, c: Color) -> void:
 	earth = on; app = whose; tint = c; add_child(body); build(); visible = false
+	add_child(under); under.position = Vector3(0, -1.3, 0); words = line(0.0036, Color.WHITE); tool_text = line(0.0032, tint.lerp(Color.WHITE, 0.55))
 	smoke = CPUParticles3D.new(); var puff := earth.ball(0.3) as SphereMesh; puff.radial_segments = 8; puff.rings = 4; puff.material = earth.glow(Color(0.23, 0.23, 0.27, 0.6)); smoke.mesh = puff; smoke.amount = 40; smoke.lifetime = 0.45; smoke.spread = 25; smoke.gravity = Vector3.ZERO
 	smoke.initial_velocity_min = 0.5; smoke.initial_velocity_max = 2.0; smoke.emitting = false; var grow := Curve.new(); grow.max_value = 2.0; grow.add_point(Vector2(0, 0.5)); grow.add_point(Vector2(0.5, 1.7)); grow.add_point(Vector2(1, 0)); smoke.scale_amount_curve = grow; add_child(smoke)
 	var line := MeshInstance3D.new(); line.mesh = ribbon; line.top_level = true; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m: StandardMaterial3D = earth.glow(Color(1, 1, 1, 0.99)); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; line.material_override = m; add_child(line)
@@ -58,9 +59,64 @@ func build() -> void:
 	for a in [0.0, PI / 2]: earth.put(earth.box(Vector3(1.75, 0.15, 0.04)), earth.paint(dark), Vector3.ZERO, prop).rotation.z = a
 	earth.put(earth.cone(0.92, 0.01, 24, 0.92), earth.glow(Color(0.9, 0.95, 1.0, 0.16)), Vector3(0, 0, -1.74), body).rotation.x = PI / 2
 
+# Below it: what its agent last said, and under that what its tool does. Quick tools take turns, so each stays long
+# enough to read, and the last one stays a little.
+const READ := 1.4
+const STAY := 3.0
+const WIDE := 13.0
+var font: Font
+var under := Node3D.new() # Their own node, apart from the labels above.
+var words: Label3D
+var words_left := 0.0
+var tall := 0.0 # Of the message, in scene units.
+var tool_text: Label3D
+var tool_age := 0.0
+var tool_left := 0.0
+var tool_next := ""
+var tool_id := ""
+var started := {}
+
+func line(size: float, c: Color) -> Label3D:
+	var l := Label3D.new(); under.add_child(l); l.font = font; l.font_size = 80; l.outline_size = 24; l.pixel_size = size; l.modulate = c; l.outline_modulate = Color(0.05, 0.07, 0.14)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1
+	l.width = WIDE / size; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; return l
+
+func fade(l: Label3D, a: float) -> void: l.modulate.a = a; l.outline_modulate.a = a
+
+# The message stays until the next one, and a little longer than its turn.
+func say(text: String) -> void:
+	if turn != null: words_left = STAY if text != "" else 0.0
+	if text == "" or words.text == text: return
+	words.text = text; words.pixel_size = 0.0036 if text.length() < 160 else 0.0030; words.width = WIDE / words.pixel_size # A long one stays above the buttons.
+	tall = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, words.width, words.font_size).y * words.pixel_size
+
+# A tool without a label leaves the last one to be read.
+func carry(id: String, text: String) -> void:
+	if text == "": return
+	tool_id = id; tool_left = INF
+	if tool_text.text != "" and tool_age < READ: tool_next = text
+	else: hang(text)
+
+func hang(text: String) -> void: tool_text.text = text; tool_next = ""; tool_age = 0.0
+
+func drop(id: String) -> void:
+	if id == tool_id: tool_left = maxf(STAY, READ - tool_age + READ if tool_next != "" else 0.0)
+
+func quiet() -> void: words.text = ""; words_left = 0.0; hang(""); tool_left = 0.0; tool_id = ""; started.clear()
+
+func signs(d: float) -> void:
+	tool_age += d
+	if tool_next != "" and tool_age >= READ: hang(tool_next)
+	if turn == null: words_left -= d; tool_left = minf(tool_left, STAY)
+	tool_left -= d
+	if tool_left <= 0.0 and tool_text.text != "": hang("")
+	if words_left <= 0.0: words.text = ""
+	fade(words, clampf(words_left / 0.5, 0.0, 1.0)); fade(tool_text, clampf(tool_left / 0.5, 0.0, 1.0))
+	tool_text.position.y = -tall - 0.08 if words.text != "" else 0.0
+
 # It comes in from the side, a little behind its place.
 func join(id, near: Node3D, first: bool) -> void:
-	turn = id; if visible: return
+	turn = id; quiet(); if visible: return
 	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
 	if not first: s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
@@ -102,6 +158,7 @@ func aerobatics(d: float, cruise: float) -> void:
 		cooldown = 1.4
 
 func step(d: float, awake: float, unmet: bool, lead: Node3D) -> void:
+	signs(d)
 	if not visible: return
 	clock += d; busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0

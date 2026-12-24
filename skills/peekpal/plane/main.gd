@@ -149,18 +149,22 @@ func switch_view(back: bool) -> void:
 	check_headline = false
 	for p in planes:
 		p.turn = null
+		p.quiet()
 		p.colors.clear()
 		p.pending = ""
 		p.stunt = ""
 		p.successes = 0
 		p.tips = [[], []]
 
+# What each running turn last said: the newest message, or the one of that moment in a replay.
+func said() -> Dictionary: return replay.captions if past.visible else client.headlines if client != null else {}
+
 func now() -> Node2D: return past if past.visible else act
 
 # --- Who flies
 
 func hire(app: String) -> Node3D:
-	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
+	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
 
 func pilot(id) -> Node3D:
 	for p in planes: if p.turn == id: return p
@@ -193,7 +197,7 @@ func pick() -> void:
 func commits(d: Dictionary) -> void:
 	for i in clampi(int(d.commits), 0, 3): live.balloon(float(d.committed.added + d.committed.deleted) / maxf(d.commits, 1.0), star)
 
-# Only file changes and failed commands say what they were. The stream has no file names or commands.
+# Above the plane, only file changes and failed commands say what they were. The words below it say more.
 func label(d: Dictionary) -> String:
 	return "edit" if d.kind == "edit" and d.ok else "command failed" if d.kind == "command" and not d.ok else ""
 
@@ -203,6 +207,9 @@ func files(d: Dictionary) -> String:
 	if g.files > 0: out.append("%d file%s +%d −%d" % [g.files, "" if g.files == 1 else "s", g.added, g.deleted])
 	if d.untracked != null and d.untracked > 0: out.append("%d new" % d.untracked)
 	return "  ·  ".join(out)
+
+const DOING := {"edit":"editing ", "read":"reading ", "search":"searching "}
+func doing(d: Dictionary) -> String: return DOING.get(d.kind, "") + d.label if d.has("label") else ""
 
 func react(event: String, d: Dictionary) -> void:
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
@@ -222,7 +229,10 @@ func react(event: String, d: Dictionary) -> void:
 	elif event == "user.followup":
 		pops.launch(p)
 	elif event == "user.words": pops.cue(p, d.text, 5.0) # Right after either of them, so it takes the place of "go!".
+	elif event == "tool.started": p.started[d.tool] = true; p.carry(d.tool, doing(d))
 	elif event == "tool.finished":
+		if not p.started.erase(d.tool): p.carry(d.tool, doing(d)) # Codex tells it at the end.
+		p.drop(d.tool)
 		pops.work(d.kind if d.ok else "failed", label(d), p)
 		if d.ok and d.kind == "edit": p.perform("waggle")
 		if d.ok and d.kind == "command":
@@ -256,6 +266,7 @@ func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
+	for p in planes: if p.turn != null: p.say(said().get(p.turn, ""))
 	star.step(d, awake, pops.unmet(star), null)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star)
 	film(d); earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)

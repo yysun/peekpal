@@ -16,7 +16,6 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
-var silent := false # A story came while no agent had anything on screen.
 var remembered := "" # The model to start with, until it runs or something is picked in the menu.
 
 func arg(key: String, fallback := "") -> String:
@@ -41,9 +40,7 @@ func _ready() -> void:
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
 	client.evidence_ready.connect(narrator.generate)
-	client.narration.connect(func(_text): silent = false) # Before the replay, which redraws on it.
 	narrator.changed.connect(func():
-		if client.visible_text == "": silent = true
 		if narrator.story.headline.is_empty():
 			# Changing models must also discard any old animated text.
 			if view != null: select_view(selected,true)
@@ -55,10 +52,10 @@ func _ready() -> void:
 	client.invalidate.connect(reset_scene)
 	replay.headline.connect(func(text):
 		if replay.playing: view.display_headline(text)
-		else: display_live())
+		elif narrator.model == "": display_live()) # A story is drawn once, not again for each message.
 	replay.switch_view.connect(func(back):
 		view.switch_view(back)
-		if not back and has_story(): display_live())
+		if not back: display_live())
 	replay.note.connect(func(text):
 		message = text
 		footer())
@@ -116,11 +113,12 @@ func reset_scene() -> void:
 	var kept := {}
 	for turn in client.active:
 		var t: Dictionary = view.act.turns.get(turn, {})
-		kept[turn] = [t.get("app", "codex"), t.get("total", {}), view.act.clock - t.since if t.has("since") else 0.0]
+		kept[turn] = [t.get("app", "codex"), t.get("total", {}), view.act.clock - t.since if t.has("since") else 0.0, t.get("steps", [])]
 	view.act.clear()
 	select_view(selected,true)
 	for turn in kept:
 		view.act.begin({"turn":turn,"app":kept[turn][0],"total":kept[turn][1]},kept[turn][2])
+		view.act.turns[turn].steps = kept[turn][3]
 
 func status(state: String, count: int) -> void:
 	session_count = count
@@ -140,7 +138,7 @@ func footer() -> void:
 	if message == "" and selected in ["plane","kart"] and view.act.turns.size() > 8:
 		view.foot.text += "   ·   %d waiting" % (view.act.turns.size() - 8)
 
-	if message == "" and not replay.playing and has_story() and live_text() != "":
+	if message == "" and not replay.playing and has_story():
 		view.foot.text += "   ·   Ollama"
 
 func receive(event: String, data: Dictionary) -> void:
@@ -169,10 +167,9 @@ func _process(d: float) -> void:
 			if selected == key: DirAccess.remove_absolute(request)
 
 
-# What agents say is the headline, and Ollama adds the topics beside it. Only a story that is written while
-# no agent's words are up has the headline, until an agent speaks.
+# One source for the headline: Ollama's story while a model is on, else what agents say.
 func live_text() -> String:
-	return client.visible_text if client.visible_text != "" else narrator.story.headline if silent else ""
+	return client.visible_text if narrator.model == "" else narrator.story.headline
 
 func display_live() -> void:
 	if live_text() == "": view.display_headline("")

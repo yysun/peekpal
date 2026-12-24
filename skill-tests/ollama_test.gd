@@ -149,37 +149,40 @@ func run() -> void:
 	var restored = n.story.request(model,evidence).messages[1].content
 	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
 	if host.view.pops.heads[-1].name != n.story.headline: return quit(30)
-	# One source: Ollama has the headline until an agent says something. After that it only adds topics.
-	var say := func(app: String, text: String): host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":"progress","data":{"turn":"9-"+app,"session":9,"app":app,"text":text}}]})
+	# One source: while a model is on, nothing an agent says takes the headline, and a new prompt does not clear it.
+	var tell := func(event: String, app: String, text := ""): host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":event,"data":{"turn":"9-"+app,"session":9,"app":app,"text":text,"outcome":"interrupted","total":{"elapsedMs":0,"tools":{"finished":0}}}}]})
 	var leads := func(text: String) -> bool: return host.live_text().ends_with(text) and host.view.pops.heads[-1].name.ends_with(text)
-	host.client.dispatch({"state":"watching","count":1,"more":false,"events":["codex","claude"].map(func(app): return {"event":"turn.started","data":{"turn":"9-"+app,"session":9,"app":app}})})
-	say.call("claude","") # Held back.
-	if not leads.call(n.story.headline) or not host.view.foot.text.contains("Ollama"): return quit(32)
-	say.call("codex","Checking the engine")
-	if not leads.call("Checking the engine"): return quit(38)
-	say.call("claude","Painting the wings")
-	if not leads.call("Painting the wings") or not host.view.foot.text.contains("Ollama") or host.view.pops.heads[-1].parts.get_child_count() == 0: return quit(33)
+	var headline: String = n.story.headline
+	for app in ["codex","claude"]:
+		tell.call("turn.started",app)
+		tell.call("progress",app,"Painting the wings")
+		if not leads.call(headline) or not host.view.foot.text.contains("Ollama"): return quit(32)
+	var topics: Array = host.view.pops.heads[-1].parts.get_children()
+	tell.call("progress","claude","Painting the nose")
+	if topics.is_empty() or host.view.pops.heads[-1].parts.get_children() != topics: return quit(40) # They stay as they are.
 	for index in [1,2,3,0]:
 		host.picker.item_selected.emit(index)
 		await process_frame
-	if not leads.call("Painting the wings"): return quit(34)
+	if not leads.call(headline) or host.view.pops.heads[-1].parts.get_child_count() == 0: return quit(33)
+	tell.call("turn.finished","codex")
+	tell.call("turn.started","codex")
+	if not leads.call(headline): return quit(34)
 	host.replay.playing = true
 	host.replay.headline.emit("Original")
-	say.call("claude","Painting the tail")
+	tell.call("progress","claude","Painting the tail")
 	if host.view.pops.heads[-1].name != "Original": return quit(35)
 	host.replay.go_live()
-	if not leads.call("Painting the tail"): return quit(36)
-	n.changed.emit() # A new story does not take the headline.
-	if not leads.call("Painting the tail"): return quit(37)
-	# A new prompt clears old words from the view, and nothing is left there under Ollama's name.
-	for event in ["turn.finished","turn.started"]:
-		for app in ["codex","claude"]:
-			host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":event,"data":{"turn":"9-"+app,"session":9,"app":app,"outcome":"interrupted","total":{"elapsedMs":0,"tools":{"finished":0}}}}]})
-	if host.live_text() != "" or not host.view.pops.heads.is_empty() or host.view.foot.text.contains("Ollama"): return quit(40)
-	n.changed.emit() # A story written in a turn without words shows, until an agent speaks.
-	if not leads.call(n.story.headline): return quit(43)
-	say.call("claude","Painting the nose")
-	if not leads.call("Painting the nose"): return quit(39)
+	if not leads.call(headline): return quit(36)
+	# Without a model it is what agents say, at once.
+	n.choose("")
+	if not leads.call("Painting the tail") or host.view.foot.text.contains("Ollama"): return quit(37)
+	tell.call("progress","codex","Checking the engine")
+	if not leads.call("Checking the engine"): return quit(38)
+	n.choose(model)
+	for tick in 40:
+		if not n.restore_pending: break
+		await create_timer(0.1).timeout
+	if not leads.call(headline): return quit(39)
 	host.client.dispatch({"state":"mixed","count":0,"events":[]})
 	if n.story.headline != "" or n.restore_pending: return quit(31)
 	n.choose("")

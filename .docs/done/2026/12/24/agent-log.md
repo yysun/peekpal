@@ -6,7 +6,7 @@
 
 `agent_log.gd` reads a chat and turns facts into events for the views and messages for stories. `codex_log.gd` and `claude_log.gd` only translate their log's rows into those facts. Three scripts that parsed the logs a second time are gone. The reader and chat scripts went from 753 to 671 lines.
 
-At the user's request the layer also holds one rule for text on screen, for every agent: progress shows as soon as it is logged, unless it looks like a credential or repeats a prompt or tool output. The headline has one source, what agents say, with Ollama's topics beside it.
+At the user's request the layer also holds one rule for text on screen, for every agent: progress shows as soon as it is logged, unless it looks like a credential or repeats a prompt or tool output. The headline has one source: Ollama while a model is on, else what agents say.
 
 ## Verification
 
@@ -22,7 +22,7 @@ VR passed: all acceptance criteria complete
 | Nothing above knows a format | No row, item or event names in the shared scripts |
 | Live activity unchanged | 444 real logs, full and partial reads |
 | Every progress message shows | `reader.test.mjs`, both agents |
-| One headline source | `ollama_test.gd`, exits 32 to 43 |
+| One headline source | `ollama_test.gd`, exits 32 to 40 |
 | Stories say the same | `story.test.mjs`, `claude-story.test.mjs`, real logs in one read and in six steps |
 | Answer after a thinking row | `claude-story.test.mjs`, in one scan and in two |
 | Privacy holds | Copies leave the scan thread, one-day limit tested in `ollama_test.gd` |

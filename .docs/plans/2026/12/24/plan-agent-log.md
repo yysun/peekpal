@@ -33,7 +33,7 @@ Rules the merge must keep (from the plan review):
 - Progress and typed messages share one check, `held()` in `agent_log.gd`: a credential pattern or an account id, on the full text before it is cut. The other rules for typed messages (first line only, no short lines, none that start with `<` or `#`) stay theirs.
 - Tool outputs, tool inputs and prompts are remembered as hashes for the turn, at any length and without a limit on their number, so a long turn is never silenced and a long output is never shown as progress.
 - `session.gd` keeps the strict pattern for text Ollama writes.
-- `host.gd` shows what agents say as the headline and passes Ollama's topics with it. Changed after the code review: comparing times left old progress on screen under Ollama's name, and the user asked for one headline.
+- `host.gd` takes the headline from Ollama while a model is on, else from what agents say. Changed twice after the code review, at the user's request.
 - A message sent while Claude works shows from its `queue-operation` row, which is an event only. Its attachment row always reaches the story. Messages shown early are remembered as hashes, 100 at most.
 
 ## Risks

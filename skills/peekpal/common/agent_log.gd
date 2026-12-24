@@ -1,8 +1,8 @@
 # What PeekPal knows about one chat, the same for every agent. It reads the log in steps and turns
 # facts into events for the views and messages for stories. An agent extends this with a translator:
-# accept() takes a row and calls begin, finish, tool, progress, cue and chat.write. Runs on the scan worker.
+# accept() takes a row and calls begin, finish, work, tool, plan, progress, cue and chat.write. Runs on the scan worker.
 # Only public progress, usage counts, estimated cost, tool outcomes and the start of a typed message
-# leave as events. The chat stays in memory. Never log raw input.
+# leave as events, with short labels of tools and plan steps. The chat stays in memory. Never log raw input.
 extends RefCounted
 
 var usage := preload("res://common/usage.gd").new()
@@ -19,6 +19,8 @@ var latest_id := ""
 var seen := {}
 var echoes := {}
 var running := {} # Tools at work. Codex only records them once they finish.
+var labels := {} # What each of them does, in a few words.
+var steps := [] # The plan: {"text", "state"} with waiting, current or done.
 var commands := 0
 var started := 0.0 # Unix seconds from the log, so a turn read late keeps its real length.
 var at := 0.0 # The time of the row being read.
@@ -58,8 +60,11 @@ func begin(id: String, out: Array, new_story := true) -> void:
 	usage.reset_turn()
 	commands = 0
 	started = at
-	if new_story: chat.open(id)
+	if new_story:
+		chat.open(id)
+		steps = []
 	out.append(event("turn.started"))
+	if not steps.is_empty(): plan(steps, out)
 
 func finish(out: Array, outcome: String) -> void:
 	if turn != "":
@@ -72,6 +77,7 @@ func finish(out: Array, outcome: String) -> void:
 	seen.clear()
 	echoes.clear()
 	running.clear()
+	labels.clear()
 
 # The file went away. A turn that was never shown needs no ending.
 func withdraw(out: Array) -> void:
@@ -81,7 +87,8 @@ func withdraw(out: Array) -> void:
 func announce(out: Array) -> void:
 	out.append(event("turn.started", {"total":total()}))
 	if latest != "": out.append(event("progress", {"text":latest}))
-	for id in running: out.append(event("tool.started", {"tool":id, "kind":running[id]}))
+	if not steps.is_empty(): plan(steps, out)
+	for id in running: work(id, running[id], labels.get(id, ""), out)
 
 func read_chunk(file: FileAccess, out: Array) -> void:
 	file.seek(offset)
@@ -186,8 +193,7 @@ func cue(value, out: Array) -> void:
 	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
 	out.append(event("user.words", {"text":clip(line)}))
 
-static func clip(line: String) -> String:
-	var room := 40
+static func clip(line: String, room := 40) -> String:
 	for i in line.length():
 		room -= 2 if line.unicode_at(i) >= 0x2E80 else 1
 		if room >= 0: continue
@@ -196,11 +202,31 @@ static func clip(line: String) -> String:
 		return (cut.left(gap) if gap > i / 2 else cut).rstrip(" ,.;:") + "…"
 	return line
 
+# A tool label or a plan step: one line, cut, and empty when held back.
+func brief(value, room := 60) -> String:
+	var line := spaces.sub(plain(value), " ", true)
+	return "" if held(line) else clip(line, room)
+
+func work(id: String, kind: String, label, out: Array) -> void:
+	running[id] = kind
+	labels[id] = brief(label)
+	out.append(event("tool.started", named({"tool":id, "kind":kind})))
+
+func named(fields: Dictionary) -> Dictionary:
+	if labels.get(fields.tool, "") != "": fields.label = labels[fields.tool]
+	return fields
+
+# The whole plan, each time it changes. The views get a copy.
+func plan(list: Array, out: Array) -> void:
+	steps = list.map(func(s): return {"text":brief(s.text, 90), "state":s.state})
+	out.append(event("plan.changed", {"steps":steps.duplicate(true)}))
+
 func tool(id: String, kind: String, ok: bool, out: Array) -> void:
 	seen[id] = true
 	commands += 1
 	chat.count(kind, ok)
-	out.append(event("tool.finished", {"tool":id, "kind":kind, "ok":ok}))
+	out.append(event("tool.finished", named({"tool":id, "kind":kind, "ok":ok})))
+	labels.erase(id)
 
 # What the agent says while it works. An empty text takes back what the same message said before.
 func progress(id: String, content, out: Array) -> void:
