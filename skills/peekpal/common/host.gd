@@ -1,7 +1,7 @@
 # One project observer and one timeline outlive the selected scene.
 extends Node
 const Controls := preload("res://common/controls.gd")
-const ModelChoice := preload("res://common/model_choice.gd")
+const Choice := preload("res://common/choice.gd")
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
 var client := preload("res://common/session.gd").new()
@@ -46,7 +46,6 @@ func _ready() -> void:
 			if view != null: select_view(selected,true)
 		elif not replay.playing: display_live())
 	for label in VIEWS.values(): picker.add_item(label)
-	picker.item_selected.connect(func(index): select_view(VIEWS.keys()[index]))
 	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
@@ -59,10 +58,19 @@ func _ready() -> void:
 	replay.note.connect(func(text):
 		message = text
 		footer())
-	client.status.connect(status)
-	select_view(arg("view","plane"))
 	client.follow_project(arg)
-	var choice := ModelChoice.new(client.project, client.store_home, client.uid)
+	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
+	var last := Choice.new("view", client.project, client.store_home, client.uid)
+	picker.item_selected.connect(func(index):
+		var key: String = VIEWS.keys()[index]
+		select_view(key)
+		if not last.remember(key): push_warning("Could not save the view choice."))
+	var start := arg("view")
+	if start == "": start = last.recall()
+	select_view(start if VIEWS.has(start) else "plane")
+	client.status.connect(status)
+	if client.uid == "": status("unavailable", 0)
+	var choice := Choice.new("model", client.project, client.store_home, client.uid)
 	models.picked.connect(func(name):
 		remembered = ""
 		if not choice.remember(name): push_warning("Could not save the model choice."))

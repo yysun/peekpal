@@ -1,4 +1,4 @@
-// The model picked in the menu survives a restart, for this project only.
+// The model and the view picked in their menus survive a restart, for this project only.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -44,4 +44,31 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   assert.equal(launch(['--has=', '--later=' + both]), 'started none · message none')
   writeFileSync(join(folder, file), '{broken')
   assert.equal(launch(['--has=' + both]), 'started none')
+})
+
+test('the view last picked in the menu opens after a restart', { timeout: 60000 }, t => {
+  const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills')
+  install(app)
+  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const launch = (args, workspace = project) => {
+    const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
+      '--project=' + workspace, ...args], { env, encoding: 'utf8', timeout: 15000 })
+    assert.equal(status, 0, stdout + stderr)
+    assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
+    return [...stdout.matchAll(/^view (.*)$/gm)].map(([, view]) => view).join(' ')
+  }
+  assert.equal(launch(['--view=']), 'plane')
+  assert.throws(() => readdirSync(folder), 'nothing is saved without a pick')
+  assert.equal(launch(['--view=', '--show=voyage']), 'plane voyage')
+  const [file] = readdirSync(folder)
+  assert.equal(statSync(join(folder, file)).mode & 0o777, 0o600)
+  assert.equal(launch([]), 'voyage')
+  // A view asked for by name is for that window only.
+  assert.equal(launch(['--view=kart']), 'kart')
+  assert.equal(launch(['--view=']), 'voyage')
+  const other = join(home, 'elsewhere')
+  mkdirSync(other)
+  assert.equal(launch([], other), 'plane')
+  writeFileSync(join(folder, file), '{"version":1,"view":"gone"}')
+  assert.equal(launch([]), 'plane')
 })

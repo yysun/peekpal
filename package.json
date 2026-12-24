@@ -9,10 +9,7 @@
   "scripts": {
     "serve": "node server/bin/peekpal.js serve",
     "dev": "node --watch-path=server/bin --watch-path=server/src --watch-path=server/prompts --watch-preserve-output server/bin/peekpal.js serve",
-    "dev:godot": "node clients/dev.mjs --view live-type",
-    "dev:godot-space": "node clients/dev.mjs --view voyage",
-    "dev:godot-kart": "node clients/dev.mjs --view kart",
-    "dev:godot-plane": "node clients/dev.mjs --view plane",
+    "dev:godot": "node clients/dev.mjs",
     "show:godot": "node clients/e2e.mjs --show",
     "show:godot-space": "node clients/e2e.mjs --show --path clients/voyage",
     "show:godot-kart": "node clients/e2e.mjs --show --path clients/kart",

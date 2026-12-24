@@ -7,11 +7,11 @@ import { port } from '../server/src/stream.js'
 const app = '/Applications/Godot.app/Contents/MacOS/Godot'
 const godot = process.env.GODOT ?? (existsSync(app) ? app : 'godot')
 const project = realpathSync(process.cwd())
-// By default this runs the skill, which reads the chats itself: `--view plane` picks the view.
+// By default this runs the skill, which reads the chats itself. It opens the view last picked in its menu.
 // `--path clients/voyage` runs one of the server's viewers instead, which needs `npm run serve`.
 const extra = process.argv.slice(2)
 const option = name => { const at = extra.indexOf(name); return at < 0 ? undefined : extra.splice(at, 2)[1] }
-const path = option('--path'), view = option('--view') ?? 'live-type'
+const path = option('--path'), view = option('--view') ?? ''
 const root = path ? resolve(path) : join(import.meta.dirname, '../skills/peekpal')
 // Godot writes imported assets beside the sources, so the skill runs from a copy.
 const stage = path ? null : mkdtempSync(join(tmpdir(), 'peekpal-dev-'))

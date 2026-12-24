@@ -86,7 +86,7 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
   if (real) assert.match(result,/real narration passed/)
 
   const folder = join(home,'.peekpal','skills')
-  const files = readdirSync(folder).filter(name => !name.startsWith('model-')) // The real run also picks from the menu.
+  const files = readdirSync(folder).filter(name => !/^(model|view)-/.test(name)) // Menu picks are saved beside it.
   assert.equal(files.length,1)
   assert.match(files[0],/^[a-f0-9]{64}\.json$/)
   const cache = join(folder,files[0])

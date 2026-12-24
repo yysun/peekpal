@@ -13,7 +13,7 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 | `$peekpal kart` | Karts race through a park. |
 | `$peekpal live-type` | Living Type animates progress as text. Also accepts `living-type`. |
 
-Without a view, PeekPal focuses the existing window or starts in Plane. Close the window to stop.
+Without a view, PeekPal focuses the existing window, or starts in the view you last picked in the menu for this project. At first that is Plane. A view you name wins for that window and does not change the pick. Close the window to stop.
 
 Plane shows the [start of your message](#your-messages-in-plane) above its plane at turn start, and again for a message you send while a turn is running. When there is nothing to show, the cue is **go!**. It keeps the same plane and stunt sequence.
 
@@ -79,7 +79,7 @@ Very short messages, pasted blocks and messages that look like they hold a passw
 
 Edit [skills/peekpal](../skills/peekpal) directly. It is the source and the release, with no build step. It shares no files with the [server and its viewers](reference.md), so a visual change wanted in both is made in both.
 
-To edit with restart on save, run `npm run dev:godot-plane`, `dev:godot-space` (Voyage), `dev:godot-kart` or `dev:godot` (Living Type) from the repo root. Each opens its own window on this project from a temporary copy of the skill. No server is needed. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --view plane` from its root.
+To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the skill. Switch views in its menu. A restart comes back in the view you picked. No server is needed. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs` from its root.
 
 From the repo root, run `skills/peekpal/live.sh` in the workspace to watch, or use its absolute path from a different project. Run the checks with:
 

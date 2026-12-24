@@ -88,7 +88,7 @@ if [[ ! -d "$built" ]]; then
 fi
 : > "$log"
 if [[ -f "$request" ]]; then mv "$request" "$tmp/old-request"; fi
-open -n "$app" --args --path "$built" --log-file "$log" -- --project="$project" --codex-home="$home" --claude-home="$claude" --view="${view:-plane}" --request="$request" --ollama="$ollama" --history-home="$history_home" --prompt-cue="$cue"
+open -n "$app" --args --path "$built" --log-file "$log" -- --project="$project" --codex-home="$home" --claude-home="$claude" --view="$view" --request="$request" --ollama="$ollama" --history-home="$history_home" --prompt-cue="$cue"
 for ((i=0; i<150; i++)); do
   sleep 0.2
   report

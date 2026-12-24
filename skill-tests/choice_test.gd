@@ -21,6 +21,7 @@ func run() -> void:
 	host.narrator = n
 	root.add_child(host)
 	host.client.evidence_ready.disconnect(n.generate)
+	if host.arg("show") != "": host.picker.item_selected.emit(host.VIEWS.keys().find(host.arg("show")))
 	if host.arg("early") == "off": host.models.item_selected.emit(0) # Before the check at launch is done.
 	while n.discovering: await process_frame
 	await process_frame

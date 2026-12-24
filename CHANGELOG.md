@@ -8,6 +8,7 @@
 - Plane shows what each tool does under its plane, such as "Fix the leftover name", with file names, searches and the start of Codex commands. Voyage and Living Type show the same line at the top right.
 - In Plane, light crosses the headline each time an agent sends a message.
 - Every view shows the current step of Claude's plan under the activity line.
+- PeekPal remembers the view last picked in the menu for each project.
 - PeekPal remembers the last Ollama model picked for each project, or **No Ollama**, and starts new windows with it.
 
 ### Changed
@@ -16,7 +17,7 @@
 - **Every progress message now shows, as soon as it is logged.** Quotes, file names, paths and commands in it appear on screen. Only text that looks like a credential, or repeats a prompt or tool output word for word, is held back.
 - When an agent's answer ends with a question to you, an Ollama headline now is that question, word for word. This also applies to `serve`.
 - The headline has one source: Ollama while a model is on, else what your agents say. They no longer take turns.
-- The `npm run dev:godot` commands open the skill's views and need no server. For the server's viewers, run `node clients/dev.mjs --path clients/<viewer>`.
+- `npm run dev:godot` opens the skill and needs no server. It replaces `dev:godot-space`, `dev:godot-kart` and `dev:godot-plane`, as the menu switches views. For the server's viewers, run `node clients/dev.mjs --path clients/<viewer>`.
 
 ## 1.0.0 - 2026-12-24
 
