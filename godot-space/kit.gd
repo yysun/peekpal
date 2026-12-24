@@ -13,7 +13,6 @@ var flat := QuadMesh.new()
 var rocks: Array[Mesh] = []
 var rock := StandardMaterial3D.new()
 var star := shade("star")
-var thread := shade("line", {"width": 0.05, "least": 1.2, "power": 0.9})
 var trail := shade("line", {"width": 0.075, "least": 1.3, "power": 1.0})
 var glitter := shade("wake")
 

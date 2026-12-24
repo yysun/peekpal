@@ -16,7 +16,6 @@ var heads: Array = []
 var stars: Array = [] # Still ahead or just passed, oldest first.
 var behind: Array = []
 var litter: Array = []
-var since: Array = [] # Colours of the events since the last story.
 var jobs: Array[Callable] = [] # Building text takes a moment, so it is spread over frames.
 var app := Color(1.0, 0.47, 0.17)
 var clock := 0.0
@@ -24,7 +23,7 @@ var clock := 0.0
 func begin(from: float) -> void:
 	if bin != null: bin.queue_free()
 	bin = Node3D.new(); add_child(bin); start = from; s = from; wake_to = from
-	for list in [heads, stars, behind, litter, since, jobs]: list.clear()
+	for list in [heads, stars, behind, litter, jobs]: list.clear()
 
 func unmet() -> bool: return not stars.is_empty() and stars[-1].s > s
 
@@ -41,7 +40,7 @@ func star(kind: String, x := -1.0) -> void:
 			last.n += 1; last.node.set_instance_shader_parameter("size", minf(0.45 + 0.07 * last.n, 0.9)); return
 	if not past: x = maxf(s + AHEAD, stars[-1].s + 9.0 if not stars.is_empty() else 0.0)
 	var n := gleam(bin, c, -50.0 if past else clock, 0.45); n.position = kit.beside(x, Vector2(randf_range(13.0, 27.0) * (-1.0 if randf() < 0.5 else 1.0), randf_range(-6.0, 3.0)))
-	since.append(c); (behind if past else stars).append({"s": x, "node": n, "n": 1, "color": c, "kind": kind})
+	(behind if past else stars).append({"s": x, "node": n, "n": 1, "color": c, "kind": kind})
 
 func headline() -> Dictionary: return heads[-1] if not heads.is_empty() else {}
 
@@ -71,8 +70,8 @@ func milestone(p: Dictionary, md: String, x: float, held: bool) -> void:
 		if lines.size() <= 2 or (tall < 7.5 and lines.size() <= 3): break
 	var root := Node3D.new(); bin.add_child(root); root.position = kit.beside(x, SIDE if held or x < s else LOW); root.basis = kit.along(x)
 	var write := clock + 2.6 if held else -100.0
-	var h := {"root": root, "s": x, "hold": 250.0, "held": held, "spot": root.position, "md": md, "story": p, "tint": tint, "write": write, "half": Vector2(30, 9), "size": Vector2(60, 18), "details": null, "place": 0.0, "show": 1.0, "colors": since.slice(-9)}
-	since.clear(); heads.append(h)
+	var h := {"root": root, "s": x, "hold": 250.0, "held": held, "spot": root.position, "md": md, "story": p, "tint": tint, "write": write, "half": Vector2(30, 9), "size": Vector2(60, 18), "details": null, "place": 0.0, "show": 1.0}
+	heads.append(h)
 	jobs.append(func():
 		var mesh: TextMesh = kit.solid("\n".join(lines), tall, tall * 0.3, kit.font); var box := mesh.get_aabb(); var mid := box.get_center(); var span := Vector2(box.position.x, box.end.x)
 		h.size = Vector2(box.size.x, box.size.y); h.half = h.size * 0.5 + Vector2(1.5, 1.5); h.mid = mid
@@ -82,7 +81,6 @@ func milestone(p: Dictionary, md: String, x: float, held: bool) -> void:
 			if spots.is_empty(): return
 			var cloud: MeshInstance3D = kit.put(kit.points(spots), g, root, true); cloud.position = -mid
 			cloud.create_tween().tween_callback(cloud.queue_free).set_delay(9.0)))
-	jobs.append(func(): constellation(h, write + 1.2))
 	details(h, write + 1.5)
 
 # Each part of the story is a small star beside the headline, with its name.
@@ -102,18 +100,6 @@ func details(h: Dictionary, write: float) -> void:
 		var spot := func() -> Vector2: return Vector2(h.size.x * 0.5 + 15.0 + 3.0 * sin(i * 2.4), (count * 0.5 - 0.5 - i) * 6.0)
 		jobs.append(func(): var p: Vector2 = spot.call(); gleam(h.details, c, write + late, 0.6).position = Vector3(p.x, p.y, 0))
 		say.call(h.story.streams[i].name, func(t): return spot.call() + Vector2(2.2, t * 0.5), 2.1, 30.0, 1, c.lerp(Color.WHITE, 0.45), late)
-
-# The stars met on the way to a story, joined up around it.
-func constellation(h: Dictionary, born: float) -> void:
-	var c: Array = h.colors.duplicate(); var p: Array[Vector3] = []
-	while c.size() < 5: c.append(h.tint)
-	for i in c.size():
-		var a := PI * 1.08 - TAU * 0.94 * i / c.size(); var r: Vector2 = h.size * 0.5 + Vector2(6.0, 5.5)
-		p.append(Vector3(cos(a) * r.x * randf_range(0.94, 1.12), sin(a) * r.y * randf_range(1.0, 1.3) - 1.0, randf_range(-7.0, -1.0)))
-		gleam(h.root, c[i], born + 0.16 * i, randf_range(0.9, 1.6)).position = p[i]
-	var im := ImmediateMesh.new(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in p.size() - 1: kit.strip(im, p[i], p[i + 1], c[i], c[i + 1], float(i) / p.size(), float(i + 1) / p.size())
-	im.surface_end(); var n: MeshInstance3D = kit.put(im, kit.thread, h.root); n.set_instance_shader_parameter("from", born)
 
 # A commit. Bigger ones make bigger planets.
 func planet(x: float, lines: float, past := false) -> void:
@@ -145,7 +131,7 @@ func lay(events: Array) -> void:
 			told = true # The newest one is being shown already.
 		elif e[1] in ["tool.finished", "turn.finished"]:
 			star("failed" if e[2].get("ok") == false else e[2].get("kind", e[2].app), x); x -= 9.0
-	heads.sort_custom(func(a, b): return a.s < b.s); since.clear()
+	heads.sort_custom(func(a, b): return a.s < b.s)
 
 # Glitter and the engines' light, baked into the scene once the ship is well past.
 func wake() -> void:
