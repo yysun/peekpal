@@ -51,16 +51,29 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 		"options":{"temperature":0,"num_ctx":16384,"num_predict":900},
 		"messages":[{"role":"system","content":FileAccess.get_file_as_string(PROMPT)},{"role":"user","content":content}]}
 
+func tidy(text: String) -> String: return RegEx.create_from_string(r"[\p{Cc}\p{Cf}\s]+").sub(text," ",true).replace("**","").lstrip("# ").strip_edges()
+
 func clean(value, sentence := false) -> String:
 	if not value is String: return ""
-	var text := RegEx.create_from_string(r"[\p{Cc}\p{Cf}\s]+").sub(value," ",true).replace("**","").lstrip("# ").strip_edges()
+	var text := tidy(value)
 	if text.is_empty() or unsafe.search(text) or text.contains(" · "): return ""
 	if sentence and RegEx.create_from_string(r"[\p{L}\p{N}]$").search(text): text += "."
 	return text
 
-func merge(reply: Dictionary) -> bool:
+# A question that waits for an answer is the headline, word for word, also when
+# the reply holds nothing new or cannot be used.
+# It is the agent's own text and was checked as such, so the stricter rule for a model's words does not apply.
+func merge(reply: Dictionary, asks := "") -> bool:
+	asks = tidy(asks).replace("`","")
+	if update(reply, asks): return true
+	if asks == "" or asks == headline or streams.is_empty(): return false
+	headline = asks
+	return true
+
+func update(reply: Dictionary, asks: String) -> bool:
 	if reply.get("meaningful") != true or not reply.get("workstreams") is Array: return false
 	var title := clean(reply.get("headline")).trim_suffix(".")
+	if asks != "": title = asks
 	if title.is_empty() or reply.workstreams.is_empty() or reply.workstreams.size() > 2: return false
 	var next := streams.duplicate(true)
 	var touched := []

@@ -115,6 +115,7 @@ func receive(event: String, d: Dictionary) -> void:
 			flow_in(PAST.get(d.kind, "tool") + ("" if d.ok else " failed"), PLAIN if d.ok else FAILED)
 		"plan.changed": t.steps = d.steps
 		"model.replied":
+			t.running.clear() # A reply comes after all tools of the last one. A result can be missing.
 			if d.tokens.thinking != null and d.tokens.thinking > 0: flow_in("thought  " + short(d.tokens.thinking), THOUGHT, false)
 		"turn.finished":
 			turns.erase(d.turn)
@@ -164,7 +165,8 @@ func _process(d: float) -> void:
 	meter.visible = not introducing
 	var subject := line
 	if current != null:
-		var doing: String = NOW.get(current.running.values()[-1], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
+		# Tools sent together are logged as started at once, but mostly run in turn. The oldest is at work.
+		var doing: String = NOW.get(current.running.values()[0], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
 		if holding: doing = held_doing
 		elif not is_same(current, held) or doing != held_doing: held = current; held_doing = doing; held_until = clock + HOLD
 		subject = current.app

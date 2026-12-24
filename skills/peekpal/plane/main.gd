@@ -239,7 +239,9 @@ func react(event: String, d: Dictionary) -> void:
 			p.successes += 1
 			if p.successes == 1: p.perform("barrel")
 			if p.successes == 3: p.perform("loop")
-	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
+	elif event == "model.replied":
+		p.release()
+		if d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
 
 # --- The camera
 

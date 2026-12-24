@@ -111,8 +111,9 @@ func generate(evidence: Dictionary) -> void:
 	var message = answer.get("message")
 	if not message is Dictionary or not message.get("content") is String: return
 	var parsed := JSON.new()
-	if parsed.parse(message.content) != OK or not parsed.data is Dictionary: return
-	if story.merge(parsed.data):
+	var reply: Dictionary = parsed.data if parsed.parse(message.content) == OK and parsed.data is Dictionary else {}
+	var open: Array = evidence.sessions.filter(func(s): return s.has("asks"))
+	if story.merge(reply, "" if open.is_empty() else open[0].asks):
 		if evidence.has("cache"):
 			var points := story.streams.duplicate(true)
 			for point in points:

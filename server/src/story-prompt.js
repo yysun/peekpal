@@ -56,6 +56,15 @@ export function storyChatEvidence(snapshot) {
 
 const visible = ({ kind }) => kind === 'user' || kind === 'progress' || kind === 'answer'
 
+// The question an answer ends with. A small model turns it into a statement, so it is taken as it is.
+export function question(text) {
+  const line = text.trim().split('\n').at(-1).replace(/[*_"”’) ]+$/, '')
+  if (!/[?？]$/.test(line)) return ''
+  const before = [...line.slice(0, -1).matchAll(/[.!?](?=\s)|[。！？]/g)].at(-1)
+  const asked = line.slice(before ? before.index + 1 : 0).replace(/^[*_\->"“ ]+/, '')
+  return asked.length <= 160 ? asked : '' // Too long for a headline.
+}
+
 export function storyChatDigest(snapshot, hasPrevious) {
   const sessions = []
   let budget = 12 * 1024
@@ -83,7 +92,9 @@ export function storyChatDigest(snapshot, hasPrevious) {
         messages.push(message)
       }
     }
-    sessions.push({ session: id, state, updatedAt, commands, edits, files,
+    const last = history.at(-1)
+    const asks = last?.kind === 'answer' && appendedMessages?.includes(last.id) ? question(last.text) : ''
+    sessions.push({ session: id, state, updatedAt, commands, edits, files, ...(asks && { asks }),
       historyIncomplete: Boolean(partial || earlier), omittedMessages: history.length - messages.length,
       messages: messages.sort((a, b) => a.id - b.id) })
   }

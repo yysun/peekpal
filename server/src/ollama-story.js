@@ -33,13 +33,20 @@ export function parseStory(markdown) {
   return story
 }
 
-export function mergeStory(project, previous, reply) {
-  if (reply?.meaningful !== true) return null
-  const headline = line(reply.headline).replace(/\.$/, '')
-  const updates = (Array.isArray(reply.workstreams) ? reply.workstreams : [])
+// A question that waits for an answer is the headline, word for word, also when the reply holds nothing new or cannot be used.
+export function mergeStory(project, previous, reply, asks) {
+  asks = line(asks)
+  const headline = asks || line(reply?.headline).replace(/\.$/, '')
+  const updates = (Array.isArray(reply?.workstreams) ? reply.workstreams : [])
     .map(({ name, changed, open }) => ({ name: line(name), changed: sentence(changed), open: sentence(open) }))
     .filter(entry => entry.name && entry.changed)
-  if (!headline || !updates.length) throw new Error('Ollama returned an incomplete story. The next change can try again.')
+  if (reply?.meaningful !== true || !headline || !updates.length) {
+    const shown = parseStory(previous)
+    if (asks && shown.streams.length) return asks === shown.headline ? null
+      : previous.replace(/^# .*$/m, () => '# ' + line(basename(project)) + ' · ' + asks)
+    if (reply && reply.meaningful !== true) return null
+    throw new Error('Ollama returned an incomplete story. The next change can try again.')
+  }
   const old = parseStory(previous)
   const streams = [...old.streams]
   const touched = new Set()
@@ -122,10 +129,6 @@ export async function summarizeWithOllama(project, homes, candidate, previous, s
   console.error('PeekPal story timing ' + JSON.stringify({ revision: candidate.sourceRevision, readMs,
     totalMs: Math.round(performance.now() - started), promptTokens: reply.prompt_eval_count, outputTokens: reply.eval_count }))
   let fields
-  try {
-    fields = JSON.parse(reply.message.content)
-  } catch {
-    throw new Error('Ollama returned an incomplete story. The next change can try again.')
-  }
-  return mergeStory(project, previous, fields)
+  try { fields = JSON.parse(reply.message.content) } catch {} // mergeStory reports it.
+  return mergeStory(project, previous, fields, evidence.sessions.find(session => session.asks)?.asks)
 }

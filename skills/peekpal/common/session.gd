@@ -339,6 +339,7 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			result = reader.chat.digest(reader.number,now,initial,remaining,owners)
 		told(entry)
 		if not result.is_empty() and not result.chat.messages.is_empty():
+			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
 			sessions.append(result.chat)
 			remaining = result.remaining
 		if remaining <= 0: break

@@ -173,6 +173,8 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	last_reply = id
 	if id is String and not seen.has("reply:" + id) and message.get("usage") is Dictionary and message.get("model") != "<synthetic>":
 		seen["reply:" + id] = true
+		running.clear() # Its tools are over, also one whose result could not be read. The views do the same.
+		labels.clear()
 		usage.model = str(message.get("model", ""))
 		out.append(event("model.replied", {"tokens":usage.claude(message.usage), "total":total()}))
 	for i in parts.size():

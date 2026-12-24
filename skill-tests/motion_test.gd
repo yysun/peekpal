@@ -76,7 +76,9 @@ func signs(scene, plane) -> bool:
 	step.call(0.5)
 	if plane.tool_text.text != "Mix the paint": quit(5); return false
 	tool.call("tool.started", "c", "Dry the paint")
-	tool.call("tool.finished", "a", "Mix the paint") # Must not come back while c runs.
+	step.call(5.0)
+	if plane.tool_text.text != "Mix the paint": quit(12); return false # Sent together, they run in turn.
+	tool.call("tool.finished", "a", "Mix the paint")
 	step.call(1.0)
 	step.call(9.0)
 	if plane.tool_text.text != "Dry the paint" or plane.tool_text.modulate.a < 1.0: quit(6); return false
@@ -86,6 +88,13 @@ func signs(scene, plane) -> bool:
 	step.call(3.0)
 	tool.call("tool.finished", "d", "make wings") # Codex names a tool only at the end.
 	if plane.tool_text.text != "make wings": quit(8); return false
+	tool.call("tool.started", "lost", "Read a large picture") # Its result never comes.
+	step.call(5.0)
+	scene.react("model.replied", {"turn":"test","app":"claude","tokens":{"thinking":null}})
+	tool.call("tool.started", "next", "Dry the paint")
+	step.call(2.0)
+	if plane.tool_text.text != "Dry the paint": quit(13); return false
+	tool.call("tool.finished", "next", "Dry the paint")
 	scene.client.headlines.clear()
 	plane.signs(4.0)
 	if plane.tool_text.text != "": quit(9); return false

@@ -114,6 +114,12 @@ test('an update rewrites only its own workstream, keeps order and drops the stal
   story = mergeStory('/x/demo', story, reply('One', 'Five'))
   assert.deepEqual(parseStory(story).streams.map(entry => entry.name), ['One', 'Three', 'Four', 'Five'])
   assert.equal(parseStory(story).streams[0].changed, 'One changed.')
+  assert.match(mergeStory('/x/demo', story, reply('One'), 'Shall I push it?'), /^# demo · Shall I push it\?$/m)
+  for (const bad of [undefined, { meaningful: true, workstreams: [] }])
+    assert.equal(parseStory(mergeStory('/x/demo', story, bad, 'Is it done?')).headline, 'Is it done?')
+  const asked = mergeStory('/x/demo', story, { meaningful: false }, 'Shall I push it?')
+  assert.deepEqual(parseStory(asked), { ...parseStory(story), headline: 'Shall I push it?' })
+  assert.equal(mergeStory('/x/demo', asked, { meaningful: false }, 'Shall I push it?'), null)
   assert.throws(() => mergeStory('/x/demo', story, { meaningful: true, headline: '', workstreams: [] }), /incomplete/)
 })
 

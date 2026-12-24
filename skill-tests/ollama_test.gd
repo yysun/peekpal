@@ -149,6 +149,17 @@ func run() -> void:
 	var restored = n.story.request(model,evidence).messages[1].content
 	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
 	if host.view.pops.heads[-1].name != n.story.headline: return quit(30)
+	# A question to the user stays that question, whatever the model makes of it.
+	var asked = n.Story.new()
+	asked.unsafe = n.unsafe
+	var said := {"meaningful":true,"headline":"The build fails","context":"","workstreams":[{"name":"Build","changed":"It fails.","open":""}]}
+	if not asked.merge(said, "Is it fine to drop Node 18?") or asked.headline != "Is it fine to drop Node 18?": return quit(41)
+	if not asked.merge(said) or asked.headline != "The build fails": return quit(42)
+	if not asked.merge({"meaningful":false}, "Shall I push it?") or asked.headline != "Shall I push it?" or asked.streams.size() != 1: return quit(43)
+	if asked.merge({"meaningful":false}, "Shall I push it?") or asked.merge({"meaningful":false}): return quit(44)
+	if not asked.merge({}, "Is it done?") or asked.headline != "Is it done?": return quit(45) # A reply that cannot be read.
+	said.workstreams[0].changed = "See /private/file.md"
+	if not asked.merge(said, "Shall I push it now?") or asked.headline != "Shall I push it now?" or asked.streams[0].changed != "It fails.": return quit(46)
 	# One source: while a model is on, nothing an agent says takes the headline, and a new prompt does not clear it.
 	var tell := func(event: String, app: String, text := ""): host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":event,"data":{"turn":"9-"+app,"session":9,"app":app,"text":text,"outcome":"interrupted","total":{"elapsedMs":0,"tools":{"finished":0}}}}]})
 	var leads := func(text: String) -> bool: return host.live_text().ends_with(text) and host.view.pops.heads[-1].name.ends_with(text)

@@ -14,6 +14,7 @@
 
 - **Ollama stories now read Claude Code chats too.** If a model is selected, your messages to Claude and its replies go to that local model.
 - **Every progress message now shows, as soon as it is logged.** Quotes, file names, paths and commands in it appear on screen. Only text that looks like a credential, or repeats a prompt or tool output word for word, is held back.
+- When an agent's answer ends with a question to you, an Ollama headline now is that question, word for word. This also applies to `serve`.
 - The headline has one source: Ollama while a model is on, else what your agents say. They no longer take turns.
 - The `npm run dev:godot` commands open the skill's views and need no server. For the server's viewers, run `node clients/dev.mjs --path clients/<viewer>`.
 

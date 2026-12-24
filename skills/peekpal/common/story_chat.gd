@@ -116,6 +116,15 @@ func gap() -> void:
 	earlier = true
 	partial = true
 
+# The question an answer ends with. A small model turns it into a statement, so it is taken as it is.
+static var stops := RegEx.create_from_string(r"[.!?](?=\s)|[。！？]")
+static func question(text: String) -> String:
+	var line := text.strip_edges().split("\n")[-1].rstrip("*_\"”’) ")
+	if not (line.ends_with("?") or line.ends_with("？")): return ""
+	var before := stops.search_all(line.left(-1))
+	line = line.substr(before[-1].get_end() if not before.is_empty() else 0).lstrip("*_->\"“ ")
+	return line if line.length() <= 160 else "" # Too long for a headline.
+
 func digest(number: int, time: float, initial: bool, budget: int, owners: Array) -> Dictionary:
 	if turn == "" or changed > time or time-changed > DAY: return {}
 	forget(time-DAY)
@@ -152,5 +161,8 @@ func digest(number: int, time: float, initial: bool, budget: int, owners: Array)
 	var status := "unknown" if state == "active" and (time-changed > 30 or partial) else state
 	var chat := {"session":number,"state":status,"updatedAt":updated,"commands":commands.duplicate(),"edits":edits.duplicate()}
 	if not files.is_empty(): chat.files = files.duplicate()
+	var last = entries.filter(func(e): return e.kind != "tool").back()
+	var asks: String = question(last.text) if last != null and last.kind == "answer" and last.appended else ""
+	if asks != "": chat.asks = preload("res://common/story.gd").redact(asks,owners)
 	chat.merge({"historyIncomplete":partial or earlier,"omittedMessages":visible-messages.size(),"messages":messages})
 	return {"remaining":budget,"chat":chat}
