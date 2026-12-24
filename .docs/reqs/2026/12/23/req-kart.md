@@ -20,8 +20,9 @@ The user likes [Voyage](req-voyage.md) and wants another way to watch the same l
 
 - [x] **Stories** pop up word by word in solid letters, with the names of their parts. A headline that is being shown is whole, inside the picture and not hidden by scenery, also in bends and when it is long. Once passed, its text stays at the top.
 - [x] **Events** are glass cubes on the car's lane, coloured by kind, which the car smashes. A failed one is red and makes the car wobble.
-- [x] **A smashed cube says what it was.** A short label pops up and fades, such as "edit", "command ×3" or "command failed" in red. It names only the kind of event, because the stream leaves out file names and commands.
-- [x] **Commits** are gold cups that pop up beside the road and stay. More changed lines make a larger cup.
+- [x] **Smashed file changes and failed commands say so.** A small label pops up and fades: "edit", "edit ×3", or "command failed" in red. Other cubes break without words. File names are not shown, because the stream leaves them out, and the user chose on 23 December not to change the server for this.
+- [x] **Commits** are gold cups that pop up beside the road and stay. More changed lines make a larger cup. The car reaches a new cup soon after, even with nothing running, and passes it through confetti with a small "commit".
+- [x] **A turn starts with a launch:** a ring of light as in Voyage, flame, a short boost and a small "go!". The stream does not say whether a person wrote, so a turn that Claude starts by itself looks the same.
 
 ### Shared behaviour
 

@@ -23,13 +23,14 @@ npm run show:godot-kart
 | Event | Effect |
 |---|---|
 | A turn is running | A race car laps the circuit: orange for Claude, blue for Codex. Up to eight cars, and more turns wait for a free one. |
+| `turn.started` | A ring of light in the car's colour runs out from it, as in Voyage, and it launches with a flame, a boost and a small "go!". This is usually your message, but also Claude waking up by itself, for example after a background task. |
 | Story | The headline pops up word by word in solid letters, with the names of its parts, and stays ahead of the car. After 8 seconds, while work is running, it is left hanging over the road and the top of the screen keeps its text. |
-| `tool.finished` | A glass cube on the car's lane, coloured by kind. The car smashes it, gets a short boost, and a label says what it was. The same kind again makes the cube bigger and counts, as in "edit ×3". A failure is red and makes the car wobble. |
+| `tool.finished` | A glass cube on the car's lane, coloured by kind. The car smashes it and gets a short boost. The same kind again makes the cube bigger. A failure is red and makes the car wobble. |
 | `model.replied` | Thinking is a violet cube. |
 | `turn.finished` | The car slows to a roll. An error or limit makes it spin out first. |
-| `git.changed` | Each commit, up to three at once, is a gold cup that pops up beside the road and stays. It is larger from 40 changed lines, and again from 200. |
+| `git.changed` | Each commit, up to three at once, is a gold cup that pops up beside the road and stays. It is larger from 40 changed lines, and again from 200. The car drives there at once and passes it through confetti, with a small gold "commit". |
 
-Labels name only the kind of event, as the stream leaves out file names and commands. When a replay brings more cubes than fit on the road, one cube stands for several kinds and its label lists them.
+Among cubes, only file changes and failed commands show a small label when smashed, such as "edit ×3" or "command failed". The stream leaves out file names and commands, so a label cannot name them. When a replay brings more cubes than fit on the road, one cube stands for several kinds.
 
 The camera stays with a car for as long as its turn runs, then moves to another working car. If that one is far away, it cuts there behind a short flash. The small map shows every car.
 
@@ -38,9 +39,9 @@ Work sets a car's speed, in scene units per second:
 | Situation | Speed |
 |---|---|
 | Nothing running | 2.5 |
-| Nothing running, but cubes still ahead | 17 |
+| Nothing running, but cubes or a new cup still ahead | 17 |
 | A turn is running | 20.5 |
-| A cube is smashed | up to 9 more, fading over a few seconds |
+| A turn starts or a cube is smashed | up to 9 more, fading over a few seconds |
 | Disconnected | slows to a stop |
 
 After 90 seconds without work or a new story, the car drives to the pits and parks, and the headline floats over the lawn. A car the camera is not following goes there as soon as its turn ends.

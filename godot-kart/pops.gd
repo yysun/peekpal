@@ -2,6 +2,8 @@
 # The newest headline floats ahead of the car until it has been read and work goes on. Then it stays over the road and the car passes below it.
 extends Node3D
 const READ := 8.0
+const INK := Color(0.05, 0.07, 0.14)
+const GOLD := Color(1.0, 0.84, 0.35)
 const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.85, 0.45), "read": Color(0.25, 0.55, 1.0), "search": Color(0.30, 0.80, 1.0), "web": Color(0.15, 0.85, 0.85), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.80, 0.85, 0.95), "thought": Color(0.65, 0.35, 1.0), "failed": Color(1.0, 0.10, 0.08)}
 const PALETTE := [Color(1.0, 0.62, 0.30), Color(0.50, 0.72, 1.0), Color(0.35, 0.95, 0.70), Color(0.92, 0.60, 1.0), Color(0.80, 0.95, 0.40), Color(0.45, 0.90, 1.0)]
 var track: Node3D
@@ -32,17 +34,32 @@ func shatter(where: Vector3, c: Color, count: int, push: Vector3) -> void:
 	p.angle_max = 360; p.particle_flag_rotate_y = true; p.angular_velocity_min = -500; p.angular_velocity_max = 500; p.scale_amount_min = 0.4; p.scale_amount_max = 1.1; add_child(p); p.position = where; p.emitting = true
 	p.create_tween().tween_callback(p.queue_free).set_delay(2.0)
 
-# What a smashed cube stood for. It rises from the car and fades.
+func count(one: Dictionary, text: String) -> void:
+	if text != "": one.words[text] = one.words.get(text, 0) + 1
+
+# What a smashed cube stood for, if that is worth reading.
 func say(one: Dictionary) -> void:
-	var l := Label3D.new(); var words: Array = one.words.keys().slice(0, 3).map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
-	l.text = "  ·  ".join(words) + ("  …" if one.words.size() > 3 else ""); l.font = bold; l.font_size = 96; l.outline_size = 26; l.pixel_size = 0.0085; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1
-	l.modulate = one.color if one.kind == "failed" else one.color.lerp(Color.WHITE, 0.55); l.outline_modulate = Color(0.05, 0.07, 0.14) if one.kind != "failed" else Color(1.0, 0.95, 0.92)
+	if one.words.is_empty(): return
+	var words: Array = one.words.keys().map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
+	var bad: bool = one.kind == "failed"
+	tell(one.car, "  ·  ".join(words), one.color if bad else TINT.edit.lerp(Color.WHITE, 0.55), Color(1.0, 0.95, 0.92) if bad else INK)
+
+# A small label that rises from a car and fades.
+func tell(car: Node3D, text: String, c: Color, edge := INK) -> void:
+	var l := Label3D.new(); l.text = text; l.font = bold; l.font_size = 96; l.outline_size = 30; l.pixel_size = 0.0055; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 2; l.outline_render_priority = 1
+	l.modulate = c; l.outline_modulate = edge
 	# It travels with the car. The last one moves up a row, and older ones go, so they never climb into the headline.
-	var rows: Array = one.car.get_children().filter(func(c): return c is Label3D and not c.is_queued_for_deletion())
+	var rows: Array = car.get_children().filter(func(c): return c is Label3D and not c.is_queued_for_deletion())
 	for other in rows.slice(0, -1): other.queue_free()
-	if not rows.is_empty(): rows[-1].position.y = 3.25
-	one.car.add_child(l); l.position = Vector3(0, 2.4, 0); pop(l, 0.0)
+	if not rows.is_empty(): rows[-1].position.y = 2.95
+	car.add_child(l); l.position = Vector3(0, 2.4, 0); pop(l, 0.0)
 	var t := l.create_tween(); t.tween_interval(1.3); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free)
+
+# A ring of light that runs out from a car and travels with it.
+func ring(car: Node3D, c: Color) -> void:
+	var q := QuadMesh.new(); q.size = Vector2.ONE * 20.0; var m := ShaderMaterial.new(); m.shader = load("res://ring.gdshader"); m.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
+	var n: MeshInstance3D = track.put(q, m, Vector3(0, 1.2, 0), car); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var t := n.create_tween(); t.tween_method(func(age): m.set_shader_parameter("age", age), 0.0, 4.0, 4.0); t.tween_callback(n.queue_free)
 
 func solid(text: String, f: Font, tall: float, face: Color, to: Node3D, where: Vector3, late: float) -> void:
 	var m := TextMesh.new(); m.font = f; m.text = text; m.font_size = 64; m.pixel_size = tall / 64.0; m.depth = tall * 0.3; m.curve_step = 2.0; m.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; m.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -90,7 +107,7 @@ func cube(kind: String, text: String, car: Node3D) -> void:
 	# When a fast replay brings more than fit on the road, the last cube stands for them. A failure always gets its own.
 	var far: float = gap(car.s, last.s) if not last.is_empty() else 0.0
 	if far > 14.0 and far < 200.0 and (last.kind == kind or (far > 110.0 and kind != "failed")):
-		last.n += 1; last.words[text] = last.words.get(text, 0) + 1; pop(last.node, 0.0, minf(1.0 + 0.18 * last.n, 1.8)); return
+		last.n += 1; count(last, text); pop(last.node, 0.0, minf(1.0 + 0.18 * last.n, 1.8)); return
 	var ahead := 42.0 if last.is_empty() else maxf(42.0, gap(car.s, last.s) + 8.0) if gap(car.s, last.s) < 200.0 else 42.0
 	var x := fposmod(car.s + ahead, track.length); var root := Node3D.new(); add_child(root); root.position = track.beside(x, car.lane) + Vector3.UP * 2.0
 	var c: Color = TINT.get(kind, TINT.tool); var glass := StandardMaterial3D.new(); glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; glass.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -101,9 +118,9 @@ func cube(kind: String, text: String, car: Node3D) -> void:
 	track.put(track.box(Vector3.ONE * 1.9), glass, Vector3.ZERO, tilted); track.put(track.box(Vector3.ONE * 0.75), core, Vector3.ZERO, tilted)
 	for a in [-0.95, 0.95]: for b in [-0.95, 0.95]: # Bright edges make the glass readable from far away.
 		track.put(track.box(Vector3(1.98, 0.08, 0.08)), edge, Vector3(0, a, b), tilted); track.put(track.box(Vector3(0.08, 1.98, 0.08)), edge, Vector3(a, 0, b), tilted); track.put(track.box(Vector3(0.08, 0.08, 1.98)), edge, Vector3(a, b, 0), tilted)
-	pop(root, 0.0); items.append({"kind": kind, "node": root, "car": car, "s": x, "n": 1, "words": {text: 1}, "color": c})
+	pop(root, 0.0); items.append({"kind": kind, "node": root, "car": car, "s": x, "n": 1, "words": {}, "color": c}); count(items[-1], text)
 
-func unmet(car: Node3D) -> bool: return items.any(func(one): return one.car == car)
+func unmet(car: Node3D) -> bool: return items.any(func(one): return one.car == car) or cups.any(func(one): return one.car == car)
 
 func sweep() -> void:
 	for one in items: one.node.queue_free()
@@ -122,6 +139,7 @@ func again() -> void:
 func gap(from: float, to: float) -> float: return fposmod(to - from, track.length)
 
 # A commit is a gold cup that stays beside the road. More changed lines make it larger.
+# The car that got it drives there and is cheered once. Then its `car` is null. Parked cars see it from where they stand.
 func cup(lines: float, car: Node3D) -> void:
 	var size := 1.5 if lines < 40.0 else 2.1 if lines < 200.0 else 2.9; var x: float = car.s + (62.0 if not car.parked else -14.0)
 	# The next free place, kept away from other parts of the road. A full circuit has none, so the search ends after one lap.
@@ -133,7 +151,7 @@ func cup(lines: float, car: Node3D) -> void:
 	track.put(track.box(Vector3(1.6, 3.9, 1.6)), track.paint(Color(0.35, 0.24, 0.20)), Vector3(0, -1.05, 0), root); track.put(track.tube(0.55, 0.18, 0.9), gold, Vector3(0, 1.3, 0), root); track.put(track.tube(0.3, 0.95, 1.5), gold, Vector3(0, 2.4, 0), root)
 	var ring := TorusMesh.new(); ring.inner_radius = 0.38; ring.outer_radius = 0.55
 	for side in [-0.95, 0.95]: track.put(ring, gold, Vector3(side, 2.5, 0), root).rotation.x = PI / 2
-	root.basis = Basis.looking_at(track.ahead(x) * Vector3(1, 0, 1), Vector3.UP); pop(root, 0.0, size); burst(root.position + Vector3.UP * 4.0 * size, Color(0.2, 1.0, 0.55), Color(1.0, 0.8, 0.25), 110, 15.0); cups.append({"s": x, "node": root})
+	root.basis = Basis.looking_at(track.ahead(x) * Vector3(1, 0, 1), Vector3.UP); pop(root, 0.0, size); burst(root.position + Vector3.UP * 4.0 * size, Color(0.2, 1.0, 0.55), Color(1.0, 0.8, 0.25), 110, 15.0); cups.append({"s": x, "node": root, "size": size, "car": null if car.parked else car})
 	if cups.size() > 40: cups.pop_front().node.queue_free()
 
 func step(d: float, clock: float, star: Node3D, working: bool, eye: Vector3, gaze: Vector3) -> void:
@@ -146,6 +164,11 @@ func step(d: float, clock: float, star: Node3D, working: bool, eye: Vector3, gaz
 			elif one.kind != "thought": one.car.boost = minf(one.car.boost + 0.7, 1.0)
 		elif one.car.parked: one.done = true; vanish(one.node)
 	items = items.filter(func(one): return not one.has("done"))
+	for one in cups:
+		if one.car != null and one.car.parked: one.car = null
+		if one.car == null or gap(one.s, one.car.s) > 8.0: continue
+		burst(one.node.position + Vector3.UP * 3.0 * one.size, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0); burst(one.car.position + Vector3.UP * 2.0 + one.car.basis.z * 7.0, GOLD, Color(1.0, 0.45, 0.80), 60, 9.0)
+		tell(one.car, "commit", GOLD); one.car = null
 	for i in heads.size():
 		var h := heads[i]; var now := i == heads.size() - 1; var root: Node3D = h.root; var fresh: bool = h.age == 0.0; h.age += d
 		if now and star.parked: h.s = -1.0; h.age = maxf(h.age, 0.01) # With nothing running, it floats over the lawn by the pits.

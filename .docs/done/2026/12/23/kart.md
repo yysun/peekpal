@@ -4,7 +4,7 @@
 
 ## Summary
 
-A third viewer shows live work as a race through a cartoon park. Turns are cars, events are glass cubes with a label when smashed, commits are gold cups, and stories are solid 3D headlines. It is only watched. The server, the stream and the other viewers are unchanged.
+A third viewer shows live work as a race through a cartoon park. Turns are cars, events are glass cubes, with a small label for file changes and failed commands, commits are gold cups, and stories are solid 3D headlines. It is only watched. The server, the stream and the other viewers are unchanged.
 
 ## Verification
 
@@ -27,8 +27,9 @@ VR review round: 1; reviewer: not applicable
 - **Speeds:** measured 20.5 working, up to 25.9 after cubes, 23.9 with cubes ahead and a boost after the work ended, 2.5 idle and 0 when disconnected.
 - **Rest:** the cars parked. This was run with a wait of 2 seconds. The default of 90 is the same code with another number.
 - **Stories:** headlines were whole and in front of houses and trees, in bends and at 122 letters. The top of the screen kept the text of passed ones.
-- **Events and labels:** cubes by kind, "read ×2", and "command failed" in red with a wobble.
-- **Commits:** cups in three sizes stayed through a replay, and one that landed during a replay was there afterwards.
+- **Events and labels:** cubes by kind. A sample run showed small "edit" labels, "command failed" in red with a wobble, and no words on other cubes.
+- **Launch:** a sample turn began with a ring of light, a flame, "go!" and a boost, from the pits to 18 in half a second.
+- **Commits:** the car reached a new cup about 3 seconds after the work ended, with confetti and "commit". Cups in three sizes stayed through a replay, and one that landed during a replay was there afterwards.
 - **Replay:** moving forward, back and through 40 places, pausing, resuming and going live each showed the right story. The live headline came back.
 - **Load:** 30 frames a second after the first second at 1600 × 900 on an M5, with two other viewers open.
 - **Easy to start:** `dev:godot-kart` and `show:godot-kart`, both READMEs, the reference and the docs index.
@@ -38,6 +39,7 @@ VR passed: all acceptance criteria complete
 
 ## Notes
 
+- **File names** are not shown. The stream promises to leave them out, and the user chose not to change the server for this.
 - **Unproven:** nobody has yet chosen Kart over Voyage in daily work. The three-day comparison was skipped at the user's decision. To undo Kart, delete `godot-kart/` and its links.
 - `dev:godot-kart` started and connected to the live server. Restart on save is the existing watcher and was not tried again here.
 - Two viewer checks at once need different `PEEKPAL_PORT` values.

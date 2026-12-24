@@ -24,7 +24,7 @@ The trial in `godot-kart/` already drives, replays and passes `node godot/e2e.mj
 4. **Cut, don't sweep.** A change to a car more than 60 units away is a cut behind a short flash, as Voyage does when a replay begins. The camera waits for a spin to end.
 5. **No new shared code.** Kart reads a story with its own 10-line `parse`, as each viewer already does. Merging the copies would change the other viewers.
 6. **Trial-only options go** (`--shots`, `--fast`). `--report`, `--linger`, `--press` and `--quit` stay, as in Voyage.
-7. **Labels count what their cube stands for.** Repeats share a cube, and a fast replay can put different kinds into one. Each cube keeps a count per word, so its label never names only the first. The words are those of the activity line.
+7. **Labels count what their cube stands for.** Repeats share a cube, and a fast replay can put different kinds into one. Each cube keeps a count per word, so its label never names only the first. Only file changes and failed commands have a word, after the user found labels on every cube too much.
 
 ## Not chosen
 
@@ -71,7 +71,8 @@ AR passed: no blocking architecture flaws
 - Headlines have a fourth, smaller size on three lines, so 122 letters fit. The plan had two lines "where possible".
 - A commit that lands during a replay still gets its cup. Voyage leaves it out.
 - The search for a free cup place ends after one lap. In the trial it could have run forever on a full circuit.
-- At most two labels show at once, kept below the part names.
+- Added at the user's request: a launch when a turn starts, and a cheer when the car passes a new cup. Commits are reported after a turn, when the car only rolls, so a new cup counts as something still ahead.
+- At most two labels show at once, kept below the part names. They were later made smaller and kept to file changes and failed commands, at the user's request.
 
 ## Evidence
 

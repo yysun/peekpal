@@ -162,6 +162,10 @@ func crew() -> void:
 func trophies(d: Dictionary) -> void:
 	for i in clampi(int(d.commits), 0, 3): live.cup(float(d.committed.added + d.committed.deleted) / maxf(d.commits, 1.0), star)
 
+# Only file changes and failed commands say what they were. The stream has no file names or commands.
+func label(d: Dictionary) -> String:
+	return "edit" if d.kind == "edit" and d.ok else "command failed" if d.kind == "command" and not d.ok else ""
+
 func react(event: String, d: Dictionary) -> void:
 	var k: Node3D = driver(d.turn) if d.has("turn") else null
 	if event == "turn.finished" and d.outcome == "stopped" and k != null: k.spin = 1.0
@@ -169,8 +173,9 @@ func react(event: String, d: Dictionary) -> void:
 	if event == "git.changed": trophies(d); return
 	k = driver(d.turn) if d.has("turn") else null
 	if k == null: return
-	if event == "tool.finished": pops.cube(d.kind if d.ok else "failed", now().PAST.get(d.kind, "tool") + ("" if d.ok else " failed"), k)
-	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.cube("thought", "thought", k)
+	if event == "turn.started": k.boost = 1.0; pops.ring(k, TINT.get(k.app, Color.WHITE)); pops.tell(k, "go!", Color(1.0, 0.95, 0.84))
+	elif event == "tool.finished": pops.cube(d.kind if d.ok else "failed", label(d), k)
+	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.cube("thought", "", k)
 
 # A small map of the circuit, with a dot for each kart.
 func draw_chart() -> void:
