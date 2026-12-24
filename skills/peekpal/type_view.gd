@@ -5,6 +5,7 @@ var title_size := 132
 
 func connect_stream() -> void:
 	pressed = true
+	for a in [act, past]: a.tells = true
 	replay = get_parent().replay
 	controls = preload("res://common/controls.gd").new()
 	controls.font = sans

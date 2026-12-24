@@ -25,7 +25,7 @@ func run() -> void:
 	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
 		quit(3)
 		return
-	if not signs(scene, first): return
+	if not signs(scene, first) or not line(scene): return
 	var moves := []
 	var inside := true
 	var zoom := 0.0
@@ -59,6 +59,7 @@ func signs(scene, plane) -> bool:
 		var d := {"turn":"test","app":"codex","kind":"tool","tool":id,"ok":true}
 		if label != "": d.label = label
 		scene.react(event, d)
+		plane.signs(0.0)
 	scene.client.headlines["test"] = "Painting the wings"
 	scene._process(0.0)
 	if plane.heard != "Painting the wings" or plane.tool_text.text != "": quit(4); return false
@@ -98,4 +99,26 @@ func signs(scene, plane) -> bool:
 	scene.client.headlines.clear()
 	plane.signs(4.0)
 	if plane.tool_text.text != "": quit(9); return false
+	return true
+
+# Voyage and Living Type show the same label at the right, under the numbers and clear of the step.
+func line(scene) -> bool:
+	var act = load("res://common/activity.gd").new()
+	act.font = scene.thin
+	root.add_child(act)
+	var d := {"turn":"one","app":"claude","kind":"edit","tool":"a","label":"wings.md"}
+	act.receive("tool.started", d)
+	act._process(0.1)
+	if act.tool.text != "": quit(14); return false # Plane and Kart do not ask for it.
+	act.tells = true
+	act._process(0.1)
+	if act.tool.text != "editing wings.md" or act.tool.modulate.a < 1.0: quit(15); return false
+	d.tool = "b"; d.kind = "command"; d.label = "Paint ".repeat(10)
+	act.receive("model.replied", {"turn":"one","app":"claude","tokens":{"thinking":null},"total":{"elapsedMs":60000,"tokens":{"input":2000000,"cacheRead":0,"cacheWrite":0,"output":1,"thinking":90000},"costUsd":9.5}})
+	act.receive("tool.started", d)
+	act.receive("plan.changed", {"turn":"one","app":"claude","steps":[{"text":"Dry the wings ".repeat(6),"state":"current"}]})
+	for i in 30: act._process(0.1)
+	if not act.tool.text.begins_with("Paint") or act.tool.position.x < act.step.position.x + act.step.get_minimum_size().x + 40.0: quit(16); return false
+	if act.tool.position.x + act.tool.get_minimum_size().x > act.RIGHT + 1.0: quit(17); return false
+	act.free()
 	return true

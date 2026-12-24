@@ -208,9 +208,6 @@ func files(d: Dictionary) -> String:
 	if d.untracked != null and d.untracked > 0: out.append("%d new" % d.untracked)
 	return "  ·  ".join(out)
 
-const DOING := {"edit":"editing ", "read":"reading ", "search":"searching "}
-func doing(d: Dictionary) -> String: return DOING.get(d.kind, "") + d.label if d.has("label") else ""
-
 func react(event: String, d: Dictionary) -> void:
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
 	if event == "turn.finished" and d.outcome == "stopped" and p != null: p.spin = 1.6
@@ -221,6 +218,7 @@ func react(event: String, d: Dictionary) -> void:
 		return
 	p = pilot(d.turn) if d.has("turn") else null
 	if p == null: return
+	p.tool.receive(event, d)
 	if event == "turn.started":
 		pops.launch(p)
 		p.successes = 0
@@ -229,10 +227,7 @@ func react(event: String, d: Dictionary) -> void:
 	elif event == "user.followup":
 		pops.launch(p)
 	elif event == "user.words": pops.cue(p, d.text, 5.0 if d.text.length() < 50 else 8.0) # Right after either of them, so it takes the place of "go!".
-	elif event == "tool.started": p.started[d.tool] = true; p.carry(d.tool, doing(d))
 	elif event == "tool.finished":
-		if not p.started.erase(d.tool): p.carry(d.tool, doing(d)) # Codex tells it at the end.
-		p.drop(d.tool)
 		pops.work(d.kind if d.ok else "failed", label(d), p)
 		if d.ok and d.kind == "edit": p.perform("waggle")
 		if d.ok and d.kind == "command":
@@ -240,7 +235,6 @@ func react(event: String, d: Dictionary) -> void:
 			if p.successes == 1: p.perform("barrel")
 			if p.successes == 3: p.perform("loop")
 	elif event == "model.replied":
-		p.release()
 		if d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
 
 # --- The camera

@@ -59,17 +59,10 @@ func build() -> void:
 	for a in [0.0, PI / 2]: earth.put(earth.box(Vector3(1.75, 0.15, 0.04)), earth.paint(dark), Vector3.ZERO, prop).rotation.z = a
 	earth.put(earth.cone(0.92, 0.01, 24, 0.92), earth.glow(Color(0.9, 0.95, 1.0, 0.16)), Vector3(0, 0, -1.74), body).rotation.x = PI / 2
 
-# What its tool does, below it. Quick tools take turns, so each stays long enough to read, and the last one stays a little.
-const READ := 1.8
-const STAY := 3.0
+# What its tool does, below it.
+var tool := preload("res://common/tool_label.gd").new()
 var font: Font
 var tool_text := Label3D.new()
-var tool_age := 0.0
-var tool_left := 0.0
-var tool_next := ""
-var tool_id := ""
-var started := {}
-var at_work := {} # The labelled tools that run, oldest first.
 var heard := "" # The last message of its agent.
 
 func write() -> void:
@@ -82,40 +75,11 @@ func hear(text: String) -> bool:
 	if text == "" or text == heard: return false
 	heard = text; return true
 
-# Tools sent together are logged as started at once, but mostly run in turn. So the oldest is the one at work.
-# A tool without a label leaves the last one to be read.
-func carry(id: String, text: String) -> void:
-	if text == "": return
-	at_work[id] = text
-	if at_work.size() == 1: show_tool(id)
-
-func show_tool(id: String) -> void:
-	tool_id = id; tool_left = INF
-	if tool_text.text != "" and tool_age < READ: tool_next = at_work[id]
-	else: hang(at_work[id])
-
-func hang(text: String) -> void: tool_text.text = text; tool_next = ""; tool_age = 0.0
-
-func drop(id: String) -> void:
-	at_work.erase(id)
-	if id != tool_id: return
-	if at_work.is_empty(): tool_left = STAY + (READ - tool_age if tool_next != "" else 0.0)
-	else: show_tool(at_work.keys()[0])
-
-# The next reply has come, so all tools are over, also one whose result was never read.
-func release() -> void:
-	started.clear(); at_work.clear()
-	if tool_left == INF: tool_left = STAY
-
-func quiet() -> void: heard = ""; hang(""); tool_left = 0.0; tool_id = ""; started.clear(); at_work.clear()
+func quiet() -> void: heard = ""; tool.clear(); signs(0.0)
 
 func signs(d: float) -> void:
-	tool_age += d
-	if tool_next != "" and tool_age >= READ: hang(tool_next)
-	if turn == null: tool_left = minf(tool_left, STAY)
-	tool_left -= d
-	if tool_left <= 0.0 and tool_text.text != "": hang("")
-	var a := clampf(tool_left / 0.5, 0.0, 1.0); tool_text.modulate.a = a; tool_text.outline_modulate.a = a
+	tool.step(d, turn == null)
+	tool_text.text = tool.text; tool_text.modulate.a = tool.alpha; tool_text.outline_modulate.a = tool.alpha
 
 # It comes in from the side, a little behind its place.
 func join(id, near: Node3D, first: bool) -> void:

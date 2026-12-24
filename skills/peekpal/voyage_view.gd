@@ -6,6 +6,7 @@ func connect_stream() -> void:
 	pressed = true
 	replay = get_parent().replay
 	for a in [act, past]:
+		a.tells = true
 		a.said.connect(func(kind):
 			if a.visible:
 				road.star(kind)

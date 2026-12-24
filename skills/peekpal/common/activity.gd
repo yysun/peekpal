@@ -1,5 +1,6 @@
 # What Claude and Codex are doing right now, in words only. The top line is the present. The river below is the recent past.
 extends Node2D
+const ToolLabel := preload("res://common/tool_label.gd")
 const LEFT := 96.0
 const RIGHT := 1824.0
 const RIVER := 948.0
@@ -19,6 +20,8 @@ var words: Array = []
 var status: Label
 var meter: Label
 var step: Label # Where the plan stands, under the line it belongs to.
+var tool: Label # What its tool does, at the right of that line. Only for a view that sets `tells`.
+var tells := false
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var about := "" # What the project is about. It takes the top line for a moment with each new headline.
@@ -41,6 +44,7 @@ func _ready() -> void:
 	z_index = 4
 	status = word("", 36, PLAIN); status.position = Vector2(LEFT, 30)
 	step = word("", 27, Color(0.80, 0.86, 0.95)); step.position = Vector2(LEFT, 78)
+	tool = word("", 27, Color.WHITE)
 	meter = word("", 27, Color(0.56, 0.63, 0.74)); meter.position = Vector2(LEFT, 37)
 	meter.size = Vector2(RIGHT - LEFT, 38); meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -73,7 +77,7 @@ func introduce(text: String) -> void:
 		about = about.trim_suffix("…").rstrip(" ,.;:").left(-1).rstrip(" ,.;:") + "…"
 
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
-	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock}
+	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new()}
 	return turns[d.turn]
 
 func reset() -> void:
@@ -106,6 +110,8 @@ func receive(event: String, d: Dictionary) -> void:
 	if not d.has("turn"): return
 	var t: Dictionary = turns[d.turn] if turns.has(d.turn) else begin(d, 0.0)
 	t.touched = clock
+	if quiet: t.tool.age = INF # No time passes, so none waits for the last to be read.
+	t.tool.receive(event, d)
 	if d.has("total"):
 		t.total = d.total; t.since = clock - d.total.elapsedMs / 1000.0
 	match event:
@@ -134,11 +140,20 @@ func progress(steps: Array) -> String:
 	if at < 0: return "%d of %d steps done" % [done, steps.size()]
 	return "step %d of %d" % [at + 1, steps.size()] + ("  ·  " + steps[at].text if steps[at].text != "" else "")
 
-# A line of its own under the activity, so that a whole step fits. The numbers can need part of it.
-func show_step(text: String) -> void:
+# A line under the activity. The step comes first and the tool gets the rest. The numbers can need part of it.
+func show_step(text: String, doing: String, alpha: float) -> void:
 	var room := RIGHT - LEFT - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0)
-	while text.length() > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > room: text = text.trim_suffix("…").left(-1).rstrip(" ,.;:·") + "…"
+	var end := LEFT + room
+	text = fit(text, room)
 	if step.text != text: step.text = text
+	if text != "": room -= step.get_minimum_size().x + 60.0
+	doing = fit(doing, room) if room > 200.0 else ""
+	if tool.text != doing: tool.text = doing
+	tool.position = Vector2(end - tool.get_minimum_size().x, 78); tool.modulate.a = alpha
+
+func fit(text: String, room: float) -> String:
+	while text.length() > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > room: text = text.trim_suffix("…").left(-1).rstrip(" ,.;:·") + "…"
+	return text
 
 func show_meter(total: Dictionary) -> void:
 	if not total.has("tokens"): meter.text = ""; return
@@ -183,7 +198,9 @@ func _process(d: float) -> void:
 	if status.text != line: status.text = line
 	meter.position.y = 80 if status.position.x + status.get_minimum_size().x + 24 > RIGHT - meter.get_minimum_size().x else 37
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
-	show_step(progress(current.get("steps", [])) if current != null else "")
+	for t in turns.values(): t.tool.step(d)
+	var tells_now: bool = tells and current != null
+	show_step(progress(current.get("steps", [])) if current != null else "", current.tool.text if tells_now else "", current.tool.alpha if tells_now else 0.0)
 	status.material.set_shader_parameter("sweep", 1.0 if current != null else 0.0)
 	busy = lerpf(busy, 1.0 if current != null else 0.0, 1.0 - exp(-d * 1.5))
 	# Words drift into the past, faster while newer ones are still waiting off screen.
