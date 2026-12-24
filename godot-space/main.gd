@@ -6,6 +6,7 @@ const Road := preload("res://road.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.45, 0.52, 0.66)
 const READ := 6.5 # A new headline is left alone this long.
+const LINGER := 90.0 # Once the chats have stopped, the last headline waits this long before it is passed.
 var kit: RefCounted = load("res://kit.gd").new()
 var clock := 0.0
 var client: Node
@@ -25,6 +26,7 @@ var ribbon := ImmediateMesh.new()
 var queue: Array[String] = []
 var live_story := ""
 var busy_until := 0.0
+var idle := 0.0 # Seconds without work or a new story, live only.
 var relay := 0.0 # A replay was moved. Lay out its past once the slider rests.
 var pressed := false
 var speed := 0.0
@@ -131,6 +133,12 @@ func react(event: String, d: Dictionary) -> void:
 
 func ring(c: Color, size: float) -> void: road.wave(ship.position, c, size, ship.basis)
 
+# Nothing new is coming, so the last headline is let go and the ship drifts past it.
+func rest(d: float) -> void:
+	if road != live or awake < 0.9: return
+	idle = idle + d if act.busy < 0.05 and queue.is_empty() else 0.0
+	if idle > float(arg("linger", str(LINGER))) and road.release(): print("PASSED ", snappedf(clock, 0.1))
+
 func tell(d: float) -> void:
 	if relay > 0.0:
 		relay -= d
@@ -141,7 +149,7 @@ func tell(d: float) -> void:
 		if head == queue[0].get_slice("\n", 0) or (not now.is_empty() and head == now.md.get_slice("\n", 0)): continue
 		road.aside(md, road.s + 260.0 + 150.0 * queue.size())
 	var told: int = road.heads.size()
-	if road.story(queue.pop_front()): busy_until = clock + READ
+	if road.story(queue.pop_front()): busy_until = clock + READ; idle = 0.0
 	if road == live and road.heads.size() > told: act.introduce(road.headline().story.ctx)
 
 func _process(d: float) -> void:
@@ -152,7 +160,7 @@ func _process(d: float) -> void:
 	# For checks: press this key once the first replay has gone live.
 	if not pressed and replay.finished > 0 and arg("press", "") != "": pressed = true; replay.key(arg("press", "").unicode_at(0))
 	if clock > float(arg("quit", "1e9")): get_tree().quit()
-	var now := past if past.visible else act; tell(d)
+	var now := past if past.visible else act; tell(d); rest(d)
 	for t in now.turns.values(): app = app.lerp(kit.TINT.get(t.app, app), 1.0 - exp(-d * 2.0))
 	burst *= exp(-d * 0.5); think *= exp(-d * 0.42); hit *= exp(-d * 2.4); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	loose = lerpf(loose, 0.0 if past.visible else loose_to, 1.0 - exp(-d * 1.5))

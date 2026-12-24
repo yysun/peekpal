@@ -1,5 +1,5 @@
 # One journey: the stars met, the headlines passed and the planets left behind. Live has one, and each replay gets its own.
-# The newest headline keeps its distance ahead of the ship. When the next one comes it is let go, passed, and stays behind.
+# The newest headline keeps its distance ahead of the ship. When the next one comes, or the chats have been still for a while, it is let go, passed, and stays behind.
 extends Node3D
 const HOLD := 64.0
 const SIDE := Vector2(-17.0, 11.5)
@@ -48,12 +48,18 @@ func headline() -> Dictionary: return heads[-1] if not heads.is_empty() else {}
 # A story. The same headline again is the same milestone with newer details.
 func story(md: String) -> bool:
 	var now := headline()
-	if not now.is_empty() and now.held and now.md == md: return false
+	if not now.is_empty() and now.md == md: return false # Also once passed, as a reconnect sends the last story again.
 	var p: Dictionary = kit.parse(md)
 	if not now.is_empty() and now.held and now.story.head == p.head:
 		now.md = md; now.story = p; details(now, clock + 0.6); return true
-	for h in heads: if h.held: h.held = false
+	release()
 	milestone(p, md, s + 250.0, true); return true
+
+# Let the headline go. It stays where it is and the ship passes it.
+func release() -> bool:
+	var now := headline()
+	if now.is_empty() or not now.held: return false
+	now.held = false; return true
 
 # A story there was no time to read is still put beside the way.
 func aside(md: String, x: float) -> void: milestone(kit.parse(md), md, x, false)
