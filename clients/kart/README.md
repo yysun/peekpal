@@ -3,10 +3,10 @@
 [Living Type](../living-type/README.md) as a kart race in a cartoon park. Running turns are race cars, and the camera rides behind one of them. Stories, events and commits pop up on the way. It drives itself, and nobody wins, because the agents are not racing. It uses the same stream, activity words and [replay](../living-type/README.md#replay) as the other viewers. Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
 
 ```sh
-node clients/dev.mjs --path clients/kart
+npm run dev:client -- kart
 ```
 
-It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/kart` from that project's root. In a new copy of the repository, import the cars once:
+It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs kart` from that project's root. In a new copy of the repository, import the cars once:
 
 ```sh
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path clients/kart --import
@@ -53,7 +53,3 @@ A replay has headlines and cubes of its own. Going live brings back the live one
 `story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd`, `pulse.gd` and `word.gdshader` are links to the files in [`clients/shared`](../shared), so a change there changes every viewer. `track.gd` draws the circuit and the park, `kart.gd` drives a car, `pops.gd` holds everything that pops up and `main.gd` connects them.
 
 The two cars are from [Kenney's Car Kit](https://kenney.nl/assets/car-kit) 3.1, which is [CC0](kit/License.txt). Everything else is drawn in code.
-
-## Check
-
-Run `npm run test:e2e -- kart` to check the corresponding [skill view](../../docs/skill.md#development) headlessly.

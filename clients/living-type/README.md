@@ -16,11 +16,11 @@ The [server](../../docs/reference.md#usage-history) only supplies saved activity
 
 ## Restart on save
 
-From the PeekPal repo root, run `npm run dev` in one terminal and `node clients/dev.mjs --path clients/living-type` in another. `npm run dev:godot` opens [the skill’s views](../../docs/skill.md#development) instead. If the server is already running, just start the viewer.
+From the PeekPal repo root, run `npm run dev` in one terminal and `npm run dev:client -- living-type` in another. `npm run dev:godot` opens [the skill’s views](../../docs/skill.md#development) instead. If the server is already running, just start the viewer.
 
 The watcher groups quick saves under `clients/living-type/` into one restart. It skips the `.godot/` cache and generated import files. Each restart resets the animation and reconnects to the existing server. Closing the window leaves the watcher waiting for the next save. Press Ctrl+C in the viewer terminal to stop both the watcher and its window.
 
-Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to override the executable. To watch another project served from its root, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/living-type` from that directory.
+Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to override the executable. To watch another project served from its root, run `node /absolute/path/to/peekpal/clients/dev.mjs living-type` from that directory.
 
 ## Preview the skill
 
@@ -39,7 +39,3 @@ Run `npm run serve` in the project you want to watch. It writes stories with Oll
 ```
 
 Add `--port=N` if you set `PEEKPAL_PORT`.
-
-## Check
-
-Run `npm run test:e2e -- live-type` to check the [skill view](../../docs/skill.md#development) headlessly.

@@ -3,10 +3,10 @@
 [Living Type](../living-type/README.md) as a space flight, seen from behind the ship. Events are stars it meets. Every story is a headline in solid letters that waits ahead, then stays behind on the way. It uses the same stream, activity words and [replay](../living-type/README.md#replay). Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
 
 ```sh
-node clients/dev.mjs --path clients/voyage
+npm run dev:client -- voyage
 ```
 
-It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/voyage` from that project's root. To preview the skill with sample activity and no server, run the following command.
+It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs voyage` from that project's root. To preview the skill with sample activity and no server, run the following command.
 
 ```sh
 npm run show:godot -- voyage
@@ -56,7 +56,3 @@ A replay is a journey of its own. Going live returns to where the live one was. 
 `story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd`, `pulse.gd`, `chase.gd` and `word.gdshader` are links to the files in [`clients/shared`](../shared), so a change there changes every viewer. `road.gd` holds one journey, `kit.gd` the shared builders, `ship.gd` the ship and `chase.gd` the camera controls. Old parts of the way are baked into simple meshes, so a long day stays smooth.
 
 `nebula1.jpg` to `nebula3.jpg` were generated with Codex for this scene. Everything else is drawn in code.
-
-## Check
-
-Run `npm run test:e2e -- voyage` to check the corresponding [skill view](../../docs/skill.md#development) headlessly.

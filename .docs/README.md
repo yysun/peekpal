@@ -31,7 +31,7 @@ The repository holds two separate products that share no code: the macOS and Win
 
 ## Server clients · `clients/`
 
-The four viewers link to the scripts they share in `clients/shared/`. `clients/dev.mjs` restarts a viewer on save and `clients/e2e.mjs` checks the four skill views, not these viewers, on disposable local sessions.
+The four viewers link to the scripts they share in `clients/shared/`. `clients/dev.mjs` restarts one of them on save. The skill's own tools are `skill-tests/dev.mjs` and `skill-tests/show.mjs`. Both `dev.mjs` files restart through `tools/restart.mjs`.
 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|

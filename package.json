@@ -9,15 +9,15 @@
   "scripts": {
     "serve": "node server/bin/peekpal.js serve",
     "dev": "node --watch-path=server/bin --watch-path=server/src --watch-path=server/prompts --watch-preserve-output server/bin/peekpal.js serve",
-    "dev:godot": "node clients/dev.mjs",
-    "show:godot": "node clients/e2e.mjs --show",
+    "dev:godot": "node skill-tests/dev.mjs",
+    "show:godot": "node skill-tests/show.mjs",
+    "dev:client": "node clients/dev.mjs",
     "watch": "node server/bin/peekpal.js watch",
     "export": "node server/bin/peekpal.js export",
     "report": "node server/bin/peekpal.js report",
     "prompt": "node server/bin/peekpal.js prompt",
     "test": "node --test server/test/*.test.js",
     "test:skill": "node --test skill-tests/*.test.mjs",
-    "test:e2e": "node clients/e2e.mjs",
     "test:server": "node --test server/e2e/terminal.test.js"
   }
 }

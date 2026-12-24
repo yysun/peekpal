@@ -96,15 +96,13 @@ Very short messages, pasted blocks and messages that look like they hold a passw
 
 ## Development
 
-On Windows run `node --test skill-tests/windows.test.mjs` to launch a real window using disposable homes. The development commands below target macOS.
+On Windows run `node --test skill-tests/windows.test.mjs` to launch a real window using disposable homes. `npm run dev:godot` and `show:godot` are meant to work there too, but have not been tried. The other commands below target macOS. All of them find or download Godot as the launcher does. Set `GODOT` to use another copy.
 
-Run `npm run show:godot -- plane` to watch a failed command, retry and commit in a temporary copy of the skill. Choose `plane` (default), `voyage`, `kart` or `live-type`. Close the window to stop.
-
-Run `npm run test:e2e` to check all four views headlessly, or `npm run test:e2e -- plane` for one. Both commands use disposable Codex logs and Git history. They need Node.js, Git and Godot 4.8, with no server or model.
+Run `npm run show:godot -- plane` to watch a failed command, retry and commit in a temporary copy of the skill. Choose `plane` (default), `voyage`, `kart` or `live-type`. Close the window to stop. It uses disposable Codex logs and Git history, and needs Node.js and Git, with no server or model. It ends with an error if a step does not reach the view.
 
 Edit [skills/peekpal](../skills/peekpal) directly. It is the source and the release, with no build step. It shares no files with the [server and its viewers](reference.md), so a visual change wanted in both is made in both.
 
-To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the skill. Switch views in its menu. A restart comes back in the view you picked. No server is needed. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs` from its root.
+To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the skill. Switch views in its menu. A restart comes back in the view you picked. No server is needed. For another project, run `node /absolute/path/to/peekpal/skill-tests/dev.mjs` from its root.
 
 To run the launcher without an agent, run `node /absolute/path/to/skills/peekpal/scripts/live.mjs` in the workspace to watch. Add a view name or `--ollama`.
 

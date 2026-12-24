@@ -3,10 +3,10 @@
 [Living Type](../living-type/README.md) as a flight around a small round Earth. Running turns are propeller planes, and the camera follows one of them. Stories, events and commits come up on the way. It flies itself. It uses the same stream, activity words and [replay](../living-type/README.md#replay) as the other viewers. Its last visit is kept separately. Needs Godot 4.8 and a running `npm run serve`.
 
 ```sh
-node clients/dev.mjs --path clients/plane
+npm run dev:client -- plane
 ```
 
-It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs --path /absolute/path/to/peekpal/clients/plane` from that project's root. Nothing has to be imported first.
+It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/clients/dev.mjs plane` from that project's root. Nothing has to be imported first.
 
 To preview the skill with sample activity and no server, run the following command.
 
@@ -69,7 +69,5 @@ A replay has headlines and events of its own. Going live brings back the live on
 There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring eases it into formation, and it banks through turns. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them. The names are placed by hand too, and there are no borders.
 
 ## Check
-
-Run `npm run test:e2e -- plane` to check the corresponding [skill view](../../docs/skill.md#development) headlessly.
 
 Run `/Applications/Godot.app/Contents/MacOS/Godot --headless --path clients/plane --script res://motion_test.gd` to check the three stunts, camera motion and framing during a burst of commands and a failure at 30 fps.
