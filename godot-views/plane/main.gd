@@ -1,6 +1,6 @@
 extends Node3D
 # PeekPal Plane: running turns are small planes on a trip around a small Earth, and stories, events and commits come up on the way. Nobody steers.
-# earth.gd draws the world, plane.gd flies, pops.gd shows what comes up. Watch eligible Codex Desktop sessions in one workspace.
+# earth.gd draws the world, plane.gd flies, pops.gd shows what comes up. Watch Claude Code and Codex Desktop in one workspace.
 const TINT := {"claude": Color(1.0, 0.45, 0.13), "codex": Color(0.18, 0.47, 0.98)}
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.80, 0.85, 0.93)
@@ -65,7 +65,7 @@ func hud() -> void:
 		var g := Gradient.new(); g.set_color(0, Color(0.03, 0.05, 0.12, 0.85)); g.set_color(1, Color(0.03, 0.05, 0.12, 0.0)); var t := GradientTexture2D.new(); t.gradient = g
 		t.fill_from = Vector2(0, 1.0 if low else 0.0); t.fill_to = Vector2(0, 0.0 if low else 1.0); var r := TextureRect.new(); r.texture = t; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if low else Control.PRESET_TOP_WIDE)
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -90 if low else 0; r.offset_bottom = 0 if low else 150
-	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for Codex"; layer.add_child(foot)
+	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for Claude Code or Codex"; layer.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
 	act = load("res://common/pulse.gd").new()
 	act.font = thin
@@ -94,7 +94,7 @@ var controls: HBoxContainer
 
 func update_count() -> void:
 	if replay.playing or replay.waiting: return
-	foot.text = "LIVE   /   CODEX   ·   %d sessions   ·   %d active" % [session_count, act.turns.size()]
+	foot.text = "LIVE   ·   %d sessions   ·   %d active" % [session_count, act.turns.size()]
 	if act.turns.size() > MOST: foot.text += "   ·   %d waiting for a plane" % (act.turns.size() - MOST)
 
 func connect_stream() -> void:
@@ -116,14 +116,14 @@ func connect_stream() -> void:
 	add_child(replay)
 	client.status.connect(func(state, count):
 		session_count = count
-		awake_to = 1.0 if state == "watching" else 0.0
-		if state == "watching": update_count()
+		awake_to = 1.0 if client.up else 0.0
+		if client.up: update_count()
 		else:
 			replay.go_live()
 			act.clear()
 			switch_view(false)
 			display_headline("")
-			foot.text = "Multiple Codex accounts in this workspace · paused" if state == "mixed" else "Cannot read Codex sessions · check permissions"
+			foot.text = "Two Codex accounts in the last day · paused" if state == "mixed" else "Cannot read sessions · check permissions"
 		print(state, " ", count))
 	add_child(client)
 	client.follow_project(arg)

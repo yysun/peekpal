@@ -60,13 +60,13 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
   await until(/active 2[\s\S]*tool.finished\nturn.finished\nactive 1/)
   chat(user('fast')+command('fast',0)+event('task_complete'),target)
   await until(/watching 3[\s\S]*tool.finished\nturn.finished\nactive 1/)
-  assert.equal(out.match(/^tool.finished/gm)?.length,3)
+  assert.equal(out.match(/^tool.finished/gm)?.length,4) // Three commands and one MCP call
   for (let n=0;n<8;n++) chat(user('more'),target)
   await until(/^active 9$/m)
   const mixed = chat(user('different account')+command('private',0),target,'other-account')
   await until(/^mixed 0$/m)
   assert.match(out,/headline cleared/)
-  assert.equal(out.match(/^tool.finished/gm)?.length,3)
+  assert.equal(out.match(/^tool.finished/gm)?.length,4) // Three commands and one MCP call
   unlinkSync(mixed.file)
   await until(/mixed 0[\s\S]*watching 11[\s\S]*active 9/)
   assert.doesNotMatch(out,/SCRIPT ERROR|ERROR:|private request|private result|Working on the wings/)

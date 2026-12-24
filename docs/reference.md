@@ -2,9 +2,9 @@
 
 [Back to setup and demos](../README.md)
 
-## Codex Desktop skill
+## PeekPal skill
 
-[PeekPal](../godot-views/README.md) runs independently of the CLI. Invoke `$peekpal` in the target workspace on macOS. Add `plane`, `voyage`, `kart` or `live-type` to select a view or use the picker without leaving replay. The installed launcher opens or focuses one window per physical workspace and Codex home. Close it to stop. First use may need network access for verified Godot 4.8 setup. Retry after a failed download or permission error. The viewer reads local session logs directly and keeps filtered progress and activity for manual replay in memory. A conflicting creator identity suspends live and replay together.
+[PeekPal](../godot-views/README.md) runs independently of the CLI. Invoke `$peekpal` in Codex or `/peekpal` in Claude Code, in the target workspace on macOS. Add `plane`, `voyage`, `kart` or `live-type` to select a view or use the picker without leaving replay. The installed launcher opens or focuses one window per physical workspace, Codex home and `CLAUDE_CONFIG_DIR`. Close it to stop. First use may need network access for verified Godot 4.8 setup. Retry after a failed download or permission error. The viewer reads local session logs directly and keeps filtered progress and activity for manual replay in memory. Chats from two Codex accounts changed within a day pause Codex, live and in replay. Claude Code chats continue. Chats of an account used earlier stay out.
 
 ## Terminal and development
 

@@ -1,8 +1,8 @@
 ---
 name: peekpal
-description: Open or focus PeekPal for this project on macOS, or switch its live visualization between Plane, Voyage, Kart and Living Type. Use when the user requests PeekPal, watching project activity or changing a PeekPal view. Currently reads local Codex Desktop sessions.
+description: Open or focus PeekPal for this project on macOS, or switch its live visualization between Plane, Voyage, Kart and Living Type. Use when the user requests PeekPal, watching project activity or changing a PeekPal view. Reads local Claude Code and Codex Desktop chats.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Watch a project with PeekPal
@@ -18,6 +18,6 @@ Run `/bin/bash "<absolute skill directory>/live.sh"` with one optional argument.
 | Kart | `kart` |
 | Living Type or live-type | `live-type` |
 
-Without a view, focus the existing window or open Plane. Use the same launcher to switch an open window. The picker also switches views in place. Wait for confirmation and report the workspace, view and eligible session count. Zero means waiting. Relay permission, runtime or account errors without inspecting chat text or bypassing safeguards.
+Without a view, focus the existing window or open Plane. Use the same launcher to switch an open window. The picker also switches views in place. Wait for confirmation and report the workspace, view and eligible session count. Zero means waiting. Relay a note that Codex is paused. Relay permission, runtime or account errors without inspecting chat text or bypassing safeguards.
 
 The viewer follows new sessions automatically. Resume the user's work without extra agent turns, polling or forced commentary. Closing the window stops observation.

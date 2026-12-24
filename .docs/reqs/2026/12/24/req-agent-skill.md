@@ -26,7 +26,7 @@ A developer wants to see what Codex is doing and why, without leaving the task t
 ### Keep the workspace and its messages private
 
 - [x] Launch only on request. If the target is ambiguous, ask which workspace to watch. In two worktrees named `web` and a nested project, interleave distinct progress messages and tool results. Show only the exact selected workspace, resolving aliases to the same folder.
-- [x] Apply the existing Codex Desktop eligibility rules to activity and narration alike. Exclude subagents, hosted chats and sessions missing creator identity. Withhold both activity and narration for a workspace with mixed creator identities.
+- [x] Apply the existing Codex Desktop eligibility rules to activity and narration alike. Exclude subagents, hosted chats and sessions missing creator identity. Withhold both activity and narration of Codex when two creator identities were active in the workspace within a day. Leave out chats of an identity used earlier. (Revised 24 December 2026. The first version paused for any identity ever recorded.)
 - [x] Explain that Codex progress text can appear on screen. Preserve existing excerpt safeguards, including withholding direct echoes of prompts and command output. Keep message text and credentials out of launch output and diagnostic logs. Verify no transcript copies, saved narration, cross-project history imports or external uploads.
 
 ## Scope and evidence
@@ -58,6 +58,12 @@ This supersedes the Plane-only scope above. When following two sessions in a wor
 - [x] The project owns one skill at `.agents/skills/peekpal`. Its user-level link and standalone archive use the same launcher.
 - [x] Select Plane (default), Voyage, Kart or Living Type from the window or skill request. Recognize plan and live-type as aliases. Switching keeps the exact project, live activity and replay position. Reopening without a view focuses the current window.
 - [x] Run the existing viewers independently with their original stream behavior. Keep the skill serverless, preserve account isolation across changes and keep the installed package independent of the checkout.
+
+## Claude Code chats
+
+Added on 24 December 2026. This supersedes the Codex-only scope above.
+
+- [x] Show Claude Code chats started in the exact workspace beside Codex, live and in replay, with the CLI's turn, tool, token and cost rules. Never show prompts, tool payloads, thinking, final answers or subagents. A Codex account conflict does not stop them.
 
 ## Usage and layout
 
