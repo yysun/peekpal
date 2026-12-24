@@ -61,7 +61,7 @@ npx github:yysun/peekpal
 
 It fetches PeekPal from GitHub and runs the launcher the skill uses, with the same views, settings and one window per project. Add a view name or `--ollama` at the end. The first run asks before it installs the package in npm's cache. It does not add the skill to your agent, so `/peekpal` and `$peekpal` still need the install above.
 
-To stay on one version, add a tag or commit that includes this command, as in `npx "github:yysun/peekpal#<ref>"`. Version 1.0.0 and earlier do not have it. PeekPal is not published on npm, so `npx peekpal` does not run it.
+To stay on one version, add its tag, as in `npx "github:yysun/peekpal#2.0.0"`. Earlier versions do not have this command. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
 ### Windows x64
 

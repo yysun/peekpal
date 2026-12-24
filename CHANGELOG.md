@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 - 2026-12-24
+
+PeekPal is now one app: the skill, which you can also open from a terminal. The separate server is gone.
 
 ### Added
 
