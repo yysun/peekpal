@@ -56,7 +56,7 @@ AR passed: no blocking architecture flaws
 - A followed plane that is replaced drops back to the side, and a plane right at the camera is hidden, because the camera flew through it.
 - Going live after a replay clears old rings. Before, the plane hurried after them for a whole trip.
 - The route was smoothed and its U-turn at Japan rounded. Its sharpest bend went from 61 to 18 degrees in 10 units. Before, the headline was thrown out of the picture there.
-- Speeds follow Voyage's rule: 2.5 instead of 5 when nothing runs, slower easing, and every ring gives the full boost.
+- Speeds follow Voyage's rule and easing, and every ring gives the full boost. Its numbers crossed a country in seconds, which the user found too fast, so they are now 30% of that. Rings and balloons come up closer to the plane, so they are still reached soon, and an old headline drifts back by itself.
 - Country names were added at the user's request. Lying flat they could not be read from the plane, so they lean back like signs. Their places were checked for overlaps and for room below the route.
 - The start of a turn got a full roll, also at the user's request.
 - The camera can be moved, also at the user's request. `chase.gd` is a link to Voyage's, so both have the same controls. Zooming out uses the way the resting camera already took.

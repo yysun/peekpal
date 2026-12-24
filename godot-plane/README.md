@@ -30,7 +30,7 @@ The controls are Voyage's. The camera follows the plane by itself until you drag
 |---|---|
 | A turn is running | A plane flies along: orange for Claude, blue for Codex. Several fly in a loose formation, with the others ahead of the one you follow. Up to eight planes, and more turns wait for a free one. |
 | `turn.started` | The plane joins from the side and rolls once all the way round, with a ring of light, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
-| Story | As in [Voyage](../godot-space/README.md), the headline is a thing in the world. It flies in from far ahead in solid letters, with a small named star for each part, and floats before the planes, drifting a little in bends. When a newer one comes, it is let go and the planes pass below it. |
+| Story | As in [Voyage](../godot-space/README.md), the headline is a thing in the world. It flies in from far ahead in solid letters, with a small named star for each part, and floats before the planes, drifting a little in bends. When a newer one comes, it is let go and drifts back over the planes. |
 | `tool.finished` | A ring, coloured by kind. The plane steers through it and gets a short boost. The same kind again makes the ring bigger. A failure is a dark storm cloud with a red bolt, which shakes the plane. |
 | `model.replied` | Thinking is a violet ring. |
 | `turn.finished` | The plane slows to a glide, or leaves the formation if others are still working. After an error or limit it trails smoke and tumbles first. |
@@ -38,18 +38,18 @@ The controls are Voyage's. The camera follows the plane by itself until you drag
 
 Only file changes and failed commands show a small label, such as "edit ×3" or "command failed". Files changed by shell commands arrive as commands, so they show only in the green ring after the turn. The stream leaves out file names and commands. When a replay brings more than fits on the way, one ring stands for several kinds.
 
-The camera stays with a plane for as long as its turn runs, then moves to another working one. The route passes all seven continents and takes about two minutes while work runs. The sun travels along, so it is always day.
+The camera stays with a plane for as long as its turn runs, then moves to another working one. The route passes all seven continents and takes four to six minutes while work runs. The sun travels along, so it is always day.
 
 The larger countries have their names on the land, 63 in all, and so do Greenland and Antarctica. The names turn towards you, so they can always be read. From far away only the large ones are shown.
 
-Work sets the speed, in scene units per second. The numbers and the easing are Voyage's:
+Work sets the speed, in scene units per second. It is slower than Voyage, so that a country takes a while to cross:
 
 | Situation | Speed |
 |---|---|
-| Nothing running | 2.5 |
-| Nothing running, but rings, a new balloon or a headline it has let go still ahead | at least 17 |
-| A turn is running | 20.5 |
-| A turn starts or a ring is passed | up to 9 more, fading over a few seconds |
+| Nothing running | 0.8 |
+| Nothing running, but rings, a new balloon or a headline it has let go still ahead | at least 5 |
+| A turn is running | 6.2 |
+| A turn starts or a ring is passed | up to 2.7 more, fading over a few seconds |
 | Disconnected | slows to a stop |
 
 After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane, the balloons and the headline. It returns as soon as something happens, unless you have moved it yourself.

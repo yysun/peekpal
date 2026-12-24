@@ -1,11 +1,12 @@
 # One plane, as in KidsCanCode's "Simplified Airplane Controller": no physics, it banks into turns and lifts its nose to climb.
 # It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation, or to the next ring.
 extends Node3D
-# Voyage's speeds, and its way of easing from one to the next.
-const WORK := 18.0 # More than gliding while a turn runs. A ring adds up to 9.
-const CATCH := 17.0 # Nothing is running, but rings or a new balloon are still ahead.
-const GLIDE := 2.5 # Nothing is running.
-const AIM := 34.0 # How far ahead it starts to steer to a ring.
+# Slow, so that a country takes a while to cross. They ease from one to the next as in Voyage.
+const WORK := 5.4 # More than gliding while a turn runs.
+const BOOST := 2.7 # On top, after a ring.
+const CATCH := 5.0 # Nothing is running, but rings or a new balloon are still ahead.
+const GLIDE := 0.8 # Nothing is running.
+const AIM := 14.0 # How far ahead it starts to steer to a ring.
 const SPRING := 3.4
 const TRAIL := 26
 var earth: Node3D
@@ -65,8 +66,8 @@ func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	clock += d; boost *= exp(-d * 0.5); busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5); flip = move_toward(flip, 0.0, d * 0.8)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; return
-	var want := maxf(GLIDE + WORK * busy + 9.0 * boost, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
-	if lead != null: want = maxf(lead.speed + clampf((wrapf(lead.s + place.z - s, -earth.length / 2, earth.length / 2)) * 0.7, -8.0, 14.0) + 5.0 * boost, 0.0)
+	var want := maxf(GLIDE + WORK * busy + BOOST * boost, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
+	if lead != null: want = maxf(lead.speed + clampf((wrapf(lead.s + place.z - s, -earth.length / 2, earth.length / 2)) * 0.7, -8.0, 14.0) + BOOST * 0.5 * boost, 0.0)
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s = fposmod(s + speed * d, earth.length)
 	# Without a ring to reach it wanders gently, so that it never flies like on a rail.
 	var to := Vector2(place.x + sin(s * 0.045) * 4.0, place.y + sin(s * 0.031 + 1.0) * 1.8)
@@ -77,14 +78,14 @@ func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	pull += push * d; off += pull * d
 	var way: Basis = earth.frame(s); position = earth.beside(s, off.x, off.y)
 	var bend: float = way.x.dot(earth.ahead(s + 5.0)) / 5.0 # How much the route itself turns right.
-	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 1.6) * 0.075, -1.15, 1.15), 1.0 - exp(-d * 4.0))
+	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 8.0) * 0.075, -1.15, 1.15), 1.0 - exp(-d * 4.0))
 	var near: Camera3D = get_viewport().get_camera_3d(); body.visible = near == null or lead == null or near.position.distance_to(position) > 5.0 # Never fill the picture when the camera moves past.
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
 	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb) + 0.10 * boost)
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
 	body.rotation = Vector3(sin(clock * 17.0) * 0.10 * wobble, sin(clock * 11.0) * 0.12 * wobble, -bank + sin(clock * 14.0) * 0.45 * wobble + sin(clock * 1.3) * 0.04 + tumble - smoothstep(0.0, 1.0, 1.0 - flip) * TAU)
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
-	prop.rotation.z -= d * (9.0 + speed * 1.1); smoke.emitting = spin > 0.0 or wobble > 0.4; trail()
+	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0 or wobble > 0.4; trail()
 
 # White lines from the wing tips, stronger in a hard turn or a boost.
 func trail() -> void:

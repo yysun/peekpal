@@ -4,7 +4,8 @@ extends Node3D
 const HOLD := 40.0 # How far ahead the newest headline floats.
 const HIGH := 11.8 # And how far above the route.
 const FAR := 150.0 # Where it comes from.
-const APART := 11.0 # Between two rings of one plane.
+const NEXT := 18.0 # From a plane to its next ring.
+const APART := 7.0 # Between two rings of one plane.
 const INK := Color(0.05, 0.07, 0.14)
 const GOLD := Color(1.0, 0.84, 0.35)
 const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.90, 0.45), "files": Color(0.15, 0.90, 0.45), "read": Color(0.30, 0.50, 1.0), "search": Color(0.35, 0.90, 1.0), "web": Color(0.10, 0.85, 0.80), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.88, 0.92, 1.0), "thought": Color(0.70, 0.38, 1.0), "failed": Color(1.0, 0.16, 0.12)}
@@ -106,7 +107,9 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 			var seen: Vector3 = home.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size
 			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.86 - h.half.y); spot = home * seen
 			h.root.position = spot.lerp(eye.basis.y * earth.R * 1.5, r * r) # Resting, it floats above the Earth and grows with the distance.
-		else: h.past = (h.root.position - star.position).dot(-star.basis.z) < -12.0 or h.age > 5.0
+		else:
+			h.root.position += star.basis.z * 16.0 * d # It comes towards the planes, as they are too slow to reach it soon.
+			h.past = (h.root.position - star.position).dot(-star.basis.z) < -12.0 or h.age > 5.0
 		var gone: bool = h.get("past", false); h.show = move_toward(h.show, 0.0 if gone or (h.held and heads.size() > 1) else 1.0, d * 3.0)
 		var to: Vector3 = eye.position - h.root.position; var face := Basis.looking_at(-to, eye.basis.y.lerp(h.root.position.normalized(), 1.0 - r)).rotated(to.normalized(), sin(clock * 0.45) * 0.025).orthonormalized()
 		if h.held or to.length() > 24.0: h.turn = face.get_rotation_quaternion() if fresh else h.turn.slerp(face.get_rotation_quaternion(), 1.0 - exp(-d * lerpf(6.0, 8.0, r)))
@@ -124,9 +127,9 @@ func count(one: Dictionary, text: String) -> void:
 # A ring that a plane flies through. The same kind again makes it bigger, and a fast replay lets one ring stand for several kinds.
 func ring(kind: String, text: String, plane: Node3D) -> void:
 	var before := mine(plane); var last: Dictionary = before[-1] if not before.is_empty() else {}; var far: float = earth.gap(plane.s, last.s) if not last.is_empty() else 0.0
-	if far > 14.0 and far < 300.0 and (last.kind == kind or (far > 110.0 and kind != "failed" and last.kind != "failed")):
+	if far > 8.0 and far < 300.0 and (last.kind == kind or (far > 40.0 and kind != "failed" and last.kind != "failed")):
 		last.n += 1; count(last, text); pop(last.node, 0.0, minf(1.0 + 0.15 * last.n, 1.7)); return
-	var s := fposmod(plane.s + (maxf(42.0, far + APART) if far < 300.0 else 42.0), earth.length)
+	var s := fposmod(plane.s + (maxf(NEXT, far + APART) if far < 300.0 else NEXT), earth.length)
 	# Each one is a little to the side of the last, so the plane has to steer. It must not wander off its place in the formation.
 	var was: Vector2 = last.off if not last.is_empty() else plane.off; var home := Vector2(plane.place.x, plane.place.y); var off := home + ((was - home) * 0.55 + Vector2(randf_range(1.8, 3.4) * (-1.0 if was.x > home.x else 1.0), randf_range(-1.6, 1.6))).limit_length(4.5)
 	var root := Node3D.new(); add_child(root); root.position = earth.beside(s, off.x, off.y); root.basis = earth.frame(s); var c: Color = TINT.get(kind, TINT.tool)
@@ -172,7 +175,7 @@ func puffs() -> Mesh: var m: SphereMesh = earth.ball(0.45); m.radial_segments = 
 
 # A hot-air balloon beside the route that stays. More changed lines make it larger. The plane that got it flies there and is cheered once, then its `plane` is null.
 func balloon(lines: float, plane: Node3D) -> void:
-	var size := 1.0 if lines < 40.0 else 1.45 if lines < 200.0 else 2.0; var s: float = plane.s + 62.0; var side := -1.0 if balloons.size() % 2 == 0 else 1.0
+	var size := 1.0 if lines < 40.0 else 1.45 if lines < 200.0 else 2.0; var s: float = plane.s + 32.0; var side := -1.0 if balloons.size() % 2 == 0 else 1.0
 	for i in int(earth.length / 6.0): # The next free place. The search ends after one trip.
 		if not balloons.any(func(o): return minf(earth.gap(s, o.s), earth.gap(o.s, s)) < 13.0): break
 		s += 6.0

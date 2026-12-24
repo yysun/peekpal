@@ -19,14 +19,14 @@ CR fixed: hurrying after old rings following a replay, a rejoining plane left be
 ### Final verification review
 
 VR risk: low — a separate viewer that nothing else depends on
-VR review round: 3, after the floating headlines, Voyage's speeds, country names, the roll and the camera controls; reviewer: not applicable
+VR review round: 4, after the floating headlines, country names, the roll, the camera controls and the slower flight; reviewer: not applicable
 
 - **It flies itself:** there is no input for steering. Claude's plane was orange and Codex's blue.
 - **It looks like flying:** the plane banked, climbed and dived towards rings, with the camera close behind.
 - **Earth:** all seven continents were recognisable in six views and passed below in one trip, in daylight.
 - **Country names:** all 66 names stand on land. A script found no overlaps and at least 3 units between every name and the route. They were read in pictures of a flight and of the resting view.
 - **Formation:** one orange and two blue planes were in view together. They joined from the side and left when their turns ended.
-- **Speeds:** 21 working, up to 28 through many rings, 17 with a balloon ahead, 2.5 idle and 0 when disconnected.
+- **Speeds:** 6.2 working and up to 8.4 through many rings, so a trip of 2,149 units takes four to six minutes. In a scripted run with two agents, 30 rings were reached 1.6 to 3.4 seconds after their events and a balloon after 4. Idle is 0.8.
 - **Camera:** scripted mouse and key events turned it all the way round, above and below the plane, zoomed from close up to the whole Earth, turned the Earth, and went back with R each time, also from the resting view. Pinch and double click use the same code of Voyage and were not tried here.
 - **Rest:** the whole Earth, the plane, six balloons and the headline were in view, and the camera returned when a turn started. This was run with a wait of 4 seconds. The default of 90 is the same code with another number.
 - **Stories:** headlines flew in, floated ahead and were passed when the next one came. One with 122 letters stayed inside a 16:9 picture for a whole trip.
