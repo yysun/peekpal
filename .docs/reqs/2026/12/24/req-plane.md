@@ -16,6 +16,7 @@ The user wants a fourth way to watch live work: small cartoon planes, like the o
 - [x] **Country names on the land**, for the larger countries. They can be read from the plane and from afar, and no plane flies through one. The user asked for this on 24 December ("county", read as country).
 - [x] **A loose formation.** Several running turns fly together. The followed plane stays with its turn while the others are in view ahead of it. A plane joins when its turn starts and leaves when it ends.
 - [x] **Speed shows work:** fast while a turn runs, faster for a moment after an event, still quick while something is ahead, a slow glide when nothing runs, and a stop when disconnected. The numbers and the easing are Voyage's, as the user asked.
+- [x] **The camera can be moved as in Voyage:** drag to look around, scroll or pinch to zoom from close up to the whole Earth, and **R** or a double click to go back. The user asked for this on 24 December.
 - [x] **Rest looks like rest.** After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane and the balloons still visible.
 
 ### What comes up

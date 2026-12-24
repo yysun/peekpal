@@ -14,6 +14,16 @@ For sample stories:
 npm run show:godot-plane
 ```
 
+## Move around
+
+The controls are Voyage's. The camera follows the plane by itself until you drag or zoom, and then stays as you set it. Press **R** or double-click to go back.
+
+| Do this | To |
+|---|---|
+| Drag | look around the plane, or turn the Earth when it is far away |
+| Scroll, or pinch | zoom, out to the whole Earth |
+| Double-click, or **R** | go back behind the plane |
+
 ## What you see
 
 | Event | Effect |
@@ -42,13 +52,13 @@ Work sets the speed, in scene units per second. The numbers and the easing are V
 | A turn starts or a ring is passed | up to 9 more, fading over a few seconds |
 | Disconnected | slows to a stop |
 
-After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane, the balloons and the headline. It returns as soon as something happens.
+After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane, the balloons and the headline. It returns as soon as something happens, unless you have moved it yourself.
 
 A replay has headlines and rings of its own. Going live brings back the live ones. Git changes are not in the history, so a replay has no balloons and no files ring. The flight is kept only while the viewer is open.
 
 ## How it is built
 
-`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` to the one in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents and the country names, `earth.gd` turns them into the Earth and holds the route, `plane.gd` flies, `pops.gd` holds everything that comes up and `main.gd` connects them.
+`story_client.gd`, `replay.gd`, `controls.gd`, `activity.gd` and `word.gdshader` are links to the files in [`godot`](../godot), and `pulse.gd` and `chase.gd`, the camera controls, to those in [`godot-space`](../godot-space), so a change there changes every viewer. `land.gd` has the outlines of the continents and the country names, `earth.gd` turns them into the Earth and holds the route, `plane.gd` flies, `view.gd` fits Voyage's camera controls to a round Earth, `pops.gd` holds everything that comes up and `main.gd` connects them.
 
 There are no physics, as in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA), which gave the idea. A plane follows the route, a spring pulls it to the next ring, and it banks as hard as it is pulled. Everything is drawn in code. The outlines were drawn by hand, so do not measure on them. The names are placed by hand too, and there are no borders.
 

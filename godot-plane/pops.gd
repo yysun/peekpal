@@ -91,8 +91,8 @@ func names(h: Dictionary, p: Dictionary, late: float) -> void:
 
 # The newest headline floats ahead in the world, so the planes move below it and it does not shake with the camera.
 # An older one stays where it was let go. The next waits far away until that has been passed.
-func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, rest: float) -> void:
-	var way: Quaternion = earth.frame(star.s).get_rotation_quaternion(); var r := smoothstep(0.0, 1.0, rest)
+func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D, r: float) -> void:
+	var way: Quaternion = earth.frame(star.s).get_rotation_quaternion()
 	if leader == null: course = way
 	elif leader != star and not heads.is_empty(): heads[-1].hold -= wrapf(star.s - leader_s, -earth.length / 2, earth.length / 2) # Another plane is followed now. The headline stays where it is.
 	leader = star; leader_s = star.s; course = course.slerp(way, 1.0 - exp(-d * 3.0))
@@ -102,9 +102,9 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, rest: floa
 		if h.held:
 			if heads.size() == 1: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 1.0))
 			var spot: Vector3 = earth.at(star.s) + course * Vector3(sin(clock * 0.37) * 0.8, HIGH + sin(clock * 0.6) * 0.7, -h.hold)
-			# It drifts, but never out of the picture or under the line at the top.
-			var seen: Vector3 = eye.global_transform.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size
-			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.86 - h.half.y); spot = eye.global_transform * seen
+			# It drifts, but never out of the picture or under the line at the top. Looking around does not move it.
+			var seen: Vector3 = home.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size
+			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.86 - h.half.y); spot = home * seen
 			h.root.position = spot.lerp(eye.basis.y * earth.R * 1.5, r * r) # Resting, it floats above the Earth and grows with the distance.
 		else: h.past = (h.root.position - star.position).dot(-star.basis.z) < -12.0 or h.age > 5.0
 		var gone: bool = h.get("past", false); h.show = move_toward(h.show, 0.0 if gone or (h.held and heads.size() > 1) else 1.0, d * 3.0)
@@ -189,14 +189,14 @@ func sweep() -> void:
 	items.clear()
 	for one in balloons: one.plane = null
 
-func step(d: float, clock: float, star: Node3D, eye: Camera3D, rest: float) -> void:
+func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D, r: float) -> void:
 	for one in items:
 		if not one.plane.visible: one.done = true; one.node.queue_free()
 		elif earth.gap(one.plane.s, one.s) < 0.8 or earth.gap(one.plane.s, one.s) > earth.length - 60.0: one.done = true; met(one)
 	items = items.filter(func(one): return not one.has("done"))
 	for one in balloons:
-		one.bag.position.y = sin(clock * 0.7 + one.s) * 0.5; one.bag.scale = Vector3.ONE * (1.0 + 2.2 * rest) # Larger from far away, or they could not be seen.
+		one.bag.position.y = sin(clock * 0.7 + one.s) * 0.5; one.bag.scale = Vector3.ONE * (1.0 + 2.2 * r) # Larger from far away, or they could not be seen.
 		if one.plane == null or earth.gap(one.s, one.plane.s) > 60.0: continue
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
 		tell(one.plane, "commit", GOLD); one.plane = null
-	float_heads(d, clock, star, eye, rest)
+	float_heads(d, clock, star, eye, home, r)

@@ -59,6 +59,7 @@ AR passed: no blocking architecture flaws
 - Speeds follow Voyage's rule: 2.5 instead of 5 when nothing runs, slower easing, and every ring gives the full boost.
 - Country names were added at the user's request. Lying flat they could not be read from the plane, so they lean back like signs. Their places were checked for overlaps and for room below the route.
 - The start of a turn got a full roll, also at the user's request.
+- The camera can be moved, also at the user's request. `chase.gd` is a link to Voyage's, so both have the same controls. Zooming out uses the way the resting camera already took.
 
 ## Evidence
 

@@ -30,12 +30,14 @@ var then: Node3D
 var foot := Label.new()
 var bold := SystemFont.new()
 var thin := SystemFont.new()
-var eye := Camera3D.new()
+var eye: Camera3D = load("res://view.gd").new()
+var home := Transform3D.IDENTITY # Where the camera would be if nobody had turned it.
 var from := Vector3.ZERO # The camera near the plane, before resting moves it away.
 var look := Vector3.ZERO
 var tilt := 0.0
 var glide := 10.0
 var rest := 0.0
+var away := 0.0 # From 0 behind the plane to 1 for the whole Earth, by resting or by zooming.
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var sky := ShaderMaterial.new()
@@ -197,16 +199,19 @@ func react(event: String, d: Dictionary) -> void:
 
 # Close behind the plane, turning a little later than it does. Resting, it draws back until the whole Earth is in view.
 func film(d: float) -> void:
+	if eye.homed: eye.homed = false; idle = 0.0; rest = 0.0
 	pick(); glide += d; rest = move_toward(rest, 1.0 if idle > float(arg("linger", str(LINGER))) else 0.0, d * (0.16 if idle > 0.0 else 0.45))
 	var way: Basis = earth.frame(star.s); var up: Vector3 = way.y; var ahead: Vector3 = -way.z; var base: Vector3 = earth.beside(star.s, star.off.x * 0.72, star.off.y * 0.72)
 	var want: Vector3 = up * 3.3 - ahead * (9.2 + star.boost * 2.0) + way.x * star.off.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * star.pull.x * 0.25
 	# Both are kept relative to the plane, so speed does not leave the camera behind.
 	var e := 1.0 if glide > 2.5 or d == 0.0 else 1.0 - exp(-d * (1.2 + glide * glide * 5.0)); from = from.lerp(base, e) if d > 0.0 else base; look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
-	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); var r := smoothstep(0.0, 1.0, rest)
+	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
 	var side: Vector3 = (up * 0.72 - ahead * 0.62 + way.x * 0.30).normalized(); var there: Vector3 = side * earth.R * 3.6; var above: Vector3 = (up - side * up.dot(side)).normalized()
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
-	eye.transform = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r)); eye.fov = lerpf(64.0 + 6.0 * star.boost, 52.0, r)
+	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
+	eye.transform = eye.around(home, (from + up * 0.9).lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
+	eye.fov = lerpf(64.0 + 6.0 * star.boost, 52.0, r)
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r) # A toy plane that can be seen from space.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
@@ -217,10 +222,10 @@ func _process(d: float) -> void:
 	idle = idle + d if quiet else 0.0
 	star.step(d, awake, pops.unmet(star), pops.goal(star), null)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), pops.goal(p), star)
-	film(d); earth.turn_names(eye, smoothstep(0.0, 1.0, rest)); pops.step(d, clock, star, eye, rest)
+	film(d); earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
 	var full := get_viewport().get_visible_rect().size; controls.position = Vector2((full.x - 1000.0) / 2.0, full.y - 54.0)
 	for a in [act, past]: a.position = Vector2((full.x - 1920.0) / 2.0, 0)
 	# For checks: press this key once the first replay has gone live.
 	if not pressed and replay.finished > 0 and arg("press", "") != "": pressed = true; replay.key(arg("press", "").unicode_at(0))
-	if arg("report", "") != "" and int(clock) != int(clock - d): print("AT ", int(clock), " FPS ", Engine.get_frames_per_second(), " SPEED ", snappedf(star.speed, 0.1), " REST ", snappedf(rest, 0.01))
+	if arg("report", "") != "" and int(clock) != int(clock - d): print("AT ", int(clock), " FPS ", Engine.get_frames_per_second(), " SPEED ", snappedf(star.speed, 0.1), " REST ", snappedf(away, 0.01))
 	if clock > float(arg("quit", "1e9")): get_tree().quit()

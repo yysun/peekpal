@@ -78,7 +78,7 @@ func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	var way: Basis = earth.frame(s); position = earth.beside(s, off.x, off.y)
 	var bend: float = way.x.dot(earth.ahead(s + 5.0)) / 5.0 # How much the route itself turns right.
 	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 1.6) * 0.075, -1.15, 1.15), 1.0 - exp(-d * 4.0))
-	var near: Camera3D = get_viewport().get_camera_3d(); body.visible = near == null or near.position.distance_to(position) > 5.0 # Never fill the picture when the camera moves past.
+	var near: Camera3D = get_viewport().get_camera_3d(); body.visible = near == null or lead == null or near.position.distance_to(position) > 5.0 # Never fill the picture when the camera moves past.
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
 	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb) + 0.10 * boost)
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
