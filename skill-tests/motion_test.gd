@@ -116,7 +116,7 @@ func signs(scene, plane) -> bool:
 	if plane.tool_text.text != "": quit(9); return false
 	return true
 
-# Voyage and Living Type show the same label at the right, under the numbers and clear of the step.
+# Living Type shows your message, the tool and its file below the headline, and the top line stays.
 func line(scene) -> bool:
 	var act = load("res://common/activity.gd").new()
 	act.font = scene.thin
@@ -124,27 +124,27 @@ func line(scene) -> bool:
 	var d := {"turn":"one","app":"claude","kind":"edit","tool":"a","label":"wings.md"}
 	act.receive("tool.started", d)
 	act._process(0.1)
-	if act.tool.text != "": quit(14); return false # Plane and Kart do not ask for it.
+	if act.file.text != "": quit(14); return false # Plane and Kart do not ask for it.
 	act.tells = true
 	act._process(0.1)
-	if act.tool.text != "editing wings.md" or act.tool.modulate.a < 1.0: quit(15); return false
+	if act.file.text != "editing wings.md" or act.file.modulate.a < 1.0 or act.tool.text != "": quit(15); return false
 	d.tool = "b"; d.kind = "command"; d.label = "Paint ".repeat(10)
-	act.receive("model.replied", {"turn":"one","app":"claude","tokens":{"thinking":null},"total":{"elapsedMs":60000,"tokens":{"input":2000000,"cacheRead":0,"cacheWrite":0,"output":1,"thinking":90000},"costUsd":9.5}})
-	act.receive("tool.started", d)
 	act.receive("plan.changed", {"turn":"one","app":"claude","steps":[{"text":"Dry the wings ".repeat(6),"state":"current"}]})
-	for i in 30: act._process(0.1)
-	if not act.tool.text.begins_with("Paint") or act.tool.position.x < act.step.position.x + act.step.get_minimum_size().x + 40.0: quit(16); return false
-	if act.tool.position.x + act.tool.get_minimum_size().x > act.RIGHT + 1.0: quit(17); return false
-	# Your message takes the top line, and gives it back.
-	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
-	act._process(0.1)
-	if not act.yours.visible or act.status.visible or act.meter.visible or not act.tool.visible: quit(18); return false
+	act.receive("tool.started", d)
+	act.under = 370.0
 	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint ".repeat(11)})
-	act._process(0.1)
-	if act.yours.get_line_count() != 2 or act.tool.visible or act.yours.position.y + act.yours.get_minimum_size().y > 122.0: quit(19); return false
+	for i in 20: act._process(0.1)
+	if not act.tool.text.begins_with("Paint") or act.file.text != "editing wings.md" or act.step.text == "": quit(16); return false
+	# In this order, evenly apart, and above the topics.
+	var y: float = act.under
+	for row in [act.yours, act.tool, act.file]:
+		if not row.visible or absf(row.position.y - y) > 1.0: quit(17); return false
+		y += row.get_minimum_size().y + act.APART
+	if act.yours.get_line_count() != 2 or y - act.APART > 580.0: quit(18); return false
+	if not act.status.visible or not act.meter.visible or not act.step.visible: quit(19); return false
 	act._process(8.0)
-	act._process(0.1)
-	if act.yours.visible or not act.status.visible or not act.meter.visible or not act.step.visible: quit(20); return false
+	for i in 20: act._process(0.1)
+	if act.yours.visible or absf(act.tool.position.y - act.under) > 1.0: quit(20); return false
 	act.free()
 	return true
 

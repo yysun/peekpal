@@ -17,6 +17,15 @@ func connect_stream() -> void:
 	foot.reparent(hud, false)
 	hud.add_child(controls)
 
+# Your message, what the tool does and its file come below the headline, whether it takes one line or two.
+func _process(d: float) -> void:
+	var bottom := 166.0
+	if blocks.has("head") and blocks.head.text != "":
+		var head: Label = blocks.head.pair[0]
+		bottom = head.position.y + head.material.get_shader_parameter("lines") * head.material.get_shader_parameter("line_h") + TIGHT
+	for a in [act, past]: a.under = bottom + 14.0
+	super(d)
+
 func display_headline(text: String, points := [], about := "") -> void:
 	title_size = 132
 	if not points.is_empty():
