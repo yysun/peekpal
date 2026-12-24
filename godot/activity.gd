@@ -6,6 +6,7 @@ const RIVER := 948.0
 const APP := {"claude": Color(1.0, 0.62, 0.42), "codex": Color(0.45, 0.72, 1.0)}
 const NOW := {"command": "running a command", "edit": "editing", "read": "reading", "search": "searching", "web": "on the web", "agent": "working with a helper", "tool": "using a tool"}
 const PAST := {"command": "command", "edit": "edit", "read": "read", "search": "search", "web": "web", "agent": "helper", "tool": "tool"}
+const HOLD := 2.0 # Quick tools take turns in milliseconds. Each word on the top line stays long enough to read.
 const PLAIN := Color(0.62, 0.70, 0.82)
 const FAILED := Color(1.0, 0.36, 0.38)
 const THOUGHT := Color(0.76, 0.52, 1.0)
@@ -21,7 +22,10 @@ var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var about := "" # What the project is about. It takes the top line for a moment with each new headline.
 var about_left := 0.0
-var shown := ""
+var shown := "" # Whose line it is, or the resting line itself.
+var held = null # The turn on the top line, and what it was doing when the line last changed.
+var held_doing := ""
+var held_until := 0.0
 var prefix := "" # The time being replayed. Empty for live.
 var quiet := false # Keep count of what happened without adding words, while moving through a replay.
 var endings := false # Show finished turns in the river, when there is too much to show it all.
@@ -134,24 +138,28 @@ func _process(d: float) -> void:
 	var live := turns.values().filter(func(t): return clock - t.touched < 900.0)
 	for t in live:
 		if current == null or t.touched >= current.touched: current = t
+	var holding: bool = clock < held_until and live.any(func(t): return is_same(t, held))
+	if holding: current = held
 	var line := rest if clock < rest_until else ""
 	# It waits for running work, and lets the line about a finished turn be read first. The numbers make room for it.
 	var introducing := about_left > 0.0 and current == null and (rest == "" or clock > rest_until - 84.0)
 	if introducing: about_left -= d; line = about
 	meter.visible = not introducing
-	var phrase := line
+	var subject := line
 	if current != null:
 		var doing: String = NOW.get(current.running.values()[-1], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
-		phrase = "%s is %s" % [current.app.capitalize(), doing]
-		line = "%s  ·  %s" % [phrase, span(clock - current.since)]
+		if holding: doing = held_doing
+		elif not is_same(current, held) or doing != held_doing: held = current; held_doing = doing; held_until = clock + HOLD
+		subject = current.app
+		line = "%s is %s  ·  %s" % [current.app.capitalize(), doing, span(clock - current.since)]
 		if live.size() > 1: line += "   +%d more" % (live.size() - 1)
 		show_meter(current.total)
 	elif line == "": meter.text = ""
 	if prefix != "": line = prefix + ("  ·  " + line if line != "" else "")
-	if phrase != shown:
-		# A replay changes too fast for letters to keep arriving, so they arrive once.
+	if subject != shown:
+		# Letters arrive for a new line, not for each new word in it. A replay changes too fast even for that, so they arrive once.
 		if prefix == "" or shown == "": status.material.set_shader_parameter("born", clock)
-		shown = phrase
+		shown = subject
 		status.add_theme_color_override("font_color", APP.get(current.app, PLAIN) if current != null else PLAIN)
 	if status.text != line: status.text = line
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
