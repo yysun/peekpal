@@ -1,6 +1,6 @@
 # Plane
 
-[Requirements](../../../../reqs/2026/12/24/req-plane.md) · [Plan and evidence](../../../../plans/2026/12/24/plan-plane.md) · [Checks](../../../../tests/test-plane.md) · [Living doc](../../../../../godot-plane/README.md)
+[Requirements](../../../../reqs/2026/12/24/req-plane.md) · [Plan and evidence](../../../../plans/2026/12/24/plan-plane.md) · [Checks](../../../../tests/test-plane.md) · [Living doc](../../../../../clients/plane/README.md)
 
 ## Summary
 

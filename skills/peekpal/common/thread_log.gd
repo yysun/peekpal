@@ -28,7 +28,7 @@ var history := []
 var skipped_until := 0.0
 const LIMIT := 4194304
 const QUIET := 900.0
-# The same kinds as src/activity.js. Commands and edits have their own rules in consume.
+# The same kinds as server/src/activity.js. Commands and edits have their own rules in consume.
 const KINDS := {"ImageView":"read", "WebSearch":"web", "McpToolCall":"tool", "DynamicToolCall":"tool", "CollabAgentToolCall":"agent"}
 
 func _init(label: int, identity: Array, start: int, end: int, pattern: RegEx) -> void:

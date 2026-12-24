@@ -1,6 +1,6 @@
 # Kart
 
-[Requirements](../../../../reqs/2026/12/23/req-kart.md) · [Plan and evidence](../../../../plans/2026/12/23/plan-kart.md) · [Checks](../../../../tests/test-kart.md) · [Living doc](../../../../../godot-kart/README.md)
+[Requirements](../../../../reqs/2026/12/23/req-kart.md) · [Plan and evidence](../../../../plans/2026/12/23/plan-kart.md) · [Checks](../../../../tests/test-kart.md) · [Living doc](../../../../../clients/kart/README.md)
 
 ## Summary
 

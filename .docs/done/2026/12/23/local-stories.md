@@ -1,6 +1,6 @@
 # Local stories from Claude Code and Codex chats
 
-[Usage](../../../../../README.md) · [Living Type viewer](../../../../../godot/README.md) · [Live project stories requirements](../../../../reqs/2026/12/16/req-live-project-stories.md)
+[Usage](../../../../../README.md) · [Living Type viewer](../../../../../clients/living-type/README.md) · [Live project stories requirements](../../../../reqs/2026/12/16/req-live-project-stories.md)
 
 ## Summary
 

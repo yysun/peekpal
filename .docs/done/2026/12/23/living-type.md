@@ -2,7 +2,7 @@
 
 > **Reconstructed on 23 December 2026, after the work was done**, from the chats, commits and code. Results from earlier runs are marked as reported then.
 
-[Viewer](../../../../../godot/README.md) · [Requirements](../../../../reqs/2026/12/23/req-living-type.md)
+[Viewer](../../../../../clients/living-type/README.md) · [Requirements](../../../../reqs/2026/12/23/req-living-type.md)
 
 ## Summary
 

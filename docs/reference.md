@@ -10,13 +10,21 @@ The skill defaults to direct progress. A fresh `$peekpal --ollama` launch reques
 
 ## Terminal and development
 
+The repository holds two separate products:
+
+| Folder | Holds |
+|---|---|
+| `server/` | The CLI and server: `bin/`, `src/`, `prompts/`, and their `test/`, `e2e/` and `fixtures/` |
+| `clients/` | Its four Godot viewers, `living-type`, `voyage`, `kart` and `plane`. `shared/` has the files they link to |
+| `skills/peekpal/` | The [standalone skill](skill.md), with its own views. Its checks are in `skill-tests/` |
+
 From the PeekPal repository, run `npm run serve` and `npm run watch` in separate terminals to follow work on PeekPal itself.
 
-`watch` prints stories only. Add `-- --sse` to see every raw SSE frame including [live activity](#live-activity), `-- --json` for one JSON object per frame, or `-- --stories` for raw story frames only, as in `npm run --silent watch -- --sse`. [Living Type](../godot/README.md) shows the same stream as animated text. [Voyage](../godot-space/README.md) shows it as a space flight that leaves every story behind it. [Kart](../godot-kart/README.md) shows it as a race, and [Plane](../godot-plane/README.md) as a flight around the Earth.
+`watch` prints stories only. Add `-- --sse` to see every raw SSE frame including [live activity](#live-activity), `-- --json` for one JSON object per frame, or `-- --stories` for raw story frames only, as in `npm run --silent watch -- --sse`. [Living Type](../clients/living-type/README.md) shows the same stream as animated text. [Voyage](../clients/voyage/README.md) shows it as a space flight that leaves every story behind it. [Kart](../clients/kart/README.md) shows it as a race, and [Plane](../clients/plane/README.md) as a flight around the Earth.
 
 When working on PeekPal itself, use `npm run dev` instead of `npm run serve`. It restarts the server when a file in `bin`, `src` or `prompts` changes. Living Type reconnects by itself. Start `watch` again after a restart.
 
-For [Godot development](../godot/README.md#restart-on-save), run `npm run dev:godot` in a second terminal. Saving viewer code, scenes, shaders or assets restarts only the viewer.
+For [Godot development](../clients/living-type/README.md#restart-on-save), run `npm run dev:godot` in a second terminal. Saving viewer code, scenes, shaders or assets restarts only the viewer.
 
 To watch a different project, follow the [project setup](../README.md#watch-your-own-project).
 
@@ -69,7 +77,7 @@ Activity comes straight from the chat files, usually within a second of the app 
 
 Activity never contains messages, reasoning, commands, file names, paths, commit messages or tool names.
 
-**`costUsd` is an estimate, not a bill.** It applies the public API prices in [src/pricing.js](../src/pricing.js), last checked on 23 December 2026. Subscription plans charge differently. It leaves out subagents, web search fees and Codex fast mode, which Codex does not record. A model missing from the list gives null, and so does the total of any turn that used it.
+**`costUsd` is an estimate, not a bill.** It applies the public API prices in [server/src/pricing.js](../server/src/pricing.js), last checked on 23 December 2026. Subscription plans charge differently. It leaves out subagents, web search fees and Codex fast mode, which Codex does not record. A model missing from the list gives null, and so does the total of any turn that used it.
 
 Codex saves a tool only once it finishes, so it has no `tool.started`. A Claude turn opened by a slash command starts at the first reply, and any Claude turn ends at the first saved part of its last reply, so `elapsedMs` can be a few seconds short. If the server starts more than 64 MiB into a turn, the rest of that turn is not reported.
 
@@ -93,7 +101,7 @@ The server listens on 127.0.0.1 port 4321 by default. Set `PEEKPAL_PORT` in both
 
 ## Saved prompt
 
-PeekPal's own model uses [a shorter prompt](../prompts/local-update.md). Run `npm run --silent prompt` to print [the reusable project update prompt](../prompts/project-update.md). In a Codex chat with project and chat-history access, the prompt asks Codex to inspect the sources directly.
+PeekPal's own model uses [a shorter prompt](../server/prompts/local-update.md). Run `npm run --silent prompt` to print [the reusable project update prompt](../server/prompts/project-update.md). In a Codex chat with project and chat-history access, the prompt asks Codex to inspect the sources directly.
 
 Run `npm test` for the reader and story tests. Run `PEEKPAL_PORT=24321 npm run test:e2e` for the isolated watcher, fallback, and SSE tests.
 

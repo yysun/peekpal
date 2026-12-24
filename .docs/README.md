@@ -1,20 +1,20 @@
 # Docs index
 
-Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/`, and the specs in `tests/`, are history: confirm their rules against the code and the living docs below.
+Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/`, and the specs in `tests/`, are history: confirm their rules against the code and the living docs below. Records from before 25 December 2026 use older paths: `src/` and `bin/` are now under `server/`, `godot*/` under `clients/`, and `godot-views/` and `godot-common/` became `skills/peekpal/`.
 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
 | Setup and first use | Demo, watching a project, replay keys, privacy, troubleshooting | [README](../README.md), [简体中文](../README.zh-CN.md) | current |
-| Commands and settings | `serve`, `watch`, `prompt`, dev and test commands, ports, credentials · `bin/`, `src/viewer.js`, `package.json`, `e2e/` | [Terminal](../docs/reference.md#terminal-and-development), [server settings](../docs/reference.md#usage-history), [prompt and tests](../docs/reference.md#saved-prompt) | current |
-| Chat sources | Which Claude Code and Codex chats count, and what is skipped · `src/claude-chats.js`, `src/read-story-chats.js`, `src/session-files.js`, `src/archive.js`, `src/history.js`, `src/conversation.js` | [Which chats count](../docs/reference.md#which-chats-count) | current |
-| Stories | When the model runs, how stories merge, Ollama · `src/ollama-story.js`, `src/story-updates.js`, `src/story-prompt.js`, `src/session-wakeup.js`, `src/project-evidence.js`, `prompts/` | [How narration starts](../docs/reference.md#how-narration-starts) | current |
-| Stream and live activity | `/stories`, event fields, privacy, cost estimates · `src/stream.js`, `src/activity.js`, `src/git-totals.js`, `src/pricing.js` | [Story stream](../docs/reference.md#story-stream) | current |
-| Usage history | `export`, `report`, `/history`, the SQLite store · `src/usage-*.js` | [Usage history](../docs/reference.md#usage-history) | current |
-| Living Type | Text viewer, replay, restart on save, shared viewer checks · `godot/` | [Living Type](../godot/README.md) | current |
-| Voyage | Space flight viewer, camera, event effects, ship speed · `godot-space/` | [Voyage](../godot-space/README.md) | current |
-| Kart | Race viewer, cubes and labels, cups, car speed · `godot-kart/` | [Kart](../godot-kart/README.md) | current |
+| Commands and settings | `serve`, `watch`, `prompt`, dev and test commands, ports, credentials · `server/bin/`, `server/src/viewer.js`, `package.json`, `server/e2e/` | [Terminal](../docs/reference.md#terminal-and-development), [server settings](../docs/reference.md#usage-history), [prompt and tests](../docs/reference.md#saved-prompt) | current |
+| Chat sources | Which Claude Code and Codex chats count, and what is skipped · `server/src/claude-chats.js`, `server/src/read-story-chats.js`, `server/src/session-files.js`, `server/src/archive.js`, `server/src/history.js`, `server/src/conversation.js` | [Which chats count](../docs/reference.md#which-chats-count) | current |
+| Stories | When the model runs, how stories merge, Ollama · `server/src/ollama-story.js`, `server/src/story-updates.js`, `server/src/story-prompt.js`, `server/src/session-wakeup.js`, `server/src/project-evidence.js`, `server/prompts/` | [How narration starts](../docs/reference.md#how-narration-starts) | current |
+| Stream and live activity | `/stories`, event fields, privacy, cost estimates · `server/src/stream.js`, `server/src/activity.js`, `server/src/git-totals.js`, `server/src/pricing.js` | [Story stream](../docs/reference.md#story-stream) | current |
+| Usage history | `export`, `report`, `/history`, the SQLite store · `server/src/usage-*.js` | [Usage history](../docs/reference.md#usage-history) | current |
+| Living Type | Text viewer, replay, restart on save, shared viewer checks · `clients/living-type/` | [Living Type](../clients/living-type/README.md) | current |
+| Voyage | Space flight viewer, camera, event effects, ship speed · `clients/voyage/` | [Voyage](../clients/voyage/README.md) | current |
+| Kart | Race viewer, cubes and labels, cups, car speed · `clients/kart/` | [Kart](../clients/kart/README.md) | current |
 | PeekPal skill | Installation, exact workspace, direct logs, four views, commit effects, optional local stories, per-account JSON storage, replay, usage · `skills/peekpal/`, `skill-tests/` | [Skill](../docs/skill.md) | current |
-| Plane | Flight viewer, the Earth and its route, trails, balloons, plane speed · `godot-plane/` | [Plane](../godot-plane/README.md) | current |
+| Plane | Flight viewer, the Earth and its route, trails, balloons, plane speed · `clients/plane/` | [Plane](../clients/plane/README.md) | current |
 
 ## Not yet covered
 

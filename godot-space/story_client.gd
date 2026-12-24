@@ -1,1 +1,0 @@
-../godot/story_client.gd

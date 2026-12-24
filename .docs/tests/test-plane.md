@@ -1,8 +1,8 @@
 # Plane checks
 
-Scenarios 1 and 2 use the shared check, `godot/e2e.mjs`. Scenarios 3 to 8 were run by hand while building it, on a temporary stand-in stream that is not kept.
+Scenarios 1 and 2 use the shared check, `clients/e2e.mjs`. Scenarios 3 to 8 were run by hand while building it, on a temporary stand-in stream that is not kept.
 
-1. **Shared viewer check.** Run `node godot/e2e.mjs --path godot-plane`. Expect `viewer check passed`: a replay of missed work, live work and a story arriving during it, going back an hour, and a server restart, with and without saved stories.
+1. **Shared viewer check.** Run `node clients/e2e.mjs --path clients/plane`. Expect `viewer check passed`: a replay of missed work, live work and a story arriving during it, going back an hour, and a server restart, with and without saved stories.
 2. **Sample stories.** Run `npm run show:godot-plane`. Expect both headlines to fly in and float ahead with their named stars, the first to be passed before the second comes, a full roll, trails in the plane's colour, "go!" and a boost as the turn starts, trails that change colour for each event, a storm cloud and a red "command failed", "edit" for file changes and no label for other events, a green text "1 file +1 −0" after the turn, a balloon with confetti and "commit", and then a slow glide.
 3. **Several agents.** Run a Claude and two Codex turns together, and end the followed one with an error. Expect one orange and two blue planes in view, smoke and a tumble seen to the end, then the camera moving to a working plane. Send a headline of over 70 letters and expect all of it inside the picture.
 4. **Speeds and rest.** Sample the followed plane's speed while work runs, with a balloon ahead after it, with nothing running and after a disconnect. With a short `--linger`, expect the whole Earth, the plane, the balloons and the headline in view, and a return when work starts.

@@ -1,4 +1,4 @@
-# Incremental state for one Claude Code chat, with the rules of src/activity.js.
+# Incremental state for one Claude Code chat, with the rules of server/src/activity.js.
 # The same limits apply as for Codex: no prompts, tool payloads, thinking or final answers leave it.
 extends "res://common/thread_log.gd"
 
@@ -49,7 +49,7 @@ func place(row: Dictionary) -> void:
 	var cwd = row.get("cwd")
 	in_project = cwd is String and in_workspace(cwd)
 
-# As inWorkspace in src/claude-chats.js: a nested Git checkout has its own conversations.
+# As inWorkspace in server/src/claude-chats.js: a nested Git checkout has its own conversations.
 func in_workspace(cwd: String) -> bool:
 	if cwd == project: return true
 	if not cwd.begins_with(project + "/") or cwd.simplify_path() != cwd: return false

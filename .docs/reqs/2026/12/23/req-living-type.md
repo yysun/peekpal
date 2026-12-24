@@ -2,7 +2,7 @@
 
 23 December 2026 · Story `living-type`
 
-> **Reconstructed on 23 December 2026, after the work was done**, from the chats, commits and code at `aa71fd5`. Nobody approved this text before the work. No plan or test spec was written, then or now. The [README](../../../../../godot/README.md) describes current behaviour.
+> **Reconstructed on 23 December 2026, after the work was done**, from the chats, commits and code at `aa71fd5`. Nobody approved this text before the work. No plan or test spec was written, then or now. The [README](../../../../../clients/living-type/README.md) describes current behaviour.
 
 `peekpal watch` prints stories in a terminal. The operator wanted to see the same stream as "a really unique and stunning visualization": no hero image, only text and its animation.
 

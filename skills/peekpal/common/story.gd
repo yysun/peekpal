@@ -1,4 +1,4 @@
-# Same prompt, JSON fields and merge rules as src/ollama-story.js.
+# Same prompt, JSON fields and merge rules as server/src/ollama-story.js.
 extends RefCounted
 const Shell := preload("res://common/shell.gd")
 const PROMPT := "res://common/local-update.md"

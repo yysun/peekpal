@@ -50,7 +50,7 @@ On your Mac, install Git and [Node.js 22.15+](https://nodejs.org/). Put [Godot 4
 ```sh
 git clone https://github.com/yysun/peekpal.git "$HOME/peekpal"
 cd "$HOME/peekpal"
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-space --import
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path clients/voyage --import
 npm run show:godot-space
 ```
 
@@ -88,20 +88,20 @@ Open a second Terminal tab in **the same project folder**. Pick one view and run
 **Voyage**
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-space" -- --project="$(pwd -P)"
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/clients/voyage" -- --project="$(pwd -P)"
 ```
 
 **Kart** (the first command is needed only once)
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path "$HOME/peekpal/godot-kart" --import
-/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-kart" -- --project="$(pwd -P)"
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path "$HOME/peekpal/clients/kart" --import
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/clients/kart" -- --project="$(pwd -P)"
 ```
 
 **Plane**
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-plane" -- --project="$(pwd -P)"
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/clients/plane" -- --project="$(pwd -P)"
 ```
 
 **Living Type**
@@ -151,4 +151,4 @@ Costs use public API prices. Your subscription charges may differ.
 - **Missing activity?** Claude Code includes subfolders. Codex worktrees and subfolders count separately. PeekPal skips subagents, ChatGPT-hosted chats and Codex projects with mixed account identities.
 - **No new story?** Codex reports tools when they finish. Tool calls alone don’t trigger summaries. Wait for a reply, then check the server for errors and run `ollama list` to confirm `gemma4:e4b` is installed.
 
-[Voyage controls](godot-space/README.md#move-around) · [Kart](godot-kart/README.md) · [Plane](godot-plane/README.md) · [Living Type replay](godot/README.md#replay) · [Terminal commands and technical reference](docs/reference.md)
+[Voyage controls](clients/voyage/README.md#move-around) · [Kart](clients/kart/README.md) · [Plane](clients/plane/README.md) · [Living Type replay](clients/living-type/README.md#replay) · [Terminal commands and technical reference](docs/reference.md)

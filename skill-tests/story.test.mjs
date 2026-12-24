@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {chmodSync, copyFileSync, existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs'
 import {storyHome} from './story-home.js'
 import {godot, install} from './skill.js'
-import {summarizeWithOllama, mergeStory, parseStory} from '../src/ollama-story.js'
+import {summarizeWithOllama, mergeStory, parseStory} from '../server/src/ollama-story.js'
 
 // Reference implementation is used only in this development test. The
 // packaged viewer gets synthetic logs and expected results, no JS runtime.

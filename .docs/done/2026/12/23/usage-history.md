@@ -1,6 +1,6 @@
 # Usage history and replay
 
-[Usage history](../../../../../README.md#usage-history) · [Living Type](../../../../../godot/README.md) · [Requirements](../../../../reqs/2026/12/23/req-usage-history.md) · [Plan](../../../../plans/2026/12/23/plan-usage-history.md)
+[Usage history](../../../../../README.md#usage-history) · [Living Type](../../../../../clients/living-type/README.md) · [Requirements](../../../../reqs/2026/12/23/req-usage-history.md) · [Plan](../../../../plans/2026/12/23/plan-usage-history.md)
 
 ## Summary
 

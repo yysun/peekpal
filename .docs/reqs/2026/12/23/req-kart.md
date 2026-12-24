@@ -41,4 +41,4 @@ The user likes [Voyage](req-voyage.md) and wants another way to watch the same l
 
 Steering, rivals and ranking, sound, moving the camera by hand, and keeping the race after the window closes. Replays show no cups, because Git changes are not saved.
 
-Living docs changed: [README](../../../../../README.md), [简体中文](../../../../../README.zh-CN.md), [reference](../../../../../docs/reference.md), [Living Type](../../../../../godot/README.md), [docs index](../../../../README.md). New: [Kart](../../../../../godot-kart/README.md). Nothing is superseded.
+Living docs changed: [README](../../../../../README.md), [简体中文](../../../../../README.zh-CN.md), [reference](../../../../../docs/reference.md), [Living Type](../../../../../clients/living-type/README.md), [docs index](../../../../README.md). New: [Kart](../../../../../clients/kart/README.md). Nothing is superseded.

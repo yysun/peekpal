@@ -85,7 +85,7 @@ They install a copy of the folder on disposable homes and open no window. Only t
 | --- | --- |
 | `host.gd` | Keep the reader and timeline alive, switch views, restore active turns and update the picker and footer. |
 | `session.gd` | Select the Claude Code and Codex Desktop chats of the workspace and supply live events and replay snapshots. |
-| `thread_log.gd`, `claude_log.gd` | Decode one Codex or Claude Code chat incrementally and filter its text. Keep the rules in step with `src/activity.js`. |
+| `thread_log.gd`, `claude_log.gd` | Decode one Codex or Claude Code chat incrementally and filter its text. Keep the rules in step with `server/src/activity.js`. |
 | `commit_watch.gd` | Track Git tips across the repository’s worktrees off the render thread and send aggregate counts to the live view. |
 | `model_picker.gd`, `ollama.gd` | Discover local chat models on request, recheck locality and schedule one story request at a time. |
 | `story_cache.gd` | Read and atomically replace the latest JSON story for one workspace and verified owner. |

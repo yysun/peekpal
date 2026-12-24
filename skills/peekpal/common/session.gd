@@ -192,7 +192,7 @@ func entries(folder: String, text: String) -> Array:
 		files.append({"path":fields[3], "inode":fields[0], "size":fields[1].to_int(), "changed":fields[2].to_float(), "stamp":fields.slice(0,3)})
 	return files
 
-# The account in use is the one behind the last day's chats, as in src/read-story-chats.js.
+# The account in use is the one behind the last day's chats, as in server/src/read-story-chats.js.
 # Without recent chats it is the latest one. Two recent accounts are a conflict: null.
 func current_owner(files: Array):
 	var newest := {}

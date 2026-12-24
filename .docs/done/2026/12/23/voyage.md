@@ -2,7 +2,7 @@
 
 > **Reconstructed on 23 December 2026, after the work was done**, from the chats, commits and code. Results from earlier runs are marked as reported then.
 
-[Viewer](../../../../../godot-space/README.md) · [Requirements](../../../../reqs/2026/12/23/req-voyage.md)
+[Viewer](../../../../../clients/voyage/README.md) · [Requirements](../../../../reqs/2026/12/23/req-voyage.md)
 
 ## Summary
 

@@ -45,4 +45,4 @@ The user wants a fourth way to watch live work: small cartoon planes, like the o
 
 Steering by hand, take-off and landing, real aerodynamics, night, sound, a map, exact geography, and keeping the flight after the window closes. Replays show no balloons, because Git changes are not saved.
 
-Living docs changed: [README](../../../../../README.md), [简体中文](../../../../../README.zh-CN.md), [reference](../../../../../docs/reference.md), [Living Type](../../../../../godot/README.md), [docs index](../../../../README.md). New: Plane, `godot-plane/README.md`. Nothing is superseded.
+Living docs changed: [README](../../../../../README.md), [简体中文](../../../../../README.zh-CN.md), [reference](../../../../../docs/reference.md), [Living Type](../../../../../clients/living-type/README.md), [docs index](../../../../README.md). New: Plane, `godot-plane/README.md`. Nothing is superseded.

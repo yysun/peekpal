@@ -1,0 +1,1 @@
+../shared/story_client.gd

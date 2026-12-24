@@ -50,7 +50,7 @@
 ```sh
 git clone https://github.com/yysun/peekpal.git "$HOME/peekpal"
 cd "$HOME/peekpal"
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-space --import
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path clients/voyage --import
 npm run show:godot-space
 ```
 
@@ -88,20 +88,20 @@ node "$HOME/peekpal/bin/peekpal.js" serve
 **Voyage**
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-space" -- --project="$(pwd -P)"
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/clients/voyage" -- --project="$(pwd -P)"
 ```
 
 **Kart**（第一条命令只需运行一次）
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path "$HOME/peekpal/godot-kart" --import
-/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-kart" -- --project="$(pwd -P)"
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path "$HOME/peekpal/clients/kart" --import
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/clients/kart" -- --project="$(pwd -P)"
 ```
 
 **Plane**
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/godot-plane" -- --project="$(pwd -P)"
+/Applications/Godot.app/Contents/MacOS/Godot --path "$HOME/peekpal/clients/plane" -- --project="$(pwd -P)"
 ```
 
 **Living Type**
@@ -151,4 +151,4 @@ npm run --silent report
 - **看不到助手的动态？** Claude Code 会计入子目录中的活动。Codex Desktop 则将不同的 Git 工作树和子目录视为独立项目。PeekPal 会跳过子代理、托管在 ChatGPT 中的对话，以及混有多个账号记录的 Codex 项目。
 - **有动态，摘要却没更新？** Codex 在工具执行结束后才记录这次调用。仅有工具调用不会触发摘要更新。先等助手回复。如果摘要仍未更新，请检查服务端的报错信息，并运行 `ollama list` 确认已安装 `gemma4:e4b`。
 
-[Voyage 操作指南](godot-space/README.md#move-around) · [Kart 说明](godot-kart/README.md)（英文） · [Plane 说明](godot-plane/README.md)（英文） · [Living Type 回放说明](godot/README.md#replay) · [终端命令与技术参考](docs/reference.md)（英文）
+[Voyage 操作指南](clients/voyage/README.md#move-around) · [Kart 说明](clients/kart/README.md)（英文） · [Plane 说明](clients/plane/README.md)（英文） · [Living Type 回放说明](clients/living-type/README.md#replay) · [终端命令与技术参考](docs/reference.md)（英文）

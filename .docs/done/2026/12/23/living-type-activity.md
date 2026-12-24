@@ -1,6 +1,6 @@
 # Live activity in Living Type
 
-[Viewer](../../../../../godot/README.md) · [Event reference](../../../../../README.md#live-activity) · [Server delivery](live-activity.md)
+[Viewer](../../../../../clients/living-type/README.md) · [Event reference](../../../../../README.md#live-activity) · [Server delivery](live-activity.md)
 
 ## Summary
 

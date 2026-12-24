@@ -2,7 +2,7 @@
 
 23 December 2026 · Story `voyage`
 
-> **Reconstructed on 23 December 2026, after the work was done**, from the chats, commits and code at `aa71fd5`. Nobody approved this text before the work. No plan or test spec was written, then or now. The [README](../../../../../godot-space/README.md) describes current behaviour.
+> **Reconstructed on 23 December 2026, after the work was done**, from the chats, commits and code at `aa71fd5`. Nobody approved this text before the work. No plan or test spec was written, then or now. The [README](../../../../../clients/voyage/README.md) describes current behaviour.
 
 The operator liked [Living Type](req-living-type.md) and wanted to keep its timing and reactions, but asked for a 3D viewer that was "more interesting and creative, all about visual effect". Two gaps came up along the way: Git changes were hard to notice, and 3D text should be an object you can turn back to, not "a screen print".
 

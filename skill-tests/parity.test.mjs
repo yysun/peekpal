@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { source } from './skill.js'
 
-const server = join(import.meta.dirname, '..')
+const server = join(import.meta.dirname, '../server')
 for (const [name, theirs] of [['rates.json', 'src/rates.json'], ['local-update.md', 'prompts/local-update.md']])
   test(name + ' is the same in the skill and the server', () =>
     assert.equal(readFileSync(join(source, 'common', name), 'utf8'), readFileSync(join(server, theirs), 'utf8')))
