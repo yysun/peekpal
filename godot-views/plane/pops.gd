@@ -44,7 +44,11 @@ func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> La
 	plane.add_child(l); l.position = Vector3(0, 2.1, 0); pop(l, 0.0)
 	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "modulate:a", 0.0, 0.5); t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.5); t.tween_callback(l.queue_free); return l
 
-func launch(plane: Node3D) -> void: plane.color("start", plane.tint); tell(plane, "go!", Color(1.0, 0.95, 0.84))
+func launch(plane: Node3D) -> void:
+	plane.color("start", plane.tint)
+	for label in plane.get_children():
+		if label is Label3D and label.text == "go!": label.queue_free()
+	tell(plane, "go!", Color(1.0, 0.95, 0.84), INK, 2.8)
 
 # --- Stories
 
@@ -126,7 +130,7 @@ func work(kind: String, text: String, plane: Node3D) -> void:
 
 # How much changed in the project is only text, at once. A newer total replaces the older one.
 func changes(text: String, plane: Node3D) -> void:
-	for l in plane.get_children(): if l is Label3D and l.has_meta("long"): l.free()
+	for l in plane.get_children(): if l is Label3D and l.has_meta("long") and l.text != "go!": l.free()
 	tell(plane, text, TINT.edit.lerp(Color.WHITE, 0.55), INK, 6.0)
 
 # A failure is a storm cloud ahead, and the plane flies through it. Another one before it gets there makes it bigger.

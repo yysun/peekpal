@@ -5,12 +5,16 @@ import assert from 'node:assert/strict'
 export async function checkSession({ chat, event, agent, user, launch, until, show, stories, wait, work, output }) {
   const session = chat(user('private prompt'))
   const closed = launch('--session=' + session.file)
-  const events = () => output().match(/^(?:turn\.\w+|tool\.finished(?: failed)?|floating headline)$/gm) ?? []
+  const events = () => output().match(/^(?:turn\.\w+|user\.followup|tool\.finished(?: failed)?|floating headline)$/gm) ?? []
   const expect = async expected => {
     await until(() => events().length >= expected.length, 15, expected.at(-1))
     assert.deepEqual(events(), expected)
   }
   const expected = ['turn.started']
+  await expect(expected)
+  const extra = event('item_completed',{item:{type:'UserMessage',id:'extra',content:[{type:'Text',text:'private prompt two'}]}})
+  session.append(extra + extra + user('private prompt two'))
+  expected.push('user.followup')
   await expect(expected)
   const progress = async text => {
     if (!stories) return

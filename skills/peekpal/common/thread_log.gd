@@ -13,6 +13,7 @@ var latest := ""
 var latest_id := ""
 var seen := {}
 var echoes := {}
+var last_user := {}
 var commands := 0
 var started := 0
 var pending := PackedByteArray()
@@ -53,6 +54,7 @@ func finish(out: Array, outcome: String) -> void:
 	latest_id = ""
 	seen.clear()
 	echoes.clear()
+	last_user.clear()
 
 func read_chunk(file: FileAccess, out: Array) -> void:
 	file.seek(offset)
@@ -111,7 +113,7 @@ static func plain(value) -> String:
 	if value is Array:
 		var parts := PackedStringArray()
 		for part in value:
-			if not part is Dictionary or part.get("type") not in ["Text","text","output_text"] or not part.get("text") is String: return ""
+			if not part is Dictionary or part.get("type") not in ["Text","text","input_text","output_text"] or not part.get("text") is String: return ""
 			parts.append(part.text)
 		value = " ".join(parts)
 	if not value is String: return ""
@@ -121,12 +123,28 @@ func exclude(value) -> void:
 	var text := plain(value)
 	if text != "" and text.length() <= 1800 and echoes.size() < 4096: echoes[text.sha256_text()] = true
 
+# The turn start covers its opening message. Pair mirrored event/item
+# records without putting the message itself into the activity stream.
+func user(source: String, id, content, out: Array) -> void:
+	exclude(content)
+	if id is String and not id.is_empty():
+		var key: String = "user:" + source + ":" + id
+		if seen.has(key): return
+		seen[key] = true
+	var digest := RegEx.create_from_string(r"\s+").sub(plain(content)," ",true).sha256_text()
+	if not last_user.is_empty() and last_user.source != source and last_user.digest == digest:
+		last_user.digest = ""
+		return
+	if not last_user.is_empty(): out.append(event("user.followup"))
+	last_user = {"source":source,"digest":digest}
+
 func consume(p: Dictionary, out: Array) -> void:
 	if p.get("type") == "token_count":
 		var tokens := usage.read(p.get("info"), turn != "" and p.get("turn_id", turn) == turn)
 		if not tokens.is_empty(): out.append(event("model.replied", {"tokens":tokens, "total":total()}))
 		return
 	var id = p.get("turn_id", turn)
+	if id == null and p.get("type") == "user_message": id = turn
 	if not id is String or id.is_empty(): return
 	if p.get("type") == "task_started" and id != turn:
 		finish(out, "interrupted")
@@ -139,13 +157,14 @@ func consume(p: Dictionary, out: Array) -> void:
 	match p.get("type"):
 		"task_complete", "turn_aborted":
 			finish(out, "completed" if p.type == "task_complete" else "interrupted")
-		"user_message": exclude(p.get("message"))
+		"user_message": user("event",p.get("id"),p.get("message"),out)
 		"exec_command_begin", "exec_command_end": exclude_command(p)
 		"item_completed":
 			var item = p.get("item")
 			if not item is Dictionary or not item.get("id") is String or item.id.is_empty(): return
 			match item.get("type"):
-				"UserMessage": exclude(item.get("content"))
+				"UserMessage":
+					if item.get("role","user") == "user": user("item",item.id,item.get("content"),out)
 				"AgentMessage": progress(item, out)
 				"McpToolCall": exclude(item.get("output"))
 				"CommandExecution", "FileChange":

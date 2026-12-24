@@ -20,4 +20,4 @@ No automatic pulls, background daemon management, stored preferences, new provid
 
 - [x] Provide a self-contained skills/peekpal directory and a build script that copies the four views into one project and verifies them with Godot. No skill ZIP. Preserve .agents/skills/peekpal as the development entry. No publication, new remote or change to the user's global link.
 
-- [x] Restore live Plane balloons for new commits in the watched project. No old commits at startup, duplicates, other worktree changes or fabricated commits from tool activity. Preserve the stable camera and keep Git data out of narration.
+- [x] Show live Plane balloons for new commits in any linked worktree of the same repository. Keep session selection and narration scoped to the current physical workspace. No old commits at startup, duplicates, unrelated repositories or fabricated commits from tool activity. Preserve the stable camera and keep Git data out of narration.

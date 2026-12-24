@@ -11,6 +11,14 @@ func run() -> void:
 	scene.awake_to = 1.0
 	var data := {"turn":"test","app":"codex","kind":"command","tool":"test","ok":true}
 	scene.act.receive("turn.started", data)
+	var first = scene.pilot("test")
+	var labels = func(): return first.get_children().filter(func(n): return n is Label3D and n.text == "go!" and not n.is_queued_for_deletion())
+	var opening = labels.call()
+	scene.act.receive("user.followup",data)
+	var followup = labels.call()
+	if opening.size() != 1 or followup.size() != 1 or opening[0] == followup[0]:
+		quit(2)
+		return
 	var moves := []
 	var inside := true
 	var zoom := 0.0
