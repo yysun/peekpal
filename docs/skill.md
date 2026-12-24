@@ -71,9 +71,9 @@ Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. *
 
 ## Your messages in Plane
 
-Plane shows the first line of each message you send, cut to about 40 letters, for 5 seconds. **Keep this in mind when you share your screen.** To see only **go!**, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
+Plane shows each message you send, cut to about 160 letters, for 5 to 8 seconds. **Keep this in mind when you share your screen.** To see only **go!**, close the window and launch with `PEEKPAL_PROMPT_CUE=0`. An open window keeps the setting it started with.
 
-Very short messages, pasted blocks and lines that look like they hold a password, key, token or email address show **go!** instead, and so do turns that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed, and other views never show them.
+Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere show **go!** instead, and so do turns that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed, and other views never show them.
 
 ## Development
 

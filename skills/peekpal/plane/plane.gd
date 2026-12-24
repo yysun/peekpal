@@ -61,7 +61,7 @@ func build() -> void:
 
 # What its tool does, below it. Quick tools take turns, so each stays long enough to read, and the last one stays a little.
 const READ := 1.4
-const STAY := 3.0
+const STAY := 1.5
 var font: Font
 var tool_text := Label3D.new()
 var tool_age := 0.0

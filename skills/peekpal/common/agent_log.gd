@@ -182,18 +182,18 @@ func held(text: String) -> bool:
 static var pasted := RegEx.create_from_string(r"(?s)<pasted_content[^>]*>.*?(?:</pasted_content[^>]*>|$)")
 static var spaces := RegEx.create_from_string(r"\s+")
 
-# The first line typed, cut to about 40 letters. Pasted blocks are dropped. When a line is held back,
+# What was typed, as one line cut to about 160 letters. Pasted blocks are dropped. When it is held back,
 # or as short as "yes", the plane keeps "go!".
 func cue(value, out: Array) -> void:
 	if not cues: return
 	if value is Array: value = "\n".join(value.filter(func(part): return part is Dictionary and part.get("text") is String).map(func(part): return part.text))
 	if not value is String: return
-	var line := spaces.sub(pasted.sub(value, "", true).strip_edges().get_slice("\n", 0), " ", true).strip_edges()
+	var line := spaces.sub(pasted.sub(value, "", true), " ", true).strip_edges()
 	# Bytes, so that a few Chinese characters count as a real message.
 	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
-	out.append(event("user.words", {"text":clip(line)}))
+	out.append(event("user.words", {"text":clip(line, 160)}))
 
-static func clip(line: String, room := 40) -> String:
+static func clip(line: String, room: int) -> String:
 	for i in line.length():
 		room -= 2 if line.unicode_at(i) >= 0x2E80 else 1
 		if room >= 0: continue

@@ -252,12 +252,12 @@ test('the start of a message leaves the reader only when asked for, and never in
   const item = (id, text) => event('item_completed', { item: { type: 'UserMessage', id, content: [{ type: 'Text', text }] } })
   codex.append(event('task_started') + item('one', 'Make the clouds softer\nand more') + user('Make the clouds softer\nand more') + item('two', 'Then check the replay'))
   const typed = ['yes', 'my password is hunter2', '<pasted_content id="1">\nconfidential log\n</pasted_content>', '把飞机的颜色改成绿色',
-    'Please make every single balloon rise a little more slowly today', `I still see 'go!' in plane/pops.gd`, 'use sk-abcdefgh12345 here', 'log in as me@example.org']
+    'Please make every single balloon rise a little more slowly today, then look at the picture and tell me whether the clouds still cover the planes when there are many of them in the sky', 'Paint the wings\npassword is hunter2', `I still see 'go!' in plane/pops.gd`, 'use sk-abcdefgh12345 here', 'log in as me@example.org']
   claude.append(typed.map(text => claudeUser(text)).join('') + claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }))
   for (const one of [quiet, r]) await one.until((name, d) => name === 'turn.finished' && d.outcome === 'completed' && d.app === 'claude', 'end')
   const words = app => r.seen().filter(([name, d]) => name === 'user.words' && d.app === app).map(([, d]) => d.text)
-  assert.deepEqual(words('codex'), ['Make the clouds softer', 'Then check the replay'])
-  assert.deepEqual(words('claude'), ['把飞机的颜色改成绿色', 'Please make every single balloon rise a…', `I still see 'go!' in plane/pops.gd`])
+  assert.deepEqual(words('codex'), ['Make the clouds softer and more', 'Then check the replay'])
+  assert.deepEqual(words('claude'), ['把飞机的颜色改成绿色', 'Please make every single balloon rise a little more slowly today, then look at the picture and tell me whether the clouds still cover the planes when there are…', `I still see 'go!' in plane/pops.gd`])
   // Each one follows the event whose "go!" it replaces.
   const seen = r.seen().filter(([name]) => name !== 'headline')
   seen.forEach(([name, d], i) => { if (name === 'user.words') assert.match(seen[i - 1][0], /^(turn\.started|user\.followup)$/, d.text) })

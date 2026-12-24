@@ -53,7 +53,9 @@ func cue(plane: Node3D, text: String, stay: float) -> void:
 	for label in plane.get_children():
 		if label is Label3D and label.has_meta("cue"): label.queue_free()
 	var l := tell(plane, text, Color(1.0, 0.95, 0.84), INK, stay); l.set_meta("cue", true)
-	if text != "go!": l.pixel_size = 0.004 # A sentence at full size hides the planes beside it.
+	if text == "go!": return
+	# A sentence at full size hides the planes beside it. A long one takes a second line, upwards.
+	l.pixel_size = 0.004 if text.length() < 50 else 0.0034; l.width = 13.0 / l.pixel_size; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; l.position.y = 1.8
 
 # --- Stories
 
