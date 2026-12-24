@@ -1,0 +1,215 @@
+# What PeekPal knows about one chat, the same for every agent. It reads the log in steps and turns
+# facts into events for the views and messages for stories. An agent extends this with a translator:
+# accept() takes a row and calls begin, finish, tool, progress, cue and chat.write. Runs on the scan worker.
+# Only public progress, usage counts, estimated cost, tool outcomes and the start of a typed message
+# leave as events. The chat stays in memory. Never log raw input.
+extends RefCounted
+
+var usage := preload("res://common/usage.gd").new()
+var app := ""
+var chat := preload("res://common/story_chat.gd").new()
+var cues := false # Let the start of a typed message leave this reader, for Plane. The launcher turns it on.
+var number: int
+var owners: Array
+var offset: int
+var initial_end: int
+var turn := ""
+var latest := ""
+var latest_id := ""
+var seen := {}
+var echoes := {}
+var running := {} # Tools at work. Codex only records them once they finish.
+var commands := 0
+var started := 0.0 # Unix seconds from the log, so a turn read late keeps its real length.
+var at := 0.0 # The time of the row being read.
+var dormant := false # Quiet for too long at launch. Not shown until its next row arrives.
+var pending := PackedByteArray()
+var skipping := false
+var last_event := 0.0
+var history := []
+var skipped_until := 0.0
+const LIMIT := 4194304
+const QUIET := 900.0
+
+func _init(label: int, identity: Array, start: int, end: int) -> void:
+	number = label
+	owners = identity
+	offset = start
+	initial_end = end
+
+static func decode(line: String):
+	var parser := JSON.new()
+	return parser.data if parser.parse(line) == OK else null
+
+func event(name: String, fields := {}) -> Dictionary:
+	var data := {"turn":str(number) + "-" + turn, "session":number, "app":app}
+	data.merge(fields)
+	return {"event":name, "data":data}
+
+func total() -> Dictionary:
+	var result := usage.snapshot()
+	result.elapsedMs = int(maxf(0.0, at - started) * 1000.0)
+	result.tools = {"finished":commands}
+	return result
+
+# A turn. Work that goes on without a new message is part of the same story.
+func begin(id: String, out: Array, new_story := true) -> void:
+	turn = id
+	usage.reset_turn()
+	commands = 0
+	started = at
+	if new_story: chat.open(id)
+	out.append(event("turn.started"))
+
+func finish(out: Array, outcome: String) -> void:
+	if turn != "":
+		chat.state = {"completed":"ended","interrupted":"interrupted"}.get(outcome,chat.state)
+		out.append(event("turn.finished", {"outcome":outcome, "total":total()}))
+	turn = ""
+	dormant = false
+	latest = ""
+	latest_id = ""
+	seen.clear()
+	echoes.clear()
+	running.clear()
+
+# The file went away. A turn that was never shown needs no ending.
+func withdraw(out: Array) -> void:
+	at = Time.get_unix_time_from_system()
+	if not dormant: finish(out, "interrupted")
+
+func announce(out: Array) -> void:
+	out.append(event("turn.started", {"total":total()}))
+	if latest != "": out.append(event("progress", {"text":latest}))
+	for id in running: out.append(event("tool.started", {"tool":id, "kind":running[id]}))
+
+func read_chunk(file: FileAccess, out: Array) -> void:
+	file.seek(offset)
+	var end := initial_end if initial_end else file.get_length()
+	if end > offset:
+		var bytes := file.get_buffer(mini(end-offset, 1048576))
+		offset += bytes.size()
+		var start := 0
+		while start < bytes.size():
+			var newline := bytes.find(10, start)
+			var stop := bytes.size() if newline < 0 else newline
+			if stop - start + pending.size() > LIMIT:
+				if not skipping: too_long()
+				skipping = true
+				pending.clear()
+			if not skipping: pending.append_array(bytes.slice(start, stop))
+			if newline < 0: break
+			if not skipping:
+				var row = decode(pending.get_string_from_utf8())
+				if row is Dictionary: accept(row, out)
+			skipping = false
+			pending.clear()
+			start = newline + 1
+	if initial_end and offset >= initial_end:
+		initial_end = 0
+		if turn != "":
+			at = Time.get_unix_time_from_system()
+			dormant = last_event > 0 and at - last_event >= QUIET
+			if not dormant: announce(out)
+
+func accept(_row: Dictionary, _out: Array) -> void: pass
+func consume(_row: Dictionary, _out: Array) -> void: pass
+func continues(_row: Dictionary) -> bool: return true
+func too_long() -> void: chat.gap()
+
+func clock(row: Dictionary) -> bool:
+	var stamp = row.get("timestamp")
+	var stamped: bool = stamp is String and stamp.length() >= 19
+	at = Time.get_unix_time_from_system()
+	if stamped:
+		at = Time.get_unix_time_from_datetime_string(stamp.left(19))
+		if stamp.substr(19,1) == ".": at += stamp.substr(20,3).rpad(3,"0").to_float() / 1000.0
+	chat.clock(at if stamped else 0.0, stamp if stamped else "")
+	return stamped
+
+# Initial reads populate replay without animating historical turns as live.
+func record(row: Dictionary, out: Array) -> void:
+	var fresh := []
+	var stamped := clock(row)
+	var unseen := dormant
+	if dormant and continues(row):
+		dormant = false
+		unseen = false
+		announce(out)
+	consume(row, fresh)
+	# Another turn replaced one that was never shown. Its ending belongs to replay only.
+	if not initial_end: out.append_array(fresh.slice(1) if unseen and not dormant else fresh)
+	if not stamped: return
+	last_event = at
+	if last_event < Time.get_unix_time_from_system() - 604800: return
+	for entry in fresh:
+		if entry.event == "user.words": continue # Live only. Replay keeps "go!".
+		entry.at = last_event
+		history.append(entry)
+	if history.size() > 5000:
+		skipped_until = history[999].at
+		history = history.slice(1000)
+
+static func plain(value) -> String:
+	if value is Array:
+		var parts := PackedStringArray()
+		for part in value:
+			if not part is Dictionary or part.get("type") not in ["Text","text","input_text","output_text"] or not part.get("text") is String: return ""
+			parts.append(part.text)
+		value = " ".join(parts)
+	if not value is String: return ""
+	return value.strip_edges().replace("\n"," ").replace("\t"," ")
+
+# Prompts, tool inputs and tool outputs of this turn, as hashes. Progress never repeats one of them.
+func exclude(value) -> void:
+	var text := plain(value)
+	if text != "": echoes[text.sha256_text()] = true
+
+# The one rule for text on screen, for every agent: a credential or an account id is held back. Quotes,
+# paths and commands show. Text comes here as one line, and before it is cut.
+static var credential := RegEx.create_from_string(r"(?i)[\p{Cc}\p{Cf}]|-----BEGIN|bearer\b|sk-[\w-]{8}|passw|passphrase|api[ _-]?key|secret|credential|token\s*[:=]|authorization|cookie|://[^/\s]*@|[\w.+-]+@[\w.-]+|\b(?=[\w+/=-]*\d)(?=[\w+/=-]*[a-z])[\w+=-]{20,}")
+func held(text: String) -> bool:
+	return credential.search(text) != null or owners.any(func(v): return text.contains(v))
+
+static var pasted := RegEx.create_from_string(r"(?s)<pasted_content[^>]*>.*?(?:</pasted_content[^>]*>|$)")
+static var spaces := RegEx.create_from_string(r"\s+")
+
+# The first line typed, cut to about 40 letters. Pasted blocks are dropped. When a line is held back,
+# or as short as "yes", the plane keeps "go!".
+func cue(value, out: Array) -> void:
+	if not cues: return
+	if value is Array: value = "\n".join(value.filter(func(part): return part is Dictionary and part.get("text") is String).map(func(part): return part.text))
+	if not value is String: return
+	var line := spaces.sub(pasted.sub(value, "", true).strip_edges().get_slice("\n", 0), " ", true).strip_edges()
+	# Bytes, so that a few Chinese characters count as a real message.
+	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
+	out.append(event("user.words", {"text":clip(line)}))
+
+static func clip(line: String) -> String:
+	var room := 40
+	for i in line.length():
+		room -= 2 if line.unicode_at(i) >= 0x2E80 else 1
+		if room >= 0: continue
+		var cut := line.left(i)
+		var gap := cut.rfind(" ")
+		return (cut.left(gap) if gap > i / 2 else cut).rstrip(" ,.;:") + "…"
+	return line
+
+func tool(id: String, kind: String, ok: bool, out: Array) -> void:
+	seen[id] = true
+	commands += 1
+	chat.count(kind, ok)
+	out.append(event("tool.finished", {"tool":id, "kind":kind, "ok":ok}))
+
+# What the agent says while it works. An empty text takes back what the same message said before.
+func progress(id: String, content, out: Array) -> void:
+	var text := plain(content)
+	if held(text) or echoes.has(text.sha256_text()):
+		text = ""
+	if seen.get(id) == text.sha256_text(): return
+	if seen.has(id) and latest_id != id and not latest_id.is_empty(): return
+	seen[id] = text.sha256_text()
+	if text == "" and latest_id != id: return
+	latest_id = id
+	latest = text if text.length() <= 300 else text.left(299) + "…"
+	out.append(event("progress", {"text":latest}))

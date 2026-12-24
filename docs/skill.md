@@ -37,7 +37,7 @@ Each meaningful model update replaces one private JSON file in `~/.peekpal/skill
 
 When you select a model, the skill restores the JSON story once. If it is missing or unusable, the skill tries `usage.sqlite` in the same storage root in read-only mode. **The SQLite fallback is keyed only by project path and may include other accounts or agents.** Those topics can carry into your next saved update. The skill never creates or updates SQLite. If neither source works, the story starts fresh. **No Ollama** skips both stores and leaves existing files in place. To forget a skill story, close the viewer and delete its JSON file. The SQLite fallback remains available.
 
-A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine or failed updates leave the last story in place. A story stays on screen while it keeps up. New progress from Claude replaces a story restored from disk, and one that is two minutes behind, until the next one is written. The footer shows **Ollama** only while a story leads. Until the first story arrives, the viewer shows filtered progress. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
+A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine or failed updates leave the last story in place. The newest words lead: a progress message from any agent replaces the story on screen until the next story is written. The footer shows **Ollama** only while a story leads. Until the first story arrives, the viewer shows filtered progress. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
 
 ## Install
 
@@ -61,7 +61,7 @@ Only sessions in the exact workspace count. Aliases resolving to the same folder
 
 For Claude Code, it reads the main chats of the last week that were started in this exact folder, under `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. As in the CLI, a turn counts if it began in the folder or below it, because Claude's folder moves with every `cd`. A nested Git worktree counts as its own workspace. Subagents are skipped, and so are chats started elsewhere that moved here later. Only text that Claude followed with more work can become a headline, never its final answer.
 
-In direct mode, the latest eligible commentary becomes a floating headline. Some updates are withheld to limit exposure of command output, prompts and credentials. This filter cannot guarantee secrecy. A turn without commentary still shows tool activity. MCP, web, image and helper-agent calls appear as activity without their names or content. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory and writes diagnostic counts and event types to its cache.
+Every progress message of an agent becomes a headline as soon as it is in the log, cut to 300 letters. **Quotes, file names, paths and commands in it show on screen.** Only text that looks like a password, key, token or email address, or that repeats a prompt or tool output word for word, is held back. This filter cannot guarantee secrecy. Final answers never show. A turn without commentary still shows tool activity. MCP, web, image and helper-agent calls appear as activity without their names or content. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory and writes diagnostic counts and event types to its cache.
 
 ## Replay
 
@@ -93,11 +93,13 @@ They install a copy of the folder on disposable homes and open no window. Only t
 | --- | --- |
 | `host.gd` | Keep the reader and timeline alive, switch views, restore active turns and update the picker and footer. |
 | `session.gd` | Select the Claude Code and Codex Desktop chats of the workspace and supply live events and replay snapshots. |
-| `thread_log.gd`, `claude_log.gd` | Decode one Codex or Claude Code chat incrementally and filter its text. Keep the rules in step with `server/src/activity.js`. |
+| `agent_log.gd` | Read one chat step by step and turn facts into events for the views and messages for stories. Holds the one rule for which text may show. |
+| `codex_log.gd`, `claude_log.gd` | Translate one agent’s log rows into those facts. Keep the rules for turns and tools in step with `server/src/activity.js`. |
 | `commit_watch.gd` | Track Git tips across the repository’s worktrees off the render thread and send aggregate counts to the live view. |
 | `model_picker.gd`, `ollama.gd` | Discover local chat models on request, recheck locality and schedule one story request at a time. |
 | `story_cache.gd` | Read and atomically replace the latest JSON story for one workspace and verified owner. |
-| `story_chat.gd`, `story.gd` | Read the optional SQLite fallback, select eligible Codex messages, format local story requests and merge workstreams. |
+| `story_chat.gd` | Keep a chat’s recent messages, state and counts in memory for a day, and pick what a story gets. |
+| `story.gd` | Read the optional SQLite fallback, format local story requests and merge workstreams. |
 | `shell.gd` | Escape arguments and start every system program. Never call `OS.execute` directly. |
 | `usage.gd`, `rates.json` | Count tokens and estimate per-turn API cost. |
 | `replay.gd`, `controls.gd` | Select time ranges, pause, seek, restore live activity and handle keyboard input. |
@@ -106,4 +108,4 @@ They install a copy of the folder on disposable homes and open no window. Only t
 
 Kart includes the [Kenney Car Kit license](../skills/peekpal/kart/kit/License.txt).
 
-To add an agent, write two small readers for its log format in `common/`: a live one that extends `thread_log.gd` and a story one that extends `story_chat.gd`, returned from the live reader’s `story_chat()`. Then find its files in `session.gd`. The Ollama and story scripts name no agent and need no change. `claude_log.gd` and `story_claude_chat.gd` are the shorter example.
+To add an agent, write one translator in `common/` that extends `agent_log.gd`, as `claude_log.gd` does, and find its files in `session.gd`. The translator reports facts only: `begin` and `finish` a turn, `tool`, `progress`, `cue` for a typed message, and `chat.write` for a story. The views, the text rule and Ollama need no change.

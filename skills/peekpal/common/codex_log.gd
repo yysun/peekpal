@@ -1,0 +1,139 @@
+# Translates one eligible Codex Desktop log, with the rules of server/src/activity.js and history.js.
+extends "res://common/agent_log.gd"
+
+# The same kinds as server/src/activity.js. Commands and edits have their own rules in consume.
+const KINDS := {"ImageView":"read", "WebSearch":"web", "McpToolCall":"tool", "DynamicToolCall":"tool", "CollabAgentToolCall":"agent"}
+var last_user := {}
+var paths := {}
+
+func _init(label: int, identity: Array, start: int, end: int) -> void:
+	super(label, identity, start, end)
+	app = "codex"
+
+func accept(row: Dictionary, out: Array) -> void:
+	if not row.get("payload") is Dictionary: return
+	match row.get("type"):
+		"event_msg": record(row, out)
+		"turn_context": usage.model = str(row.payload.get("model",""))
+		"response_item":
+			clock(row)
+			response(row.payload)
+
+func continues(row: Dictionary) -> bool:
+	return row.payload.get("turn_id", turn) == turn
+
+func assistant(item: Dictionary) -> void:
+	var kind: String = {"commentary":"progress","final_answer":"answer"}.get(item.get("phase"),"")
+	chat.write(kind,item.get("content") if item.get("role","assistant") == "assistant" else null,"assistant",item.get("id"))
+
+# The model's own copy of the messages. It is only for stories, and names what a person typed.
+func response(p: Dictionary) -> void:
+	var meta = p.get("internal_chat_message_metadata_passthrough")
+	if turn == "" or p.get("type") != "message" or not meta is Dictionary or meta.get("turn_id") != turn or not p.get("content") is Array: return
+	if p.get("role") == "assistant" and p.get("status") == "completed" and not chat.index.has("assistant:" + str(p.get("id"))):
+		if p.content.all(func(v): return v is Dictionary and v.get("type") == "output_text" and v.get("text") is String): assistant(p)
+	if p.get("role") != "user": return
+	var kinds = meta.get("content_item_kinds")
+	var parts = meta.get("content_item_metadata")
+	if not kinds is Array or not parts is Array or parts.size() != p.content.size() or kinds.size() != parts.size(): return
+	var authored := []
+	for i in parts.size():
+		if not parts[i] is Dictionary or not parts[i].get("provenance") is Dictionary or parts[i].provenance.get("type") != "user": continue
+		var part = p.content[i]
+		if not part is Dictionary: continue
+		if (kinds[i] == "user.text" and part.get("type") == "input_text") or (kinds[i] == "user.image" and part.get("type") == "input_image"): authored.append(part)
+	chat.write("user",authored,"response",p.get("id"))
+
+# The turn start covers its opening message. Pair mirrored event/item
+# records without putting the message itself into the activity stream.
+func user(source: String, id, content, out: Array) -> void:
+	exclude(content)
+	chat.write("user",content,source,id)
+	if id is String and not id.is_empty():
+		var key: String = "user:" + source + ":" + id
+		if seen.has(key): return
+		seen[key] = true
+	var digest := RegEx.create_from_string(r"\s+").sub(plain(content)," ",true).sha256_text()
+	if not last_user.is_empty() and last_user.source != source and last_user.digest == digest:
+		last_user.digest = ""
+		return
+	if not last_user.is_empty(): out.append(event("user.followup"))
+	last_user = {"source":source,"digest":digest}
+	cue(content, out)
+
+func consume(row: Dictionary, out: Array) -> void:
+	var p: Dictionary = row.payload
+	if p.get("type") == "token_count":
+		var tokens := usage.read(p.get("info"), turn != "" and p.get("turn_id", turn) == turn)
+		if not tokens.is_empty(): out.append(event("model.replied", {"tokens":tokens, "total":total()}))
+		return
+	var id = p.get("turn_id", turn)
+	if id == null and p.get("type") == "user_message": id = turn
+	if not id is String or id.is_empty(): return
+	if p.get("type") == "task_started" and id != turn:
+		finish(out, "interrupted")
+		last_user.clear()
+		paths.clear()
+		begin(id, out)
+		chat.files = {"added":0,"updated":0,"deleted":0,"distinct":0}
+		chat.partial = false
+		chat.touch()
+	if id != turn: return
+	match p.get("type"):
+		"task_complete", "turn_aborted":
+			finish(out, "completed" if p.type == "task_complete" else "interrupted")
+			chat.touch()
+		"user_message": user("event",p.get("id"),p.get("message"),out)
+		"exec_command_begin", "exec_command_end": exclude_command(p)
+		"item_completed":
+			var item = p.get("item")
+			if not item is Dictionary or not item.get("id") is String or item.id.is_empty(): return
+			var kind = KINDS.get(item.get("type"))
+			if item.get("type") == "Extension": kind = "web" if item.get("kind") == "web.search" else "tool"
+			if kind != null:
+				exclude(item.get("output"))
+				if not seen.has(item.id): tool(item.id, kind, item.get("status") not in ["failed","declined"] and not item.get("exit_code"), out)
+				return
+			match item.get("type"):
+				"UserMessage":
+					if item.get("role","user") == "user": user("item",item.id,item.get("content"),out)
+				"AgentMessage":
+					assistant(item)
+					if item.get("phase") not in ["commentary","final_answer"]: chat.partial = true
+					chat.touch()
+					progress(item.id, item.get("content") if item.get("phase") == "commentary" and item.get("role","assistant") == "assistant" else null, out)
+				"CommandExecution", "FileChange":
+					exclude_command(item)
+					if seen.has(item.id): return
+					var edit: bool = item.type == "FileChange"
+					if not edit and not (item.get("exit_code") is float or item.get("exit_code") is int): return
+					tool(item.id, "edit" if edit else "command", item.get("status") == "completed" if edit else item.exit_code == 0, out)
+					if edit and item.get("status") == "completed": count_files(item.get("changes"))
+					chat.touch()
+
+# A tool between two equal messages means the second one was typed again.
+func tool(id: String, kind: String, ok: bool, out: Array) -> void:
+	super(id, kind, ok, out)
+	chat.write("tool","","tool",id)
+
+func count_files(changes) -> void:
+	if not changes is Dictionary: return
+	for path in changes:
+		if not changes[path] is Dictionary or str(path).strip_edges().is_empty(): continue
+		var field = {"add":"added","update":"updated","delete":"deleted"}.get(changes[path].get("type"))
+		if field:
+			chat.files[field] += 1
+			paths[path] = true
+	chat.files.distinct = paths.size()
+
+func exclude_command(item: Dictionary) -> void:
+	for key in ["aggregated_output","stdout","stderr","output","command"]: exclude(item.get(key))
+	if item.get("command") is Array:
+		for part in item.command: exclude(part)
+		if item.command.all(func(part): return part is String): exclude(" ".join(item.command))
+	if item.get("changes") is Dictionary:
+		for path in item.changes:
+			exclude(path)
+			var change = item.changes[path]
+			if change is Dictionary:
+				for key in ["move_path","content","unified_diff"]: exclude(change.get(key))

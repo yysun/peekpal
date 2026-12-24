@@ -171,12 +171,9 @@ func display_live() -> void:
 	else: view.display_headline(client.visible_text)
 	footer()
 
-# A story leads while it keeps up. Claude's progress takes over from one restored at launch,
-# and from one that has fallen behind, such as when Ollama stopped.
-const BEHIND := 120000
+# The newest words lead: a story until an agent says something, then that until the next story.
 func story_leads() -> bool:
-	if narrator.story.headline.is_empty(): return false
-	return client.claude_at == 0 or (narrator.story_at > 0 and client.claude_at - narrator.story_at < BEHIND)
+	return not narrator.story.headline.is_empty() and (client.visible_text == "" or client.said_at <= narrator.story_at)
 
 func live_text() -> String:
 	return narrator.story.headline if story_leads() else client.visible_text

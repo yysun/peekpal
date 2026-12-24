@@ -7,7 +7,7 @@ signal activity(event: String, data: Dictionary)
 signal narration(text: String)
 signal status(state: String, count: int)
 
-const Log = preload("res://common/thread_log.gd")
+const CodexLog = preload("res://common/codex_log.gd")
 const Shell = preload("res://common/shell.gd")
 const ClaudeLog = preload("res://common/claude_log.gd")
 var up := false
@@ -23,7 +23,7 @@ var last_status := ""
 var headlines := {}
 var active := {}
 var visible_text := ""
-var claude_at := 0 # When Claude last said something, in ticks.
+var said_at := 0 # When an agent last said something, in ticks.
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
 var cues := false
@@ -43,6 +43,7 @@ var claude_baseline := true
 var first_time := RegEx.create_from_string(r'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
 var unnamed := RegEx.create_from_string("[^a-zA-Z0-9]")
 var commits := preload("res://common/commit_watch.gd").new()
+# For text that Ollama writes. What agents say has its own rule in agent_log.gd.
 var pattern := RegEx.create_from_string(r"""(?i)[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|-----BEGIN|bearer\b|sk-[\w-]{8}|password|api[ _-]?key|secret|token\s*[:=]|authorization|cookie|[\w.+-]+@[\w.-]+|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
 var filename := RegEx.create_from_string(r"(?i)-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$")
 
@@ -111,12 +112,12 @@ func _process(delta: float) -> void:
 func dispatch(batch: Dictionary) -> void:
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
 	if batch.get("withdrawn", false):
-		claude_at = 0
+		said_at = 0
 		show("")
 		invalidate.emit()
 	if not up:
 		since = 0.0
-		claude_at = 0
+		said_at = 0
 		active.clear()
 		headlines.clear()
 		show("")
@@ -126,8 +127,8 @@ func dispatch(batch: Dictionary) -> void:
 		status.emit(batch.state, batch.count)
 	for item in batch.events:
 		var d: Dictionary = item.data
-		var said: bool = item.event == "progress" and d.app == "claude" and d.text != ""
-		if said: claude_at = Time.get_ticks_msec()
+		var said: bool = item.event == "progress" and d.text != ""
+		if said: said_at = Time.get_ticks_msec()
 		match item.event:
 			"turn.started":
 				active[d.turn] = d.session
@@ -158,7 +159,7 @@ func header(file: FileAccess, path: String) -> Dictionary:
 	var bytes := file.get_buffer(mini(65536, file.get_length()))
 	var end := bytes.find(10)
 	if end < 0: return {}
-	var row = Log.decode(bytes.slice(0,end).get_string_from_utf8())
+	var row = CodexLog.decode(bytes.slice(0,end).get_string_from_utf8())
 	if not row is Dictionary or row.get("type") != "session_meta": return {}
 	var m = row.get("payload")
 	if not m is Dictionary or m.get("id") != match_id.get_string(1) or m.get("originator") != "Codex Desktop" or not m.get("source") is String or m.source != "vscode" or not m.get("thread_source") is String or m.thread_source != "user" or m.get("parent_thread_id"): return {}
@@ -265,15 +266,14 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 		if not readers.has(id):
 			number += 1
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
-			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known, pattern) if is_claude else Log.new(number, account, info.meta.start, known, pattern)
+			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
 			reader.cues = cues
-			readers[id] = {"reader":reader, "inode":info.inode, "epoch":-1 if known else epoch, "cursor":0, "words":0}
+			readers[id] = {"reader":reader, "inode":info.inode, "epoch":-1 if known else epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
 		# Preserve the last observed byte boundary when enabling a model.
 		# A whole short turn can arrive before the first enabled scan.
-		if readers[id].epoch != epoch and log_reader.offset > log_reader.body and not log_reader.initial_end:
-			readers[id].cursor = log_reader.offset
-			readers[id].words = log_reader.words_revision
+		log_reader.chat.forget(Time.get_unix_time_from_system() - Chat.DAY)
+		if readers[id].epoch != epoch and readers[id].began and not log_reader.initial_end: told(readers[id])
 		if info.size == log_reader.offset and not log_reader.initial_end: continue
 		var source := FileAccess.open(info.path, FileAccess.READ)
 		if not source and FileAccess.file_exists(info.path): return blocked("unavailable")
@@ -282,6 +282,7 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 			cache.erase(info.path)
 			continue
 		log_reader.read_chunk(source, events)
+		readers[id].began = true
 		if log_reader.offset < info.size: more = true
 	if withdrawn or found.is_empty(): commits.reset()
 	else: commits.poll(project, events)
@@ -304,11 +305,16 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 			batch.evidence = {"cache":cache_file,"owners":owners,"sessions":sessions,"overview":Story.overview(project) if about else {}}
 	return batch
 
+# Everything up to here has been offered for a story.
+func told(entry: Dictionary) -> void:
+	entry.cursor = entry.reader.offset
+	entry.words = entry.reader.chat.said
+	entry.reader.chat.mark()
+
 # Build the model context off the render thread only when a request can
 # start. Offsets remain at the last attempted story during inference.
 func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 	var now := Time.get_unix_time_from_system()
-	var budget := 32 * Chat.MIB
 	var remaining := 12 * 1024
 	var sessions := []
 	var ids := found.keys()
@@ -320,9 +326,9 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 		var entry: Dictionary = readers[id]
 		if entry.epoch != epoch or entry.cursor != entry.reader.offset:
 			candidates.append(id)
-			if entry.epoch != epoch or entry.words != entry.reader.words_revision: spoke = true
+			if entry.epoch != epoch or entry.words != entry.reader.chat.said: spoke = true
 	if not spoke:
-		for id in candidates: readers[id].cursor = readers[id].reader.offset
+		for id in candidates: told(readers[id])
 		return []
 	ids = candidates
 	ids.sort_custom(func(a,b): return found[a].changed > found[b].changed)
@@ -330,20 +336,15 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 		var info: Dictionary = found[id]
 		var entry: Dictionary = readers[id]
 		var reader = entry.reader
-		var initial: bool = entry.epoch != epoch and (entry.cursor == 0 or entry.words == reader.words_revision)
-		var cursor: int = entry.cursor
+		var initial: bool = entry.epoch != epoch and (entry.cursor == 0 or entry.words == reader.chat.said)
 		entry.epoch = epoch
-		entry.words = reader.words_revision
-		entry.cursor = reader.offset
-		if info.changed < now-Chat.DAY or (initial and (reader.turn == "" or reader.dormant)): continue
-		var file := FileAccess.open(info.path,FileAccess.READ)
-		if not file or (info.has("meta") and header(file,info.path) != info.meta): return []
-		var snapshot: Chat = reader.story_chat()
-		budget -= snapshot.read(file,reader.body,reader.offset,cursor,budget)
-		var result := snapshot.digest(reader.number,now,initial,remaining,owners)
+		var result := {}
+		if info.changed >= now-Chat.DAY and not (initial and (reader.turn == "" or reader.dormant)):
+			result = reader.chat.digest(reader.number,now,initial,remaining,owners)
+		told(entry)
 		if not result.is_empty() and not result.chat.messages.is_empty():
 			sessions.append(result.chat)
 			remaining = result.remaining
-		if budget <= 0 or remaining <= 0: break
+		if remaining <= 0: break
 	sessions.sort_custom(func(a,b): return a.updatedAt > b.updatedAt)
 	return sessions if sessions.any(func(s): return s.messages.any(func(m): return m.appended)) else []

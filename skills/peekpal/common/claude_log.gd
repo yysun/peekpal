@@ -1,6 +1,5 @@
-# Incremental state for one Claude Code chat, with the rules of server/src/activity.js.
-# The same limits apply as for Codex: no tool payloads, thinking or final answers leave it, and of a prompt only the start, for Plane.
-extends "res://common/thread_log.gd"
+# Translates one Claude Code chat, with the rules of server/src/activity.js and claude-chats.js.
+extends "res://common/agent_log.gd"
 
 const TOOLS := {"Bash":"command", "Read":"read", "Grep":"search", "Glob":"search", "ToolSearch":"search",
 	"WebFetch":"web", "WebSearch":"web", "Agent":"agent", "Task":"agent",
@@ -12,19 +11,19 @@ var project := ""
 var in_project := false
 var last_reply = null
 var shown := {} # Messages shown when they were sent, until Claude picks them up.
-var opening := {} # The row that began this turn, for a story about a turn too long to read again. Memory only.
 
-func _init(label: int, workspace: String, start: int, end: int, pattern: RegEx) -> void:
-	super(label, [], start, end, pattern)
+func _init(label: int, workspace: String, start: int, end: int) -> void:
+	super(label, [], start, end)
 	app = "claude"
 	project = workspace
 	skipping = start > 0 # It starts in the middle of a row.
-
-func story_chat() -> RefCounted: return preload("res://common/story_claude_chat.gd").new(self)
+	chat.earlier = skipping
 
 func accept(row: Dictionary, out: Array) -> void:
 	if row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
 	elif queued(row) or (turn != "" and waiting(row)): record(row, out)
+
+func too_long() -> void: pass # Screenshots make such rows. They are no loss to a story.
 
 # A message typed while Claude works is no user row. It joins the running turn as an attachment.
 func queued(row: Dictionary) -> bool:
@@ -74,28 +73,29 @@ func in_workspace(cwd: String) -> bool:
 		cwd = cwd.get_base_dir()
 	return true
 
-func begin(id, out: Array) -> void:
-	turn = id if id is String and id != "" else "at:" + str(at)
-	usage.reset_turn()
-	commands = 0
-	started = at
-	out.append(event("turn.started"))
+func sent(row: Dictionary, out: Array) -> void:
+	if shown.size() >= 100: shown.clear()
+	shown[row.content.strip_edges().sha256_text()] = true
+	exclude(row.content)
+	out.append(event("user.followup"))
+	cue(injected_only.sub(row.content, "", true), out)
 
-func consume_row(row: Dictionary, out: Array) -> void:
-	if row.type == "queue-operation":
-		shown[row.content.strip_edges()] = true
-		exclude(row.content)
-		out.append(event("user.followup"))
-		cue(injected_only.sub(row.content, "", true), out)
-		return
+func reply_turn(id) -> String: return id if id is String and id != "" else "at:" + str(at)
+
+func consume(row: Dictionary, out: Array) -> void:
+	if row.type == "queue-operation": return sent(row, out) # A story waits until Claude has it.
+	translate(row, out)
+	if in_project: chat.touch()
+
+func translate(row: Dictionary, out: Array) -> void:
 	if row.type == "attachment":
+		if in_project: chat.write("user",row.attachment.get("prompt"),"event",row.get("uuid"))
 		var id := "user:" + str(row.get("uuid"))
 		if turn == "" or seen.has(id): return
-		words_revision += 1
 		seen[id] = true
 		var words := injected_only.sub(texts(row.attachment.get("prompt")), "", true)
 		exclude(words)
-		if shown.erase(texts(row.attachment.get("prompt")).strip_edges()): return
+		if shown.erase(texts(row.attachment.get("prompt")).strip_edges().sha256_text()): return
 		out.append(event("user.followup"))
 		cue(words, out)
 		return
@@ -107,12 +107,11 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 	var prompt := typed(row)
 	if prompt.has("text"):
 		finish(out, "unknown")
-		shown.erase(prompt.text)
+		shown.erase(prompt.text.sha256_text())
 		place(row)
-		opening = row if in_project else {}
 		if in_project:
-			words_revision += 1
-			begin(row.get("uuid"), out)
+			begin(reply_turn(row.get("uuid")), out)
+			chat.write("user",prompt.text,"event",row.get("uuid"))
 			exclude(prompt.text)
 			cue(injected_only.sub(texts(content), "", true), out)
 	elif prompt.has("interrupted"): finish(out, "interrupted")
@@ -131,24 +130,27 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 
 func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	var id = message.get("id")
+	var parts: Array = message.content if message.get("content") is Array else []
+	var stop = message.get("stop_reason")
+	# Before the turn is looked at: an answer can follow a row that already ended it.
+	for part in parts:
+		if part is Dictionary and part.get("type") == "text":
+			chat.write("answer" if stop == "end_turn" else "progress",part.get("text"),"assistant",row.get("uuid"))
 	if turn == "":
 		# One reply spans several rows. Only a new reply means Claude woke up again.
 		if id == last_reply: return
-		begin(id, out)
+		begin(reply_turn(id), out, false)
 	last_reply = id
 	if id is String and not seen.has("reply:" + id) and message.get("usage") is Dictionary and message.get("model") != "<synthetic>":
 		seen["reply:" + id] = true
 		usage.model = str(message.get("model", ""))
 		out.append(event("model.replied", {"tokens":usage.claude(message.usage), "total":total()}))
-	var parts: Array = message.content if message.get("content") is Array else []
-	var stop = message.get("stop_reason")
 	for i in parts.size():
 		var part = parts[i]
 		if not part is Dictionary: continue
-		if part.get("type") == "text": words_revision += 1
 		# Only text followed by more work is commentary. Anything else may be the answer.
 		if part.get("type") == "text" and stop == "tool_use":
-			progress({"id":"%s:%d" % [row.get("uuid", id), i], "phase":"commentary", "content":part.get("text")}, out)
+			progress("%s:%d" % [row.get("uuid", id), i], part.get("text"), out)
 		elif part.get("type") == "tool_use" and part.get("id") is String and not seen.has(part.id):
 			seen[part.id] = true
 			if part.get("input") is Dictionary:

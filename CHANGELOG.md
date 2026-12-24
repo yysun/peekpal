@@ -10,7 +10,8 @@
 ### Changed
 
 - **Ollama stories now read Claude Code chats too.** If a model is selected, your messages to Claude and its replies go to that local model.
-- New Claude Code progress replaces an Ollama headline that was restored from disk or has fallen two minutes behind.
+- **Every progress message now shows, as soon as it is logged.** Quotes, file names, paths and commands in it appear on screen. Only text that looks like a credential, or repeats a prompt or tool output word for word, is held back.
+- The newest words lead: progress from any agent replaces an older Ollama headline until the next story.
 - The `npm run dev:godot` commands open the skill's views and need no server. For the server's viewers, run `node clients/dev.mjs --path clients/<viewer>`.
 
 ## 1.0.0 - 2026-12-24

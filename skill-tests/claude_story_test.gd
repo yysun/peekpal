@@ -12,6 +12,10 @@ class Stub extends "res://common/ollama.gd":
 func _initialize() -> void:
 	run.call_deferred()
 
+func append(path: String, text: String) -> void:
+	var file := FileAccess.open(path,FileAccess.READ_WRITE)
+	file.seek_end(); file.store_string(text); file.close()
+
 func run() -> void:
 	var host = load("res://main.tscn").instantiate()
 	var n := Stub.new()
@@ -23,23 +27,24 @@ func run() -> void:
 	n.models.assign(["gemma4:e4b"])
 	n.reply = {"message":{"content":JSON.stringify(oracle.replies[0])}}
 	n.choose("gemma4:e4b")
-	for i in 3:
+	var count: int = oracle.replies.size()
+	for i in count:
 		if i > 0:
 			n.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
-			var file := FileAccess.open(oracle.file,FileAccess.READ_WRITE)
-			file.seek_end(); file.store_string(oracle.later[i-1]); file.close()
+			for part in oracle.later[i-1]: # Each part is read in a scan of its own.
+				append(oracle.file,part)
+				await create_timer(1.6 if oracle.later[i-1].size() > 1 else 0.0).timeout
 			n.next_start = 0
 		for tick in 60:
 			if n.calls.size() == i+1: break
 			await create_timer(0.1).timeout
-		if n.calls.size() != i+1: return quit(1+i)
+		if n.calls.size() != i+1: return quit(10+i)
 		await process_frame
 		print("request ", JSON.stringify(n.calls[i]))
-		if host.live_text() != oracle.replies[i].headline: return quit(5+i)
+		if host.live_text() != oracle.replies[i].headline: return quit(20+i)
 	n.next_start = 0 # Tools alone are no reason for a story.
-	var file := FileAccess.open(oracle.file,FileAccess.READ_WRITE)
-	file.seek_end(); file.store_string(oracle.tool); file.close()
+	append(oracle.file,oracle.tool)
 	await create_timer(1.6).timeout
-	if n.calls.size() != 3: return quit(9)
+	if n.calls.size() != count: return quit(9)
 	print("claude stories passed")
 	quit()

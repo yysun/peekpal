@@ -1,9 +1,7 @@
 # What a story knows about one chat, the same for every agent: recent messages, state and counts.
-# An agent extends this with a reader of its log format, and its live reader returns that from story_chat().
-# Only the scan worker builds it. No raw conversation goes into the activity timeline.
+# An agent's log fills it, on the scan worker. It stays in memory, a day at most.
 extends RefCounted
 const DAY := 86400
-const MIB := 1048576
 var entries := []
 var index := {}
 var turn := ""
@@ -16,7 +14,11 @@ var serial := 0
 var size := 0
 var commands := {}
 var edits := {}
-var calls := {}
+var files := {} # For an agent that records them.
+var oldest := 0.0
+var said := 0 # Grows with every new or changed message.
+var now := 0.0 # The time of the row being read. Rows without one are no part of a story.
+var stamp := ""
 var strip := RegEx.create_from_string(r"""\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f\x{202a}-\x{202e}\x{2066}-\x{2069}]""")
 
 func text_of(content, user: bool) -> String:
@@ -38,7 +40,34 @@ func discard(entry: Dictionary) -> void:
 		if is_same(index.get(key),entry): index.erase(key)
 	earlier = true
 
-func write(kind: String, content, origin: String, id, date: float, fresh: bool) -> void:
+func clock(at: float, text: String) -> void:
+	now = at
+	stamp = text
+
+func touch() -> void:
+	if turn == "" or now <= 0 or now < changed: return
+	changed = now
+	updated = stamp.left(19)+"."+stamp.substr(20,3).trim_suffix("Z").rpad(3,"0")+"Z"
+
+func count(kind: String, ok: bool) -> void:
+	if turn == "": return # Work before the first message that was read.
+	var totals = {"command":commands,"edit":edits}.get(kind)
+	if totals != null: totals["passed" if ok else "failed"] += 1
+
+# A story has been asked for. What is said from here on is new.
+func mark() -> void:
+	for e in entries: e.prior = e.text
+
+func forget(before: float) -> void:
+	oldest = before
+	while not entries.is_empty() and entries.front().date < before: discard(entries.front())
+
+# The same message can arrive from several places in a log, each an origin.
+func write(kind: String, content, origin: String, id) -> void:
+	if turn == "" or now <= 0: return
+	if now < oldest:
+		earlier = true
+		return
 	var key := origin + ":" + str(id) if id is String and id != "" else ""
 	var entry: Dictionary = index.get(key,{})
 	if origin == "assistant" and (kind == "" or content == null):
@@ -60,10 +89,10 @@ func write(kind: String, content, origin: String, id, date: float, fresh: bool) 
 			entry = last
 	if entry.is_empty():
 		serial += 1
-		entry = {"id":serial,"turn":turn,"date":date,"sources":[],"keys_used":[],"bytes":0,"prior":""}
+		entry = {"id":serial,"turn":turn,"date":now,"sources":[],"keys_used":[],"bytes":0,"prior":"","text":""}
 		entries.append(entry)
 	if origin != "item" and "item" in entry.sources: text = entry.text
-	if not fresh: entry.prior = text
+	if kind != "tool" and text != entry.text: said += 1
 	if key != "":
 		index[key] = entry
 		if not key in entry.keys_used: entry.keys_used.append(key)
@@ -71,46 +100,23 @@ func write(kind: String, content, origin: String, id, date: float, fresh: bool) 
 	size -= entry.bytes
 	entry.merge({"kind":kind,"text":text,"first":first,"bytes":text.to_utf8_buffer().size()},true)
 	size += entry.bytes
-	while entries.size() > 500 or size > 4*MIB: discard(entries.front())
+	while entries.size() > 500 or size > 4194304: discard(entries.front())
 
 # A new turn. Keys of the last one can come back, so they are forgotten.
 func open(id: String) -> void:
 	turn = id
 	state = "active"
 	index.clear()
-	calls.clear()
 	commands = {"passed":0,"failed":0}
 	edits = commands.duplicate()
-
-# One row of the log. Each agent's reader translates its own format into open, write, state and counts.
-func consume(_row: Dictionary, _fresh: bool) -> void: pass
 
 func gap() -> void:
 	earlier = true
 	partial = true
 
-func read(file: FileAccess, start: int, end: int, cursor: int, budget: int) -> int:
-	var offset := maxi(start,end-mini(8*MIB,budget))
-	file.seek(offset)
-	var data := file.get_buffer(end-offset)
-	var at := 0
-	if offset > start:
-		earlier = true
-		at = data.find(10)+1
-		if at == 0: return data.size()
-	while at < data.size():
-		var stop := data.find(10,at)
-		if stop == -1: break
-		var json := JSON.new()
-		if stop-at > 2*MIB or json.parse(data.slice(at,stop).get_string_from_utf8()) != OK or not json.data is Dictionary:
-			gap()
-		else: consume(json.data, offset+stop+1 > cursor)
-		at = stop+1
-	return data.size()
-
-func digest(number: int, now: float, initial: bool, budget: int, owners: Array) -> Dictionary:
-	if turn == "" or changed > now or now-changed > DAY: return {}
-	while not entries.is_empty() and entries.front().date < now-DAY: discard(entries.front())
+func digest(number: int, time: float, initial: bool, budget: int, owners: Array) -> Dictionary:
+	if turn == "" or changed > time or time-changed > DAY: return {}
+	forget(time-DAY)
 	var visible := 0
 	var recent := {}
 	var fresh := {}
@@ -141,11 +147,8 @@ func digest(number: int, now: float, initial: bool, budget: int, owners: Array) 
 		selected[e.id] = msg
 	var messages := selected.values()
 	messages.sort_custom(func(a,b): return a.id < b.id)
-	var status := "unknown" if state == "active" and (now-changed > 30 or partial) else state
-	var chat := {"session":number,"state":status,"updatedAt":updated,"commands":commands,"edits":edits}
-	chat.merge(details())
+	var status := "unknown" if state == "active" and (time-changed > 30 or partial) else state
+	var chat := {"session":number,"state":status,"updatedAt":updated,"commands":commands.duplicate(),"edits":edits.duplicate()}
+	if not files.is_empty(): chat.files = files.duplicate()
 	chat.merge({"historyIncomplete":partial or earlier,"omittedMessages":visible-messages.size(),"messages":messages})
 	return {"remaining":budget,"chat":chat}
-
-# Counts that only some agents record.
-func details() -> Dictionary: return {}
