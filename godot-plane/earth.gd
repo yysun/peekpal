@@ -1,15 +1,18 @@
 # A small round Earth and the way around it. The land comes from the rough outlines in land.gd, so nothing has to be downloaded or imported.
-# Everything that flies is placed on `route`, a closed line over all seven continents, by how far along it is.
+# Everything that flies is placed on the way by how far along it is. The way is made up while flying, and events turn it.
 extends Node3D
 const R := 220.0
 const HIGH := 19.0 # The usual height of the route.
 const WIDE := 360 # The height map has one point per degree.
 const COLORS := {"green": Color(0.42, 0.70, 0.30), "jungle": Color(0.16, 0.52, 0.27), "sand": Color(0.93, 0.78, 0.48), "dry": Color(0.70, 0.72, 0.34), "cold": Color(0.45, 0.58, 0.42), "snow": Color(0.95, 0.97, 1.0), "rock": Color(0.56, 0.49, 0.44), "beach": Color(0.95, 0.86, 0.62)}
-# Latitude and longitude. The way home from Australia goes along Antarctica.
-const WAY := [[41, -98], [52, -68], [60, -38], [52, -4], [44, 14], [24, 12], [3, 20], [2, 38], [20, 52], [22, 76], [32, 96], [38, 118], [36, 136], [22, 146], [4, 136], [-10, 124], [-24, 128], [-33, 148], [-45, 170], [-66, -170], [-73, -125], [-69, -68], [-44, -66], [-20, -58], [-2, -64], [16, -90], [28, -106]]
 var map := PackedFloat32Array() # 0 is sea and 1 is land, softened at the coast.
-var route := PackedVector3Array()
-var length := 0.0
+var way: Array[Dictionary] = [] # One point per unit, with all that is needed to go on from there.
+var first := -60 # The position of the first one. What is far behind is forgotten.
+var goals: Array = load("res://land.gd").NAMES.map(func(n): return spot(n[2], n[1]))
+var aim := Vector3.ZERO
+var seen: Array[Vector3] = []
+var veer := 0.0 # How far events still turn the way.
+var stops: Array[Vector3] = [] # Where balloons are.
 var rough := FastNoiseLite.new()
 var clouds := Node3D.new()
 var names: Array[Decal] = []
@@ -19,31 +22,45 @@ static func spot(lat: float, lon: float) -> Vector3:
 
 func _ready() -> void:
 	rough.seed = 7; rough.frequency = 0.045; rough.fractal_octaves = 3
-	var pic := draw_map(); build_land(); build_sea(pic); build_route(); plant(); build_clouds()
+	var pic := draw_map(); build_land(); build_sea(pic); begin(); plant(); build_clouds()
 
-# --- The way around. Positions along it are in scene units and wrap.
+# --- The way. It has no end: it grows ahead of the planes, from one country to the next one picked at random. Positions along it are in scene units.
 
-func build_route() -> void:
-	var dirs := WAY.map(func(w): return spot(w[0], w[1])); var n := dirs.size(); var fine := PackedVector3Array()
-	for i in n * 60:
-		var k := i / 60; var t := (i % 60) / 60.0
-		var dir: Vector3 = dirs[k].cubic_interpolate(dirs[(k + 1) % n], dirs[(k - 1 + n) % n], dirs[(k + 2) % n], t).normalized()
-		fine.append(dir)
-	for again in 3: # Wide bends only, as a sharp one would throw the headline out of the picture.
-		var soft := PackedVector3Array(); var sum := Vector3.ZERO; var m := fine.size(); const REACH := 30
-		for i in range(-REACH, REACH + 1): sum += fine[posmod(i, m)]
-		for i in m: soft.append(sum / (REACH * 2 + 1)); sum += fine[(i + REACH + 1) % m] - fine[posmod(i - REACH, m)]
-		for i in m: fine[i] = soft[i].normalized() * (R + HIGH + 3.0 * sin(TAU * i / m * 9.0)) # Long climbs and descents.
-	var run := 0.0; var next := 0.0
-	for i in fine.size(): length += fine[i].distance_to(fine[(i + 1) % fine.size()])
-	var gap := length / floorf(length)
-	for i in fine.size():
-		var a := fine[i]; var b := fine[(i + 1) % fine.size()]; var d := a.distance_to(b)
-		while next < run + d and route.size() < int(length): route.append(a.lerp(b, (next - run) / d)); next += gap
-		run += d
+func begin() -> void:
+	var dir: Vector3 = goals.pick_random(); var side := dir.cross(Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1))).normalized()
+	way = [{"dir": dir, "head": side, "curve": 0.0, "far": R + HIGH + 4.0, "climb": 0.0}]; aim = dir
+
+# One unit further. The bend and the climb change slowly, as a sharp bend would throw the headline out of the picture.
+func grow() -> void:
+	var p: Dictionary = way[-1]; var dir: Vector3 = p.dir; var head: Vector3 = p.head; var right := head.cross(dir)
+	if aim.dot(head) < 0.0 or aim.dot(dir) > 0.995: aim = pick(dir, head)
+	var turn := clampf(veer * 0.15, -0.014, 0.014); veer -= turn
+	var curve := lerpf(p.curve, clampf(atan2(aim.dot(right), aim.dot(head)) * 0.03, -0.012, 0.012) + turn, 0.12)
+	var low := 0.0
+	for k in [[0, 0], [10, 0], [20, 0], [30, 0], [10, 10], [10, -10], [20, 10], [20, -10]]: low = maxf(low, height((dir * R + head * k[0] + right * k[1]).normalized()))
+	var want := maxf(HIGH + 3.0 * sin((first + way.size()) * 0.026), low + 13.0)
+	for b in stops: want += 9.0 * smoothstep(50.0, 14.0, (dir * R + head * 12.0).distance_to(b.normalized() * R)) # Over a balloon from an earlier visit.
+	var climb := lerpf(p.climb, clampf((R + want - p.far) * 0.08, -0.25, 0.3), 0.12); var a: float = 1.0 / p.far
+	head = head * cos(curve) + right * sin(curve)
+	way.append({"dir": (dir * cos(a) + head * sin(a)).normalized(), "head": (head * cos(a) - dir * sin(a)).normalized(), "curve": curve, "far": p.far + climb, "climb": climb})
+	if way.size() > 700: way = way.slice(200); first += 200
+
+# Another country, not too near and roughly ahead.
+func pick(dir: Vector3, head: Vector3) -> Vector3:
+	var good := goals.filter(func(g): return g.dot(dir) < 0.94 and g.dot(dir) > -0.2 and (g - dir * g.dot(dir)).normalized().dot(head) > 0.5 and not g in seen)
+	if good.is_empty(): good = goals.filter(func(g): return g.dot(dir) < 0.94 and g.dot(head) > 0.0)
+	var one: Vector3 = good.pick_random(); seen.append(one); if seen.size() > 12: seen.pop_front()
+	return one
+
+# Turns the way a little to the right, or to the left below zero. All before `from` stays, as planes and clouds are there. From the new heading it looks for another country.
+func bend(by: float, from: float) -> void:
+	veer = clampf(veer + by, -0.45, 0.45); aim = -way[-1].dir
+	var keep := maxi(ceili(from) - first + 2, 2); if keep < way.size(): way.resize(keep); aim = -way[-1].head
 
 func at(s: float) -> Vector3:
-	var x := fposmod(s, length) / length * route.size(); var i := int(x) % route.size(); return route[i].lerp(route[(i + 1) % route.size()], x - floorf(x))
+	var x := maxf(s - first, 0.0); var i := int(x)
+	while i + 1 >= way.size(): grow(); x = maxf(s - first, 0.0); i = int(x)
+	return (way[i].dir * way[i].far).lerp(way[i + 1].dir * way[i + 1].far, x - i)
 
 func ahead(s: float) -> Vector3: return (at(s + 1.5) - at(s - 1.5)).normalized()
 
@@ -52,8 +69,6 @@ func frame(s: float) -> Basis:
 	var f := ahead(s); var up := at(s).normalized(); var right := f.cross(up).normalized(); return Basis(right, right.cross(f), -f)
 
 func beside(s: float, x: float, y: float) -> Vector3: var b := frame(s); return at(s) + b.x * x + b.y * y
-
-func gap(from: float, to: float) -> float: return fposmod(to - from, length)
 
 # --- The ground.
 

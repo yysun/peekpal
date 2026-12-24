@@ -90,7 +90,7 @@ func names(h: Dictionary, p: Dictionary, late: float) -> void:
 func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D, r: float) -> void:
 	var way: Quaternion = earth.frame(star.s).get_rotation_quaternion()
 	if leader == null: course = way
-	elif leader != star and not heads.is_empty(): heads[-1].hold -= wrapf(star.s - leader_s, -earth.length / 2, earth.length / 2) # Another plane is followed now. The headline stays where it is.
+	elif leader != star and not heads.is_empty(): heads[-1].hold -= star.s - leader_s # Another plane is followed now. The headline stays where it is.
 	leader = star; leader_s = star.s; course = course.slerp(way, 1.0 - exp(-d * 3.0))
 	for i in heads.size():
 		var h := heads[i]; var fresh: bool = h.age == 0.0; h.age += d
@@ -115,10 +115,17 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 
 func mine(plane: Node3D) -> Array: return items.filter(func(one): return one.plane == plane)
 
-# Work colours the trail by its kind, and the plane swings to the other side.
+# The way bends to the side of the swing, by 9 to 17 degrees. It begins behind what a plane is still flying to.
+func turn(plane: Node3D, side: float) -> void:
+	if side == 0.0: return
+	var from: float = maxf(plane.s, leader.s if leader != null else plane.s) + 9.0
+	for one in items + balloons: if one.plane != null: from = maxf(from, one.s + 9.0)
+	earth.bend(side * randf_range(0.15, 0.30), from)
+
+# Work colours the trail by its kind, and the plane swings to one side.
 func work(kind: String, text: String, plane: Node3D) -> void:
 	if kind == "failed": cloud(text, plane); return
-	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c); plane.boost = 1.0; plane.swing()
+	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c); plane.boost = 1.0; turn(plane, plane.swing())
 	if text == "": return
 	var n := 1 # The same word again counts up instead of repeating.
 	for l in plane.get_children(): if l is Label3D and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
@@ -132,9 +139,9 @@ func changes(text: String, plane: Node3D) -> void:
 # A failure is a storm cloud ahead, and the plane flies through it. Another one before it gets there makes it bigger.
 func cloud(text: String, plane: Node3D) -> void:
 	var before := mine(plane)
-	if not before.is_empty() and earth.gap(plane.s, before[-1].s) > 8.0:
+	if not before.is_empty() and before[-1].s - plane.s > 8.0:
 		var last: Dictionary = before[-1]; last.n += 1; last.words[text] = last.words.get(text, 0) + 1; pop(last.node, 0.0, minf(1.0 + 0.15 * last.n, 1.7)); return
-	var s := fposmod(plane.s + NEXT, earth.length); var off := Vector2(plane.place.x, plane.place.y) + Vector2(randf_range(-2.5, 2.5), randf_range(-1.0, 1.6))
+	var s: float = plane.s + NEXT; var off := Vector2(plane.place.x, plane.place.y) + Vector2(randf_range(-2.5, 2.5), randf_range(-1.0, 1.6))
 	var root := Node3D.new(); add_child(root); root.position = earth.beside(s, off.x, off.y); root.basis = earth.frame(s); storm(root)
 	pop(root, 0.0); items.append({"node": root, "plane": plane, "s": s, "off": off, "n": 1, "words": {text: 1}})
 
@@ -147,7 +154,7 @@ func storm(root: Node3D) -> void:
 func goal(plane: Node3D): # What this plane steers to next: how far, right and up.
 	var next = null
 	for one in items: if one.plane == plane:
-		var far: float = earth.gap(plane.s, one.s); if next == null or far < next.x: next = Vector3(far, one.off.x, one.off.y)
+		var far: float = one.s - plane.s; if next == null or far < next.x: next = Vector3(far, one.off.x, one.off.y)
 	return next
 
 func unmet(plane: Node3D) -> bool: return items.any(func(one): return one.plane == plane) or balloons.any(func(one): return one.plane == plane) or heads.size() > 1
@@ -166,15 +173,17 @@ func puffs() -> Mesh: var m: SphereMesh = earth.ball(0.45); m.radial_segments = 
 # A hot-air balloon beside the route that stays. More changed lines make it larger. The plane that got it flies there and is cheered once, then its `plane` is null.
 func balloon(lines: float, plane: Node3D) -> void:
 	var size := 1.0 if lines < 40.0 else 1.45 if lines < 200.0 else 2.0; var s: float = plane.s + 32.0; var side := -1.0 if balloons.size() % 2 == 0 else 1.0
-	for i in int(earth.length / 6.0): # The next free place. The search ends after one trip.
-		if not balloons.any(func(o): return minf(earth.gap(s, o.s), earth.gap(o.s, s)) < 13.0): break
+	for i in 40: # The next free place.
+		var there: Vector3 = earth.beside(s, side * 15.0, -6.0)
+		if not balloons.any(func(o): return o.node.position.distance_to(there) < 16.0): break
 		s += 6.0
-	s = fposmod(s, earth.length); var root := Node3D.new(); add_child(root); var where: Vector3 = earth.beside(s, side * (12.0 + size * 2.5), -3.0 - size * 3.0); var dir := where.normalized(); root.basis = earth.frame(s)
+	var root := Node3D.new(); add_child(root); var where: Vector3 = earth.beside(s, side * (12.0 + size * 2.5), -3.0 - size * 3.0); var dir := where.normalized(); root.basis = earth.frame(s)
 	root.position = dir * maxf(where.length(), earth.R + earth.height(dir) + 3.0 + size * 2.2) # Below the planes, but clear of the mountains.
 	var cloth: Array = CLOTH[balloons.size() % CLOTH.size()]; var m := ShaderMaterial.new(); m.shader = load("res://paint.gdshader"); for k in [["main", cloth[0]], ["other", cloth[1]], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
 	var bag := Node3D.new(); root.add_child(bag); earth.put(earth.ball(2.6), m, Vector3(0, 3.0, 0), bag, Vector3(1, 1.08, 1)); earth.put(earth.cone(0.75, 1.7, 24, 2.05), m, Vector3(0, 0.55, 0), bag); earth.put(earth.box(Vector3(1.0, 0.75, 1.0)), earth.paint(Color(0.55, 0.36, 0.20)), Vector3(0, -1.75, 0), bag)
 	for x in [-0.42, 0.42]: for z in [-0.42, 0.42]: earth.put(earth.box(Vector3(0.05, 1.4, 0.05)), earth.paint(Color(0.35, 0.25, 0.18)), Vector3(x, -0.8, z), bag)
-	pop(root, 0.0, size); balloons.append({"s": s, "node": root, "bag": bag, "size": size, "plane": plane}); if balloons.size() > 40: balloons.pop_front().node.queue_free()
+	pop(root, 0.0, size); balloons.append({"s": s, "node": root, "bag": bag, "size": size, "plane": plane}); if balloons.size() > 40: balloons.pop_front().node.queue_free(); earth.stops.pop_front()
+	earth.stops.append(root.position)
 
 # The planes flew on during a replay, so what was ahead of them is behind them now.
 func sweep() -> void:
@@ -185,11 +194,11 @@ func sweep() -> void:
 func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D, r: float) -> void:
 	for one in items:
 		if not one.plane.visible: one.done = true; one.node.queue_free()
-		elif earth.gap(one.plane.s, one.s) < 0.8 or earth.gap(one.plane.s, one.s) > earth.length - 60.0: one.done = true; met(one)
+		elif one.s - one.plane.s < 0.8: one.done = true; met(one)
 	items = items.filter(func(one): return not one.has("done"))
 	for one in balloons:
 		one.bag.position.y = sin(clock * 0.7 + one.s) * 0.5; one.bag.scale = Vector3.ONE * (1.0 + 2.2 * r) # Larger from far away, or they could not be seen.
-		if one.plane == null or earth.gap(one.s, one.plane.s) > 60.0: continue
+		if one.plane == null or one.plane.s < one.s: continue
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
 		tell(one.plane, "commit", GOLD); one.plane = null
 	float_heads(d, clock, star, eye, home, r)

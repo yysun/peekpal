@@ -51,7 +51,7 @@ func arg(k: String, d: String) -> String:
 func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
 	earth = load("res://earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
-	star = hire("claude"); star.s = randf() * earth.length; star.join(null, star, true); star.speed = star.GLIDE
+	star = hire("claude"); star.join(null, star, true); star.speed = star.GLIDE
 	film(0.0); hud(); connect_stream()
 
 func air() -> Node3D:
@@ -112,6 +112,7 @@ func turn_to(back: bool) -> void:
 	else: live.sweep()
 	if back != replaying: flash.color.a = 0.55
 	pops = then if back else live; live.visible = not back; idle = 0.0
+	earth.stops.assign(pops.balloons.map(func(b): return b.node.position)) # The way avoids only the balloons that are shown.
 	for p in planes: p.turn = null; p.colors.clear()
 
 func now() -> Node2D: return past if past.visible else act

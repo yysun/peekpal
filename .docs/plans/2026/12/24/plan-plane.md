@@ -5,7 +5,7 @@
 ## Decisions
 
 1. **Kart's structure, not its files.** `earth.gd` draws the world and holds the route, `plane.gd` flies, `pops.gd` holds what comes up, `main.gd` connects them. The shared files stay links into `godot/` and `godot-space/`. Two small shaders are copied from Kart, because Kart may be deleted.
-2. **A closed route on the sphere, no physics.** A plane has a distance along the route and an offset from it. A spring moves the offset to one side after an event, or to a storm cloud, and the bank follows from the sideways pull. That gives the video's look, and the plane cannot miss a cloud.
+2. **A route on the sphere, no physics.** (It was a closed loop at first. See the last note on the route below.) A plane has a distance along the route and an offset from it. A spring moves the offset to one side after an event, or to a storm cloud, and the bank follows from the sideways pull. That gives the video's look, and the plane cannot miss a cloud.
 3. **"Up" is away from the Earth's centre.** Camera, sky and sun all turn with it, so it is always day and the horizon is always level.
 4. **The Earth is drawn from outlines in code.** Rough coastlines are filled into a small picture, which sets the height of a faceted mesh. No download, licence or import step.
 5. **A headline floats in the world, as in Voyage.** It keeps its distance ahead of the followed plane, and is moved only when it would leave the picture. Changed at the user's request: at first it was fixed to the camera, and its text was repeated at the top.
@@ -60,6 +60,7 @@ AR passed: no blocking architecture flaws
 - Country names were added at the user's request. Lying flat they could not be read from the plane. Leaning back like signs, they floated above uneven ground, which the user did not like. Now they are projected onto the ground and stretched away from the viewer, like letters on a road. Their places were checked for overlaps.
 - The start of a turn got a full roll, also at the user's request.
 - Coloured trails from the wing ends replaced the rings, which the user did not like. Coloured smoke was tried in between and removed, also at the user's request. A trail needs no place on the way, so it comes at once, and the merging and catching up went away. The ring of light at the start went too. Total file changes became text only.
+- The closed route was replaced at the user's request. The way now grows one unit at a time towards a random country, and an event bends the part that no plane, storm cloud or new balloon needs yet. Its sharpest bend was 23 degrees in 10 units in 12 simulated flights of 5,000 units, and the headline stayed in the picture in two flights in the viewer.
 - The sky is drawn first now. It used to cover everything transparent in front of it, so trails and propellers showed only against the ground.
 - The camera can be moved, also at the user's request. `chase.gd` is a link to Voyage's, so both have the same controls. Zooming out uses the way the resting camera already took.
 

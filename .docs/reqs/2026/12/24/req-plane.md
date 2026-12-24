@@ -12,10 +12,11 @@ The user wants a fourth way to watch live work: small cartoon planes, like the o
 
 - [x] **It flies itself.** Running turns are propeller planes: orange for Claude, blue for Codex. Nobody steers.
 - [x] **It looks like flying.** The camera follows close behind. The plane banks into turns, and lifts and drops its nose as it climbs and dives. It steers to what comes next, so work makes it move.
-- [x] **A small round Earth** with recognisable continents, seas, ice, deserts, mountains and clouds, and a curved horizon. One trip passes all seven continents, always in daylight.
+- [x] **A small round Earth** with recognisable continents, seas, ice, deserts, mountains and clouds, and a curved horizon. It is always daylight.
+- [x] **A random route that work turns.** No two flights are the same, and an event turns the way slightly. The user asked for this on 24 December. It replaces the fixed trip over all seven continents.
 - [x] **Country names on the land**, for the larger countries. They are small and painted on the ground, so they never float, and can be read from the plane and from afar. The user asked for this on 24 December ("county", read as country).
 - [x] **A loose formation.** Several running turns fly together. The followed plane stays with its turn while the others are in view ahead of it. A plane joins when its turn starts and leaves when it ends.
-- [x] **Speed shows work:** steady while a turn runs, faster for a moment after an event, still moving on while something is ahead, a slow glide when nothing runs, and a stop when disconnected. It is slow enough that the Earth is not crossed in a short time: a trip takes minutes. The user first asked for Voyage's speeds, and found them too fast here.
+- [x] **Speed shows work:** steady while a turn runs, faster for a moment after an event, still moving on while something is ahead, a slow glide when nothing runs, and a stop when disconnected. It is slow enough that the Earth is not crossed in a short time: flying once around takes minutes. The user first asked for Voyage's speeds, and found them too fast here.
 - [x] **The camera can be moved as in Voyage:** drag to look around, scroll or pinch to zoom from close up to the whole Earth, and **R** or a double click to go back. The user asked for this on 24 December.
 - [x] **Rest looks like rest.** After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane and the balloons still visible.
 

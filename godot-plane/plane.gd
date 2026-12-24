@@ -63,9 +63,10 @@ func join(id, near: Node3D, first: bool) -> void:
 	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
 	if not first: s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
-# To the other side than last time. Many events at once are one swing.
-func swing() -> void:
-	if lean.length() < 1.6: lean = Vector2(randf_range(2.8, 4.2) * (-1.0 if lean.x > 0.0 else 1.0), randf_range(-1.8, 1.8))
+# To either side: 1 is right and -1 left. Many events at once are one swing, and then it is 0.
+func swing() -> float:
+	if lean.length() >= 1.6: return 0.0
+	var side := -1.0 if randf() < 0.5 else 1.0; lean = Vector2(randf_range(2.8, 4.2) * side, randf_range(-1.8, 1.8)); return side
 
 # `goal` is the next storm cloud as distance, right and up, or null. `lead` is the followed plane, or null for that plane itself.
 func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
@@ -74,8 +75,8 @@ func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; return
 	var want := maxf(GLIDE + WORK * busy + BOOST * boost, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
-	if lead != null: want = maxf(lead.speed + clampf((wrapf(lead.s + place.z - s, -earth.length / 2, earth.length / 2)) * 0.7, -8.0, 14.0) + BOOST * 0.5 * boost, 0.0)
-	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s = fposmod(s + speed * d, earth.length)
+	if lead != null: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0) + BOOST * 0.5 * boost, 0.0)
+	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s += speed * d
 	# It wanders gently, so that it never flies like on a rail.
 	var to := Vector2(place.x + sin(s * 0.045) * 4.0, place.y + sin(s * 0.031 + 1.0) * 1.8) + lean
 	if goal != null and goal.x < AIM: to = Vector2(goal.y, goal.z)
