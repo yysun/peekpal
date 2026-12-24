@@ -173,7 +173,7 @@ func show_story(md: String) -> void:
 	var head: String = s.head
 	if " · " in head: head = head.split(" · ", true, 1)[1]
 	if not past.visible and not (blocks.has("head") and blocks.head.text == head): act.introduce(s.ctx)
-	var todo: Array = [[block("head", 90000, 132, heading, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 128), 2, 1.9, FULL]] # Clear of the step at the top.
+	var todo: Array = [[block("head", 90000, 132, heading, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 196), 2, 1.9, FULL]] # Clear of the step and your message at the top.
 	var keep := {"head": true}
 	for i in n:
 		var st: Dictionary = s.streams[i]
@@ -189,7 +189,7 @@ func show_story(md: String) -> void:
 	var ready: Array = []
 	for t in todo:
 		if t[0].text != t[1] or (t[1] != "" and t[0].place != [t[0].size, t[2], t[5]]): ready.append([t, await sample(t[0], t[1], t[2], t[5], t[3])])
-	var at := clock + 0.3
+	var at := clock + lead(); var after := at # Topics wait for the headline.
 	schedule.clear()
 	# With a new number of columns, everything below the headline moves at once, so nothing crosses or loses its heading.
 	var moved := n != columns; columns = n
@@ -210,10 +210,13 @@ func show_story(md: String) -> void:
 		b.tex = q.tex; b.text = t[1]
 		if t[1] != "": schedule.append([at + 1.6, at + 1.6 + t[4], t[2], q])
 		if not moved or b == blocks.head: at += t[4] + 0.1
+		if b == blocks.head: after = at
 	if moved: at += 1.3
-	if not headed: headings(s.streams, n, cols, colw, 0.3)
+	if not headed: headings(s.streams, n, cols, colw, after - clock)
 	busy_until = at + 1.9 + HOLD
 	working = false
+
+func lead() -> float: return 0.3
 
 func headings(streams: Array, n: int, cols: int, colw: float, delay: float) -> void:
 	for i in names.size():
@@ -226,8 +229,9 @@ func headings(streams: Array, n: int, cols: int, colw: float, delay: float) -> v
 		w.tween_callback(func(): l.text = text; l.position = place)
 		if text != "": w.tween_property(l, "modulate:a", 1.0, 0.8).set_delay(0.6)
 
+# Clear of the lines under the headline. Up to three columns have larger letters and need more room below.
 func column(i: int, n: int, cols: int, colw: float) -> Vector2:
-	return Vector2(LEFT + (i % cols) * (colw + GAP), (580.0 if n <= 4 else 500.0) + (i / cols) * 262.0)
+	return Vector2(LEFT + (i % cols) * (colw + GAP), {4: 640.0, 5: 500.0, 6: 500.0}.get(n, 584.0) + (i / cols) * 262.0)
 
 func _process(d: float) -> void:
 	clock += d

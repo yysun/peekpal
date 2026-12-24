@@ -20,7 +20,7 @@ func connect_stream() -> void:
 			if a.visible and event == "user.words":
 				above.text = data.text; above_left = 5.0 if data.text.length() < 50 else 8.0)
 	add_child(mast)
-	above = sign_at(Color(1.0, 0.90, 0.62), VERTICAL_ALIGNMENT_BOTTOM, 0.32, 1.55)
+	above = sign_at(act.YOU, VERTICAL_ALIGNMENT_BOTTOM, 0.32, 1.55)
 	below = sign_at(Color.WHITE, VERTICAL_ALIGNMENT_TOP, 0.35, -1.3)
 	controls = preload("res://common/controls.gd").new()
 	controls.replay = replay

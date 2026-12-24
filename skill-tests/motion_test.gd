@@ -116,7 +116,7 @@ func signs(scene, plane) -> bool:
 	if plane.tool_text.text != "": quit(9); return false
 	return true
 
-# Living Type shows your message, the tool and its file below the headline, and the top line stays.
+# Living Type shows your message above the headline, the tool and its file below it, and the top line stays.
 func line(scene) -> bool:
 	var act = load("res://common/activity.gd").new()
 	act.font = scene.thin
@@ -131,17 +131,28 @@ func line(scene) -> bool:
 	d.tool = "b"; d.kind = "command"; d.label = "Paint ".repeat(10)
 	act.receive("plan.changed", {"turn":"one","app":"claude","steps":[{"text":"Dry the wings ".repeat(6),"state":"current"}]})
 	act.receive("tool.started", d)
-	act.under = 370.0
+	act.under = 438.0
 	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint ".repeat(11)})
 	for i in 20: act._process(0.1)
 	if not act.tool.text.begins_with("Paint") or act.file.text != "editing wings.md" or act.step.text == "": quit(16); return false
 	# In this order, evenly apart, and above the topics.
 	var y: float = act.under
-	for row in [act.yours, act.tool, act.file]:
+	for row in [act.tool, act.file]:
 		if not row.visible or absf(row.position.y - y) > 1.0: quit(17); return false
 		y += row.get_minimum_size().y + act.APART
 	if act.yours.get_line_count() != 2 or y - act.APART > 580.0: quit(18); return false
+	var top: float = act.yours.position.y # Yours fits between the step and the headline.
+	if not act.yours.visible or top < act.step.position.y + act.step.get_minimum_size().y or top + act.yours.get_minimum_size().y > 210.0: quit(30); return false
 	if not act.status.visible or not act.meter.visible or not act.step.visible: quit(19); return false
+	# They start from the top: yours, the headline, the tool, the file.
+	act.receive("model.replied", {"turn":"one","app":"claude","tokens":{"thinking":null}})
+	act.wait = 0.9
+	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
+	for one in [["c", "command", "Mix the paint"], ["d", "edit", "tail.md"]]: act.receive("tool.started", {"turn":"one","app":"claude","kind":one[1],"tool":one[0],"label":one[2]})
+	act._process(0.0)
+	var born := func(l) -> float: return l.material.get_shader_parameter("born")
+	if born.call(act.yours) >= born.call(act.tool) - 0.5 or born.call(act.tool) >= born.call(act.file) - 0.2: quit(31); return false
+	act.wait = 0.0
 	act._process(8.0)
 	for i in 20: act._process(0.1)
 	if act.yours.visible or absf(act.tool.position.y - act.under) > 1.0: quit(20); return false

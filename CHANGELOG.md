@@ -4,8 +4,8 @@
 
 ### Added
 
-- Plane shows the start of each message you send in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off. Voyage shows it above the ship, and Living Type below its headline.
-- Plane shows what each tool does under its plane, such as "Fix the leftover name", with file names, searches and the start of Codex commands. Voyage shows the same line under the ship. Living Type has it below its headline and your message, with files on a row of their own. In Plane and Voyage your message and this line are solid letters, like the headlines. They bank with the wings, and turn and scale as you look around.
+- Plane shows the start of each message you send, in gold, in place of "go!", also for messages sent while Claude Code works, the moment you send them. **Your words appear on screen by default.** Set `PEEKPAL_PROMPT_CUE=0` before launching to turn it off. Voyage shows it above the ship, and Living Type above its headline. Living Type animates what is new from top to bottom.
+- Plane shows what each tool does under its plane, such as "Fix the leftover name", with file names, searches and the start of Codex commands. Voyage shows the same line under the ship. Living Type has it below its headline, with files on a row of their own. In Plane and Voyage your message and this line are solid letters, like the headlines. They bank with the wings, and turn and scale as you look around.
 - In Plane, light crosses the headline each time an agent sends a message.
 - Every view shows the current step of Claude's plan under the activity line.
 - PeekPal remembers the view last picked in the menu for each project.

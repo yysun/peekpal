@@ -20,16 +20,22 @@ var words: Array = []
 var status: Label
 var meter: Label
 var step: Label # Where the plan stands, under the line it belongs to.
-var yours: Label # Your message, for a moment. The next two come below it.
+var yours: Label # Your message, for a moment, between the step and the headline.
 var tool: Label # What its tool does.
 var file: Label # The file it edits or reads.
 var yours_left := 0.0
 var doing := "" # The same words, for a view that puts them elsewhere.
 var doing_alpha := 0.0
 var tells := false # Set by a view that shows these three here.
-var under := 150.0 # Where that view has room for them: below its headline.
+var under := 150.0 # Where that view has room for the last two: below its headline.
 const APART := 14.0 # Between them.
+const NEXT := 0.6 # What is higher on the screen starts this much sooner.
+var wait := 0.0 # How long the headline above them still needs before they start.
+var yours_born := -INF
+var tool_born := -INF
 const FILES := ["edit", "read"]
+const YOU := Color(1.0, 0.94, 0.42) # Your messages look the same in every view.
+const ABOVE := 122.0 # Your message has the two lines from here to the headline.
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var about := "" # What the project is about. It takes the top line for a moment with each new headline.
@@ -54,7 +60,7 @@ func _ready() -> void:
 	step = word("", 27, Color(0.80, 0.86, 0.95)); step.position = Vector2(LEFT, 78)
 	tool = word("", 27, Color.WHITE); tool.position = Vector2(LEFT, under)
 	file = word("", 27, Color(0.62, 0.86, 1.0)); file.position = tool.position
-	yours = word("", 36, Color(1.0, 0.95, 0.84)); yours.position = Vector2(LEFT, under); yours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	yours = word("", 36, YOU); yours.position = Vector2(LEFT, ABOVE); yours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meter = word("", 27, Color(0.56, 0.63, 0.74)); meter.position = Vector2(LEFT, 37)
 	meter.size = Vector2(RIGHT - LEFT, 38); meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -89,9 +95,9 @@ func introduce(text: String) -> void:
 func hear(text: String) -> void:
 	var long := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > RIGHT - LEFT
 	yours.add_theme_font_size_override("font_size", 28 if long else 36)
-	yours.text = text; yours.size = Vector2(RIGHT - LEFT, 0)
+	yours.text = text; yours.size = Vector2(RIGHT - LEFT, 0); yours.position.y = ABOVE if long else ABOVE + 16.0
 	yours.material.set_shader_parameter("born", clock)
-	yours_left = 5.0 if text.length() < 50 else 8.0
+	yours_born = clock; yours_left = 5.0 if text.length() < 50 else 8.0
 
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
 	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new(), "deed": ToolLabel.new(), "file": ToolLabel.new()}
@@ -165,16 +171,21 @@ func show_step(text: String) -> void:
 	text = fit(text, RIGHT - LEFT - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0))
 	if step.text != text: step.text = text
 
-# Your message, the tool and the file, in this order and evenly apart. The others close up when one has nothing to say.
+# The tool, then the file. The file closes up when no tool has anything to say.
 func below(d: float, turn) -> void:
-	yours.modulate.a = clampf(yours_left / 0.5, 0.0, 1.0)
+	yours.visible = yours_left > 0.0; yours.modulate.a = clampf(yours_left / 0.5, 0.0, 1.0)
 	for one in [[tool, "deed"], [file, "file"]]:
 		var text := fit(turn[one[1]].text, RIGHT - LEFT) if turn != null else ""
-		if one[0].text != text: one[0].text = text
+		if one[0].text != text:
+			one[0].text = text
+			var at := maxf(clock + wait, yours_born + NEXT)
+			if one[0] == tool: tool_born = at
+			else: at = maxf(at, tool_born + NEXT / 2.0)
+			one[0].material.set_shader_parameter("born", at)
 		one[0].modulate.a = turn[one[1]].alpha if turn != null else 0.0
 	var y := under
-	for row in [yours, tool, file]:
-		var on: bool = yours_left > 0.0 if row == yours else row.text != ""
+	for row in [tool, file]:
+		var on: bool = row.text != ""
 		row.position.y = lerpf(row.position.y, y, 1.0 - exp(-d * 9.0)) if on and row.visible else y
 		row.visible = on
 		if on: y += row.get_minimum_size().y + APART

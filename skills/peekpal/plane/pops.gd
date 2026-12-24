@@ -55,6 +55,7 @@ func cue(plane: Node3D, text: String, stay: float) -> void:
 		if label is Solid and label.has_meta("cue"): label.queue_free()
 	var l := tell(plane, text, Color(1.0, 0.95, 0.84), INK, stay); l.set_meta("cue", true)
 	if text == "go!": return
+	l.paint(preload("res://common/activity.gd").YOU, Color(0.16, 0.20, 0.46))
 	# A sentence at full size hides the planes beside it. A long one takes a second line, upwards.
 	l.fit(0.40 if text.length() < 50 else 0.33, 14.5, VERTICAL_ALIGNMENT_BOTTOM); l.lift = 1.8
 
