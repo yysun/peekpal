@@ -17,13 +17,13 @@ func connect_stream() -> void:
 	foot.reparent(hud, false)
 	hud.add_child(controls)
 
-# What the tool does and its file come below the headline, whether it takes one line or two.
+# What the tool does comes below the headline, whether it takes one line or two.
 func _process(d: float) -> void:
 	var bottom := 234.0
 	if blocks.has("head") and blocks.head.text != "":
 		var head: Label = blocks.head.pair[0]
 		bottom = head.position.y + head.material.get_shader_parameter("lines") * head.material.get_shader_parameter("line_h") + TIGHT
-	# Everything new starts from the top: your message, the headline, the tool, its file, then the topics.
+	# Everything new starts from the top: your message, the headline, the tool, then the topics.
 	var starting := working or (not queue.is_empty() and clock > busy_until)
 	var wait: float = lead() + act.NEXT + 0.1 if starting else maxf(blocks.head.mat.get_shader_parameter("t_write") + act.NEXT - clock, 0.0) if blocks.has("head") and blocks.head.text != "" else 0.0
 	for a in [act, past]: a.under = bottom + 14.0; a.wait = wait

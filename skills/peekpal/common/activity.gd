@@ -21,19 +21,15 @@ var status: Label
 var meter: Label
 var step: Label # Where the plan stands, under the line it belongs to.
 var yours: Label # Your message, for a moment, between the step and the headline.
-var tool: Label # What its tool does.
-var file: Label # The file it edits or reads.
+var tool: Label # What its tool does, or the file it edits or reads, below the headline.
 var yours_left := 0.0
 var doing := "" # The same words, for a view that puts them elsewhere.
 var doing_alpha := 0.0
-var tells := false # Set by a view that shows these three here.
-var under := 150.0 # Where that view has room for the last two: below its headline.
-const APART := 14.0 # Between them.
+var tells := false # Set by a view that shows these two here.
+var under := 150.0 # Where that view has room for the tool: below its headline.
 const NEXT := 0.6 # What is higher on the screen starts this much sooner.
-var wait := 0.0 # How long the headline above them still needs before they start.
+var wait := 0.0 # How long the headline above the tool still needs before that starts.
 var yours_born := -INF
-var tool_born := -INF
-const FILES := ["edit", "read"]
 const YOU := Color(1.0, 0.94, 0.42) # Your messages look the same in every view.
 const ABOVE := 122.0 # Your message has the two lines from here to the headline.
 var rest := "" # The line that stays after a turn ends.
@@ -59,7 +55,6 @@ func _ready() -> void:
 	status = word("", 36, PLAIN); status.position = Vector2(LEFT, 30)
 	step = word("", 27, Color(0.80, 0.86, 0.95)); step.position = Vector2(LEFT, 78)
 	tool = word("", 27, Color.WHITE); tool.position = Vector2(LEFT, under)
-	file = word("", 27, Color(0.62, 0.86, 1.0)); file.position = tool.position
 	yours = word("", 36, YOU); yours.position = Vector2(LEFT, ABOVE); yours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meter = word("", 27, Color(0.56, 0.63, 0.74)); meter.position = Vector2(LEFT, 37)
 	meter.size = Vector2(RIGHT - LEFT, 38); meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -102,7 +97,7 @@ func hear(text: String) -> void:
 	yours_born = clock; yours_left = 5.0 if text.length() < 50 else 8.0
 
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
-	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new(), "deed": ToolLabel.new(), "file": ToolLabel.new()}
+	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new()}
 	return turns[d.turn]
 
 func reset() -> void:
@@ -135,10 +130,8 @@ func receive(event: String, d: Dictionary) -> void:
 	if not d.has("turn"): return
 	var t: Dictionary = turns[d.turn] if turns.has(d.turn) else begin(d, 0.0)
 	t.touched = clock
-	if quiet: for l in [t.tool, t.deed, t.file]: l.age = INF # No time passes, so none waits for the last to be read.
+	if quiet: t.tool.age = INF # No time passes, so none waits for the last to be read.
 	t.tool.receive(event, d)
-	if not d.get("kind") in FILES: t.deed.receive(event, d)
-	if d.get("kind") in FILES or event == "model.replied": t.file.receive(event, d)
 	if d.has("total"):
 		t.total = d.total; t.since = clock - d.total.elapsedMs / 1000.0
 	match event:
@@ -173,24 +166,15 @@ func show_step(text: String) -> void:
 	text = fit(text, RIGHT - LEFT - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0))
 	if step.text != text: step.text = text
 
-# The tool, then the file. The file closes up when no tool has anything to say.
-func below(d: float, turn) -> void:
+# The tool follows the headline up and down, and starts after your message and the headline.
+func below(d: float, text: String) -> void:
 	yours.visible = yours_left > 0.0; yours.modulate.a = clampf(yours_left / 0.5, 0.0, 1.0)
-	for one in [[tool, "deed"], [file, "file"]]:
-		var text := fit(turn[one[1]].text, RIGHT - LEFT) if turn != null else ""
-		if one[0].text != text:
-			one[0].text = text
-			var at := maxf(clock + wait, yours_born + NEXT)
-			if one[0] == tool: tool_born = at
-			else: at = maxf(at, tool_born + NEXT / 2.0)
-			one[0].material.set_shader_parameter("born", at)
-		one[0].modulate.a = turn[one[1]].alpha if turn != null else 0.0
-	var y := under
-	for row in [tool, file]:
-		var on: bool = row.text != ""
-		row.position.y = lerpf(row.position.y, y, 1.0 - exp(-d * 9.0)) if on and row.visible else y
-		row.visible = on
-		if on: y += row.get_minimum_size().y + APART
+	text = fit(text, RIGHT - LEFT)
+	tool.position.y = lerpf(tool.position.y, under, 1.0 - exp(-d * 9.0)) if tool.text != "" else under
+	if tool.text != text:
+		tool.text = text
+		tool.material.set_shader_parameter("born", maxf(clock + wait, yours_born + NEXT))
+	tool.modulate.a = doing_alpha
 
 func fit(text: String, room: float) -> String:
 	while text.length() > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > room: text = text.trim_suffix("…").left(-1).rstrip(" ,.;:·") + "…"
@@ -239,12 +223,12 @@ func _process(d: float) -> void:
 	if status.text != line: status.text = line
 	meter.position.y = 80 if status.position.x + status.get_minimum_size().x + 24 > RIGHT - meter.get_minimum_size().x else 37
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
-	for t in turns.values(): for l in [t.tool, t.deed, t.file]: l.step(d)
+	for t in turns.values(): t.tool.step(d)
 	doing = current.tool.text if current != null else ""
 	doing_alpha = current.tool.alpha if current != null else 0.0
 	show_step(progress(current.get("steps", [])) if current != null else "")
 	yours_left = maxf(yours_left - d, 0.0)
-	below(d, current if tells else null)
+	below(d, doing if tells else "")
 	status.material.set_shader_parameter("sweep", 1.0 if current != null else 0.0)
 	busy = lerpf(busy, 1.0 if current != null else 0.0, 1.0 - exp(-d * 1.5))
 	# Words drift into the past, faster while newer ones are still waiting off screen.
