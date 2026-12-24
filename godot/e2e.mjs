@@ -1,6 +1,6 @@
 // The real server and a viewer on disposable chats, with two stories and a stand-in for Ollama. Story 1 was saved
 // before the last visit. Story 2 is written while the viewer runs, then has to survive a server restart.
-// By default it checks itself without a window, so nobody's clicks or keys can reach it. `--show` plays it at human speed.
+// By default it checks itself without a window, so nobody's clicks or keys can reach it. `--show` plays it at a speed you can follow.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -38,9 +38,9 @@ const TITLES = [STORY_1.split('\n')[0], '# project · ' + STORY_2.headline]
 const NONE = '# No story was saved from this time'
 
 // Tool, thinking tokens, milliseconds before it starts, milliseconds it takes, whether it failed.
-// The whole turn takes over 20 seconds, the server's shortest time between model calls, so story 2 follows it at once.
-const WORK = [['Grep', 1840, 1800, 300], ['Read', 0, 200, 250], ['Read', 0, 150, 250], ['Read', 0, 150, 250], ['Edit', 620, 2200, 500],
-  ['Bash', 0, 300, 3600, true], ['Edit', 2310, 1700, 400], ['Bash', 0, 400, 5200], ['Agent', 0, 500, 2500]]
+// The whole turn takes about 6 seconds. With the pause before it, story 1 has just been written and read when story 2 comes.
+const WORK = [['Grep', 1840, 600, 200], ['Read', 0, 100, 150], ['Read', 0, 100, 150], ['Edit', 620, 500, 300],
+  ['Bash', 0, 200, 900, true], ['Edit', 2310, 500, 300], ['Bash', 0, 200, 900], ['Agent', 0, 200, 500]]
 const MISSED = [['Bash', 700, 600, 2400, true], ['Edit', 700, 600, 600]]
 const names = steps => ['turn.started', ...steps.flatMap(() => ['model.replied', 'tool.started', 'tool.finished']), 'model.replied', 'turn.finished']
 
@@ -56,7 +56,7 @@ async function run(stories, port) {
       const id = 't' + ++ids
       return [[before, reply({ type: 'tool_use', id, name, input: {} }, 'tool_use', thinking)],
         [takes, fields => claudeRow('user', [{ type: 'tool_result', tool_use_id: id, is_error, content: 'x' }], fields)]]
-    }), [1800, reply({ type: 'text', text: answer }, 'end_turn', 0)]]
+    }), [400, reply({ type: 'text', text: answer }, 'end_turn', 0)]]
   }
   const written = (rows, start, speed) => rows.map(([gap, row]) => row({ timestamp: new Date(start += gap / speed).toISOString() })).join('')
   const ago = minutes => Date.now() - minutes * 60_000
@@ -71,7 +71,7 @@ async function run(stories, port) {
     Object.assign(env, { PEEKPAL_OLLAMA_PORT: String(ollama.port), PEEKPAL_PORT: String(port) })
     writeFileSync(join(project, 'README.md'), 'fixture\n'); git('init', '-q'); git('add', '.'); git('commit', '-qm', 'Start')
     claudeChat(written(turn('Watched', [], 'Done'), ago(80), 1))
-    claudeChat(written(turn('Missed', MISSED, 'Done'), ago(9), 0.1))
+    const chat = claudeChat(written(turn('Missed', MISSED, 'Done'), ago(9), 0.1))
     if (!show) claudeChat(written(turn('Running', WORK, '').slice(0, 2), ago(5), 1)) // Never finishes.
     process.env.PEEKPAL_HOME = join(home, '.peekpal') // Both runs share this process, so set it right before saving.
     if (stories) saveStory(project, STORY_1, ago(100))
@@ -81,25 +81,28 @@ async function run(stories, port) {
     if (!show) writeFileSync(visits, `[visits]\n\n${id}=${last}.0\n`)
     serve(); await wait(1500)
     viewer = spawn(process.env.GODOT ?? '/Applications/Godot.app/Contents/MacOS/Godot', [...show ? [] : ['--headless'], '--path', root, ...options, '--',
-      '--project=' + project, '--port=' + port, '--visits=' + visits, ...show ? ['--note=  ·  sample stories'] : ['--press=1', '--longest=14']], { env: { ...env, HOME: process.env.HOME } })
+      '--project=' + project, '--port=' + port, '--visits=' + visits, ...show ? ['--note=  ·  sample stories'] : ['--press=1', '--longest=7']], { env: { ...env, HOME: process.env.HOME } })
     const closed = new Promise(resolve => viewer.on('close', resolve))
     for (const stream of [viewer.stdout, viewer.stderr]) stream.on('data', data => { out += data; if (show) process.stdout.write(data) })
 
     const work = turn('Finish colours and replay', WORK, ANSWER)
     const commit = () => { writeFileSync(join(project, 'replay.js'), 'done\n'); git('add', '.'); git('commit', '-qm', 'Replay'); writeFileSync(join(project, 'README.md'), 'fixture\nmore\n') }
     if (show) {
-      await until(() => out.includes('CONNECTED'), 15, 'connection'); await wait(6000) // Read story 1 first.
-      let chat
+      await until(() => out.includes('CONNECTED'), 15, 'connection'); await wait(3000)
       for (const [i, [gap, row]] of work.entries()) {
         await wait(gap); if (viewer.exitCode !== null) return
         if (i === work.length - 1) commit()
-        if (chat) chat.append(row()); else chat = claudeChat(row())
+        // A prompt would use up a model call, and the next one could only come 20 seconds later. So Claude wakes up by itself.
+        chat.append(i ? row() : claudeRow('user', '<task-notification>x</task-notification>', { origin: { kind: 'task-notification' } }))
       }
       return await closed
     }
     // The whole turn lands at once, while the viewer is busy with the past.
     await until(() => out.includes('REPLAY'), 20, 'replay')
-    commit(); claudeChat(written(work, Date.now() - 500, 50))
+    commit(); const live = claudeChat(written(work, Date.now() - 500, 50))
+    // A busy Mac can drop a file notification. The server's own 15-second fallback would come after this replay, so write again.
+    const nudge = setInterval(() => out.includes('ACTIVITY') ? clearInterval(nudge) : live.append('{}\n'), 1000)
+    cleanup.unshift(() => clearInterval(nudge))
     await until(() => out.split('\nLIVE ').length > 2, 60, 'second return to live')
     await until(() => visit() > last + 60, 15, 'saved visit')
     const before = out.length, restarted = () => out.slice(before)
@@ -115,7 +118,7 @@ async function run(stories, port) {
     // An hour back leaves out the oldest turn and adds the newest work. It must not rush to its end.
     assert.deepEqual(replayed(second), [...names(MISSED), ...running, ...names(WORK), ...stories ? ['story.updated'] : []])
     const times = all(second, /^REPLAY (\S+)/gm).map(Number)
-    assert.ok(times.at(-1) - times[0] > 3)
+    assert.ok(times.at(-1) - times[0] > 1.5)
     assert.deepEqual(all(out, /^PAST (.*)/gm), stories ? [TITLES[0], ...TITLES] : [NONE, NONE])
     // Live shows its own story again, or nothing. It never keeps the note from the past.
     assert.deepEqual(all(out, /^NOW (.*)/gm), Array(2).fill(stories ? TITLES[1] : ''))
