@@ -2,15 +2,33 @@
 
 [English](README.md) · **简体中文**
 
-**PeekPal 是一款 macOS 技能，让你实时看到 Codex Desktop 和 Claude Code 在做什么。**
+**PeekPal 是一款智能体技能，让你实时看到 Codex Desktop 和 Claude Code 在做什么**（目前仅支持 macOS）。
 
 瞥一眼副屏，就知道编程助手在忙什么、改了什么、任务做完了没有。你可以在四种 Godot 视图之间切换，回放错过的进展，也可以让本地模型解释这次改动。
 
-[安装技能](#安装技能) · [快速上手](#快速上手) · [可选的本地 AI 解说](#可选的本地-ai-解说)
+[快速上手](#快速上手) · [可选的本地 AI 解说](#可选的本地-ai-解说)
 
 ![一架橙色飞机和两架蓝色飞机飞过澳大利亚上空的热气球，上方标题写着“Agents at work · 看得见”](docs/plane.jpg)
 
 *Plane 视图，画面使用示例数据。橙色代表 Claude Code，蓝色代表 Codex，热气球代表一次 Git 提交。*
+
+## 快速上手
+
+**1. 安装。** 在 Mac 上，将下面这段话粘贴到 Codex Desktop 或 Claude Code：
+
+```text
+安装 PeekPal 技能：https://github.com/yysun/peekpal/tree/main/skills/peekpal
+```
+
+**2. 查看项目。** 用编程助手打开项目。在 Codex 中输入 `用 $peekpal 查看当前项目的进展`，在 Claude Code 中输入 `/peekpal`。如果找不到技能，请重启编程助手。
+
+**3. 让助手做个任务，** 例如运行一项测试。PeekPal 默认打开 **Plane** 视图，你可以在右下角切换。
+
+**4. 回放错过的进展。** 按 **1**、**2** 或 **3**，分别回放最近一小时、一天或一周的活动。按**空格键**暂停或继续，按 **Esc** 返回实时画面。
+
+关闭窗口即可停止查看。
+
+首次启动时，如果本机没有 Godot 4.8，PeekPal 会自动下载并验证。运行技能无需 Node.js，也无需单独启动服务器。如需 AI 解说，请安装本地聊天模型并启动 [Ollama](https://ollama.com/)。也可以选择[其他安装方式](docs/skill.md#install)。
 
 ## 四种视图
 
@@ -30,25 +48,6 @@
 - **标题**概括刚刚发生的变化。
 - 标题旁**最多显示四个标签**，列出你最近在做的事。这些主题可以跨多次更新保留，其中一些可能已经完成。
 - **Living Type** 展开每个主题，列出有哪些变化、还有哪些问题待解决。
-
-## 安装技能
-
-在 macOS 上，将整个 [skills/peekpal](skills/peekpal) 文件夹复制到对应助手的安装位置。也可以选择[其他安装方式](docs/skill.md#install)。
-
-| 编程助手 | 安装位置 |
-| --- | --- |
-| Codex Desktop | `~/.agents/skills/peekpal` |
-| Claude Code | `~/.claude/skills/peekpal` |
-
-首次启动时，如果本机没有 Godot 4.8，PeekPal 会自动下载并验证。运行技能无需 Node.js，也无需单独启动服务器。如需 AI 解说，请安装本地聊天模型并启动 [Ollama](https://ollama.com/)。
-
-## 快速上手
-
-1. 在 Codex 中打开项目，输入 `用 $peekpal 查看当前项目的进展`，或在 Claude Code 中输入 `/peekpal`。
-2. 让助手运行一项测试。PeekPal 默认打开 **Plane** 视图。你可以在右下角切换视图，也可以在 Codex 中输入 `$peekpal voyage`。
-3. 按 **1**、**2** 或 **3**，分别回放最近一小时、一天或一周的活动。按**空格键**暂停或继续，按 **Esc** 返回实时画面。
-
-关闭窗口即可停止查看。
 
 ## 隐私与运行要求
 
