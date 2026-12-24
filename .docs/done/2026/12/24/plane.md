@@ -19,14 +19,15 @@ CR fixed: hurrying after old rings following a replay, a rejoining plane left be
 ### Final verification review
 
 VR risk: low — a separate viewer that nothing else depends on
-VR review round: 7, after the floating headlines, country names, the roll, the camera controls, the slower flight, the coloured trails and the painted names; reviewer: not applicable
+VR review round: 8, after the floating headlines, country names, the roll, the camera controls, the slower flight, the coloured trails the painted names and the random route; reviewer: not applicable
 
 - **It flies itself:** there is no input for steering. Claude's plane was orange and Codex's blue.
 - **It looks like flying:** the plane banked, climbed and dived after events, with the camera close behind.
-- **Earth:** all seven continents were recognisable in six views and passed below in one trip, in daylight.
+- **Earth:** all seven continents were recognisable in six views in daylight.
+- **Route:** 12 simulated flights of 5,000 units were all different and passed 35 to 53 of the 66 names each. Mountains stayed at least 8.5 units below and old balloons at least 13.8 away. In two flights in the viewer, all 8 storm clouds and 8 balloons were reached.
 - **Country names:** all 66 names lie on land. A script found no overlaps between their places. They followed the slopes and were read in pictures of a flight and of the resting view.
 - **Formation:** one orange and two blue planes were in view together. They joined from the side and left when their turns ended.
-- **Speeds:** 6.2 working and up to 8.4 with many events, so a trip of 2,149 units takes four to six minutes. A balloon was passed 4 seconds after its commit. Idle is 0.8.
+- **Speeds:** 6.2 working and up to 8.4 with many events, so flying once around, about 1,500 units, takes three to four minutes. A balloon was passed 4 seconds after its commit. Idle is 0.8.
 - **Camera:** scripted mouse and key events turned it all the way round, above and below the plane, zoomed from close up to the whole Earth, turned the Earth, and went back with R each time, also from the resting view. Pinch and double click use the same code of Voyage and were not tried here.
 - **Rest:** the whole Earth, the plane, six balloons and the headline were in view, and the camera returned when a turn started. This was run with a wait of 4 seconds. The default of 90 is the same code with another number.
 - **Stories:** headlines flew in, floated ahead and were passed when the next one came. One with 122 letters stayed inside a 16:9 picture for a whole trip.
