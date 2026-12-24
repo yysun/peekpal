@@ -20,7 +20,7 @@ npm run show:godot-plane
 |---|---|
 | A turn is running | A plane flies along: orange for Claude, blue for Codex. Several fly in a loose formation, with the others ahead of the one you follow. Up to eight planes, and more turns wait for a free one. |
 | `turn.started` | The plane joins from the side with a ring of light, a boost and a small "go!". This is usually your message, but also Claude waking up by itself. |
-| Story | The headline comes up word by word in solid letters, with the names of its parts, and stays in front. After 8 seconds, while work is running, the planes pass below it and the top of the screen keeps its text. |
+| Story | As in [Voyage](../godot-space/README.md), the headline is a thing in the world. It flies in from far ahead in solid letters, with a small named star for each part, and floats before the planes, drifting a little in bends. When a newer one comes, it is let go and the planes pass below it. |
 | `tool.finished` | A ring, coloured by kind. The plane steers through it and gets a short boost. The same kind again makes the ring bigger. A failure is a dark storm cloud with a red bolt, which shakes the plane. |
 | `model.replied` | Thinking is a violet ring. |
 | `turn.finished` | The plane slows to a glide, or leaves the formation if others are still working. After an error or limit it trails smoke and tumbles first. |
@@ -30,12 +30,12 @@ Only file changes and failed commands show a small label, such as "edit ×3" or 
 
 The camera stays with a plane for as long as its turn runs, then moves to another working one. The route passes all seven continents and takes about two minutes while work runs. The sun travels along, so it is always day.
 
-Work sets the speed, in scene units per second:
+Work sets the speed, in scene units per second. The numbers and the easing are Voyage's:
 
 | Situation | Speed |
 |---|---|
-| Nothing running | 5 |
-| Nothing running, but rings or a new balloon still ahead | 17 |
+| Nothing running | 2.5 |
+| Nothing running, but rings, a new balloon or a headline it has let go still ahead | at least 17 |
 | A turn is running | 20.5 |
 | A turn starts or a ring is passed | up to 9 more, fading over a few seconds |
 | Disconnected | slows to a stop |

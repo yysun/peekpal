@@ -1,9 +1,10 @@
 # One plane, as in KidsCanCode's "Simplified Airplane Controller": no physics, it banks into turns and lifts its nose to climb.
 # It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation, or to the next ring.
 extends Node3D
-const CRUISE := 20.5 # A turn is running. A ring adds up to 9.
+# Voyage's speeds, and its way of easing from one to the next.
+const WORK := 18.0 # More than gliding while a turn runs. A ring adds up to 9.
 const CATCH := 17.0 # Nothing is running, but rings or a new balloon are still ahead.
-const GLIDE := 5.0 # Nothing is running.
+const GLIDE := 2.5 # Nothing is running.
 const AIM := 34.0 # How far ahead it starts to steer to a ring.
 const SPRING := 3.4
 const TRAIL := 26
@@ -18,6 +19,7 @@ var off := Vector2.ZERO # Right of the route and above it.
 var pull := Vector2.ZERO # How fast that changes.
 var bank := 0.0
 var boost := 0.0
+var busy := 0.0 # Eases to 1 while its turn runs.
 var wobble := 0.0
 var spin := 0.0 # Counts down while it tumbles after an error.
 var here := 0.0 # 0 is gone, 1 has joined.
@@ -59,12 +61,12 @@ func join(id, near: Node3D, first: bool) -> void:
 # `goal` is the next ring as distance, right and up, or null. `lead` is the followed plane, or null for that plane itself.
 func step(d: float, awake: float, unmet: bool, goal, lead: Node3D) -> void:
 	if not visible: return
-	clock += d; boost *= exp(-d * 0.9); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5)
+	clock += d; boost *= exp(-d * 0.5); busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); wobble *= exp(-d * 1.5); spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; return
-	var want := ((CRUISE if turn != null else CATCH if unmet else GLIDE) + 9.0 * boost) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
+	var want := maxf(GLIDE + WORK * busy + 9.0 * boost, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
 	if lead != null: want = maxf(lead.speed + clampf((wrapf(lead.s + place.z - s, -earth.length / 2, earth.length / 2)) * 0.7, -8.0, 14.0) + 5.0 * boost, 0.0)
-	speed = lerpf(speed, want, 1.0 - exp(-d * 1.8)); s = fposmod(s + speed * d, earth.length)
+	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s = fposmod(s + speed * d, earth.length)
 	# Without a ring to reach it wanders gently, so that it never flies like on a rail.
 	var to := Vector2(place.x + sin(s * 0.045) * 4.0, place.y + sin(s * 0.031 + 1.0) * 1.8)
 	if goal != null and goal.x < AIM: to = Vector2(goal.y, goal.z)

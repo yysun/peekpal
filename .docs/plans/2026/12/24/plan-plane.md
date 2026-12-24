@@ -8,7 +8,7 @@
 2. **A closed route on the sphere, no physics.** A plane has a distance along the route and an offset from it. A spring moves the offset to the next ring, and the bank follows from the sideways pull. That gives the video's look, and the plane cannot miss a ring.
 3. **"Up" is away from the Earth's centre.** Camera, sky and sun all turn with it, so it is always day and the horizon is always level.
 4. **The Earth is drawn from outlines in code.** Rough coastlines are filled into a small picture, which sets the height of a faceted mesh. No download, licence or import step.
-5. **A shown headline is fixed to the camera**, near and when resting. Its shader keeps it in front of the scenery.
+5. **A headline floats in the world, as in Voyage.** It keeps its distance ahead of the followed plane, and is moved only when it would leave the picture. Changed at the user's request: at first it was fixed to the camera, and its text was repeated at the top.
 6. **No landing.** Resting is the camera drawing back, so there are no parked planes to handle.
 
 ## Not chosen
@@ -55,6 +55,8 @@ AR passed: no blocking architecture flaws
 - The route was raised by 2 after measuring its height over the mountains.
 - A followed plane that is replaced drops back to the side, and a plane right at the camera is hidden, because the camera flew through it.
 - Going live after a replay clears old rings. Before, the plane hurried after them for a whole trip.
+- The route was smoothed and its U-turn at Japan rounded. Its sharpest bend went from 61 to 18 degrees in 10 units. Before, the headline was thrown out of the picture there.
+- Speeds follow Voyage's rule: 2.5 instead of 5 when nothing runs, slower easing, and every ring gives the full boost.
 
 ## Evidence
 

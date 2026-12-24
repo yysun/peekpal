@@ -27,8 +27,6 @@ var star: Node3D # The plane the camera follows.
 var pops: Node3D # What is in the air now: the live one, or that of a replay.
 var live: Node3D
 var then: Node3D
-var title := Label.new()
-var parts := Label.new()
 var foot := Label.new()
 var bold := SystemFont.new()
 var thin := SystemFont.new()
@@ -72,10 +70,6 @@ func hud() -> void:
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -90 if low else 0; r.offset_bottom = 0 if low else 150
 	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for peekpal serve"; layer.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
-	for l in [title, parts]:
-		l.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.14)); l.add_theme_constant_override("outline_size", 14); l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; layer.add_child(l)
-	title.add_theme_font_override("font", bold); title.add_theme_font_size_override("font_size", 62); title.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84)); title.position = Vector2(96, 82); title.size = Vector2(1728, 84)
-	parts.add_theme_font_override("font", thin); parts.add_theme_font_size_override("font_size", 28); parts.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0)); parts.position = Vector2(96, 164); parts.size = Vector2(1728, 40)
 	act = load("res://pulse.gd").new(); past = load("res://pulse.gd").new(); past.visible = false
 	for a in [act, past]: a.font = thin; layer.add_child(a); a.happened.connect(func(event, d): if a.visible: react(event, d) elif a == act and event == "git.changed": commits(d)) # A commit during a replay still gets its balloon.
 	past.cleared.connect(func(): if replay.playing and pops == then: turn_to(true))
@@ -101,8 +95,7 @@ func connect_stream() -> void:
 		story(md))
 	replay.lived.connect(func():
 		print("NOW ", live_story.get_slice("\n", 0)); turn_to(false)
-		if live_story != "": story(live_story)
-		else: title.text = ""; parts.text = "")
+		if live_story != "": story(live_story))
 	replay.note.connect(func(text):
 		var replaying: bool = replay.waiting or text.begins_with("replaying")
 		foot.text = text if replaying else "live  ·  127.0.0.1:%d%s%s" % [client.port, arg("note", ""), "  ·  " + text if text != "" else ""]
@@ -114,7 +107,7 @@ func turn_to(back: bool) -> void:
 	var replaying := then != null # Moving through a replay should not flash at every step.
 	if replaying: then.queue_free(); then = null
 	if back: then = air()
-	else: live.sweep(); live.again()
+	else: live.sweep()
 	if back != replaying: flash.color.a = 0.55
 	pops = then if back else live; live.visible = not back; idle = 0.0
 	for p in planes: p.turn = null
@@ -133,10 +126,8 @@ func parse(md: String) -> Dictionary:
 	return p
 
 func story(md: String) -> void:
-	var p := parse(md); var px := 62
-	while px > 40 and bold.get_string_size(p.head, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > title.size.x: px -= 2
-	title.text = p.head; title.add_theme_font_size_override("font_size", px); parts.text = "   ·   ".join(p.streams.map(func(x): return x.name))
-	if pops.heads.is_empty() or pops.heads[-1].name != p.head: now().introduce(p.ctx); title.modulate.a = 0.0 # The solid letters come first.
+	var p := parse(md)
+	if pops.heads.is_empty() or pops.heads[-1].name != p.head: now().introduce(p.ctx)
 	pops.headline(p); idle = 0.0
 
 # --- Who flies
@@ -215,7 +206,7 @@ func film(d: float) -> void:
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
 	var side: Vector3 = (up * 0.72 - ahead * 0.62 + way.x * 0.30).normalized(); var there: Vector3 = side * earth.R * 3.6; var above: Vector3 = (up - side * up.dot(side)).normalized()
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
-	eye.transform = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r)); eye.fov = lerpf(64.0 + 10.0 * star.boost, 52.0, r)
+	eye.transform = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r)); eye.fov = lerpf(64.0 + 6.0 * star.boost, 52.0, r)
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r) # A toy plane that can be seen from space.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
@@ -226,11 +217,7 @@ func _process(d: float) -> void:
 	idle = idle + d if quiet else 0.0
 	star.step(d, awake, pops.unmet(star), pops.goal(star), null)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), pops.goal(p), star)
-	var working: bool = star.turn != null
-	if rest > 0.0 and not pops.heads.is_empty() and pops.heads[-1].s >= 0.0: pops.again()
-	film(d); pops.step(d, clock, star, working, eye, rest)
-	# Once the headline has been passed, the top of the screen keeps it.
-	title.modulate.a = lerpf(title.modulate.a, 0.0 if pops.held() else 1.0, 1.0 - exp(-d * 4.0)); parts.modulate.a = title.modulate.a
+	film(d); pops.step(d, clock, star, eye, rest)
 	var full := get_viewport().get_visible_rect().size; controls.position = Vector2((full.x - 1000.0) / 2.0, full.y - 54.0)
 	for a in [act, past]: a.position = Vector2((full.x - 1920.0) / 2.0, 0)
 	# For checks: press this key once the first replay has gone live.

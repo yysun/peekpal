@@ -14,12 +14,12 @@ The user wants a fourth way to watch live work: small cartoon planes, like the o
 - [x] **It looks like flying.** The camera follows close behind. The plane banks into turns, and lifts and drops its nose as it climbs and dives. It steers to what comes next, so work makes it move.
 - [x] **A small round Earth** with recognisable continents, seas, ice, deserts, mountains and clouds, and a curved horizon. One trip passes all seven continents, always in daylight.
 - [x] **A loose formation.** Several running turns fly together. The followed plane stays with its turn while the others are in view ahead of it. A plane joins when its turn starts and leaves when it ends.
-- [x] **Speed shows work:** fast while a turn runs, faster for a moment after an event, still quick while something is ahead, a slow glide when nothing runs, and a stop when disconnected.
+- [x] **Speed shows work:** fast while a turn runs, faster for a moment after an event, still quick while something is ahead, a slow glide when nothing runs, and a stop when disconnected. The numbers and the easing are Voyage's, as the user asked.
 - [x] **Rest looks like rest.** After 90 seconds without work or a new story, the camera draws back until the whole Earth is in view, with the plane and the balloons still visible.
 
 ### What comes up
 
-- [x] **Stories** are solid 3D headlines with the names of their parts. The one being shown is whole, inside the picture and in front of everything, also when long. Once passed, its text stays at the top.
+- [x] **Stories** are solid 3D headlines that float in the world, as in Voyage: they fly in from far ahead with a small named star for each part, stay before the planes, and are passed when a newer one comes. The one being shown stays whole and inside the picture, also when long. The user asked for this on 24 December, after seeing headlines fixed to the camera.
 - [x] **Events** are rings, coloured by kind, which the plane flies through. A failure is a dark storm cloud that shakes it.
 - [x] **File changes and failed commands say so** in a small label, and nothing else does, as the user chose for Kart.
 - [x] **Commits** are hot-air balloons that stay. More changed lines make a larger one. The plane passes a new one soon after, even with nothing running, with confetti and "commit".

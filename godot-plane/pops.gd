@@ -1,7 +1,9 @@
 # Everything that comes up on the way: headlines in solid letters, a ring for each event, a storm cloud for a failure, and a balloon for each commit.
-# The newest headline stays in front of the camera until it has been read and work goes on. Then it hangs over the route and the planes pass below it.
+# As in Voyage, a headline is a thing in the world: it flies in from far away and floats ahead of the planes. When a newer one comes it is let go and passed.
 extends Node3D
-const READ := 8.0
+const HOLD := 40.0 # How far ahead the newest headline floats.
+const HIGH := 11.8 # And how far above the route.
+const FAR := 150.0 # Where it comes from.
 const APART := 11.0 # Between two rings of one plane.
 const INK := Color(0.05, 0.07, 0.14)
 const GOLD := Color(1.0, 0.84, 0.35)
@@ -11,7 +13,10 @@ const CLOTH := [[Color(0.93, 0.24, 0.20), Color(1.0, 0.93, 0.78)], [Color(1.0, 0
 var earth: Node3D
 var bold: Font
 var thin: Font
-var heads: Array[Dictionary] = [] # Oldest first. The last one is current.
+var heads: Array[Dictionary] = [] # Oldest first. The last one is current, any other is about to be passed.
+var course := Quaternion.IDENTITY # The way ahead, followed slowly, so that a headline drifts in a bend.
+var leader: Node3D
+var leader_s := 0.0
 var items: Array[Dictionary] = []
 var balloons: Array[Dictionary] = []
 
@@ -50,48 +55,63 @@ func launch(plane: Node3D) -> void:
 func solid(text: String, f: Font, tall: float, face: Color, to: Node3D, where: Vector3, late: float) -> void:
 	var m := TextMesh.new(); m.font = f; m.text = text; m.font_size = 64; m.pixel_size = tall / 64.0; m.depth = tall * 0.3; m.curve_step = 2.0; m.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; m.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var s := ShaderMaterial.new(); s.shader = load("res://letters.gdshader"); s.set_shader_parameter("face", Vector3(face.r, face.g, face.b))
-	var n: MeshInstance3D = earth.put(m, s, where, to); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_instance_shader_parameter("shown", 1.0); pop(n, late)
+	pop(earth.put(m, s, where, to), late)
 
 func fold(text: String, tall: float, wide: float) -> PackedStringArray:
 	var p := TextParagraph.new(); p.width = wide / tall * 64.0; p.add_string(text, bold, 64); var out := PackedStringArray()
 	for i in p.get_line_count(): var r := p.get_line_range(i); out.append(text.substr(r.x, r.y - r.x).strip_edges())
 	return out
 
-# Words pop in one after another, then the parts of the story below them.
+# Words pop in one after another, then the parts of the story beside them.
 func headline(p: Dictionary) -> void:
 	if not heads.is_empty() and heads[-1].name == p.head: names(heads[-1], p, 0.0); return
-	var root := Node3D.new(); add_child(root); var tall := 3.6; var lines: PackedStringArray
-	for size in [3.4, 2.8, 2.2, 1.8]: # Long ones get smaller letters before they get cut.
-		tall = size; lines = fold(p.head, tall, 42.0)
-		if lines.size() <= 2 or (lines.size() == 3 and size < 2.5): break
-	if lines.size() > 3: lines.resize(3); lines[2] = lines[2].left(-2) + "…"
-	var late := 0.2
+	var root := Node3D.new(); add_child(root); var words := Node3D.new(); root.add_child(words); var tall := 0.0; var lines: PackedStringArray
+	for size in [[5.6, 46.0], [4.7, 46.0], [3.8, 50.0], [2.9, 56.0]]: # Long ones get smaller letters before they get cut.
+		tall = size[0]; lines = fold(p.head, tall, size[1])
+		if lines.size() <= 2 or (lines.size() == 3 and tall < 4.0): break
+	if lines.size() > 4: lines.resize(4); lines[3] = lines[3].left(-2) + "…"
+	var late := 0.5; var wide := 0.0
 	for i in lines.size():
-		var x: float = -bold.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 128.0
+		var x := 0.0; wide = maxf(wide, bold.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0)
 		for word in lines[i].split(" ", false):
-			solid(word, bold, tall, Color(1.0, 0.96, 0.86), root, Vector3(x, (lines.size() - 1 - i) * tall * 1.12, 0), late); late += 0.13
+			solid(word, bold, tall, Color(1.0, 0.96, 0.86), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.13
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-	var h := {"name": p.head, "root": root, "s": -1.0, "age": 0.0, "show": 1.0, "passed": false, "low": 12.6 - lines.size() * tall * 1.12, "parts": null}; heads.append(h); names(h, p, late + 0.3)
-	while heads.size() > 6: heads.pop_front().root.queue_free()
+	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "held": true, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null}; heads.append(h); names(h, p, late + 0.3)
 
+# Each part of the story is a small star beside the headline, with its name. Together they are centred.
 func names(h: Dictionary, p: Dictionary, late: float) -> void:
 	if h.parts != null: h.parts.queue_free()
-	var g := Node3D.new(); h.root.add_child(g); h.parts = g; var row: Array = p.streams.slice(0, 4); var tall := 1.35; var wide := 0.0
-	var span := func(t: String) -> float: return thin.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0 + 2.2
-	for part in row: wide += span.call(part.name)
-	var small := minf(1.0, 46.0 / maxf(wide, 1.0)); g.scale = Vector3.ONE * small; var x := -wide / 2 + 1.1
-	for i in row.size(): solid(row[i].name, thin, tall, PALETTE[i], g, Vector3(x, -2.1 / small, 0), late + i * 0.3); x += span.call(row[i].name)
+	var g := Node3D.new(); h.root.add_child(g); h.parts = g; var row: Array = p.streams.slice(0, 5); var tall := 1.9; var side := 0.0
+	for i in row.size():
+		var text: String = row[i].name; var x := 1.2 * sin(i * 2.4) + 1.2; var y := (row.size() / 2.0 - 0.5 - i) * 3.5; var c: Color = PALETTE[i % PALETTE.size()]
+		while text.length() > 4 and thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0 > 24.0: text = text.trim_suffix("…").left(-1).rstrip(" ") + "…"
+		pop(earth.put(earth.ball(0.5), earth.glow(c.lerp(Color.WHITE, 0.3)), Vector3(x, y, 0), g), late + i * 0.3); solid(text, thin, tall, c, g, Vector3(x + 1.5, y - tall * 0.42, 0), late + i * 0.3)
+		side = maxf(side, x + 1.5 + thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0)
+	var all: float = h.wide + (5.0 + side if side > 0.0 else 0.0); h.words.position.x = -all / 2; h.half.x = all / 2; g.position.x = -all / 2 + h.wide + 5.0
 
-# Whether the newest headline can still be read ahead.
-func held() -> bool: return not heads.is_empty() and not heads[-1].passed
-
-func let_go(h: Dictionary, s: float) -> void:
-	h.s = s; h.passed = false; h.parts.visible = s < 0.0
-	for n in h.root.find_children("*", "MeshInstance3D", true, false): n.set_instance_shader_parameter("shown", 1.0 if s < 0.0 else 0.0)
-
-# Carry the newest headline along again for a while: after a replay, and while resting.
-func again() -> void:
-	if not heads.is_empty(): heads[-1].age = 0.01; let_go(heads[-1], -1.0)
+# The newest headline floats ahead in the world, so the planes move below it and it does not shake with the camera.
+# An older one stays where it was let go. The next waits far away until that has been passed.
+func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, rest: float) -> void:
+	var way: Quaternion = earth.frame(star.s).get_rotation_quaternion(); var r := smoothstep(0.0, 1.0, rest)
+	if leader == null: course = way
+	elif leader != star and not heads.is_empty(): heads[-1].hold -= wrapf(star.s - leader_s, -earth.length / 2, earth.length / 2) # Another plane is followed now. The headline stays where it is.
+	leader = star; leader_s = star.s; course = course.slerp(way, 1.0 - exp(-d * 3.0))
+	for i in heads.size():
+		var h := heads[i]; var fresh: bool = h.age == 0.0; h.age += d
+		if h.held and i < heads.size() - 1: h.held = false; h.age = 0.01
+		if h.held:
+			if heads.size() == 1: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 1.0))
+			var spot: Vector3 = earth.at(star.s) + course * Vector3(sin(clock * 0.37) * 0.8, HIGH + sin(clock * 0.6) * 0.7, -h.hold)
+			# It drifts, but never out of the picture or under the line at the top.
+			var seen: Vector3 = eye.global_transform.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size
+			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.86 - h.half.y); spot = eye.global_transform * seen
+			h.root.position = spot.lerp(eye.basis.y * earth.R * 1.5, r * r) # Resting, it floats above the Earth and grows with the distance.
+		else: h.past = (h.root.position - star.position).dot(-star.basis.z) < -12.0 or h.age > 5.0
+		var gone: bool = h.get("past", false); h.show = move_toward(h.show, 0.0 if gone or (h.held and heads.size() > 1) else 1.0, d * 3.0)
+		var to: Vector3 = eye.position - h.root.position; var face := Basis.looking_at(-to, eye.basis.y.lerp(h.root.position.normalized(), 1.0 - r)).rotated(to.normalized(), sin(clock * 0.45) * 0.025).orthonormalized()
+		if h.held or to.length() > 24.0: h.turn = face.get_rotation_quaternion() if fresh else h.turn.slerp(face.get_rotation_quaternion(), 1.0 - exp(-d * lerpf(6.0, 8.0, r)))
+		h.root.basis = Basis(h.turn).scaled(Vector3.ONE * maxf(h.show, 0.01) * lerpf(1.0, to.length() / 56.0, minf(r * 4.0, 1.0))); h.root.visible = h.show > 0.02
+	while heads.size() > 1 and heads[0].show <= 0.0: heads.pop_front().root.queue_free()
 
 # --- Events
 
@@ -130,14 +150,14 @@ func goal(plane: Node3D): # What this plane steers to next: how far, right and u
 		var far: float = earth.gap(plane.s, one.s); if next == null or far < next.x: next = Vector3(far, one.off.x, one.off.y)
 	return next
 
-func unmet(plane: Node3D) -> bool: return items.any(func(one): return one.plane == plane) or balloons.any(func(one): return one.plane == plane)
+func unmet(plane: Node3D) -> bool: return items.any(func(one): return one.plane == plane) or balloons.any(func(one): return one.plane == plane) or heads.size() > 1
 
 func met(one: Dictionary) -> void:
 	var plane: Node3D = one.plane; var push: Vector3 = -plane.basis.z * plane.speed * 0.055
+	plane.boost = 1.0
 	if one.kind == "failed": plane.wobble = 1.0; burst(one.node.position, Color(0.16, 0.16, 0.22), Color(0.34, 0.34, 0.42), 34, 7.0, puffs(), push)
 	else:
 		burst(one.node.position, one.color, one.color.lerp(Color.WHITE, 0.7), 22 + 6 * mini(one.n, 6), 9.0, paper(), push)
-		if one.kind != "thought": plane.boost = minf(plane.boost + 0.6, 1.0)
 	var t: Tween = one.node.create_tween(); t.set_parallel(); t.tween_property(one.node, "scale", one.node.scale * (0.01 if one.kind == "failed" else 1.25), 0.22).set_ease(Tween.EASE_OUT)
 	for n in one.node.get_children(): if n.material_override.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA and one.kind != "failed": n.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for n in one.node.get_children(): if one.kind != "failed": t.tween_property(n.material_override, "albedo_color:a", 0.0, 0.22)
@@ -169,7 +189,7 @@ func sweep() -> void:
 	items.clear()
 	for one in balloons: one.plane = null
 
-func step(d: float, clock: float, star: Node3D, working: bool, eye: Camera3D, rest: float) -> void:
+func step(d: float, clock: float, star: Node3D, eye: Camera3D, rest: float) -> void:
 	for one in items:
 		if not one.plane.visible: one.done = true; one.node.queue_free()
 		elif earth.gap(one.plane.s, one.s) < 0.8 or earth.gap(one.plane.s, one.s) > earth.length - 60.0: one.done = true; met(one)
@@ -179,16 +199,4 @@ func step(d: float, clock: float, star: Node3D, working: bool, eye: Camera3D, re
 		if one.plane == null or earth.gap(one.s, one.plane.s) > 60.0: continue
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
 		tell(one.plane, "commit", GOLD); one.plane = null
-	var wide := tan(deg_to_rad(eye.fov) / 2.0) / tan(deg_to_rad(32.0)) # The view widens in a boost, and the headline keeps its size in it.
-	for i in heads.size():
-		var h := heads[i]; var now := i == heads.size() - 1; h.age += d
-		if h.s < 0.0 and ((h.age > READ and working) or not now): let_go(h, fposmod(star.s + 40.0, earth.length)); h.free = false
-		if h.s < 0.0: # Fixed to the camera, with a little sway.
-			h.root.global_transform = eye.global_transform * Transform3D(Basis(Vector3.UP, sin(clock * 0.4) * 0.05), Vector3(0, h.low * wide, -30)); h.root.scale = Vector3.ONE * wide; continue
-		if not h.get("free", true): h.free = true; h.from = h.root.position; h.turn = h.root.basis.orthonormalized().get_rotation_quaternion(); h.left = 0.0
-		if earth.gap(star.s, h.s) > 60.0: h.passed = true
-		h.left = minf(h.left + d * 0.8, 1.0); var e := smoothstep(0.0, 1.0, h.left); var way: Basis = earth.frame(h.s)
-		h.root.position = h.from.lerp(earth.beside(h.s, 0.0, 10.0), e); h.root.basis = Basis(h.turn.slerp(way.get_rotation_quaternion(), e))
-		# Older ones step back while a newer one is being read ahead of them. From behind, letters would read backwards.
-		var front: bool = (eye.position - h.root.position).dot(h.root.basis.z) > 0.0; h.show = lerpf(h.show, 1.0 if front and rest < 0.1 and (now or not (held() and earth.gap(star.s, h.s) < 130.0)) else 0.0, 1.0 - exp(-d * 5.0))
-		h.root.visible = h.show > 0.02; h.root.scale = Vector3.ONE * maxf(h.show, 0.02)
+	float_heads(d, clock, star, eye, rest)

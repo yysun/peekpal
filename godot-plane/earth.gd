@@ -6,7 +6,7 @@ const HIGH := 19.0 # The usual height of the route.
 const WIDE := 360 # The height map has one point per degree.
 const COLORS := {"green": Color(0.42, 0.70, 0.30), "jungle": Color(0.16, 0.52, 0.27), "sand": Color(0.93, 0.78, 0.48), "dry": Color(0.70, 0.72, 0.34), "cold": Color(0.45, 0.58, 0.42), "snow": Color(0.95, 0.97, 1.0), "rock": Color(0.56, 0.49, 0.44), "beach": Color(0.95, 0.86, 0.62)}
 # Latitude and longitude. The way home from Australia goes along Antarctica.
-const WAY := [[41, -98], [52, -68], [60, -38], [52, -4], [44, 14], [24, 12], [3, 20], [2, 38], [20, 52], [22, 76], [32, 96], [38, 118], [36, 139], [14, 122], [-6, 112], [-24, 128], [-33, 148], [-45, 170], [-66, -170], [-73, -125], [-69, -68], [-44, -66], [-20, -58], [-2, -64], [16, -90], [28, -106]]
+const WAY := [[41, -98], [52, -68], [60, -38], [52, -4], [44, 14], [24, 12], [3, 20], [2, 38], [20, 52], [22, 76], [32, 96], [38, 118], [36, 136], [22, 146], [4, 136], [-10, 124], [-24, 128], [-33, 148], [-45, 170], [-66, -170], [-73, -125], [-69, -68], [-44, -66], [-20, -58], [-2, -64], [16, -90], [28, -106]]
 var map := PackedFloat32Array() # 0 is sea and 1 is land, softened at the coast.
 var route := PackedVector3Array()
 var length := 0.0
@@ -27,7 +27,12 @@ func build_route() -> void:
 	for i in n * 60:
 		var k := i / 60; var t := (i % 60) / 60.0
 		var dir: Vector3 = dirs[k].cubic_interpolate(dirs[(k + 1) % n], dirs[(k - 1 + n) % n], dirs[(k + 2) % n], t).normalized()
-		fine.append(dir * (R + HIGH + 3.0 * sin(TAU * i / (n * 60.0) * 9.0))) # Long climbs and descents.
+		fine.append(dir)
+	for again in 3: # Wide bends only, as a sharp one would throw the headline out of the picture.
+		var soft := PackedVector3Array(); var sum := Vector3.ZERO; var m := fine.size(); const REACH := 30
+		for i in range(-REACH, REACH + 1): sum += fine[posmod(i, m)]
+		for i in m: soft.append(sum / (REACH * 2 + 1)); sum += fine[(i + REACH + 1) % m] - fine[posmod(i - REACH, m)]
+		for i in m: fine[i] = soft[i].normalized() * (R + HIGH + 3.0 * sin(TAU * i / m * 9.0)) # Long climbs and descents.
 	var run := 0.0; var next := 0.0
 	for i in fine.size(): length += fine[i].distance_to(fine[(i + 1) % fine.size()])
 	var gap := length / floorf(length)
@@ -136,7 +141,7 @@ func build_clouds() -> void:
 	add_child(clouds); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 1.5; ball.radial_segments = 10; ball.rings = 5; var m := paint(Color.WHITE); m.emission_enabled = true; m.emission = Color(0.36, 0.40, 0.48); ball.material = m
 	var spots: Array[Transform3D] = []; var dice := RandomNumberGenerator.new(); dice.seed = 11
 	for i in 120:
-		var dir := Vector3(dice.randfn(), dice.randfn() * 0.8, dice.randfn()).normalized(); var far := R + (dice.randf_range(34.0, 44.0) if i % 4 == 0 else dice.randf_range(5.5, 8.5))
+		var dir := Vector3(dice.randfn(), dice.randfn() * 0.8, dice.randfn()).normalized(); var far := R + (dice.randf_range(58.0, 70.0) if i % 4 == 0 else dice.randf_range(5.5, 8.5))
 		var b := Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, dice.randf() * TAU); var big := dice.randf_range(1.6, 3.2)
 		for k in 5: spots.append(Transform3D(b.scaled(Vector3.ONE * big * (1.0 - absf(k - 2) * 0.22)), dir * far + b * Vector3((k - 2) * big * 0.95, 0, dice.randf_range(-0.5, 0.5) * big)))
 	scatter(ball, spots, clouds)

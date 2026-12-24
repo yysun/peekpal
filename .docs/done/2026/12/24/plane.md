@@ -19,15 +19,15 @@ CR fixed: hurrying after old rings following a replay, a rejoining plane left be
 ### Final verification review
 
 VR risk: low — a separate viewer that nothing else depends on
-VR review round: 1; reviewer: not applicable
+VR review round: 2, after the floating headlines and Voyage's speeds; reviewer: not applicable
 
 - **It flies itself:** there is no input for steering. Claude's plane was orange and Codex's blue.
 - **It looks like flying:** the plane banked, climbed and dived towards rings, with the camera close behind.
 - **Earth:** all seven continents were recognisable in six views and passed below in one trip, in daylight.
 - **Formation:** one orange and two blue planes were in view together. They joined from the side and left when their turns ended.
-- **Speeds:** 20.5 working, up to 26.5 after rings, 16.7 with a balloon ahead, 5.2 idle and 0 when disconnected.
+- **Speeds:** 21 working, up to 28 through many rings, 17 with a balloon ahead, 2.5 idle and 0 when disconnected.
 - **Rest:** the whole Earth, the plane, six balloons and the headline were in view, and the camera returned when a turn started. This was run with a wait of 4 seconds. The default of 90 is the same code with another number.
-- **Stories:** headlines were whole and in front, also at 122 letters. The top of the screen kept the text of passed ones, cut with "…" at that length.
+- **Stories:** headlines flew in, floated ahead and were passed when the next one came. One with 122 letters stayed inside a 16:9 picture for a whole trip.
 - **Events and labels:** rings by kind, a storm cloud with "command failed" in red, "edit" for file changes, and no words on other rings.
 - **Commits and files:** balloons in three sizes, passed with confetti and "commit". The green ring showed "3 files +120 −40".
 - **Start and error:** a ring of light, "go!" and a boost at the start. An error stop trailed smoke and tumbled before the camera moved on.
@@ -41,6 +41,7 @@ VR passed: all acceptance criteria complete
 ## Notes
 
 - **Seen live only in part:** the real server delivered this project's story and a running turn. Rings, balloons, the error stop and the rest view were seen with scripted events only.
-- `dev:godot-plane` was not run. It is the existing watcher with another folder.
+- `dev:godot-plane` was started by the user.
+- In a window as high as it is wide, a very long headline does not fit.
 - **Unproven:** nobody has yet chosen Plane or Kart over Voyage in daily work. To undo Plane, delete `godot-plane/` and its links.
 - Plane, Kart and Voyage now have similar main scenes. No bug has yet needed the same fix in all of them.
