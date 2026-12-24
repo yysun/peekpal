@@ -20,19 +20,15 @@ var words: Array = []
 var status: Label
 var meter: Label
 var step: Label # Where the plan stands, under the line it belongs to.
-var yours: Label # "go!" or your message, for a moment, between the step and the headline.
 var tool: Label # What its tool does, or the file it edits or reads, below the headline.
-var yours_left := 0.0
 var doing := "" # The same words, for a view that puts them elsewhere.
 var doing_alpha := 0.0
-var tells := false # Set by a view that shows these two here.
+var tells := false # Set by a view that shows them here.
 var under := 150.0 # Where that view has room for the tool: below its headline.
 const NEXT := 0.6 # What is higher on the screen starts this much sooner.
 var wait := 0.0 # How long the headline above the tool still needs before that starts.
-var yours_born := -INF
 const GO := "go!" # Stands for a message, unless its words are to show. They come right after it.
 const YOU := Color(1.0, 0.94, 0.42) # Your messages look the same in every view.
-const ABOVE := 146.0 # Your message has the two lines from here to the headline.
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var about := "" # What the project is about. It takes the top line for a moment with each new headline.
@@ -56,7 +52,6 @@ func _ready() -> void:
 	status = word("", 36, PLAIN); status.position = Vector2(LEFT, 30)
 	step = word("", 27, Color(0.80, 0.86, 0.95)); step.position = Vector2(LEFT, 78)
 	tool = word("", 27, Color.WHITE); tool.position = Vector2(LEFT, under)
-	yours = word("", 36, YOU); yours.position = Vector2(LEFT, ABOVE); yours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meter = word("", 27, Color(0.56, 0.63, 0.74)); meter.position = Vector2(LEFT, 37)
 	meter.size = Vector2(RIGHT - LEFT, 38); meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -90,13 +85,6 @@ func introduce(text: String) -> void:
 	while font.get_string_size(about, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > RIGHT - LEFT:
 		about = about.trim_suffix("…").rstrip(" ,.;:").left(-1).rstrip(" ,.;:") + "…"
 
-func hear(text: String) -> void:
-	var long := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > RIGHT - LEFT
-	yours.add_theme_font_size_override("font_size", 28 if long else 36)
-	yours.text = text; yours.size = Vector2(RIGHT - LEFT, 0); yours.position.y = ABOVE if long else ABOVE + 16.0
-	yours.material.set_shader_parameter("born", clock)
-	yours_born = clock; yours_left = stay(text)
-
 static func stay(text: String) -> float: return 2.8 if text == GO else 5.0 if text.length() < 50 else 8.0
 
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
@@ -107,7 +95,7 @@ func reset() -> void:
 	turns.clear(); rest = ""
 
 func clear() -> void:
-	reset(); prefix = ""; shown = ""; yours_left = 0.0
+	reset(); prefix = ""; shown = ""
 	for w in words: w.label.queue_free()
 	words.clear()
 
@@ -143,8 +131,6 @@ func receive(event: String, d: Dictionary) -> void:
 			t.running.erase(d.tool)
 			flow_in(PAST.get(d.kind, "tool") + ("" if d.ok else " failed"), PLAIN if d.ok else FAILED)
 		"plan.changed": t.steps = d.steps
-		"turn.started", "user.followup": if tells and not quiet: hear(GO)
-		"user.words": if tells: hear(d.text)
 		"model.replied":
 			t.running.clear() # A reply comes after all tools of the last one. A result can be missing.
 			if d.tokens.thinking != null and d.tokens.thinking > 0: flow_in("thought  " + short(d.tokens.thinking), THOUGHT, false)
@@ -170,14 +156,13 @@ func show_step(text: String) -> void:
 	text = fit(text, RIGHT - LEFT - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0))
 	if step.text != text: step.text = text
 
-# The tool follows the headline up and down, and starts after your message and the headline.
+# The tool follows the headline up and down, and starts after the headline.
 func below(d: float, text: String) -> void:
-	yours.visible = yours_left > 0.0; yours.modulate.a = clampf(yours_left / 0.5, 0.0, 1.0)
 	text = fit(text, RIGHT - LEFT)
 	tool.position.y = lerpf(tool.position.y, under, 1.0 - exp(-d * 9.0)) if tool.text != "" else under
 	if tool.text != text:
 		tool.text = text
-		tool.material.set_shader_parameter("born", maxf(clock + wait, yours_born + NEXT))
+		tool.material.set_shader_parameter("born", clock + wait)
 	tool.modulate.a = doing_alpha
 
 func fit(text: String, room: float) -> String:
@@ -231,7 +216,6 @@ func _process(d: float) -> void:
 	doing = current.tool.text if current != null else ""
 	doing_alpha = current.tool.alpha if current != null else 0.0
 	show_step(progress(current.get("steps", [])) if current != null else "")
-	yours_left = maxf(yours_left - d, 0.0)
 	below(d, doing if tells else "")
 	status.material.set_shader_parameter("sweep", 1.0 if current != null else 0.0)
 	busy = lerpf(busy, 1.0 if current != null else 0.0, 1.0 - exp(-d * 1.5))

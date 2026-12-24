@@ -10,7 +10,6 @@ uniform bool leaving = false;
 uniform vec2 at;
 uniform float awake = 1.0;
 uniform float sweep = 0.0; // Warm light crossing a live title. The letters stay put.
-uniform float dim = 0.0; // An old title steps back.
 varying vec2 lp;
 void vertex(){ lp = VERTEX; }
 void fragment(){
@@ -25,6 +24,6 @@ void fragment(){
 	float edge = exp(-off * off / 78000.0), core = exp(-off * off / 6500.0);
 	vec3 lit = mix(COLOR.rgb * 0.62, vec3(1.0, 0.42, 0.08) * 1.5, edge);
 	lit = mix(lit, vec3(1.0, 0.90, 0.62) * 2.2, core);
-	COLOR.rgb = mix(COLOR.rgb, lit, sweep * (1.0 - dim)) * mix(1.0, 0.30, dim);
+	COLOR.rgb = mix(COLOR.rgb, lit, sweep);
 	COLOR.rgb *= (1.0 + l * 0.55) * mix(0.4, 1.0, awake); COLOR.a *= a;
 }

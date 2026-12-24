@@ -25,11 +25,11 @@ var last_status := ""
 var headlines := {}
 var active := {}
 var visible_text := ""
-var spoken_by := 0 # The session of the last message shown.
+var saying := false # While an agent says something new. Else a message shown again is an old one.
 var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
-var messages := false
+var messages := "" # "on" shows typed messages and tool labels in every view, "off" in none. Else Living Type shows the messages.
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
 const Story := preload("res://common/story.gd")
@@ -58,7 +58,7 @@ func follow_project(arg: Callable) -> void:
 	store_home = OS.get_environment("PEEKPAL_HOME")
 	if store_home.is_empty(): store_home = OS.get_environment("HOME").path_join(".peekpal")
 	store_home = arg.call("history-home",store_home)
-	messages = arg.call("messages", "") == "on"
+	messages = arg.call("messages", "")
 	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", codex), arg.call("claude-home", claude))
 
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
@@ -133,6 +133,7 @@ func dispatch(batch: Dictionary) -> void:
 	for item in batch.events:
 		var d: Dictionary = item.data
 		var said: bool = item.event == "progress" and d.text != ""
+		saying = said
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
 		match item.event:
 			"turn.started":
@@ -148,12 +149,12 @@ func dispatch(batch: Dictionary) -> void:
 		if item.event in ["progress","turn.finished","turn.started"]:
 			if not headlines.is_empty():
 				var last = headlines.keys().back()
-				spoken_by = active[last]
 				var prefix := "Session %d — " % active[last] if active.size() > 1 else ""
 				show(prefix + headlines[last], said)
 			elif not active.is_empty() or d.get("outcome") != "completed":
 				show("")
 	passing = false
+	saying = false
 
 func show(text: String, again := false) -> void:
 	if visible_text == text and not again: return
@@ -278,7 +279,8 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 			number += 1
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
 			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
-			reader.messages = messages
+			reader.messages = messages != "off"
+			reader.names = messages == "on"
 			readers[id] = {"reader":reader, "inode":info.inode, "epoch":-1 if known else epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
 		# Preserve the last observed byte boundary when enabling a model.

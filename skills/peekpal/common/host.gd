@@ -16,7 +16,8 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
-var stale_since := 0 # When a new turn made the headline old.
+var asked := "" # Your last message.
+var stale_since := 0 # When that made the headline old.
 var remembered := "" # The model to start with, until it runs or something is picked in the menu.
 
 func arg(key: String, fallback := "") -> String:
@@ -47,6 +48,8 @@ func _ready() -> void:
 			if view != null: select_view(selected,true)
 		elif not replay.playing: display_live())
 	for label in VIEWS.values(): picker.add_item(label)
+	client.narration.connect(func(_text): # Before the replay hears of it, and also while one plays.
+		if client.saying and narrator.model == "": stale_since = 0)
 	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
@@ -152,10 +155,10 @@ func footer() -> void:
 		view.foot.text += "   ·   Ollama"
 
 func receive(event: String, data: Dictionary) -> void:
-	if event == "user.words" and selected == "kart": return
+	if event == "user.words" and (selected == "kart" or (selected != "live-type" and client.messages != "on")): return # "go!" stays.
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
-	if event == "turn.started" and answers(data.session): stale_since = Time.get_ticks_msec()
+	if event == "user.words": ask(data.text)
 	if event in ["turn.started","user.followup"]: check_model()
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
@@ -168,7 +171,6 @@ func check_model() -> void:
 	if remembered != "" and not models.get_popup().visible: narrator.discover(remembered)
 
 func _process(d: float) -> void:
-	if "stale" in view: view.stale = stale()
 	interval -= d
 	if interval > 0 or request.is_empty(): return
 	interval = 0.25
@@ -186,18 +188,18 @@ func _process(d: float) -> void:
 func live_text() -> String:
 	return client.visible_text if narrator.model == "" else narrator.story.headline
 
-# The headline is about the last request of this session. A story from an earlier run is old for any of them.
-func answers(session: int) -> bool:
-	if narrator.model == "": return session == client.spoken_by
-	return narrator.sessions.is_empty() or session in narrator.sessions
+# In Living Type your message is the headline, until something newer than it arrives.
+func ask(text: String) -> void:
+	asked = text; stale_since = Time.get_ticks_msec()
+	if not replay.playing and view.has_method("show_message"): display_live()
 
-# Until something newer than that turn arrives.
 func stale() -> bool:
 	return stale_since > 0 and (narrator.model == "" or narrator.asked_at < stale_since)
 
 func display_live() -> void:
-	if live_text() == "" and client.passing and "stale" in view: return # It stays, and dims when its session starts another turn.
-	if narrator.model == "": stale_since = 0
+	if view.has_method("show_message"):
+		if stale(): view.show_message(asked, narrator.story.streams, narrator.story.context); footer(); return
+		if live_text() == "" and client.passing: return # The headline stays after its turn.
 	if live_text() == "": view.display_headline("")
 	else: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
 	footer()

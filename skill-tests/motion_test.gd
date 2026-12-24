@@ -116,7 +116,7 @@ func signs(scene, plane) -> bool:
 	if plane.tool_text.text != "": quit(9); return false
 	return true
 
-# Living Type shows your message above the headline and the tool or file below it, and the top line stays.
+# Living Type shows the tool or file below the headline, and the top line stays.
 func line(scene) -> bool:
 	var act = load("res://common/activity.gd").new()
 	act.font = scene.thin
@@ -128,33 +128,26 @@ func line(scene) -> bool:
 	act.tells = true
 	act._process(0.1)
 	if act.tool.text != "editing wings.md" or act.tool.modulate.a < 1.0: quit(15); return false
-	act.receive("turn.started", {"turn":"one","app":"claude"}) # A cue, unless the words are to show.
-	act._process(0.1)
-	if act.yours.text != "go!" or not act.yours.visible: quit(39); return false
 	d.ok = true
 	act.receive("tool.finished", d)
 	d.tool = "b"; d.kind = "command"; d.label = "Paint ".repeat(10)
 	act.receive("plan.changed", {"turn":"one","app":"claude","steps":[{"text":"Dry the wings ".repeat(6),"state":"current"}]})
 	act.receive("tool.started", d)
 	act.under = 438.0
-	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint ".repeat(11)})
 	for i in 45: act._process(0.1)
 	if not act.tool.text.begins_with("Paint") or act.step.text == "": quit(16); return false # One row, for the newest.
 	if absf(act.tool.position.y - act.under) > 1.0: quit(17); return false
-	var top: float = act.yours.position.y # Yours fits between the step and the headline.
-	if act.yours.get_line_count() != 2 or not act.yours.visible or top < act.step.position.y + act.step.get_minimum_size().y + 24.0 or top + act.yours.get_minimum_size().y > 234.0: quit(30); return false
 	if not act.status.visible or not act.meter.visible or not act.step.visible: quit(19); return false
-	# They start from the top: yours, the headline, the tool.
+	# They start from the top: the headline, then the tool.
 	act.receive("model.replied", {"turn":"one","app":"claude","tokens":{"thinking":null}})
 	act.wait = 0.9
-	act.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
 	act.receive("tool.started", {"turn":"one","app":"claude","kind":"edit","tool":"c","label":"tail.md"})
 	act._process(0.0)
-	if act.tool.text != "editing tail.md" or act.tool.material.get_shader_parameter("born") < act.yours_born + 0.5: quit(31); return false
+	if act.tool.text != "editing tail.md" or act.tool.material.get_shader_parameter("born") < act.clock + 0.5: quit(31); return false
 	act.wait = 0.0
 	act._process(8.0)
 	for i in 20: act._process(0.1)
-	if act.yours.visible or absf(act.tool.position.y - act.under) > 1.0: quit(20); return false
+	if absf(act.tool.position.y - act.under) > 1.0: quit(20); return false
 	act.free()
 	return true
 
@@ -164,7 +157,9 @@ func ship(host) -> bool:
 	var view = host.view
 	host.receive("user.followup", {"turn":"one","app":"claude"})
 	view._process(0.1)
+	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"}) # Only Living Type shows it unasked.
 	if view.above.text != "go!" or not view.above.visible or view.below.text != "": quit(40); return false
+	host.client.messages = "on"
 	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
 	host.receive("tool.started", {"turn":"one","app":"claude","kind":"edit","tool":"a","label":"wings.md"})
 	view._process(0.1)
@@ -176,7 +171,7 @@ func ship(host) -> bool:
 	if view.above.text != "Dry the paint" or view.below.text != "editing wings.md" or not view.above.visible or not view.below.visible: quit(21); return false
 	if at.call(view.above.global_position) >= at.call(view.ship.position) or at.call(view.below.global_position) <= at.call(view.ship.position): quit(22); return false
 	if not view.above.mesh is TextMesh or view.above.mesh.depth <= 0.0 or not view.below.mesh is TextMesh: quit(25); return false
-	if view.act.yours.visible or view.act.tool.text != "": quit(23); return false
+	if view.act.tool.text != "": quit(23); return false
 	if not looks(view, view.above): quit(26); return false
 	if view.mast.basis.x.angle_to(view.ship.basis.x) > 0.01 or view.above.global_basis.x.angle_to(view.ship.global_basis.x) > 0.02: quit(29); return false
 	view._process(6.0)
@@ -206,9 +201,10 @@ func looks(view, sign) -> bool:
 	print("Letters: %.0f deg off, dragged %.0f, size %.0f then %.0f zoomed out" % [start[0], turned[0], turned[1], far[1]])
 	return start[0] < 25.0 and turned[0] > start[0] + 15.0 and turned[0] < 65.0 and far[1] < turned[1] * 0.75
 
-# In Living Type a new turn dims the headline of its own session, until something newer comes.
+# In Living Type your message is the headline, until something newer is said.
 func fades(host) -> bool:
 	host.select_view("live-type")
+	host.client.messages = ""
 	var tell := func(event: String, session: int, turn: String, more := {}):
 		var d := {"turn":turn,"session":session,"app":"claude"}; d.merge(more)
 		host.client.dispatch({"state":"watching","count":2,"events":[{"event":event,"data":d}]})
@@ -216,25 +212,35 @@ func fades(host) -> bool:
 	var shown := func(text: String) -> bool: return text in host.view.live_story
 	tell.call("turn.started", 3, "z") # Someone else works all the time.
 	tell.call("turn.started", 1, "a")
+	if shown.call("go!"): quit(39); return false # Only words take this place.
+	tell.call("user.words", 1, "a", {"text":"Dry the old paint"})
+	if not shown.call("Dry the old paint") or host.view.asked_story == "": quit(41); return false
 	tell.call("progress", 1, "a", {"text":"The old paint is dry"})
-	if not shown.call("old paint") or host.stale(): quit(32); return false
+	# The answer waits until your message has been drawn.
+	if not shown.call("The old paint is dry") or host.view.queue.size() != 2 or not "Dry the" in host.view.queue[0]: quit(32); return false
 	tell.call("turn.finished", 1, "a", over)
 	tell.call("turn.started", 2, "b") # Another session does not make it old.
-	if not shown.call("old paint") or host.stale(): quit(33); return false
+	if not shown.call("The old paint is dry") or host.stale(): quit(33); return false
+	tell.call("progress", 2, "b", {"text":"Folding the paper"})
 	tell.call("turn.started", 1, "c")
-	host._process(0.0)
-	if not shown.call("old paint") or not host.view.stale: quit(34); return false
+	tell.call("user.words", 1, "c", {"text":"Now the tail"})
+	tell.call("turn.finished", 3, "z", over) # Old words, shown again without a new one, wait behind yours.
+	if not shown.call("Now the tail"): quit(34); return false
 	tell.call("progress", 1, "c", {"text":"Mixing the new paint"})
-	host._process(0.0)
-	if not shown.call("Mixing the new paint") or host.view.stale: quit(35); return false
+	if not shown.call("Mixing the new paint") or host.stale(): quit(35); return false
 	tell.call("turn.finished", 1, "c", over)
-	# With a model on, a story asked for before the turn is still old.
-	host.narrator.model = "test"; host.narrator.story.headline = "Story"; host.narrator.sessions = [2]; host.narrator.asked_at = 1
+	# With a model on, a story asked for before the message is still old. The topics stay.
+	host.narrator.model = "test"; host.narrator.story.headline = "Story"; host.narrator.story.streams.assign([{"name":"Wings","changed":"Painted","open":""}]); host.narrator.asked_at = 1
 	tell.call("turn.started", 1, "d")
-	if host.stale(): quit(36); return false
+	host.display_live()
+	if host.stale() or not shown.call("Story"): quit(36); return false
 	tell.call("turn.started", 2, "e")
-	if not host.stale(): quit(37); return false
+	if host.stale() or not shown.call("Story"): quit(42); return false
+	tell.call("user.words", 2, "e", {"text":"Now the clouds"})
+	host.display_live()
+	if not host.stale() or shown.call("Story") or not shown.call("Now the clouds") or not shown.call("Painted"): quit(37); return false
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
-	if host.stale(): quit(38); return false
+	host.display_live()
+	if host.stale() or not shown.call("Story"): quit(38); return false
 	host.narrator.model = ""; host.narrator.reset()
 	return true

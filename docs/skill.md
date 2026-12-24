@@ -37,7 +37,7 @@ Each meaningful model update replaces one private JSON file in `~/.peekpal/skill
 
 When you select a model, the skill restores the JSON story once. If it is missing or unusable, the skill tries `usage.sqlite` in the same storage root in read-only mode. **The SQLite fallback is keyed only by project path and may include other accounts or agents.** Those topics can carry into your next saved update. The skill never creates or updates SQLite. If neither source works, the story starts fresh. **No Ollama** skips both stores and leaves existing files in place. To forget a skill story, close the viewer and delete its JSON file. The SQLite fallback remains available.
 
-A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine or failed updates leave the last story in place. The headline has one source. While a model is on, it is always Ollama’s, and the footer shows **Ollama**. When an agent’s answer ends with a question to you, the headline is that question, word for word, until a later story replaces it. With **No Ollama** it is what your agents say, as they say it. Until the first story arrives there is no headline. In Living Type, a new turn dims the headline that came from the same session, until the next one arrives. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
+A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine or failed updates leave the last story in place. The headline has one source. While a model is on, it is always Ollama’s, and the footer shows **Ollama**. When an agent’s answer ends with a question to you, the headline is that question, word for word, until a later story replaces it. With **No Ollama** it is what your agents say, as they say it. Until the first story arrives there is no headline. In Living Type, [your message](#your-messages-on-screen) takes its place until the next headline arrives. The topics stay. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
 
 ## Install
 
@@ -79,14 +79,20 @@ Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. *
 
 ## Your messages on screen
 
-When you send a message, every view shows a short **go!**: Plane, Voyage and Kart above the plane, ship or car, and Living Type above the headline. The words of your messages do not show, nor do the names of tools and files at work. The activity line still says what kind of work it is, such as "Claude is editing".
+In Living Type each message you send is the headline, in the same large letters but gold, until the next headline arrives. It stays long enough to be read, even when the answer comes at once. A long one is cut to two lines. Plane, Voyage and Kart show a short **go!** above the plane, ship or car instead. No view shows the names of tools and files at work. The activity line still says what kind of work it is, such as "Claude is editing".
 
-To show the words too, close the window and launch with `PEEKPAL_SHOW_MESSAGES=1`. An open window keeps the setting it started with. **Keep this in mind when you share your screen.** Then:
+**Keep this in mind when you share your screen.** To change it, close the window and launch with one of these. An open window keeps the setting it started with.
 
-- **Your message** takes the place of "go!", cut to about 160 letters, for 5 to 8 seconds. It is gold. In Plane and Voyage it is in small solid letters that bank with the wings and turn and scale as you look around. Kart keeps "go!".
+| Setting | Your messages | Tool and file labels |
+| --- | --- | --- |
+| none | Living Type | none |
+| `PEEKPAL_SHOW_MESSAGES=0` | none | none |
+| `PEEKPAL_SHOW_MESSAGES=1` | every view but Kart | every view but Kart |
+
+- **Your message** takes the place of "go!", cut to about 160 letters. It is gold. In Plane and Voyage it shows for 5 to 8 seconds in small solid letters that bank with the wings and turn and scale as you look around. Kart keeps "go!".
 - **A tool** shows a short label when its log has one, up to 60 letters: Claude Code’s description of the step, a file name or a search, and for Codex the file name or the first line of the command. Plane has it under the plane, Voyage under the ship and Living Type below the headline. Connector tools have no label.
 
-Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. "go!" stays instead, as it does for a turn that an agent started by itself. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
+Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. "go!" stays instead, as it does for a turn that an agent started by itself. Living Type has no "go!": its headline stays. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
 
 ## Development
 

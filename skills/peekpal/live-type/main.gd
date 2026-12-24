@@ -163,6 +163,9 @@ func sample(b: Dictionary, text: String, pos: Vector2, wide: float, max_lines: i
 	var out := Image.create_from_data(TexW, rows, false, Image.FORMAT_RGBAF, f.to_byte_array())
 	return {"tex": ImageTexture.create_from_image(out), "lines": lines, "lh": lh, "right": float(right), "h": tall}
 
+const CREAM := Color(1, 0.985, 0.95)
+var head_ink := CREAM
+
 func show_story(md: String) -> void:
 	working = true
 	var s := parse(md)
@@ -173,7 +176,7 @@ func show_story(md: String) -> void:
 	var head: String = s.head
 	if " · " in head: head = head.split(" · ", true, 1)[1]
 	if not past.visible and not (blocks.has("head") and blocks.head.text == head): act.introduce(s.ctx)
-	var todo: Array = [[block("head", 90000, 132, heading, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 220), 2, 1.9, FULL]] # Clear of the step and your message at the top.
+	var todo: Array = [[block("head", 90000, 132, heading, CREAM, Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 180), 2, 1.9, FULL]] # Clear of the step at the top.
 	var keep := {"head": true}
 	for i in n:
 		var st: Dictionary = s.streams[i]
@@ -189,7 +192,7 @@ func show_story(md: String) -> void:
 	var ready: Array = []
 	for t in todo:
 		if t[0].text != t[1] or (t[1] != "" and t[0].place != [t[0].size, t[2], t[5]]): ready.append([t, await sample(t[0], t[1], t[2], t[5], t[3])])
-	var at := clock + lead(); var after := at # Topics wait for the headline.
+	var at := clock + 0.3; var after := at # Topics wait for the headline.
 	schedule.clear()
 	# With a new number of columns, everything below the headline moves at once, so nothing crosses or loses its heading.
 	var moved := n != columns; columns = n
@@ -197,8 +200,11 @@ func show_story(md: String) -> void:
 	for r in ready:
 		var t: Array = r[0]; var b: Dictionary = t[0]; var q: Dictionary = r[1]
 		if moved and not headed and b != blocks.head: headings(s.streams, n, cols, colw, at - clock); headed = true
+		var ink: Color = head_ink if b == blocks.head else b.ink
+		b.mat.set_shader_parameter("ink", Vector3(ink.r, ink.g, ink.b))
 		b.mat.set_shader_parameter("old_tex", b.tex); b.mat.set_shader_parameter("new_tex", q.tex)
 		var leaving: Label = b.pair[0]; var coming: Label = b.pair[1]; b.pair = [coming, leaving]
+		coming.add_theme_color_override("font_color", ink)
 		coming.add_theme_font_size_override("font_size", b.size); b.place = [b.size, t[2], t[5]]
 		coming.max_lines_visible = t[3]; coming.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		coming.position = t[2]; coming.text = t[1]; coming.size = Vector2(t[5], q.h)
@@ -215,8 +221,6 @@ func show_story(md: String) -> void:
 	if not headed: headings(s.streams, n, cols, colw, after - clock)
 	busy_until = at + 1.9 + HOLD
 	working = false
-
-func lead() -> float: return 0.3
 
 func headings(streams: Array, n: int, cols: int, colw: float, delay: float) -> void:
 	for i in names.size():

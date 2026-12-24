@@ -1,6 +1,6 @@
 # Your prompt in place of "go!" in Plane
 
-> Superseded on 24 December 2026: messages are off by default and `PEEKPAL_SHOW_MESSAGES=1` turns them on. See [Your messages on screen](../../../../../docs/skill.md#your-messages-on-screen).
+> Superseded on 24 December 2026: only Living Type shows messages by default, and `PEEKPAL_SHOW_MESSAGES` changes that. See [Your messages on screen](../../../../../docs/skill.md#your-messages-on-screen).
 
 **Status:** on by default since 2026-12-24. The user promoted it the same day, before the planned week of use, so whether it helps is unverified. `PEEKPAL_PROMPT_CUE=0` turns it off. Built on branch `plane`.
 

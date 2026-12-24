@@ -13,8 +13,7 @@ var model := ""
 var wanted := "" # To choose once found at launch. A pick in the menu cancels it.
 var revision := 0
 var restore_pending := false
-var sessions := [] # Whose chats the story came from, and when it was asked for. Empty for one from an earlier run.
-var asked_at := 0
+var asked_at := 0 # When the story was asked for.
 var pending: HTTPRequest
 var writer := Thread.new()
 var unsafe: RegEx
@@ -83,7 +82,7 @@ func restore(md: String, owners: Array) -> void:
 func reset() -> void:
 	revision += 1
 	restore_pending = false
-	sessions = []; asked_at = 0
+	asked_at = 0
 	if pending != null:
 		pending.cancel_request()
 		pending.queue_free()
@@ -118,7 +117,7 @@ func generate(evidence: Dictionary) -> void:
 	var reply: Dictionary = parsed.data if parsed.parse(message.content) == OK and parsed.data is Dictionary else {}
 	var open: Array = evidence.sessions.filter(func(s): return s.has("asks"))
 	if story.merge(reply, "" if open.is_empty() else open[0].asks):
-		sessions = evidence.sessions.map(func(s): return s.session); asked_at = asked
+		asked_at = asked
 		if evidence.has("cache"):
 			var points := story.streams.duplicate(true)
 			for point in points:

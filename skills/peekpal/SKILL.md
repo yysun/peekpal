@@ -7,7 +7,7 @@ metadata:
 
 # Watch a project with PeekPal
 
-Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, may appear on screen. The user’s own messages and the labels of tools and files do not. Only if the user asks to see them, close the window and launch with `PEEKPAL_SHOW_MESSAGES=1` set. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
+Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, may appear on screen. Living Type also shows the start of the user’s own messages. If the user does not want that, close the window and launch with `PEEKPAL_SHOW_MESSAGES=0` set. Only if the user asks for their messages and tool labels in the other views, set it to `1`. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
 
 Resolve the launcher beside this SKILL.md. Run from the selected workspace with normal desktop permissions. First use may download and verify Godot 4.8.
 

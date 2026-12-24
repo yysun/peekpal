@@ -105,7 +105,7 @@ try {
     $env:PEEKPAL_INVENTORY = "$dir\inventory.exe"
     $import = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList ('--headless --path "{0}" --log-file "{1}\import.log" --import' -f $built,$dir) -PassThru -Wait
     if ($import.ExitCode -ne 0 -or (Select-String -LiteralPath "$dir\import.log" -Pattern 'ERROR:')) { throw "Import failed. See $dir\import.log" }
-    $messages = if ($env:PEEKPAL_SHOW_MESSAGES -eq '1') { 'on' } else { 'off' }
+    $messages = if ($env:PEEKPAL_SHOW_MESSAGES -eq '1') { 'on' } elseif ($env:PEEKPAL_SHOW_MESSAGES -eq '0') { 'off' } else { 'auto' }
     $options = '--path "{0}" --log-file "{1}" -- "--project={2}" "--codex-home={3}" --view={4} "--request={5}" --messages={6} "--claude-home={7}" "--history-home={8}" --ollama={9}' -f $built,$log,$project,$codex,$view,$request,$messages,$claude,$history,$ollama
     $viewer = Start-Process -FilePath $app -WorkingDirectory $dir -ArgumentList $options -PassThru
     [IO.File]::WriteAllLines($record,[string[]]@($viewer.Id,$viewer.StartTime.Ticks))

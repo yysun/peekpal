@@ -69,8 +69,8 @@ if [[ -f "$log" ]]; then
     exit 1
   fi
 fi
-messages=off # The words of your messages and the tool and file names. This counts for a window that this launch opens.
-if [[ "${PEEKPAL_SHOW_MESSAGES:-}" == 1 ]]; then messages=on; fi
+messages=auto # Your messages show in Living Type only. 1 shows them and tool labels in every view, 0 in none. This counts for a window that this launch opens.
+case "${PEEKPAL_SHOW_MESSAGES:-}" in 1) messages=on ;; 0) messages=off ;; esac
 history_home=${PEEKPAL_HOME:-$HOME/.peekpal}
 if [[ "$history_home" != /* ]]; then history_home="$project/$history_home"; fi
 app=$(/bin/bash "$viewer/runtime.sh") || { echo "Could not verify or acquire Godot 4.8. Check connectivity and retry." >&2; exit 1; }
