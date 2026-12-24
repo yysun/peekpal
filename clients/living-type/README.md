@@ -2,7 +2,7 @@
 
 A Godot 4.8 viewer for `peekpal serve`. The writing is the whole picture. When a story changes, the old sentence breaks into light and lands as the new one. Unchanged passages stay still.
 
-The top line shows what Claude or Codex is doing now, with tokens, thinking and an estimated API cost. With each new headline, what the project is about takes that line for 8 seconds, once nothing is running. Finished tools drift along the bottom into the past: red for a failure, violet for thinking, green for Git changes. The dust brightens while work is under way. While someone is working, a warm light also crosses the title. These are the [live activity events](../../README.md#live-activity), so they need no model and arrive before any story.
+The top line shows what Claude or Codex is doing now, with tokens, thinking and an estimated API cost. With each new headline, what the project is about takes that line for 8 seconds, once nothing is running. Finished tools drift along the bottom into the past: red for a failure, violet for thinking, green for Git changes. The dust brightens while work is under way. While someone is working, a warm light also crosses the title. These are the [live activity events](../../docs/reference.md#live-activity), so they need no model and arrive before any story.
 
 It reads the same `/stories` stream and temporary key as `peekpal watch`, and never starts narration itself.
 
@@ -12,7 +12,7 @@ Open Living Type after some time away and it first replays what this project's c
 
 The controls at the bottom center go back an hour, a day or a week. During a replay they pause it, move through it and skip to live. The keys are **1**, **2** and **3** to go back, **Space** to pause or play, and **Escape** for live.
 
-The [server](../../README.md#usage-history) only supplies saved activity from a start time. The last visit is kept in Godot's user folder, per project.
+The [server](../../docs/reference.md#usage-history) only supplies saved activity from a start time. The last visit is kept in Godot's user folder, per project.
 
 ## Restart on save
 

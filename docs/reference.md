@@ -1,6 +1,6 @@
 # PeekPal reference
 
-[Back to setup and demos](../README.md)
+[PeekPal skill](../README.md) · [Terminal setup and demo](terminal.md)
 
 ## PeekPal skill
 
@@ -26,7 +26,7 @@ When working on PeekPal itself, use `npm run dev` instead of `npm run serve`. It
 
 For [Godot development](../clients/living-type/README.md#restart-on-save), run `npm run dev:godot` in a second terminal. Saving viewer code, scenes, shaders or assets restarts only the viewer.
 
-To watch a different project, follow the [project setup](../README.md#watch-your-own-project).
+To watch a different project, follow the [project setup](terminal.md#watch-your-own-project).
 
 Chat excerpts go only to Ollama at 127.0.0.1. Ctrl+C stops watching and cancels any active narration.
 

@@ -2,6 +2,7 @@
   "name": "peekpal",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.15" },
   "bin": { "peekpal": "./server/bin/peekpal.js" },
