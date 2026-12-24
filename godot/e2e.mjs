@@ -14,11 +14,6 @@ const show = process.argv.includes('--show')
 const options = process.argv.slice(2).filter(option => option !== '--show')
 // `--path godot-space` runs the other viewer.
 const at = options.indexOf('--path'), root = at < 0 ? import.meta.dirname : resolve(options.splice(at, 2)[1])
-const direct = root === resolve(import.meta.dirname, '../godot-views/plane')
-if (direct) {
-  const staged = spawnSync('/bin/bash', [join(root, '../../godot-common/stage.sh'), root], { stdio: 'inherit' })
-  assert.equal(staged.status, 0)
-}
 const port = Number(process.env.PEEKPAL_PORT ?? 24533)
 const cli = join(import.meta.dirname, '../bin/peekpal.js')
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -50,8 +45,7 @@ const MISSED = [['Bash', 700, 600, 2400, true], ['Edit', 700, 600, 600]]
 const names = steps => ['turn.started', ...steps.flatMap(() => ['model.replied', 'tool.started', 'tool.finished']), 'model.replied', 'turn.finished']
 
 async function run(stories, port) {
-  const cleanup = [], fixture = storyHome({ after: f => cleanup.push(f) })
-  const { home, project, env, claudeChat, claudeRow, claudeUser } = fixture
+  const cleanup = [], { home, project, env, claudeChat, claudeRow, claudeUser } = storyHome({ after: f => cleanup.push(f) })
   let server, viewer, out = ''
   // One turn as [milliseconds since the last row, row at that time].
   let ids = 0
@@ -79,10 +73,6 @@ async function run(stories, port) {
     return closed
   }
   try {
-    if (direct) {
-      const { checkSession } = await import('../godot-views/plane/e2e.mjs')
-      return await checkSession({ ...fixture, launch, until, show, stories, wait, work: WORK, output: () => out })
-    }
     const ollama = await fakeOllama({ after: f => cleanup.push(f) }, body =>
       ({ story: stories && body.messages[1].content.includes(ANSWER) ? STORY_2 : { meaningful: false, headline: '', workstreams: [] } }))
     Object.assign(env, { PEEKPAL_OLLAMA_PORT: String(ollama.port), PEEKPAL_PORT: String(port) })

@@ -6,17 +6,15 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
-import { storyHome } from '../fixtures/story-home.js'
-import { estimateCost } from '../src/pricing.js'
+import { storyHome } from './story-home.js'
+import { godot, install, source } from './skill.js'
 
-const godot = process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot'
-const repo = join(import.meta.dirname, '..')
 let built, app
 before(() => {
   built = mkdtempSync(join(tmpdir(), 'peekpal-skill-test-'))
   app = join(built, 'peekpal')
-  execFileSync(join(import.meta.dirname, 'package.sh'), [app])
-  cpSync(join(import.meta.dirname, 'plane/reader_test.gd'), join(app, 'reader_test.gd'))
+  install(app)
+  cpSync(join(import.meta.dirname, 'reader_test.gd'), join(app, 'reader_test.gd'))
 })
 after(() => rmSync(built, { recursive: true, force: true }))
 
@@ -194,8 +192,10 @@ test('Claude Code chats show their work, words and cost, and nothing private', a
   const { total } = await r.until(name => name === 'turn.finished', 'end')
   assert.deepEqual(r.names(), ['turn.started', 'tool.started command', 'tool.finished command failed', 'tool.started edit',
     'tool.started tool', 'tool.finished edit', 'tool.finished tool', 'turn.finished'])
-  const tokens = { input: 1000, cacheRead: 20000, cacheWrite: 3000, output: 500 }
-  assert.ok(Math.abs(total.costUsd - 3 * estimateCost('claude-opus-5-6', tokens, { longWrites: 1000 })) < 1e-9, JSON.stringify(total))
+  // Three replies. A cache write costs 1.25 times the input price, or twice if it is kept for an hour.
+  const [input, cached, output] = JSON.parse(readFileSync(join(source, 'common/rates.json'), 'utf8'))['claude-opus-5-6']
+  const cost = 3 * ((1000 + 2000 * 1.25 + 1000 * 2) * input + 20000 * cached + 500 * output) / 1e6
+  assert.ok(Math.abs(total.costUsd - cost) < 1e-9, JSON.stringify(total))
   assert.equal(total.tokens.thinking, 300)
   assert.equal(total.outcome, undefined)
 
@@ -225,7 +225,7 @@ test('launches take turns, and a failed import says so', async t => {
   t.after(() => rmSync(home, { recursive: true, force: true }))
   const skill = join(home, 'skill'), fake = join(home, 'Fake.app/Contents/MacOS'), project = join(home, 'project')
   for (const folder of [skill, fake, project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
-  cpSync(join(repo, '.agents/skills/peekpal/live.sh'), join(skill, 'live.sh'))
+  cpSync(join(source, 'live.sh'), join(skill, 'live.sh'))
   writeFileSync(join(skill, 'project.godot'), '')
   writeFileSync(join(skill, 'runtime.sh'), `echo '${join(home, 'Fake.app')}'\n`)
   writeFileSync(join(fake, 'Godot'), `#!/bin/bash\necho start >> '${home}/order'\nsleep 1\necho end >> '${home}/order'\nexit 1\n`, { mode: 0o755 })

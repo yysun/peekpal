@@ -72,15 +72,10 @@ fi
 history_home=${PEEKPAL_HOME:-$HOME/.peekpal}
 if [[ "$history_home" != /* ]]; then history_home="$project/$history_home"; fi
 app=$(/bin/bash "$viewer/runtime.sh") || { echo "Could not verify or acquire Godot 4.8. Check connectivity and retry." >&2; exit 1; }
-# Stage from the checkout only for a local skill. A distributed skill already
-# includes its resources. Import models and textures in a writable cache.
+# Import models and textures in a writable cache. Never change the skill folder.
 tmp=$(mktemp -d "$dir/build.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-if [[ -f "$viewer/project.godot" ]]; then
-  cp -R "$viewer" "$tmp/project"
-else
-  /bin/bash "$viewer/../../../godot-views/package.sh" "$tmp/project"
-fi
+cp -R "$viewer" "$tmp/project"
 fingerprint=$(cd "$tmp/project" && find . -type f -exec shasum -a 256 {} + | LC_ALL=C sort | shasum -a 256 | cut -d' ' -f1)
 built="$dir/$fingerprint"
 if [[ ! -d "$built" ]]; then

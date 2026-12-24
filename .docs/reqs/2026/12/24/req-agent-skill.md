@@ -44,7 +44,7 @@ No npm publication, generated summaries, usage reports, automatic startup or cha
 
 This replaces the earlier Node.js prerequisite and exclusion of narration in this story. No other story, plan or living document is superseded. The proposed [desktop app](req-desktop-projects.md) remains independent. Its Ollama narration requirement does not apply to the skill. A skill launch targets the requested workspace without changing saved desktop windows.
 
-When shipped, update the [English](../../../../../README.md) and [Chinese](../../../../../README.zh-CN.md) setup and privacy guidance, the [command reference](../../../../../docs/reference.md) for prerequisites, invocation, log eligibility and recovery, and the [Plane guide](../../../../../godot-views/README.md) for live progress and behavior when commentary is absent.
+When shipped, update the [English](../../../../../README.md) and [Chinese](../../../../../README.zh-CN.md) setup and privacy guidance, the [command reference](../../../../../docs/reference.md) for prerequisites, invocation, log eligibility and recovery, and the [Plane guide](../../../../../docs/skill.md) for live progress and behavior when commentary is absent.
 
 **Blocking questions** — None for the first trial.
 

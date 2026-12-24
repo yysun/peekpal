@@ -5,8 +5,9 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	var scene = load("res://main.tscn").instantiate()
-	root.add_child(scene)
+	var host = load("res://main.tscn").instantiate()
+	root.add_child(host)
+	var scene = host.view
 	seed(42)
 	scene.awake_to = 1.0
 	var data := {"turn":"test","app":"codex","kind":"command","tool":"test","ok":true}

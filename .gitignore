@@ -8,3 +8,8 @@ npm-debug.log*
 
 # macOS
 .DS_Store
+
+# Godot writes these beside the skill when its folder is opened in the editor
+/skills/peekpal/.godot/
+/skills/peekpal/**/*.import
+/skills/peekpal/**/*.uid

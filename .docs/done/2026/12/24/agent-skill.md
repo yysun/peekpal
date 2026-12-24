@@ -1,6 +1,6 @@
 # PeekPal project skill
 
-[Requirements](../../../../reqs/2026/12/24/req-agent-skill.md) · [Plan](../../../../plans/2026/12/24/plan-agent-skill.md) · [Checks](../../../../tests/test-agent-skill.md) · [Viewer guide](../../../../../godot-views/README.md)
+[Requirements](../../../../reqs/2026/12/24/req-agent-skill.md) · [Plan](../../../../plans/2026/12/24/plan-agent-skill.md) · [Checks](../../../../tests/test-agent-skill.md) · [Viewer guide](../../../../../docs/skill.md)
 
 ## Summary
 

@@ -3,15 +3,16 @@ import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 import {chmodSync, copyFileSync, existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs'
-import {storyHome} from '../../fixtures/story-home.js'
-import {summarizeWithOllama, mergeStory, parseStory} from '../../src/ollama-story.js'
+import {storyHome} from './story-home.js'
+import {godot, install} from './skill.js'
+import {summarizeWithOllama, mergeStory, parseStory} from '../src/ollama-story.js'
 
 // Reference implementation is used only in this development test. The
 // packaged viewer gets synthetic logs and expected results, no JS runtime.
 test('Godot matches the server story request and merging', {timeout:155000}, async t => {
   const {home, root, env, project, chat, event, agent, user, claudeChat, claudeRow, claudeUser} = storyHome(t)
   const skill = join(home,'peekpal')
-  execFileSync(join(import.meta.dirname,'package.sh'),[skill])
+  install(skill)
   writeFileSync(join(project,'README.md'),'A second screen for coding projects.\n')
   const ask = 'Keep replay controls aligned when resizing the window.'
   const answer = 'The replay controls and view picker now stay aligned in all four views.'
@@ -72,7 +73,6 @@ test('Godot matches the server story request and merging', {timeout:155000}, asy
     event('task_complete',{turn_id:'real-turn'})
   const oracle = join(home,'expected.json')
   writeFileSync(oracle,JSON.stringify({requests,replies,expected,updates,file,later,tool,store,realTurn}))
-  const godot = process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot'
   const options = {env,timeout:135000,encoding:'utf8'}
   execFileSync(godot,['--headless','--path',skill,'--import'],options)
   const real = process.env.PEEKPAL_TEST_OLLAMA === '1'

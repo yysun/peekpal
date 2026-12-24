@@ -31,7 +31,7 @@ For a fresh window, `$peekpal voyage --ollama` requests `gemma4:e4b`. Reopening 
 
 With local stories enabled, Godot sends recent user requests, progress, final answers, session state, activity counts and the previous on-screen story directly to Ollama at `127.0.0.1:11434`. The first story also includes the project name and up to 1 KiB from its root README when available. Use a trusted local model. Chat excerpts and the README can contain private information. Stories read Codex chats only. Claude Code chats never go to Ollama, and their activity stays visible.
 
-Godot packages the [same instructions](../prompts/local-update.md) and uses the same story format as the server. It watches this skill’s eligible Codex Desktop sessions only. It starts from current active turns, combines subsequent changes and starts at most one generation every 20 seconds. Tool activity alone cannot start generation.
+Godot carries the [same instructions](../skills/peekpal/common/local-update.md) and uses the same story format as the server. It watches this skill’s eligible Codex Desktop sessions only. It starts from current active turns, combines subsequent changes and starts at most one generation every 20 seconds. Tool activity alone cannot start generation.
 
 Each meaningful model update replaces one private JSON file in `~/.peekpal/skills/`. Its name hashes the physical workspace path and Codex account and user IDs. The file contains a version, headline, context and up to four workstreams in plain text. It can contain sensitive project details. Prompts and session logs are excluded. Set `PEEKPAL_HOME` to change the storage root.
 
@@ -41,19 +41,19 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 ## Install
 
-For GitHub installs, point Codex’s skill installer at the published directory URL `https://github.com/yysun/peekpal/tree/<ref>/skills/peekpal`. Replace `<ref>` with a branch or tag containing the generated folder. For manual installation, copy the entire `skills/peekpal` directory into `~/.agents/skills/` on macOS. The first launch needs an installed Godot 4.8 or internet access.
+The skill is the folder [skills/peekpal](../skills/peekpal). It needs no checkout, Node.js, npm, server or additional model.
 
-Maintainers run `./scripts/build-skill.sh` from the repository root with Godot 4.8 installed. The script copies all four views into one portable project, imports a temporary copy and launches each view headlessly. Only the portable sources and assets ship. Commit [skills/peekpal](../skills/peekpal) alongside the source changes. Run `./scripts/build-skill.sh --check` to compare the folder with a fresh build. Edit the development sources and regenerate the folder.
+- **From GitHub:** point Codex’s skill installer at `https://github.com/yysun/peekpal/tree/<ref>/skills/peekpal`. Replace `<ref>` with a branch or tag containing the folder.
+- **By hand:** copy the entire folder to `~/.agents/skills/peekpal` for Codex or `~/.claude/skills/peekpal` for Claude Code.
+- **From this checkout:** link it once from the repository root with `ln -s "$PWD/.agents/skills/peekpal" "$HOME/.agents/skills/peekpal"` when that destination is free. For Claude Code, link the same folder to `$HOME/.claude/skills/peekpal`. `.agents/skills/peekpal` is itself a link to `skills/peekpal`.
 
-The project-level [skill](../.agents/skills/peekpal/SKILL.md) lives in `.agents/skills/peekpal`. To use this checkout from other workspaces, link it once from the repository root with `ln -s "$PWD/.agents/skills/peekpal" "$HOME/.agents/skills/peekpal"` when that destination is free. Restart Codex if the skill is missing from the picker. For Claude Code, link the same folder to `$HOME/.claude/skills/peekpal`.
-
-For a portable copy, run `godot-views/package.sh /path/to/new/peekpal` or extract the packaged `peekpal` folder into `~/.agents/skills/` or `~/.claude/skills/`. The package includes real files from the viewer sources and [common resources](../godot-common/README.md). It needs no checkout, Node.js, npm, server or additional model. The launcher imports assets in a local cache. Close and reopen PeekPal to load changed sources.
+Restart Codex if the skill is missing from the picker. The first launch needs an installed Godot 4.8 or internet access. The launcher imports assets in a local cache. Close and reopen PeekPal to load changed sources.
 
 The launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. The skill does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
 
 ## What you see
 
-The top right shows usage for the displayed turn during live activity and replay. The token count includes cached input and output. Thinking tokens are already included in output. The dollar figure estimates API-equivalent cost using [PeekPal’s rate table](../src/rates.json). Your subscription bill is separate. Unknown models show “cost unavailable”.
+The top right shows usage for the displayed turn during live activity and replay. The token count includes cached input and output. Thinking tokens are already included in output. The dollar figure estimates API-equivalent cost using [PeekPal’s rate table](../skills/peekpal/common/rates.json). Your subscription bill is separate. Unknown models show “cost unavailable”.
 
 The footer counts matching sessions and active turns. In Plane, up to eight planes fly at once. Extra turns wait for a free plane while the viewer continues monitoring their events. A successful command turns the trail orange. A failed command creates a storm cloud. Turn starts and edits trigger a wing waggle. The first and third successful commands trigger a barrel roll and vertical loop. The camera stays on course.
 
@@ -69,15 +69,31 @@ Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. *
 
 ## Development
 
-From the repo root, run `.agents/skills/peekpal/live.sh` in the workspace to watch, or use its absolute path from a different project. Before opening the independent Plane project directly in Godot, run `godot-common/stage.sh godot-views/plane`. Edit shared code under `godot-common/`. Packaging and the E2E runner copy it automatically.
+Edit [skills/peekpal](../skills/peekpal) directly. It is the source and the release, with no build step. It shares no files with the [server and its viewers](reference.md), so a visual change wanted in both is made in both.
+
+From the repo root, run `skills/peekpal/live.sh` in the workspace to watch, or use its absolute path from a different project. Run the checks with:
 
 ```sh
 npm run test:skill
-node godot/e2e.mjs --path godot-views/plane
-node godot/e2e.mjs --path godot-views/plane --show
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path godot-views/plane --script res://motion_test.gd
 ```
 
-Only the test harness uses Node.js. The motion test injects events without a log, so the initial unavailable status is expected. The original Plane retains the server and history tests.
+They install a copy of the folder on disposable homes and open no window. Only the tests use Node.js. `parity.test.mjs` fails when the skill’s prices or story prompt differ from the server’s, and `story.test.mjs` compares story requests with the server’s code. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.
 
-The project-level host owns the reader, picker and replay. Viewer adapters reuse the existing scene scripts in separate resource directories. `skill.test.mjs` checks the reader and launcher without a window. Kart includes the [Kenney Car Kit license](../godot-kart/kit/License.txt).
+`plane/`, `voyage/`, `kart/` and `live-type/` hold the scenes. Each `*_view.gd` connects one to the shared host. `common/` holds the rest:
+
+| Resource | Responsibility |
+| --- | --- |
+| `host.gd` | Keep the reader and timeline alive, switch views, restore active turns and update the picker and footer. |
+| `session.gd` | Select the Claude Code and Codex Desktop chats of the workspace and supply live events and replay snapshots. |
+| `thread_log.gd`, `claude_log.gd` | Decode one Codex or Claude Code chat incrementally and filter its text. Keep the rules in step with `src/activity.js`. |
+| `commit_watch.gd` | Track Git tips across the repository’s worktrees off the render thread and send aggregate counts to the live view. |
+| `model_picker.gd`, `ollama.gd` | Discover local chat models on request, recheck locality and schedule one story request at a time. |
+| `story_cache.gd` | Read and atomically replace the latest JSON story for one workspace and verified owner. |
+| `story_chat.gd`, `story.gd` | Read the optional SQLite fallback, select eligible Codex messages, format local story requests and merge workstreams. |
+| `shell.gd` | Escape arguments and start every system program. Never call `OS.execute` directly. |
+| `usage.gd`, `rates.json` | Count tokens and estimate per-turn API cost. |
+| `replay.gd`, `controls.gd` | Select time ranges, pause, seek, restore live activity and handle keyboard input. |
+| `activity.gd`, `pulse.gd`, `word.gdshader` | Track turns and render the activity line. |
+| `chase.gd` | Camera input shared by the 3D views. |
+
+Kart includes the [Kenney Car Kit license](../skills/peekpal/kart/kit/License.txt).

@@ -5,13 +5,14 @@ import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, symlinkSync, unlinkSync, renameSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { storyHome } from '../../fixtures/story-home.js'
+import { storyHome } from './story-home.js'
+import { godot, install } from './skill.js'
 
 for (const custom of [true, false]) test('project sessions with ' + (custom ? 'CODEX_HOME' : 'default home'), {timeout:60000}, async t => {
   const { home, project, env, chat, event, user, agent } = storyHome(t)
   if (!custom) delete env.CODEX_HOME
   const skill = join(home, 'installed peekpal')
-  execFileSync(join(import.meta.dirname, 'package.sh'), [skill])
+  install(skill)
   const target = join(project,'my web')
   mkdirSync(target)
   const alias = join(home,'alias')
@@ -27,7 +28,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
     lines[0] = JSON.stringify(header)
     writeFileSync(skipped.file,lines.join('\n'))
   }
-  const viewer = spawn(process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot',
+  const viewer = spawn(godot,
     ['--headless','--path',skill,'--log-file',join(home,'viewer.log'),'--','--project='+target],{env})
   const closed = new Promise(resolve => viewer.on('close',resolve))
   t.after(async () => { viewer.kill(); await closed })
@@ -75,7 +76,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
 test('packaged replay controls filter time and workspace', {timeout:30000}, async t => {
   const {home, project, env, chat, event, agent} = storyHome(t)
   const skill = join(home, 'peekpal')
-  execFileSync(join(import.meta.dirname,'package.sh'),[skill])
+  install(skill)
   const context = JSON.stringify({type:'turn_context',payload:{model:'gpt-6.3-astra'}})+'\n'
   const usage = event('token_count',{turn_id:undefined,info:{
     total_token_usage:{total_tokens:15000},
@@ -88,7 +89,6 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
     writeFileSync(file,readFileSync(file,'utf8').replace(/"timestamp":"[^"]+"/g, '"timestamp":"'+timestamp+'"'))
   }
   chat(agent('Elsewhere')+event('task_complete'),join(project,'nested'))
-  const godot = process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot'
   execFileSync(godot,['--headless','--path',skill,'--import'],{env,stdio:'pipe',timeout:30000})
   const viewer = spawn(godot,
     ['--headless','--path',skill,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--','--project='+project],
@@ -117,7 +117,7 @@ test('Plane tracks linked worktrees while narration stays in the current project
   mkdirSync(watched)
   chat(agent('Checking the flight path.'),watched)
   const skill = join(home, 'peekpal')
-  execFileSync(join(import.meta.dirname,'package.sh'),[skill])
+  install(skill)
   const git = (cwd, ...args) => execFileSync('/usr/bin/git', ['-c','user.name=Fixture','-c','user.email=fixture@example.org', ...args], {cwd,env,stdio:'pipe'})
   const commit = (cwd, name, ...args) => {
     writeFileSync(join(cwd,'file'),name+'\n')
@@ -126,7 +126,6 @@ test('Plane tracks linked worktrees while narration stays in the current project
   }
   git(project,'init','-b','main')
   const other = join(home,'linked worktree')
-  const godot = process.env.GODOT || '/Applications/Godot.app/Contents/MacOS/Godot'
   execFileSync(godot,['--headless','--path',skill,'--import'],{env,stdio:'pipe',timeout:30000})
   const viewer = spawn(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project='+watched],{env,timeout:75000})
   t.after(() => viewer.kill())

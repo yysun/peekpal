@@ -1,6 +1,6 @@
 # Local stories and live Git activity
 
-[Requirements](../../../../reqs/2026/12/24/req-skill-ollama.md) · [Plan](../../../../plans/2026/12/24/plan-skill-ollama.md) · [Checks](../../../../tests/test-skill-ollama.md) · [Viewer guide](../../../../../godot-views/README.md)
+[Requirements](../../../../reqs/2026/12/24/req-skill-ollama.md) · [Plan](../../../../plans/2026/12/24/plan-skill-ollama.md) · [Checks](../../../../tests/test-skill-ollama.md) · [Viewer guide](../../../../../docs/skill.md)
 
 ## Summary
 
