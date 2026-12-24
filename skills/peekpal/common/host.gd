@@ -16,6 +16,7 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
+var stale_since := 0 # When a new turn made the headline old.
 var remembered := "" # The model to start with, until it runs or something is picked in the menu.
 
 func arg(key: String, fallback := "") -> String:
@@ -115,6 +116,7 @@ func select_view(key: String, force := false) -> void:
 	print("view ", key)
 
 func reset_scene() -> void:
+	stale_since = 0
 	narrator.reset()
 	replay.go_live()
 	# Turns of the remaining sessions keep their start time and usage.
@@ -153,6 +155,7 @@ func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words" and selected == "kart": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
+	if event == "turn.started" and answers(data.session): stale_since = Time.get_ticks_msec()
 	if event in ["turn.started","user.followup"]: check_model()
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
@@ -165,6 +168,7 @@ func check_model() -> void:
 	if remembered != "" and not models.get_popup().visible: narrator.discover(remembered)
 
 func _process(d: float) -> void:
+	if "stale" in view: view.stale = stale()
 	interval -= d
 	if interval > 0 or request.is_empty(): return
 	interval = 0.25
@@ -179,7 +183,18 @@ func _process(d: float) -> void:
 func live_text() -> String:
 	return client.visible_text if narrator.model == "" else narrator.story.headline
 
+# The headline is about the last request of this session. A story from an earlier run is old for any of them.
+func answers(session: int) -> bool:
+	if narrator.model == "": return session == client.spoken_by
+	return narrator.sessions.is_empty() or session in narrator.sessions
+
+# Until something newer than that turn arrives.
+func stale() -> bool:
+	return stale_since > 0 and (narrator.model == "" or narrator.asked_at < stale_since)
+
 func display_live() -> void:
+	if live_text() == "" and client.passing and "stale" in view: return # It stays, and dims when its session starts another turn.
+	if narrator.model == "": stale_since = 0
 	if live_text() == "": view.display_headline("")
 	else: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
 	footer()

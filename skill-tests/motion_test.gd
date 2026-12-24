@@ -64,7 +64,7 @@ func run() -> void:
 			for i in 12: first.bank = 0.8; first.step(0.02, 1.0, true, null)
 			l._process(0.0)
 			if absf(l.lean) < 0.4 or absf(angle_difference(l.lean, first.body.rotation.z)) > 0.15: quit(28); return
-		if not ship(host): return
+		if not ship(host) or not fades(host): return
 	quit(code)
 
 # A message sends light across the headline. Below a plane hang tool labels, long enough to read.
@@ -139,7 +139,7 @@ func line(scene) -> bool:
 	if not act.tool.text.begins_with("Paint") or act.step.text == "": quit(16); return false # One row, for the newest.
 	if absf(act.tool.position.y - act.under) > 1.0: quit(17); return false
 	var top: float = act.yours.position.y # Yours fits between the step and the headline.
-	if act.yours.get_line_count() != 2 or not act.yours.visible or top < act.step.position.y + act.step.get_minimum_size().y or top + act.yours.get_minimum_size().y > 210.0: quit(30); return false
+	if act.yours.get_line_count() != 2 or not act.yours.visible or top < act.step.position.y + act.step.get_minimum_size().y + 24.0 or top + act.yours.get_minimum_size().y > 234.0: quit(30); return false
 	if not act.status.visible or not act.meter.visible or not act.step.visible: quit(19); return false
 	# They start from the top: yours, the headline, the tool.
 	act.receive("model.replied", {"turn":"one","app":"claude","tokens":{"thinking":null}})
@@ -199,3 +199,36 @@ func looks(view, sign) -> bool:
 	sign._process(0.0)
 	print("Letters: %.0f deg off, dragged %.0f, size %.0f then %.0f zoomed out" % [start[0], turned[0], turned[1], far[1]])
 	return start[0] < 25.0 and turned[0] > start[0] + 15.0 and turned[0] < 65.0 and far[1] < turned[1] * 0.75
+
+# In Living Type a new turn dims the headline of its own session, until something newer comes.
+func fades(host) -> bool:
+	host.select_view("live-type")
+	var tell := func(event: String, session: int, turn: String, more := {}):
+		var d := {"turn":turn,"session":session,"app":"claude"}; d.merge(more)
+		host.client.dispatch({"state":"watching","count":2,"events":[{"event":event,"data":d}]})
+	var over := {"outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}}
+	var shown := func(text: String) -> bool: return text in host.view.live_story
+	tell.call("turn.started", 3, "z") # Someone else works all the time.
+	tell.call("turn.started", 1, "a")
+	tell.call("progress", 1, "a", {"text":"The old paint is dry"})
+	if not shown.call("old paint") or host.stale(): quit(32); return false
+	tell.call("turn.finished", 1, "a", over)
+	tell.call("turn.started", 2, "b") # Another session does not make it old.
+	if not shown.call("old paint") or host.stale(): quit(33); return false
+	tell.call("turn.started", 1, "c")
+	host._process(0.0)
+	if not shown.call("old paint") or not host.view.stale: quit(34); return false
+	tell.call("progress", 1, "c", {"text":"Mixing the new paint"})
+	host._process(0.0)
+	if not shown.call("Mixing the new paint") or host.view.stale: quit(35); return false
+	tell.call("turn.finished", 1, "c", over)
+	# With a model on, a story asked for before the turn is still old.
+	host.narrator.model = "test"; host.narrator.story.headline = "Story"; host.narrator.sessions = [2]; host.narrator.asked_at = 1
+	tell.call("turn.started", 1, "d")
+	if host.stale(): quit(36); return false
+	tell.call("turn.started", 2, "e")
+	if not host.stale(): quit(37); return false
+	host.narrator.asked_at = Time.get_ticks_msec() + 1
+	if host.stale(): quit(38); return false
+	host.narrator.model = ""; host.narrator.reset()
+	return true

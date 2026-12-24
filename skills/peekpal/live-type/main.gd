@@ -173,7 +173,7 @@ func show_story(md: String) -> void:
 	var head: String = s.head
 	if " · " in head: head = head.split(" · ", true, 1)[1]
 	if not past.visible and not (blocks.has("head") and blocks.head.text == head): act.introduce(s.ctx)
-	var todo: Array = [[block("head", 90000, 132, heading, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 196), 2, 1.9, FULL]] # Clear of the step and your message at the top.
+	var todo: Array = [[block("head", 90000, 132, heading, Color(1, 0.985, 0.95), Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 220), 2, 1.9, FULL]] # Clear of the step and your message at the top.
 	var keep := {"head": true}
 	for i in n:
 		var st: Dictionary = s.streams[i]

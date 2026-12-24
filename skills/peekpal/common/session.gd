@@ -23,6 +23,8 @@ var last_status := ""
 var headlines := {}
 var active := {}
 var visible_text := ""
+var spoken_by := 0 # The session of the last message shown.
+var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
 var cues := false
@@ -125,6 +127,7 @@ func dispatch(batch: Dictionary) -> void:
 	for item in batch.events:
 		var d: Dictionary = item.data
 		var said: bool = item.event == "progress" and d.text != ""
+		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
 		match item.event:
 			"turn.started":
 				active[d.turn] = d.session
@@ -139,10 +142,12 @@ func dispatch(batch: Dictionary) -> void:
 		if item.event in ["progress","turn.finished","turn.started"]:
 			if not headlines.is_empty():
 				var last = headlines.keys().back()
+				spoken_by = active[last]
 				var prefix := "Session %d — " % active[last] if active.size() > 1 else ""
 				show(prefix + headlines[last], said)
 			elif not active.is_empty() or d.get("outcome") != "completed":
 				show("")
+	passing = false
 
 func show(text: String, again := false) -> void:
 	if visible_text == text and not again: return
