@@ -145,7 +145,9 @@ func tell(d: float) -> void:
 	if road == live and road.heads.size() > told: act.introduce(road.headline().story.ctx)
 
 func _process(d: float) -> void:
-	clock += d; tour()
+	clock += d
+	if arg("tour", "") == "": eye.cruise(d)
+	else: tour()
 	if arg("report", "") != "" and int(clock) != int(clock - d): print("FPS ", int(clock), " ", Engine.get_frames_per_second())
 	# For checks: press this key once the first replay has gone live.
 	if not pressed and replay.finished > 0 and arg("press", "") != "": pressed = true; replay.key(arg("press", "").unicode_at(0))
@@ -166,7 +168,12 @@ func fly(d: float, busy: float) -> void:
 	var s: float = road.s; var b: Basis = kit.along(s); var bend: float = (kit.along(s + 14.0).z - b.z).dot(b.x)
 	ship.position = kit.at(s) + b.y * sin(clock * 0.9) * 0.16 + b.x * sin(clock * 0.61) * 0.22
 	ship.basis = b * Basis.from_euler(Vector3(sin(clock * 0.8) * 0.03, 0, bend * 5.0 + sin(clock * 0.47) * 0.10 + sin(clock * 47.0) * hit * 0.16))
-	ship.burn(app, busy, awake, clock)
+	# Activity fades by 98% in 2.6 seconds, even if the ship is still catching up to old events.
+	var has_story: bool = not road.heads.is_empty()
+	var flare := lerpf(0.65 if has_story else 0.28, 1.0, busy)
+	var trail := lerpf(0.30 if has_story else 0.15, 1.0, busy)
+	ship.burn(app, busy, awake, clock, flare)
+	kit.trail.set_shader_parameter("power", trail)
 	var from: float = road.start; var middle := Vector3.ZERO
 	for i in 4: middle += kit.at(lerpf(from, s, i / 3.0)) / 4.0
 	eye.jolt = hit; eye.rush = clampf((speed - 20.0) / 12.0, 0.0, 1.0); eye.step(d, ship.position, b, middle)
@@ -185,7 +192,6 @@ func fly(d: float, busy: float) -> void:
 	ribbon.surface_end()
 
 func tour() -> void: # A scripted look around, for making a video: --tour=back:out:home, in seconds.
-	if arg("tour", "") == "": return
 	var at := arg("tour", "").split(":"); eye.want = eye.HOME; eye.moved = false
 	if clock > float(at[2]): return
 	if clock > float(at[1]): eye.want = Vector3(2.5, 0.80, 2.2 * (road.s - road.start) + 200.0)

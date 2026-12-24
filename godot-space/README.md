@@ -14,6 +14,8 @@ npm run show:godot-space
 
 ## Move around
 
+The camera gently swings behind the ship and pulls back. Each pass varies in direction, height, distance and timing. Drag or zoom to take control. Press **R** or double-click to return behind the ship and resume the movement.
+
 | Do this | To |
 |---|---|
 | Drag | look around, or back at what was passed |
@@ -31,7 +33,9 @@ npm run show:godot-space
 | `turn.finished` | A wider ring. Pale means interrupted or unknown. Red means an error or limit, and shakes the ship. |
 | `git.changed` | Lines not committed yet circle the ship as green dust. Each commit, up to three at once, becomes a planet that stays. |
 
-`tool.started` only changes the line at the top. The ship drifts when nothing runs. Git changes are reported when a turn ends and are not in the history, so a replay has no planets.
+`tool.started` only changes the line at the top. Git changes are reported when a turn ends and are not in the history, so a replay has no planets.
+
+The engines and trails brighten during work. When work ends, the ship drifts and the lights fade over 2–3 seconds. With a story on screen, the flare settles at 65% and the trails at 30%. Without a story, they settle at 28% and 15%.
 
 When several stories arrive at once, the newest is shown and the others are placed further along. From far out, headlines that would overlap move apart, and older ones step back until there is room.
 

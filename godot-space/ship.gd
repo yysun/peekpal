@@ -4,9 +4,11 @@ var engine: OmniLight3D
 var hot: StandardMaterial3D
 var fire: ShaderMaterial
 
-func burn(app: Color, busy: float, awake: float, clock: float) -> void:
-	engine.light_color = app; engine.light_energy = (0.5 + 1.7 * awake + busy * 2.0 + sin(clock * 31.0) * 0.3) * (0.3 + 0.7 * awake)
-	hot.albedo_color = app.lerp(Color.WHITE, 0.55) * (0.25 + (1.35 + busy * 2.0) * awake)
+func burn(app: Color, busy: float, awake: float, clock: float, flare: float) -> void:
+	engine.light_color = app
+	engine.light_energy = (0.5 + 1.7 * awake + busy * 2.0 + sin(clock * 31.0) * 0.3) * (0.3 + 0.7 * awake) * flare
+	hot.albedo_color = app.lerp(Color.WHITE, 0.55) * ((0.25 + (1.35 + busy * 2.0) * awake) * flare)
+	fire.set_shader_parameter("flare", flare)
 	fire.set_shader_parameter("app", Vector3(app.r, app.g, app.b) * (0.25 + 0.75 * maxf(busy, 0.25 * awake)))
 
 func lathe(outline: Array, steps := 48) -> ArrayMesh:
