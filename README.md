@@ -2,11 +2,11 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**An agent skill for watching Codex Desktop and Claude Code work** (macOS and [Windows x64 preview](docs/reference.md#windows-x64-preview)).
+**Watch Codex Desktop and Claude Code work, live** (macOS and [Windows x64 preview](docs/reference.md#windows-x64-preview)).
 
 Glance at a second screen to see what your agents are working on, what changed and when they finish. Choose one of four Godot views, replay what you missed or use an optional local model to explain the changes.
 
-[Quick start](#quick-start) · [Optional AI narration](#optional-ai-narration)
+[Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Optional AI narration](#optional-ai-narration)
 
 ![An orange plane and two blue planes fly over Australia past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
 
@@ -14,31 +14,35 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 ## Quick start
 
-**1. Install.** Paste this into Codex Desktop or Claude Code on macOS or native Windows x64:
+You need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/).
 
-```text
-Install the PeekPal skill from https://github.com/yysun/peekpal/tree/main/skills/peekpal
-```
-
-**2. Watch your project.** Open it in your agent. In Codex, ask `Use $peekpal to watch this project`. In Claude Code, type `/peekpal`. If the skill is missing, restart the agent.
-
-**3. Give your agent a task,** such as running a test. PeekPal opens in **Plane**. Switch views in the bottom-right corner.
-
-**4. Replay what you missed.** Press **1**, **2** or **3** for the last hour, day or week. **Space** pauses or resumes. **Esc** returns to live activity.
-
-Close the window to stop watching.
-
-On first launch, PeekPal downloads and verifies Godot 4.8 if needed. The skill needs [Node.js](https://nodejs.org/) 18 or later. For narration, start [Ollama](https://ollama.com/) with a local chat model installed. [Other install methods](docs/skill.md#install).
-
-**Prefer a terminal?** With Git installed, run this in your project folder. It opens the same window without installing the skill.
+**1. Open PeekPal.** In a terminal, go to the exact folder your agent works in and run:
 
 ```sh
 npx github:yysun/peekpal
 ```
 
-Add `plane`, `voyage`, `kart` or `live-type` to pick a view. [More about the terminal command](docs/skill.md#from-a-terminal).
+The first time, press **y** to let `npx` install it. PeekPal opens in **Plane**. Switch views in the bottom-right corner, or name one in the command, as in `npx github:yysun/peekpal voyage`.
+
+**2. Give your agent a task,** such as running a test, and watch it work.
+
+**3. Replay what you missed.** Press **1**, **2** or **3** for the last hour, day or week. **Space** pauses or resumes. **Esc** returns to live activity.
+
+Close the window to stop watching.
+
+On first launch, PeekPal downloads and verifies Godot 4.8 if needed. For narration, start [Ollama](https://ollama.com/) with a local chat model installed. [More about the terminal command](docs/skill.md#from-a-terminal).
 
 **Windows x64 is a preview** and has not been tested on a Windows PC yet. It may not start or work fully. See the [requirements and known limits](docs/reference.md#windows-x64-preview).
+
+## Use it from your agent
+
+Install the PeekPal skill to open the same window without leaving Codex Desktop or Claude Code. Paste this into your agent:
+
+```text
+Install the PeekPal skill from https://github.com/yysun/peekpal/tree/main/skills/peekpal
+```
+
+Then type `/peekpal` in Claude Code, or ask Codex `Use $peekpal to watch this project`. You can also ask your agent to switch views. If the skill is missing, restart the agent. [Other install methods](docs/skill.md#install).
 
 ## Four ways to watch
 

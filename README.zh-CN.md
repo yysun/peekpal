@@ -2,11 +2,11 @@
 
 [English](README.md) · **简体中文**
 
-**PeekPal 是一款智能体技能，让你实时看到 Codex Desktop 和 Claude Code 在做什么**（支持 macOS 和 [Windows x64 预览版](docs/reference.md#windows-x64-preview)）。
+**PeekPal 让你实时看到 Codex Desktop 和 Claude Code 在做什么**（支持 macOS 和 [Windows x64 预览版](docs/reference.md#windows-x64-preview)）。
 
 瞥一眼副屏，就知道编程助手在忙什么、改了什么、任务做完了没有。你可以在四种 Godot 视图之间切换，回放错过的进展，也可以让本地模型解释这次改动。
 
-[快速上手](#快速上手) · [可选的本地 AI 解说](#可选的本地-ai-解说)
+[快速上手](#快速上手) · [在编程助手中使用](#在编程助手中使用) · [可选的本地 AI 解说](#可选的本地-ai-解说)
 
 ![一架橙色飞机和两架蓝色飞机飞过澳大利亚上空的热气球，上方标题写着“Agents at work · 看得见”](docs/plane.jpg)
 
@@ -14,31 +14,35 @@
 
 ## 快速上手
 
-**1. 安装。** 在 Mac 或 Windows x64 上，将下面这段话粘贴到 Codex Desktop 或 Claude Code：
+需要 [Node.js](https://nodejs.org/) 18 或更高版本，以及 [Git](https://git-scm.com/)。
 
-```text
-安装 PeekPal 技能：https://github.com/yysun/peekpal/tree/main/skills/peekpal
-```
-
-**2. 查看项目。** 用编程助手打开项目。在 Codex 中输入 `用 $peekpal 查看当前项目的进展`，在 Claude Code 中输入 `/peekpal`。如果找不到技能，请重启编程助手。
-
-**3. 让助手做个任务，** 例如运行一项测试。PeekPal 默认打开 **Plane** 视图，你可以在右下角切换。
-
-**4. 回放错过的进展。** 按 **1**、**2** 或 **3**，分别回放最近一小时、一天或一周的活动。按**空格键**暂停或继续，按 **Esc** 返回实时画面。
-
-关闭窗口即可停止查看。
-
-首次启动时，如果本机没有 Godot 4.8，PeekPal 会自动下载并验证。运行技能需要 [Node.js](https://nodejs.org/) 18 或更高版本。如需 AI 解说，请安装本地聊天模型并启动 [Ollama](https://ollama.com/)。也可以选择[其他安装方式](docs/skill.md#install)。
-
-**想直接用终端？** 先安装 Git，再在项目文件夹中运行下面的命令。无需安装技能，打开的是同一个窗口。
+**1. 打开 PeekPal。** 在终端中进入编程助手所用的项目文件夹（必须是同一个文件夹），然后运行：
 
 ```sh
 npx github:yysun/peekpal
 ```
 
-在命令后加上 `plane`、`voyage`、`kart` 或 `live-type` 可以指定视图。参见[终端命令说明](docs/skill.md#from-a-terminal)。
+首次运行时，按 **y** 允许 `npx` 安装。PeekPal 默认打开 **Plane** 视图，你可以在右下角切换，也可以在命令后写上视图名称，例如 `npx github:yysun/peekpal voyage`。
+
+**2. 让助手做个任务，** 例如运行一项测试，然后看它工作。
+
+**3. 回放错过的进展。** 按 **1**、**2** 或 **3**，分别回放最近一小时、一天或一周的活动。按**空格键**暂停或继续，按 **Esc** 返回实时画面。
+
+关闭窗口即可停止查看。
+
+首次启动时，如果本机没有 Godot 4.8，PeekPal 会自动下载并验证。如需 AI 解说，请安装本地聊天模型并启动 [Ollama](https://ollama.com/)。参见[终端命令说明](docs/skill.md#from-a-terminal)。
 
 **Windows x64 目前是预览版，** 还没有在 Windows 电脑上实际测试过，可能无法启动或部分功能异常。请先查看[运行要求和已知限制](docs/reference.md#windows-x64-preview)。
+
+## 在编程助手中使用
+
+安装 PeekPal 技能后，不用离开 Codex Desktop 或 Claude Code 就能打开同一个窗口。将下面这段话粘贴到编程助手：
+
+```text
+安装 PeekPal 技能：https://github.com/yysun/peekpal/tree/main/skills/peekpal
+```
+
+然后在 Claude Code 中输入 `/peekpal`，或在 Codex 中输入 `用 $peekpal 查看当前项目的进展`。你也可以让助手切换视图。如果找不到技能，请重启编程助手。也可以选择[其他安装方式](docs/skill.md#install)。
 
 ## 四种视图
 

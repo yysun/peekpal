@@ -2,7 +2,7 @@
 
 ## 2.0.0 - 2026-12-24
 
-PeekPal is now one app: the skill, which you can also open from a terminal. The separate server is gone.
+PeekPal is now one app. Open it from a terminal with `npx`, or from your agent with the skill. The separate server is gone.
 
 ### Added
 
