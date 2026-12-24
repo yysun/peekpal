@@ -1,5 +1,7 @@
 # PeekPal
 
+**English** · [简体中文](README.zh-CN.md)
+
 **Follow your coding agent without switching back to chat.**
 
 PeekPal turns a second screen into a live view of Claude Code and Codex Desktop on your Mac. Glance over to see whether a command failed or work finished. When you come back from a break, read a short summary or replay what you missed.
