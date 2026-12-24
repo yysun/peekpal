@@ -25,10 +25,10 @@ Set `PEEKPAL_PORT` in both terminals if you use a custom port. Set `GODOT` to ov
 ## Sample stories, no model calls
 
 ```sh
-PEEKPAL_PORT=24411 node godot/demo.mjs
+npm run show:godot
 ```
 
-Add `--write-movie /tmp/peekpal.avi --fixed-fps 30 --quit-after 930` to record it.
+Two stories explain PeekPal, with about 25 seconds of sample work between them. This is the check below with a window, at human speed. It uses the real server, so the replay buttons work too. `npm run show:godot-space` shows the same in [Voyage](../godot-space/README.md). Close the window to stop.
 
 ## Your real project
 
@@ -42,4 +42,4 @@ Add `--port=N` if you set `PEEKPAL_PORT`.
 
 ## Check
 
-`node godot/e2e.mjs` runs the real server on disposable chats with a stand-in for Ollama, then stops and restarts it. `node godot/replay-e2e.mjs` checks a second visit, a turn that runs during the replay, and going back. Look for `CONNECTED`, `ACTIVITY` lines from `turn.started` to `turn.finished`, `STORY`, `DISCONNECTED`, `CONNECTED`.
+`node godot/e2e.mjs` runs the real server and the viewer on disposable chats, with a stand-in for Ollama and no window. It takes about 40 seconds and ends with `viewer check passed`. It covers the replay on a second visit, live work and a new story arriving during that replay, going back an hour, and a server restart. It runs once with saved stories and once without any, as after an upgrade. Add `--path godot-space` to check Voyage. It draws nothing, so use `npm run show:godot` to judge the picture.

@@ -6,10 +6,10 @@
 npm run dev:godot-space
 ```
 
-It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/godot/dev.mjs --path /absolute/path/to/peekpal/godot-space` from that project's root. For sample stories without a server:
+It restarts when a file here is saved. For another project, run `node /absolute/path/to/peekpal/godot/dev.mjs --path /absolute/path/to/peekpal/godot-space` from that project's root. For sample stories:
 
 ```sh
-PEEKPAL_PORT=24411 node godot/demo.mjs --path "$PWD/godot-space"
+npm run show:godot-space
 ```
 
 ## Move around
@@ -45,4 +45,4 @@ A replay is a journey of its own. Going live returns to where the live one was. 
 
 ## Check
 
-From the repo root, run `node godot/e2e.mjs --path "$PWD/godot-space"` and `node godot/replay-e2e.mjs --path "$PWD/godot-space"`. [Living Type](../godot/README.md#check) explains what they cover.
+From the repo root, run `node godot/e2e.mjs --path godot-space`. [Living Type](../godot/README.md#check) explains what it covers.

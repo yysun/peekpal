@@ -10,6 +10,8 @@
     "dev": "node --watch-path=bin --watch-path=src --watch-path=prompts --watch-preserve-output bin/peekpal.js serve",
     "dev:godot": "node godot/dev.mjs",
     "dev:godot-space": "node godot/dev.mjs --path godot-space",
+    "show:godot": "node godot/e2e.mjs --show",
+    "show:godot-space": "node godot/e2e.mjs --show --path godot-space",
     "watch": "node bin/peekpal.js watch",
     "export": "node bin/peekpal.js export",
     "report": "node bin/peekpal.js report",
