@@ -24,7 +24,7 @@ npm run show:godot-kart
 |---|---|
 | A turn is running | A race car laps the circuit: orange for Claude, blue for Codex. Up to eight cars, and more turns wait for a free one. |
 | `turn.started` | A ring of light in the car's colour runs out from it, as in Voyage, and it launches with a flame, a boost and a small "go!". This is usually your message, but also Claude waking up by itself, for example after a background task. |
-| Story | The headline pops up word by word in solid letters, with the names of its parts, and stays ahead of the car. After 8 seconds, while work is running, it is left hanging over the road and the top of the screen keeps its text. |
+| Story | The headline pops up word by word in solid letters, with the names of its parts, and stays ahead of the car. After 8 seconds, while work is running, it is left hanging over the road and the bottom of the screen keeps its text, above the address and the replay buttons. |
 | `tool.finished` | A glass cube on the car's lane, coloured by kind. The car smashes it and gets a short boost. The same kind again makes the cube bigger. A failure is red and makes the car wobble. |
 | `model.replied` | Thinking is a violet cube. |
 | `turn.finished` | The car slows to a roll. An error or limit makes it spin out first. |

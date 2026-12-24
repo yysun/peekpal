@@ -5,6 +5,7 @@ const TINT := {"claude": Color(1.0, 0.47, 0.17), "codex": Color(0.25, 0.55, 1.0)
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.80, 0.85, 0.93)
 const FAR := 60.0
+const WIDE := 1400.0 # The passed headline ends before the map.
 const LINGER := 90.0 # Without work or a new story for this long, the karts go to the pits.
 var clock := 0.0
 var client: Node
@@ -24,7 +25,6 @@ var pops: Node3D # What is on the road now: the live one, or that of a replay.
 var live: Node3D
 var then: Node3D
 var title := Label.new()
-var parts := Label.new()
 var eye := Camera3D.new()
 var look := Vector3(0, 11, 0)
 var heading := Vector3.RIGHT
@@ -66,13 +66,11 @@ func hud() -> void:
 	for low in [false, true]: # The words are light, so the sky and the lawn darken behind them.
 		var g := Gradient.new(); g.set_color(0, Color(0.03, 0.05, 0.12, 0.85)); g.set_color(1, Color(0.03, 0.05, 0.12, 0.0)); var t := GradientTexture2D.new(); t.gradient = g
 		t.fill_from = Vector2(0, 1.0 if low else 0.0); t.fill_to = Vector2(0, 0.0 if low else 1.0); var r := TextureRect.new(); r.texture = t; layer.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if low else Control.PRESET_TOP_WIDE)
-		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -90 if low else 0; r.offset_bottom = 0 if low else 150
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -200 if low else 0; r.offset_bottom = 0 if low else 110
 	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for peekpal serve"; layer.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
-	for l in [title, parts]:
-		l.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.14)); l.add_theme_constant_override("outline_size", 14); l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; layer.add_child(l)
-	title.add_theme_font_override("font", bold); title.add_theme_font_size_override("font_size", 62); title.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84)); title.position = Vector2(96, 82); title.size = Vector2(1728, 84)
-	parts.add_theme_font_override("font", thin); parts.add_theme_font_size_override("font_size", 28); parts.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0)); parts.position = Vector2(96, 164); parts.size = Vector2(1728, 40)
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.14)); title.add_theme_constant_override("outline_size", 14); title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; layer.add_child(title)
+	title.add_theme_font_override("font", bold); title.add_theme_font_size_override("font_size", 62); title.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84)); title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); title.offset_left = 96; title.offset_right = 96 + WIDE; title.offset_top = -146; title.offset_bottom = -62
 	layer.add_child(chart); chart.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); chart.offset_left = -235; chart.offset_top = -115; chart.draw.connect(draw_chart)
 	act = load("res://pulse.gd").new(); past = load("res://pulse.gd").new(); past.visible = false
 	for a in [act, past]: a.font = thin; layer.add_child(a); a.happened.connect(func(event, d): if a.visible: react(event, d) elif a == act and event == "git.changed": trophies(d)) # A commit during a replay still gets its cup.
@@ -100,7 +98,7 @@ func connect_stream() -> void:
 	replay.lived.connect(func():
 		print("NOW ", live_story.get_slice("\n", 0)); turn_to(false)
 		if live_story != "": story(live_story)
-		else: title.text = ""; parts.text = "")
+		else: title.text = "")
 	replay.note.connect(func(text):
 		var replaying: bool = replay.waiting or text.begins_with("replaying")
 		foot.text = text if replaying else "live  ·  127.0.0.1:%d%s%s" % [client.port, arg("note", ""), "  ·  " + text if text != "" else ""]
@@ -133,11 +131,11 @@ func parse(md: String) -> Dictionary:
 # Long headlines get smaller letters before they get cut.
 func fit(text: String) -> void:
 	var px := 62
-	while px > 40 and bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > title.size.x: px -= 2
+	while px > 40 and bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > WIDE: px -= 2
 	title.text = text; title.add_theme_font_size_override("font_size", px)
 
 func story(md: String) -> void:
-	var p := parse(md); fit(p.head); parts.text = "   ·   ".join(p.streams.map(func(x): return x.name))
+	var p := parse(md); fit(p.head)
 	if pops.heads.is_empty() or pops.heads[-1].name != p.head: now().introduce(p.ctx)
 	pops.headline(p); idle = 0.0
 
@@ -220,8 +218,8 @@ func _process(d: float) -> void:
 		k.step(d, awake, k != star or idle > float(arg("linger", str(LINGER))), pops.unmet(k)) # A kart nobody watches goes home at once.
 	chart.queue_redraw()
 	film(d); pops.step(d, clock, star, star.turn != null, eye.position, (-eye.basis.z * Vector3(1, 0, 1)).normalized())
-	# Once the headline has been passed, the top of the screen keeps it.
-	title.modulate.a = lerpf(title.modulate.a, 0.0 if pops.held() else 1.0, 1.0 - exp(-d * 4.0)); parts.modulate.a = title.modulate.a; chart.modulate.a = 1.0 - rest
+	# Once the headline has been passed, the bottom of the screen keeps it.
+	title.modulate.a = lerpf(title.modulate.a, 0.0 if pops.held() else 1.0, 1.0 - exp(-d * 4.0)); chart.modulate.a = 1.0 - rest
 	var full := get_viewport().get_visible_rect().size; controls.position = Vector2((full.x - 1000.0) / 2.0, full.y - 54.0)
 	for a in [act, past]: a.position = Vector2((full.x - 1920.0) / 2.0, 0)
 	# For checks: press this key once the first replay has gone live.

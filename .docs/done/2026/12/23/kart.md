@@ -26,7 +26,7 @@ VR review round: 2, after the launch, the commit cheer, the smaller labels and t
 - **Circuit:** hills, a hairpin and a bridge over itself, with every car on the map.
 - **Speeds:** measured 20.5 working, up to 25.9 after cubes, 23.9 with cubes ahead and a boost after the work ended, 2.5 idle and 0 when disconnected.
 - **Rest:** the cars parked. This was run with a wait of 2 seconds. The default of 90 is the same code with another number.
-- **Stories:** headlines were whole and in front of houses and trees, in bends and at 122 letters. The top of the screen kept the text of passed ones.
+- **Stories:** headlines were whole and in front of houses and trees, in bends and at 122 letters. The bottom of the screen kept the text of passed ones, clear of the map and the replay row.
 - **Events and labels:** cubes by kind. A sample run showed small "edit" labels, "command failed" in red with a wobble, and no words on other cubes.
 - **Files cube:** the shared sample showed "1 file +1 −0" for about 6 seconds, also while "commit" came and went below it.
 - **Live tools:** on the real server, a real edit and a failed command arrived in the same second and showed "edit" and "command failed". After a real turn the files cube showed "7 files +19 −5", as the server sent it. A turn that changed no files brought none.
