@@ -1,5 +1,6 @@
 # Watch the current Codex project with PeekPal
 
+> The restriction on generated headlines is superseded by [optional local headlines](req-skill-ollama.md) when a user explicitly enables Ollama.
 24 December 2026 · Story `agent-skill` · Implemented, field verification pending
 
 A developer wants to see what Codex is doing and why, without leaving the task to set up a server and a second model. Codex already writes progress messages alongside tool activity in its local session logs.
