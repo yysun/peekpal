@@ -1,6 +1,6 @@
 # Windows support
 1. On Windows x64 with Node.js 22.15 or later, run node --test skill-tests/windows.test.mjs. Start with isolated homes and a space-containing workspace. Expect a confirmed Plane waiting window. Add matching and unrelated logs, switch through all four views, check one PID and one eligible session, append activity and introduce a second account. Expect activity then a pause. Check a linked log stays excluded.
 2. In a Windows window with recent activity press 1, Space, switch views, then Esc. Expect paused replay retained and live restored. Close and relaunch to verify stale process recovery.
-3. On macOS run npm run show:godot for each view and existing replay checks in test:skill. This cannot prove Windows launch or UI.
+3. On macOS run npm run show:godot for each view and existing replay checks in npm test. This cannot prove Windows launch or UI.
 4. Add a matching Claude Code chat during a Codex conflict. Confirm mixed 1 and continued Claude activity, then remove the conflicting log. Test junctions, hard links and access failure. On a local Git repo commit after discovery and expect git.changed. Switch the view in the picker and reopen. Expect the saved choice.
 5. With a disposable local Ollama fixture, select a model and verify README and eligible chat evidence, private story save and restore. Test an unsafe ACL is refused and an eligible read-only SQLite seed works when JSON is missing. Switch off and confirm direct progress.

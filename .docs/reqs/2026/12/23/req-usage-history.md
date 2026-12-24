@@ -1,5 +1,7 @@
 # Usage history in a local store
 
+Superseded on 24 December 2026: the server and CLI described here were removed. The skill reads the chats itself. Usage reports and saved history have no replacement.
+
 23 December 2026 · Story `usage-history`
 
 PeekPal forgets all activity when the server stops. The operator cannot see where tokens, time and estimated cost went across projects and weeks, and a viewer such as Living Type has nothing to replay. Chats can also be archived or deleted. The operator asked for an incremental export to a local SQLite store, and confirmed that they want Living Type to replay it.

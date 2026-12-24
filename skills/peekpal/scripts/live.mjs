@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Launch or reuse one viewer per physical workspace and session home, on macOS and Windows x64.
 // Needs Node 18 and nothing else. Never writes to the skill folder.
 import { spawn, spawnSync } from 'node:child_process'

@@ -1,12 +1,12 @@
 # PeekPal skill checks
 
-- Run `npm run test:skill`. It covers turn lengths, resumed turns, tool kinds, moved and unreadable files, account changes, folder names with shell characters, Claude Code chats, nested worktrees, Codex-only stories, simultaneous launches and failed imports.
+- Run `npm test`. It covers turn lengths, resumed turns, tool kinds, moved and unreadable files, account changes, folder names with shell characters, Claude Code chats, nested worktrees, Codex-only stories, simultaneous launches and failed imports.
 - Install the self-contained package outside the checkout. Start from a workspace with spaces. Confirm readiness and a second invocation reuses that window. Verify offline reuse, close, and check observer lifetime. Check absent/corrupt runtime recovery without weakening macOS verification.
 - Use isolated Codex homes with two eligible sessions sharing turn and item IDs. Start one before launch, add another in a new directory after launch, append commentary and a command failure/retry. Verify two concurrent turns, independently attributed narration and completion. Interleave a nested project, a same-named sibling, hosted and subagent records. None can appear. Add conflicting ownership and verify both activity and narration stop.
 - Verify duplicate, partial, malformed and revised rows, prompt and command echo filtering, empty workspace, later activity and a turn without narration. Inspect diagnostics for private text. Run the existing single-file and motion checks.
 - Launch the installed skill against a real project and observe a new progress headline while the launching turn is still active. Verify no server, additional model calls or unrelated repository changes.
 - Press the hour, day and week controls on dated fixture logs. Verify filtering, pause, seek, live updates during replay and return to live. Clear playback on account conflict.
-- Copy `skills/peekpal` out of the checkout and run it in isolation. The server’s Plane, Kart, Voyage and Living Type must keep their original entry points.
+- Copy `skills/peekpal` out of the checkout and run it in isolation.
 - Start the packaged skill on a synthetic active turn. Select each view through the picker, change view mid-replay while paused, seek and return live. Verify one watcher and no lost live events. Reinvoke with named views from the same folder and check the same process acknowledges each choice. Verify a copy of the folder away from the checkout.
 - Feed repeated token reports for a priced model. Count each reply once, include thinking in output, and verify the meter during replay and across all four live views. Keep the bottom-right picker clear of the replay controls.
 - Copy the folder out of the checkout, exclude Node from PATH, launch each view in one workspace and inspect the Godot process for IP sockets.

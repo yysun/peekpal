@@ -1,4 +1,4 @@
-// Run a Godot viewer and restart it when its sources are saved. For the skill and for the server's viewers.
+// Run a Godot viewer and restart it when its sources are saved.
 import { spawn } from 'node:child_process'
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'

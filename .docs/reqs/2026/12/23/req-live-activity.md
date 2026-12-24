@@ -1,5 +1,7 @@
 # Live activity in the stream
 
+Superseded on 24 December 2026: the server and CLI described here were removed. The skill reads the chats itself. Usage reports and saved history have no replacement.
+
 23 December 2026 · Story `live-activity`
 
 Superseded in part on 23 December 2026: the operator then asked for activity in Living Type, so it now shows these events. See its [README](../../../../../clients/living-type/README.md). [Usage history](req-usage-history.md) replaces the "no saved state" limit.

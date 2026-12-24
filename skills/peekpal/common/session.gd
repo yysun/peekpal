@@ -212,7 +212,7 @@ func entries(folder: String, text: String) -> Array:
 		files.append({"path":fields[3], "inode":fields[0], "size":fields[1].to_int(), "changed":fields[2].to_float(), "stamp":fields.slice(0,3)})
 	return files
 
-# The account in use is the one behind the last day's chats, as in server/src/read-story-chats.js.
+# The account in use is the one behind the last day's chats.
 # Without recent chats it is the latest one. Two recent accounts are a conflict: null.
 func current_owner(files: Array):
 	var newest := {}
@@ -310,7 +310,6 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 		batch.epoch = epoch
 		batch.owners = owners
 		batch.saved = cache_file.read_story()
-		if batch.saved.is_empty(): batch.saved = Story.saved(project,store_home,uid)
 	if not more:
 		var sessions := collect_stories(found,epoch,owners)
 		if not sessions.is_empty():

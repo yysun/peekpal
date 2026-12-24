@@ -37,3 +37,19 @@ test('every view opens, and the plane flies its stunts under a steady camera', {
     assert.match(run('--quit-after', '5', '--', '--project=' + project, '--view=' + view), new RegExp(`^view ${view}$`, 'm'))
   assert.match(run('--script', join(import.meta.dirname, 'motion_test.gd'), '--', '--project=' + project), /inside camera: true/)
 })
+
+test('npx installs the skill alone and runs its launcher from the project folder', { skip: process.platform === 'win32' }, t => {
+  const { home, project, env } = storyHome(t), repo = join(import.meta.dirname, '..'), below = join(project, 'below')
+  mkdirSync(below)
+  const npm = (cwd, ...args) => spawnSync('npm', args, { cwd, env: { ...env, npm_config_cache: join(home, 'npm'), npm_config_offline: 'true', npm_config_update_notifier: 'false' }, encoding: 'utf8' })
+  const [{ filename, files }] = JSON.parse(npm(repo, 'pack', '--json', '--pack-destination', home).stdout)
+  for (const { path } of files) assert.match(path, /^(skills\/peekpal\/|package\.json$|README|LICENSE)/)
+  for (const file of readdirSync(source, { recursive: true })) {
+    if (local.test(file) || lstatSync(join(source, file)).isDirectory()) continue
+    assert.ok(files.some(({ path }) => path === 'skills/peekpal/' + file), file)
+  }
+  // A wrong view stops the launcher before it opens anything.
+  const { status, stderr } = npm(below, 'exec', '--yes', '--package=' + join(home, filename), '--', 'peekpal', 'nonsense')
+  assert.match(stderr, /Choose plane, voyage, kart or live-type/)
+  assert.equal(status, 2)
+})

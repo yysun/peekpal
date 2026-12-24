@@ -1,4 +1,4 @@
-# Same prompt, JSON fields and merge rules as server/src/ollama-story.js.
+# The request to Ollama, the rules for merging its reply, and the story as text.
 extends RefCounted
 const Win := preload("res://common/windows.gd")
 const Shell := preload("res://common/shell.gd")
@@ -112,27 +112,6 @@ static func markdown(title: String, points: Array, about := "") -> String:
 		md += "\n\n### " + point.name + "\n**Changed** — " + point.changed
 		if point.open != "": md += "\n**Still open** — " + point.open
 	return md
-
-# A saved board belongs to the exact workspace, not to an individual
-# account. This read-only seed is requested once on model selection.
-static func saved(project: String, home: String, uid: String) -> String:
-	var path := home.path_join("usage.sqlite")
-	if not path.is_absolute_path() or not FileAccess.file_exists(path): return ""
-	if OS.get_name() == "Windows":
-		project = project.replace("/","\\")
-	else:
-		var stat := []
-		if Shell.run("/usr/bin/stat",["-f","%u %l %Op",path],stat) != 0: return ""
-		var fields: PackedStringArray = stat[0].strip_edges().split(" ")
-		if fields.size() != 3 or fields[0] != uid or fields[1] != "1" or not fields[2].begins_with("100") or not fields[2].ends_with("00"): return ""
-	var now := int(Time.get_unix_time_from_system()*1000)
-	var sql := "PRAGMA trusted_schema=OFF;PRAGMA query_only=ON;SELECT hex(substr(markdown,1,16385)) FROM stories WHERE project='%s' AND at<=%d AND (SELECT user_version FROM pragma_user_version)=2 ORDER BY at DESC,id DESC LIMIT 1;" % [project.replace("'","''"),now]
-	var rows := []
-	if OS.get_name() == "Windows":
-		if not Win.run("story",path,rows,sql): return ""
-	elif Shell.run("/usr/bin/sqlite3",["-readonly","-init","/dev/null","-batch","-noheader",path,sql],rows) != 0: return ""
-	var text: String = rows[0].strip_edges().hex_decode().get_string_from_utf8()
-	return text if text.length() <= 16384 else ""
 
 static func redact(text: String, owners: Array) -> String:
 	for owner in owners:

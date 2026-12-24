@@ -1,21 +1,14 @@
-// The skill and the server are separate, but should price and tell the same work alike.
-// A failure means one of them changed. Update the other, or drop the check if they are meant to differ.
+// A question an agent leaves open goes to Ollama word for word.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { godot, install, source } from './skill.js'
-import { storyChatDigest } from '../server/src/story-prompt.js'
+import { godot, install } from './skill.js'
 
-const server = join(import.meta.dirname, '../server')
-for (const [name, theirs] of [['rates.json', 'src/rates.json'], ['local-update.md', 'prompts/local-update.md']])
-  test(name + ' is the same in the skill and the server', () =>
-    assert.equal(readFileSync(join(source, 'common', name), 'utf8'), readFileSync(join(server, theirs), 'utf8')))
-
-test('both tell the model which question is still open', t => {
-  const home = mkdtempSync(join(tmpdir(), 'peekpal-parity-')), app = join(home, 'app'), script = join(home, 'ask.gd')
+test('the model is told which question is still open', t => {
+  const home = mkdtempSync(join(tmpdir(), 'peekpal-question-')), app = join(home, 'app'), script = join(home, 'ask.gd')
   t.after(() => rmSync(home, { recursive: true, force: true }))
   install(app)
   const cases = [
@@ -41,11 +34,7 @@ func _initialize() -> void:
   const skill = [...stdout.matchAll(/^> (.*)$/gm)].map(([, text]) => JSON.parse(text))
   assert.equal(skill.length, cases.length, stdout + stderr)
   cases.forEach(([list, asks], i) => {
-    const entries = [{ id: 0, kind: 'user', text: 'Start' }]
-    for (let n = 0; n < list.length; n += 2) entries.push({ id: n + 1, kind: list[n], text: list[n + 1] })
-    const { sessions } = storyChatDigest({ sessions: [{ id: 'a', entries, appendedMessages: entries.map(({ id }) => id) }], changedSessions: ['a'] }, false)
-    assert.equal(sessions[0].asks, asks)
-    assert.equal(skill[i].messages.length, entries.length)
+    assert.equal(skill[i].messages.length, 1 + list.length / 2)
     assert.equal(skill[i].asks, asks)
   })
 })

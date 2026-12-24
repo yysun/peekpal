@@ -28,7 +28,15 @@ Install the PeekPal skill from https://github.com/yysun/peekpal/tree/main/skills
 
 Close the window to stop watching.
 
-On first launch, PeekPal downloads and verifies Godot 4.8 if needed. The skill needs [Node.js](https://nodejs.org/) 18 or later and no separate server. For narration, start [Ollama](https://ollama.com/) with a local chat model installed. [Other install methods](docs/skill.md#install).
+On first launch, PeekPal downloads and verifies Godot 4.8 if needed. The skill needs [Node.js](https://nodejs.org/) 18 or later. For narration, start [Ollama](https://ollama.com/) with a local chat model installed. [Other install methods](docs/skill.md#install).
+
+**Prefer a terminal?** With Git installed, run this in your project folder. It opens the same window without installing the skill.
+
+```sh
+npx github:yysun/peekpal
+```
+
+Add `plane`, `voyage`, `kart` or `live-type` to pick a view. [More about the terminal command](docs/skill.md#from-a-terminal).
 
 **Windows x64 is a preview** and has not been tested on a Windows PC yet. It may not start or work fully. See the [requirements and known limits](docs/reference.md#windows-x64-preview).
 
@@ -55,11 +63,11 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Living Type also shows the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off. Git commit effects include other worktrees of the same repository.
 
-With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`. If it’s missing or unreadable, PeekPal may load a [previous server story](docs/skill.md#local-headlines) containing updates from other accounts or agents.
+With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`.
 
 ## Further documentation
 
-[Skill setup and controls](docs/skill.md) · [Terminal setup and demo](docs/terminal.md) · [Technical reference](docs/reference.md) · [Skill development](docs/skill.md#development) · [Changelog](CHANGELOG.md)
+[Setup and controls](docs/skill.md) · [Technical reference](docs/reference.md) · [Skill development](docs/skill.md#development) · [Changelog](CHANGELOG.md)
 
 ## License
 

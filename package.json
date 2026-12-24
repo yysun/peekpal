@@ -4,19 +4,12 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.15" },
-  "bin": { "peekpal": "./server/bin/peekpal.js" },
+  "engines": { "node": ">=18" },
+  "bin": { "peekpal": "./skills/peekpal/scripts/live.mjs" },
+  "files": ["skills/peekpal"],
   "scripts": {
-    "serve": "node server/bin/peekpal.js serve",
-    "dev": "node --watch-path=server/bin --watch-path=server/src --watch-path=server/prompts --watch-preserve-output server/bin/peekpal.js serve",
     "dev:godot": "node skill-tests/dev.mjs",
     "show:godot": "node skill-tests/show.mjs",
-    "dev:client": "node clients/dev.mjs",
-    "watch": "node server/bin/peekpal.js watch",
-    "export": "node server/bin/peekpal.js export",
-    "report": "node server/bin/peekpal.js report",
-    "test": "node --test server/test/*.test.js",
-    "test:skill": "node --test skill-tests/*.test.mjs",
-    "test:server": "node --test server/e2e/terminal.test.js"
+    "test": "node --test skill-tests/*.test.mjs"
   }
 }

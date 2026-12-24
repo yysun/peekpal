@@ -55,7 +55,7 @@ func add(reply: Dictionary, long_writes := 0, factor := 1.0) -> void:
 	for key in reply:
 		var before = tokens.get(key, 0)
 		tokens[key] = null if before == null or reply[key] == null else before + reply[key]
-	# Match server/src/pricing.js. Never show a partial estimate.
+	# Never show a partial estimate.
 	var name := model
 	if name.left(-8).ends_with("-") and name.right(8).is_valid_int(): name = name.left(-9)
 	if not rates.has(name):

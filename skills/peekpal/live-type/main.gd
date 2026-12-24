@@ -62,7 +62,7 @@ func _ready() -> void:
 	foot = plain(17, Color(0.36, 0.42, 0.52)); foot.position = Vector2(LEFT, 1102)
 	# Long notes wrap upward, clear of the replay controls in the middle.
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; foot.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; foot.size = Vector2(360, 78)
-	foot.text = "waiting for peekpal serve"; foot.modulate.a = 1.0
+	foot.text = "waiting for activity"; foot.modulate.a = 1.0
 	act = load("res://common/activity.gd").new(); act.font = sans; add_child(act)
 	past = load("res://common/activity.gd").new(); past.font = sans; past.visible = false; add_child(past)
 	connect_stream()

@@ -1,5 +1,7 @@
 # Inspect Codex activity before designing the monitor
 
+Superseded on 24 December 2026: the server and CLI described here were removed. The skill reads the chats itself. Usage reports and saved history have no replacement.
+
 Superseded for `npm run serve` by the [live project stories requirements](req-live-project-stories.md). The foreground server now publishes watcher-triggered stories over `/stories`.
 
 Someone following several Codex chats needs to see which facts actually reach PeekPal and which go missing. The existing replay cannot answer that question. This first local experiment succeeds if a terminal viewer can inspect the current project's real stream and recognize a new result without touching Codex.

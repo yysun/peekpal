@@ -65,7 +65,7 @@ func build_hud() -> void:
 	flash = ColorRect.new(); flash.set_anchors_preset(Control.PRESET_FULL_RECT); flash.color = Color(0.55, 0.70, 1.0, 0.0); flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glass := CanvasLayer.new(); glass.layer = 0; add_child(glass); glass.add_child(flash)
 	foot = Label.new(); foot.add_theme_font_override("font", kit.thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET)
-	foot.position = Vector2(96, 1036); foot.text = "waiting for peekpal serve"; hud.add_child(foot)
+	foot.position = Vector2(96, 1036); foot.text = "waiting for activity"; hud.add_child(foot)
 	act = Pulse.new(); past = Pulse.new(); past.visible = false
 	for a in [act, past]: a.font = kit.thin; hud.add_child(a)
 

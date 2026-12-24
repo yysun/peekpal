@@ -1,7 +1,7 @@
-# Translates one eligible Codex Desktop log, with the rules of server/src/activity.js and history.js.
+# Translates one eligible Codex Desktop log.
 extends "res://common/agent_log.gd"
 
-# The same kinds as server/src/activity.js. Commands and edits have their own rules in consume.
+# The kind of each tool. Commands and edits have their own rules in consume.
 const KINDS := {"ImageView":"read", "WebSearch":"web", "McpToolCall":"tool", "DynamicToolCall":"tool", "CollabAgentToolCall":"agent"}
 var last_user := {}
 var paths := {}

@@ -75,24 +75,6 @@ static class Inventory {
         }
     }
 
-    // Windows ships SQLite. Open the optional server story database read-only.
-    const string Sqlite = "winsqlite3.dll";
-    [DllImport(Sqlite)] static extern int sqlite3_open_v2(byte[] path, out IntPtr db, int flags, IntPtr vfs);
-    [DllImport(Sqlite)] static extern int sqlite3_close(IntPtr db);
-    [DllImport(Sqlite)] static extern int sqlite3_exec(IntPtr db, byte[] sql, Row callback, IntPtr arg, IntPtr error);
-    delegate int Row(IntPtr data, int count, IntPtr values, IntPtr names);
-    static int Story(string path, string sql) {
-        IntPtr db;
-        int rc = sqlite3_open_v2(Encoding.UTF8.GetBytes(path + "\0"), out db, 1, IntPtr.Zero);
-        try {
-            if (rc != 0) return 1;
-            return sqlite3_exec(db,Encoding.UTF8.GetBytes(sql + "\0"),delegate(IntPtr data,int n,IntPtr values,IntPtr names) {
-                if (n == 1) Console.Write(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(values)));
-                return 0;
-            },IntPtr.Zero,IntPtr.Zero);
-        } finally { sqlite3_close(db); }
-    }
-
     static string Decode(string data) { return Encoding.UTF8.GetString(Convert.FromBase64String(data)); }
 
     static bool PrivateFile(string path) {
@@ -148,7 +130,6 @@ static class Inventory {
                 return 0;
             }
             if (!PrivateFile(path)) return 1;
-            if (mode == "story") return Story(path,Decode(args[2]));
             return mode == "file" ? 0 : 1;
         } catch (Exception) { return 1; }
     }

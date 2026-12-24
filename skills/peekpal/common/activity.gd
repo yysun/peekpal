@@ -180,7 +180,7 @@ func show_meter(total: Dictionary) -> void:
 func _process(d: float) -> void:
 	clock += d
 	var current = null
-	# A closed app never reports its end, so hide a turn after 15 quiet minutes, as the server does.
+	# A closed app never reports its end, so hide a turn after 15 quiet minutes.
 	# Keep its start time, because a long command can still finish.
 	var live := turns.values().filter(func(t): return clock - t.touched < 900.0)
 	for t in live:

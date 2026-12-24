@@ -134,12 +134,12 @@ func run() -> void:
 	var model := "gemma4:e4b"
 	var store = host.client.store_home
 	host.client.store_home = oracle.store
-	var db = oracle.store.path_join("usage.sqlite")
-	var saved = n.Story.saved(host.client.project,oracle.store,host.client.uid)
-	if saved.is_empty() or n.story.restore("bad story",[]): return quit(26)
-	FileAccess.set_unix_permissions(db,420)
-	if n.Story.saved(host.client.project,oracle.store,host.client.uid) != "": return quit(27)
-	FileAccess.set_unix_permissions(db,384)
+	var cache = load("res://common/story_cache.gd").new(host.client.project,oracle.store,host.client.uid,host.client.account)
+	if not cache.save(JSON.stringify({"version":1,"headline":oracle.expected.headline,"context":oracle.expected.context,"workstreams":oracle.expected.streams})): return quit(47)
+	if cache.read_story().is_empty() or n.story.restore("bad story",[]): return quit(26)
+	FileAccess.set_unix_permissions(cache.path,420)
+	if cache.read_story() != "": return quit(27)
+	FileAccess.set_unix_permissions(cache.path,384)
 	n.models.assign([model])
 	n.choose(model)
 	for tick in 40:

@@ -28,7 +28,15 @@
 
 关闭窗口即可停止查看。
 
-首次启动时，如果本机没有 Godot 4.8，PeekPal 会自动下载并验证。运行技能需要 [Node.js](https://nodejs.org/) 18 或更高版本，无需单独启动服务器。如需 AI 解说，请安装本地聊天模型并启动 [Ollama](https://ollama.com/)。也可以选择[其他安装方式](docs/skill.md#install)。
+首次启动时，如果本机没有 Godot 4.8，PeekPal 会自动下载并验证。运行技能需要 [Node.js](https://nodejs.org/) 18 或更高版本。如需 AI 解说，请安装本地聊天模型并启动 [Ollama](https://ollama.com/)。也可以选择[其他安装方式](docs/skill.md#install)。
+
+**想直接用终端？** 先安装 Git，再在项目文件夹中运行下面的命令。无需安装技能，打开的是同一个窗口。
+
+```sh
+npx github:yysun/peekpal
+```
+
+在命令后加上 `plane`、`voyage`、`kart` 或 `live-type` 可以指定视图。参见[终端命令说明](docs/skill.md#from-a-terminal)。
 
 **Windows x64 目前是预览版，** 还没有在 Windows 电脑上实际测试过，可能无法启动或部分功能异常。请先查看[运行要求和已知限制](docs/reference.md#windows-x64-preview)。
 
@@ -55,11 +63,11 @@
 
 PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上。Living Type 还会显示[你所发消息的开头](docs/skill.md#your-messages-on-screen)，可以关闭。同一仓库中其他 Git 工作树的提交也会触发画面特效。
 
-启用解说后，PeekPal 会将 Codex 和 Claude Code 会话中的用户请求、进度消息、答复、活动数据和上一版摘要发送给本机的 Ollama。首次生成摘要时还会附上 README 摘录。最新摘要保存在 `~/.peekpal/skills/` 下。如果文件缺失或无法读取，PeekPal 可能会加载[服务器此前保存的项目摘要](docs/skill.md#local-headlines)，其中可能包含其他账号或助手的进展。
+启用解说后，PeekPal 会将 Codex 和 Claude Code 会话中的用户请求、进度消息、答复、活动数据和上一版摘要发送给本机的 Ollama。首次生成摘要时还会附上 README 摘录。最新摘要保存在 `~/.peekpal/skills/` 下。
 
 ## 更多文档
 
-[技能安装与操作](docs/skill.md) · [终端设置与演示](docs/terminal.md) · [技术参考](docs/reference.md) · [技能开发](docs/skill.md#development) · [更新日志](CHANGELOG.md)
+[技能安装与操作](docs/skill.md) · [技术参考](docs/reference.md) · [技能开发](docs/skill.md#development) · [更新日志](CHANGELOG.md)
 
 ## 许可证
 

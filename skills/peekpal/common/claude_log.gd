@@ -1,4 +1,4 @@
-# Translates one Claude Code chat, with the rules of server/src/activity.js and claude-chats.js.
+# Translates one Claude Code chat.
 extends "res://common/agent_log.gd"
 
 const TOOLS := {"Bash":"command", "Read":"read", "Grep":"search", "Glob":"search", "ToolSearch":"search",
@@ -63,7 +63,7 @@ func place(row: Dictionary) -> void:
 	var cwd = row.get("cwd")
 	in_project = cwd is String and in_workspace(cwd)
 
-# As inWorkspace in server/src/claude-chats.js: a nested Git checkout has its own conversations.
+# A nested Git checkout has its own conversations.
 func in_workspace(cwd: String) -> bool:
 	if OS.get_name() == "Windows":
 		cwd = cwd.replace("\\","/").trim_prefix("//?/")

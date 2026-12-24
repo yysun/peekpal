@@ -1,5 +1,7 @@
 # PeekPal · Live project stories
 
+Superseded on 24 December 2026: the server and CLI described here were removed. The skill reads the chats itself. Usage reports and saved history have no replacement.
+
 16 December 2026 · Story `live-project-stories`
 
 Superseded in part by [local stories](../../../../done/2026/12/23/local-stories.md). Evidence now includes Claude Code chats, and narration runs on local Ollama whenever `serve` runs.

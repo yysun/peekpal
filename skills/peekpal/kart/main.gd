@@ -67,7 +67,7 @@ func hud() -> void:
 		var g := Gradient.new(); g.set_color(0, Color(0.03, 0.05, 0.12, 0.85)); g.set_color(1, Color(0.03, 0.05, 0.12, 0.0)); var t := GradientTexture2D.new(); t.gradient = g
 		t.fill_from = Vector2(0, 1.0 if low else 0.0); t.fill_to = Vector2(0, 0.0 if low else 1.0); var r := TextureRect.new(); r.texture = t; layer.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if low else Control.PRESET_TOP_WIDE)
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -200 if low else 0; r.offset_bottom = 0 if low else 110
-	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for peekpal serve"; layer.add_child(foot)
+	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for activity"; layer.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
 	title.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.14)); title.add_theme_constant_override("outline_size", 14); title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; layer.add_child(title)
 	title.add_theme_font_override("font", bold); title.add_theme_font_size_override("font_size", 62); title.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84)); title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); title.offset_left = 96; title.offset_right = 96 + WIDE; title.offset_top = -146; title.offset_bottom = -62

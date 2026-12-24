@@ -1,5 +1,7 @@
 # Show recorded Codex file changes
 
+Superseded on 24 December 2026: the server and CLI described here were removed. The skill reads the chats itself. Usage reports and saved history have no replacement.
+
 The first live monitor showed zero edits during a turn that produced 23 completed FileChange items across 15 files. The operator needs to distinguish successful operations, repeated changes and unique files without exposing code.
 
 - [x] Count completed and failed FileChange items for the current turn once per operation. Retain support for paired patches. Duplicates, other turns, in-progress, declined and unknown statuses cannot inflate counts.

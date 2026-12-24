@@ -1,0 +1,296 @@
+{
+ "codex": [
+  {
+   "model": "gemma4:e4b",
+   "stream": false,
+   "think": false,
+   "keep_alive": "1m",
+   "format": {
+    "type": "object",
+    "properties": {
+     "meaningful": {
+      "type": "boolean"
+     },
+     "headline": {
+      "type": "string"
+     },
+     "context": {
+      "type": "string"
+     },
+     "workstreams": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+       "type": "object",
+       "properties": {
+        "quote": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "changed": {
+         "type": "string"
+        },
+        "open": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "quote",
+        "name",
+        "changed",
+        "open"
+       ]
+      }
+     }
+    },
+    "required": [
+     "meaningful",
+     "headline",
+     "context",
+     "workstreams"
+    ]
+   },
+   "options": {
+    "temperature": 0,
+    "num_ctx": 16384,
+    "num_predict": 900
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "PROMPT"
+    },
+    {
+     "role": "user",
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":0,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":3,\"appended\":true,\"kind\":\"progress\",\"text\":\"Checking the layout.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The replay controls and view picker now stay aligned in all four views.\"}]}]}\n\n## About the project\n\nAlso write \"context\": one plain sentence of at most 16 words on what this project helps people do.\n\n{\"name\":\"project\",\"readme\":\"A second screen for coding projects.\\n\"}"
+    }
+   ]
+  },
+  {
+   "model": "gemma4:e4b",
+   "stream": false,
+   "think": false,
+   "keep_alive": "1m",
+   "format": {
+    "type": "object",
+    "properties": {
+     "meaningful": {
+      "type": "boolean"
+     },
+     "headline": {
+      "type": "string"
+     },
+     "workstreams": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+       "type": "object",
+       "properties": {
+        "quote": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "changed": {
+         "type": "string"
+        },
+        "open": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "quote",
+        "name",
+        "changed",
+        "open"
+       ]
+      }
+     }
+    },
+    "required": [
+     "meaningful",
+     "headline",
+     "workstreams"
+    ]
+   },
+   "options": {
+    "temperature": 0,
+    "num_ctx": 16384,
+    "num_predict": 900
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "PROMPT"
+    },
+    {
+     "role": "user",
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":5,\"appended\":true,\"kind\":\"answer\",\"text\":\"The new model selector lists two local chat models.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Replay stays aligned\",\"workstreams\":[{\"name\":\"Replay\",\"changed\":\"The replay controls and view picker now stay aligned in all four views.\",\"open\":\"Complete.\"}]}"
+    }
+   ]
+  }
+ ],
+ "claude": [
+  {
+   "model": "gemma4:e4b",
+   "stream": false,
+   "think": false,
+   "keep_alive": "1m",
+   "format": {
+    "type": "object",
+    "properties": {
+     "meaningful": {
+      "type": "boolean"
+     },
+     "headline": {
+      "type": "string"
+     },
+     "context": {
+      "type": "string"
+     },
+     "workstreams": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+       "type": "object",
+       "properties": {
+        "quote": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "changed": {
+         "type": "string"
+        },
+        "open": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "quote",
+        "name",
+        "changed",
+        "open"
+       ]
+      }
+     }
+    },
+    "required": [
+     "meaningful",
+     "headline",
+     "context",
+     "workstreams"
+    ]
+   },
+   "options": {
+    "temperature": 0,
+    "num_ctx": 16384,
+    "num_predict": 900
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "PROMPT"
+    },
+    {
+     "role": "user",
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":1,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":3,\"appended\":true,\"kind\":\"progress\",\"text\":\"I will check every view.\"}]}]}\n\n## About the project\n\nAlso write \"context\": one plain sentence of at most 16 words on what this project helps people do.\n\n{\"name\":\"project\",\"readme\":\"A second screen for coding projects.\\n\"}"
+    }
+   ]
+  },
+  {
+   "model": "gemma4:e4b",
+   "stream": false,
+   "think": false,
+   "keep_alive": "1m",
+   "format": {
+    "type": "object",
+    "properties": {
+     "meaningful": {
+      "type": "boolean"
+     },
+     "headline": {
+      "type": "string"
+     },
+     "workstreams": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+       "type": "object",
+       "properties": {
+        "quote": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "changed": {
+         "type": "string"
+        },
+        "open": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "quote",
+        "name",
+        "changed",
+        "open"
+       ]
+      }
+     }
+    },
+    "required": [
+     "meaningful",
+     "headline",
+     "workstreams"
+    ]
+   },
+   "options": {
+    "temperature": 0,
+    "num_ctx": 16384,
+    "num_predict": 900
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "PROMPT"
+    },
+    {
+     "role": "user",
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The wings stay steady in every view.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Wings under review\",\"workstreams\":[{\"name\":\"Wings\",\"changed\":\"Wings under review.\",\"open\":\"Complete.\"}]}"
+    }
+   ]
+  }
+ ],
+ "merged": {
+  "headline": "Now Five",
+  "context": "Original context.",
+  "streams": [
+   {
+    "name": "One",
+    "changed": "One changed.",
+    "open": "Check it."
+   },
+   {
+    "name": "Three",
+    "changed": "Three changed.",
+    "open": "Check it."
+   },
+   {
+    "name": "Four",
+    "changed": "Four changed.",
+    "open": "Check it."
+   },
+   {
+    "name": "Five",
+    "changed": "Five changed.",
+    "open": "Check it."
+   }
+  ]
+ }
+}

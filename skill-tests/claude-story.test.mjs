@@ -1,15 +1,15 @@
-// The skill and the server should tell Ollama the same about a Claude Code chat.
+// What Ollama is told about a Claude Code chat.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome } from './story-home.js'
 import { godot, install } from './skill.js'
-import { summarizeWithOllama } from '../server/src/ollama-story.js'
+import { requests as recorded } from './expected.js'
 
 for (const long of [false, true]) test('a Claude Code chat makes a story by itself' + (long ? ', also when screenshots push its prompt out' : ''), { timeout: 60000 }, async t => {
-  const { home, root, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
+  const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
   install(app)
   writeFileSync(join(project, 'README.md'), 'A second screen for coding projects.\n')
   const say = (id, parts, stop_reason = 'tool_use', fields) => parts.map(part => claudeRow('assistant', [part], fields, { id, stop_reason })).join('')
@@ -26,19 +26,8 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
     attachment: { type: 'queued_command', prompt: 'Also steady the tail.', commandMode: 'prompt', origin: { kind: 'human' } } }) + '\n'
   const replies = ['Wings under review', 'Wings stay steady', 'Tail comes next'].map(headline => ({ meaningful: true, headline, context: 'A second screen for coding projects.',
     workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
-  const before = readFileSync(file), requests = [], original = globalThis.fetch
-  let previous = null
-  try {
-    globalThis.fetch = async (_, options) => {
-      requests.push(JSON.parse(options.body))
-      return { ok: true, json: async () => ({ message: { content: JSON.stringify(replies[requests.length - 1]) } }) }
-    }
-    for (const start of [0, before.length]) {
-      if (start) appendFileSync(file, later[0])
-      previous = await summarizeWithOllama(project, { codexHome: root, claudeHome: env.CLAUDE_CONFIG_DIR }, { files: [file], changed: [{ path: file, offset: start }] }, previous, new AbortController().signal)
-    }
-  } finally { globalThis.fetch = original }
-  writeFileSync(file, before)
+  const before = readFileSync(file, 'utf8')
+  const requests = recorded('claude', [before, before + later[0]])
   later.push(claudeUser('Now the tail.') + say('m3', [text('Looking at the tail.'), call('c', 'Bash')]) + queued)
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later: later.map(part => [part]), tool: result('c') }))
@@ -50,7 +39,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   assert.equal(status, 0, stdout.replace(/^request.*$/gm, '') + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
   assert.doesNotMatch(JSON.stringify(sent), /Private/)
-  if (long) { // The server measures screenshots a little differently. The words must agree.
+  if (long) { // Older messages fall outside what is read. The words must agree.
     const words = request => evidence(request).sessions.map(session => session.messages.map(message => message.text))
     assert.deepEqual(words(sent[0]), words(requests[0]))
   } else for (const n of [0, 1]) {

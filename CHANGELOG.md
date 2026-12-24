@@ -4,11 +4,12 @@
 
 ### Added
 
+- **Open PeekPal from a terminal** with `npx github:yysun/peekpal` in your project folder. Add a view name or `--ollama`. It needs Git and Node.js 18 or later, and opens the same window as the skill.
 - **In Living Type each message you send is the headline**, in gold, until the next one. A long one is cut to two lines. Voyage shows "go!", as Plane and Kart do. Both also react to messages sent while Claude Code works. Launch with `PEEKPAL_SHOW_MESSAGES=0` to hide them.
 - Launch with `PEEKPAL_SHOW_MESSAGES=1` to show your messages in Plane and Voyage as well, and what each tool does, such as "Fix the leftover name", with file names, searches and the start of Codex commands. Plane and Voyage have them above and below the plane or ship, in solid letters that bank with the wings, and turn and scale as you look around. Living Type has the tool below its headline. Kart has neither.
 - Living Type animates what is new from top to bottom. The topics stay while your message shows.
 - In Plane, light crosses the headline each time an agent sends a message.
-- Every view shows the current step of Claude's plan under the activity line. The sentence above the plan shows as a headline, and Ollama reads it as a message. Ollama stories from `serve` read it too.
+- Every view shows the current step of Claude's plan under the activity line. The sentence above the plan shows as a headline, and Ollama reads it as a message.
 - The window opens taller, at 1920 × 1200.
 - PeekPal remembers the view last picked in the menu for each project.
 - PeekPal remembers the last Ollama model picked for each project, or **No Ollama**, and starts new windows with it.
@@ -18,12 +19,16 @@
 - **The skill now needs [Node.js](https://nodejs.org/) 18 or later.** One launcher, `scripts/live.mjs`, starts PeekPal on macOS and on the untested Windows x64 preview.
 - **Ollama stories now read Claude Code chats too.** If a model is selected, your messages to Claude and its replies go to that local model.
 - **Every progress message now shows, as soon as it is logged.** Quotes, file names, paths and commands in it appear on screen. Only text that looks like a credential, or repeats a prompt or tool output word for word, is held back.
-- When an agent's answer ends with a question to you, an Ollama headline now is that question, word for word. This also applies to `serve`.
+- When an agent's answer ends with a question to you, an Ollama headline now is that question, word for word.
 - The headline has one source: Ollama while a model is on, else what your agents say. They no longer take turns.
-- `npm run dev:godot` opens the skill and needs no server. It replaces `dev:godot-space`, `dev:godot-kart` and `dev:godot-plane`, as the menu switches views. For the server's viewers, run `npm run dev:client -- <viewer>`.
+- `npm run dev:godot` opens the skill and needs no server. It replaces `dev:godot-space`, `dev:godot-kart` and `dev:godot-plane`, as the menu switches views.
 - `npm run show:godot -- <view>` shows the skill with sample activity and needs no server. It replaces `show:godot-space`, `show:godot-kart` and `show:godot-plane`. Plane is the default.
-- `npm run prompt` is gone, with the long project update prompt it printed.
-- `npm run test:e2e` is gone. Its server tests are in `npm run test:server`. The server's own viewers no longer have an automatic check.
+- `npm test` now runs the skill's checks.
+
+### Removed
+
+- **The server, its command line and its four viewers.** `serve`, `watch`, `export` and `report` are gone, with replay of deleted chats, automatic replay since your last visit and usage reports across projects. The `peekpal` command now opens the viewer. Tag `1.0.0` keeps the old code.
+- The skill no longer starts from a story the server saved. Without a saved story of its own, it starts fresh. PeekPal leaves `~/.peekpal/usage.sqlite` in place and no longer reads it. It can hold usage of chats you have since deleted.
 
 ## 1.0.0 - 2026-12-24
 
@@ -32,7 +37,7 @@ First public release of the PeekPal skill for Codex Desktop and Claude Code on m
 ### Added
 
 - Install from one prompt that points at `skills/peekpal`. The folder is the complete skill, with no build step.
-- A quick start in the English and Chinese READMEs, and a separate [terminal guide](docs/terminal.md) for the server and its demo.
+- A quick start in the English and Chinese READMEs, and a separate [terminal guide](https://github.com/yysun/peekpal/blob/1.0.0/docs/terminal.md) for the server and its demo.
 - MIT license for the project and the skill.
 
 ### Changed

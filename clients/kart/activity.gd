@@ -1,1 +1,0 @@
-../shared/activity.gd
