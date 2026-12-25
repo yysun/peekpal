@@ -146,7 +146,10 @@ func run() -> void:
 	settings.write("home", "city")
 	phone.peek = Time.get_ticks_msec() + 5000
 	await until(func(): return phone.go_home.visible and phone.go_home.text == "Fly home" and phone.view.city.given == ["Montreal", 45.5, -73.6])
+	var home_sound = phone.view.cues.players.home
 	phone.go_home.pressed.emit()
+	assert(home_sound.playing)
+	home_sound.stop()
 	await until(func(): return phone.view.city.label == "Montreal" and phone.view.foot.text.contains("flying home to Montreal"))
 	assert(phone.go_home.text == "Fly on" and phone.view.city.target != Vector3.ZERO)
 	var City = load("res://plane/city.gd")
@@ -159,9 +162,11 @@ func run() -> void:
 	for bad in [null, "Rome", ["Rome", 95.0, 0.0], ["", 1.0, 1.0], ["Rome", "x", 1.0]]: assert(not City.valid(bad))
 	if phone.view.homing: phone.go_home.pressed.emit()
 	await until(func(): return not phone.view.homing and not phone.view.foot.text.contains("home"))
+	assert(not home_sound.playing)
 	# A flight that ends by itself after its lap is not a lost one.
 	phone.view.city.given = ["Montreal", 45.5, -73.6]
 	phone.go_home.pressed.emit()
+	assert(home_sound.playing)
 	await until(func(): return phone.view.foot.text.contains("flying home to Montreal"))
 	phone.view.fly_home()
 	for i in 5: await process_frame
@@ -175,6 +180,22 @@ func run() -> void:
 	phone.peek = 0
 	await until(func(): return not phone.go_home.visible)
 	phone.view.city.zone = ""
+
+	# A commit and a new message sound on the phone too. A turn that was already running does not.
+	var cues := []
+	var hear := func(kind): cues.append(kind)
+	phone.view.heard.connect(hear)
+	var total := {"elapsedMs":9000, "tools":{"finished":0}}
+	mac.forward("turn.started", {"app":"codex", "turn":"resumed", "total":total})
+	mac.forward("turn.finished", {"app":"codex", "turn":"resumed", "outcome":"completed", "total":total})
+	mac.forward("turn.started", {"app":"codex", "turn":"sounds"})
+	mac.forward("git.changed", {"commits":1, "committed":{"files":1,"added":2,"deleted":0}})
+	await until(func(): return cues.has("commit"))
+	assert(cues == ["message", "commit"])
+	mac.forward("turn.finished", {"app":"codex", "turn":"sounds", "outcome":"completed", "total":total})
+	await until(func(): return phone.view.act.turns.is_empty())
+	phone.view.heard.disconnect(hear)
+	phone.view.live.balloons.clear()
 
 	# Two taps on the sky bring a balloon. A tap on it tells what is not committed yet, with the last file if tool labels show.
 	var tap := func(at: Vector2, twice := false):
@@ -215,8 +236,11 @@ func run() -> void:
 	var star = phone.view.star
 	var named = func(): return star.get_children().filter(func(n): return n.has_meta("cue") and not n.is_queued_for_deletion()).map(func(n): return n.text)
 	await until(func(): return star.stunt == "" and star.pending == "" and star.here == 1.0 and named.call().is_empty(), 12.0)
-	star.requested = true
+	cues.clear()
+	phone.view.heard.connect(hear)
+	tap.call(phone.view.eye.unproject_position(star.body.global_position), false)
 	await until(func(): return star.stunt != "")
+	assert(cues == ["whoosh"] and phone.view.cues.players.whoosh.playing)
 	assert(named.call() == [star.stunt.replace("_", " ") + "!"])
 	var label = star.get_children().filter(func(n): return n.has_meta("cue") and not n.is_queued_for_deletion())[0]
 	for i in 30:
@@ -229,12 +253,17 @@ func run() -> void:
 	var first: String = star.stunt
 	star.requested = true
 	await until(func(): return star.stunt not in ["", first])
+	assert(cues == ["whoosh", "whoosh"] and phone.view.cues.players.whoosh.playing)
 	assert(named.call() == [star.stunt.replace("_", " ") + "!"])
 	await until(func(): return star.stunt == "" and named.call().is_empty())
+	assert(cues == ["whoosh", "whoosh"])
 	star.cooldown = 0.0
 	star.perform("barrel")
 	await until(func(): return star.stunt == "barrel")
 	assert(named.call().is_empty())
+	await until(func(): return star.stunt == "")
+	assert(cues == ["whoosh", "whoosh"])
+	phone.view.heard.disconnect(hear)
 
 	# The same sound on both, at about the same time.
 	say("One line.")

@@ -222,7 +222,9 @@ func from_star(at: Vector2) -> Vector3:
 # There, or on again.
 func fly_home() -> void:
 	homing = not homing
-	if homing: city.retry()
+	if homing:
+		city.retry()
+		if pops == live: heard.emit("home")
 	lap = 0.0
 	no_home = false
 	idle = 0.0
@@ -237,6 +239,7 @@ func formation_stunt() -> void:
 	idle = 0.0
 	for p in planes:
 		if p.visible: p.start_manual(move)
+	if not airshow and pops == live: heard.emit("whoosh")
 	queued_stunts -= 1
 
 func switch_view(back: bool) -> void:
@@ -267,11 +270,16 @@ func now() -> Node2D: return past if past.visible else act
 
 # --- Who flies
 
+signal heard(kind: String) # Live sounds only.
 signal sky_tapped(at: Vector2) # Twice, beside the planes.
 signal stunt_answered(plane: Node3D, move: String)
 
 func hire(app: String) -> Node3D:
-	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves; p.answered.connect(func(move): stunt_answered.emit(p, move)); p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
+	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves
+	p.answered.connect(func(move):
+		if pops == live: heard.emit("whoosh")
+		stunt_answered.emit(p, move))
+	p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
 
 # While nobody works, the plane has the color of the agent whose headline shows.
 func wear(app: String) -> void:
@@ -307,6 +315,7 @@ func pick() -> void:
 	var old := star; star = working[0]; old.place = Vector3(-16.0 if star.place.x > 0.0 else 16.0, 5.0, -10.0); star.place = Vector3.ZERO; glide = 0.0
 
 func commits(d: Dictionary) -> void:
+	if d.commits > 0 and pops == live: heard.emit("commit")
 	for i in clampi(int(d.commits), 0, 3): live.balloon(float(d.committed.added + d.committed.deleted) / maxf(d.commits, 1.0), star)
 
 # Above the plane, only file changes and failed commands say what they were. The words below it say more.
@@ -331,6 +340,8 @@ func react(event: String, d: Dictionary) -> void:
 	p = pilot(d.turn) if d.has("turn") else null
 	if p == null: return
 	p.tool.receive(event, d)
+	# A turn that comes with a total was already running when the viewer opened.
+	if pops == live and (event == "user.followup" or event == "turn.started" and not d.has("total")): heard.emit("message")
 	if event == "turn.started":
 		pops.launch(p)
 		p.successes = 0

@@ -54,6 +54,7 @@ func _ready() -> void:
 		socket.send_text("changes"))
 	view.stunt_answered.connect(func(plane, move): view.live.trick(plane, move))
 	add_child(view)
+	view.cues.reading = func(): return voice.started
 	# iOS system fallback lacks glyph outlines for the 3D letters.
 	view.bold.fallbacks = [preload("res://fonts/NotoSansSC.ttf")]
 	view.thin.fallbacks = view.bold.fallbacks

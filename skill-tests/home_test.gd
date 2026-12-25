@@ -44,7 +44,21 @@ func run() -> void:
 		press()
 		scene._process(0.03)
 		if scene.city.label != City.HERE or earth.city != Vector3.ZERO: quit(14); return
+	# Each moment has its sound once. A turn that was already running, and a replay, stay silent.
+	var heard := []
+	for player in scene.cues.players.values(): if player.stream == null or player.stream.loop or player.stream.get_length() < 0.2: quit(17); return
+	scene.heard.connect(func(kind): heard.append(kind))
 	for id in ["one", "two", "three"]: scene.act.receive("turn.started", {"turn": id, "app": "codex"})
+	if heard != ["message", "message", "message"]: print("heard ", heard); quit(17); return
+	heard.clear()
+	var none := {"files": 0, "added": 0, "deleted": 0}
+	var news := {"commits": 2, "committed": {"files": 1, "added": 4, "deleted": 0}, "uncommitted": none, "untracked": 0}
+	scene.act.receive("git.changed", news)
+	if heard != ["commit"]: print("heard ", heard); quit(17); return
+	scene.act.receive("git.changed", news.merged({"commits": 0, "committed": none}, true))
+	scene.act.receive("turn.started", {"turn": "old", "app": "claude", "total": {"elapsedMs": 9000, "tools": {"finished": 0}}})
+	scene.act.receive("turn.finished", {"turn": "old", "app": "claude", "outcome": "completed", "total": {"elapsedMs": 9000, "tools": {"finished": 0}}})
+	if heard != ["commit"]: print("heard ", heard); quit(17); return
 	for i in 200: scene._process(0.03)
 	for toward in [0.02, 0.5, 1.5, 3.1]:
 		var plane = scene.star
@@ -54,7 +68,7 @@ func run() -> void:
 		scene.city.target = point
 		press()
 		press(true)
-		if not scene.homing: quit(2); return
+		if not scene.homing or heard.count("home") != 1: quit(2); return
 		var seconds := 0.0
 		var top := 0.0
 		var most := 0.0
@@ -68,6 +82,8 @@ func run() -> void:
 		print("home from ", toward, " in ", snappedf(seconds, 0.1), " s, top speed ", snappedf(top, 0.1), ", largest step ", snappedf(most, 0.01))
 		if seconds >= 90.0: quit(3); return
 		if most > 3.0: quit(4); return
+		if heard.count("home") != 1: print("heard ", heard); quit(17); return
+		heard.clear()
 		# News and work do not call it away.
 		scene.display_headline("Work goes on")
 		for i in 300: scene._process(STEP)
@@ -100,11 +116,24 @@ func run() -> void:
 		scene._process(STEP)
 		if scene.homing or earth.city != Vector3.ZERO or scene.marker.visible or scene.foot.text.contains("home") or plane.position.distance_to(last) > 1.0: quit(6); return
 		for i in 100: scene._process(STEP)
+	# One whoosh for the whole formation on Space, none for the show on Q.
+	heard.clear()
+	for key in [KEY_SPACE, KEY_Q, KEY_Q]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = true
+		root.push_input(event, true)
+		for i in 90: scene._process(STEP)
+		if heard != ["whoosh"]: print("stunt sounds ", heard); quit(19); return
 	# A replay ends the flight, and H does nothing there.
 	scene.city.idle = true
 	scene.city.target = Vector3.UP
 	press()
 	scene.switch_view(true)
+	heard.clear()
+	scene.react("git.changed", news)
+	scene.react("turn.started", {"turn": "replayed", "app": "codex"})
+	if not heard.is_empty(): print("replay heard ", heard); quit(18); return
 	press()
 	if scene.homing: quit(7); return
 	print("flight home passed")

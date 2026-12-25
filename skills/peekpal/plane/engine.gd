@@ -3,6 +3,8 @@
 extends AudioStreamPlayer
 
 const RATE := 16000
+const MOTOR_GAIN := 0.14 # Keep the continuous hum behind the music.
+const WIND_GAIN := 0.28
 var settings: RefCounted
 var wind := AudioStreamPlayer.new()
 var throttle := 0.0
@@ -56,6 +58,6 @@ func fly(plane: Node3D, away: float, delta: float) -> void:
 	throttle = lerpf(throttle, speed + 0.6 * boost - 0.35 * stumble, 1.0 - exp(-delta * 9))
 	pitch_scale = 0.65 + 0.52 * throttle
 	wind.pitch_scale = 0.8 + 0.3 * speed + 0.4 * rush
-	var gain: float = settings.gain("effects") * 0.56 * (1.0 - smoothstep(0.0, 0.8, away))
-	volume_linear = gain * (0.13 + 0.27 * speed + 0.13 * boost) * (1.0 - 0.8 * stumble)
-	wind.volume_linear = gain * (0.035 * speed + 0.32 * rush)
+	var gain: float = settings.gain("effects") * (1.0 - smoothstep(0.0, 0.8, away))
+	volume_linear = gain * MOTOR_GAIN * (0.13 + 0.27 * speed + 0.13 * boost) * (1.0 - 0.8 * stumble)
+	wind.volume_linear = gain * WIND_GAIN * (0.035 * speed + 0.32 * rush)

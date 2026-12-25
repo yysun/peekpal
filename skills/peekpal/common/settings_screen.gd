@@ -170,7 +170,7 @@ func build_messages(page: Control) -> void:
 	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
 
 func build_sound(page: Control) -> void:
-	page.add_child(text("Music plays in all live views. Engine and wind play in Plane.", 24, QUIET))
+	page.add_child(text("Music plays in all live views. Engine, wind and short cues play in Plane.", 24, QUIET))
 	slider(page, "main", "Main"); slider(page, "music", "Music"); slider(page, "effects", "Sound effects")
 	play_row(page, "muted", "phone_muted")
 

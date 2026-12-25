@@ -15,6 +15,18 @@ func _initialize() -> void:
 		assert(track is AudioStreamOggVorbis and track.loop and track.get_length() > 0)
 	music.stop()
 	music.queue_free()
+	var cues = load("res://plane/cues.gd").new()
+	cues.settings = load("res://common/settings.gd").new("", "")
+	root.add_child(cues)
+	for kind in ["whoosh", "commit", "home", "message"]:
+		var player = cues.players[kind]
+		assert(player.stream is AudioStreamOggVorbis and not player.stream.loop)
+		cues.cue(kind)
+		await create_timer(0.15).timeout
+		assert(player.volume_linear > 0 and player.get_playback_position() > 0)
+		print(kind, " verified, seconds ", player.stream.get_length())
+		player.stop()
+	cues.queue_free()
 	await create_timer(0.25).timeout
 	print("Both exported scores verified")
 	quit()

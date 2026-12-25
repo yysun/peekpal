@@ -13,6 +13,8 @@ func connect_stream() -> void:
 	client = get_parent().client
 	city.settings = get_parent().settings
 	engine.settings = city.settings
+	cues.settings = city.settings
+	cues.reading = func(): return get_parent().speech.busy()
 	city.settings.changed.connect(func(key): if key in ["home", "city", ""]: city.reset())
 
 # The host writes the bottom line. It asks for this at its end.
@@ -36,10 +38,13 @@ const Solid := preload("res://common/solid_text.gd")
 const Music := preload("res://plane/music.gd")
 var music: Music
 var engine := preload("res://plane/engine.gd").new()
+var cues := preload("res://plane/cues.gd").new()
 
 func _ready() -> void:
 	super()
 	add_child(engine)
+	add_child(cues)
+	heard.connect(cues.cue)
 	# The iPhone runs Plane without a desktop host and mixes its own audio.
 	if music == null:
 		music = Music.new()
@@ -48,4 +53,5 @@ func _ready() -> void:
 func _process(d: float) -> void:
 	super(d)
 	engine.fly(star, away if not past.visible else 1.0, d)
+	cues.step(d)
 	music.follow(Modes.ALL[mode()].music, 0.0 if past.visible else engine.settings.gain("music"), d)

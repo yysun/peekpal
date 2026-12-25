@@ -44,7 +44,7 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 ## Tap a plane for a stunt
 
-Tap a plane to make it fly a random solo stunt. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. If it is already mid-stunt, one more tap is kept and flown next. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
+Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. If it is already mid-stunt, one more tap is kept and flown next. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
 
 ## See your current changes
 
@@ -54,7 +54,7 @@ The two taps also turn the camera back behind the plane.
 
 ## Fly home
 
-While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](skill.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac never sends its location, and the phone does not ask for yours. So with **Home** on automatic, the Mac can fly to a place closer to you than the phone does.
+While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](skill.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac never sends its location, and the phone does not ask for yours. So with **Home** on automatic, the Mac can fly to a place closer to you than the phone does.
 
 ## Mirror the Mac’s messages
 
@@ -80,7 +80,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
+In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](skill.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
 
 The bottom line on the phone names the track it is playing, for example **Live · Workspace · ♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](skill.md#switch-views) lists all eight names.
 

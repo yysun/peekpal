@@ -113,6 +113,10 @@ func run() -> void:
 	plane.speed = plane.Modes.ALL[plane.Modes.WORK].speed
 	sound.fly(plane, 0.0, 1.0)
 	var fast: float = sound.pitch_scale
+	# Fresh settings, working speed, close camera. Keep the motor and wind trims independent.
+	if not is_equal_approx(sound.volume_linear, 0.0224) or not is_equal_approx(sound.wind.volume_linear, 0.00392):
+		print("Unexpected work mix ", sound.volume_linear, " wind ", sound.wind.volume_linear)
+		quit(34); return
 	plane.start_manual("loop")
 	plane.elapsed = 0.8
 	sound.fly(plane, 0.0, 1.0)

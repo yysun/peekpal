@@ -29,7 +29,11 @@ When an agent starts or finishes, the music stays in the same row. Each activity
 
 In Plane, speed, engine, propeller and music change together between idle, work and the stunt show. Flying home counts as work. **Q** pauses the shuffle and crossfades to the matching Airshow track for all 32 stunts. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
 
-**M** mutes or unmutes both music and engine. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay is silent.
+Click a plane or press **Space** for a cartoon slide whistle when the stunt starts. A formation gets one whistle. Automatic stunts and the **Q** airshow keep their usual engine and wind.
+
+A sparkling chime marks a new commit, a quick rising flourish plays when you start flying home, and a rising double pop signals your message. Several commits at once sound once. While a headline is read aloud these sounds are quieter. They follow **Sound effects** in Settings.
+
+**M** mutes or unmutes music, engine and these sounds. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay is silent.
 
 Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
 
@@ -124,7 +128,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 | Page | What it has |
 | --- | --- |
 | Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
-| Sound | **Main**, **Music** and **Sound effects** (engine and wind), and **Play on**, which picks where they are heard: this Mac, a paired iPhone or both. **M**, **−** and **+** change the mute of the Mac and Main. Main leaves a muted Mac muted, unless it rises from 0. |
+| Sound | **Main**, **Music** and **Sound effects** (engine, wind and the short sounds in Plane), and **Play on**, which picks where they are heard: this Mac, a paired iPhone or both. **M**, **−** and **+** change the mute of the Mac and Main. Main leaves a muted Mac muted, unless it rises from 0. |
 | Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro, the system voice or Qwen. **English** and **Mandarin** pick one of its voices, or one of those installed on your computer for the system voice. **Volume** sets how loud it is. **Play on** picks where the voice is heard, apart from the one on the Sound page. These hold for all projects. |
 | Headlines | **Language** for the headlines and topics that Ollama writes: Automatic, English or Chinese. See [Local headlines](#local-headlines). |
 | Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
