@@ -1,11 +1,6 @@
 #!/bin/bash
-# Local approval only. Never take a pairing code from the network.
+# Terminal approvals have been retired. Open the workspace shortcut for on-screen pairing.
 set -eu
-umask 077
-cd "$(dirname "$0")/.run"
-read -rp "Code shown on your iPhone: " code
-code=${code//-/}
-code=${code// /}
-[[ $code =~ ^[[:xdigit:]]{12}$ ]] || { echo "Expected 12 hex digits"; exit 1; }
-printf '%s' "$code" >approval.tmp
-mv -f approval.tmp approval
+cd "$(dirname "$0")"
+echo 'Use Pair iPhone in the PeekPal window and compare the code on both devices.'
+open PeekPal.app

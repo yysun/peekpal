@@ -1,6 +1,6 @@
-# Resolve one Bonjour name, confirm the first connection and pin it for the session.
+# Resolve one Bonjour name, confirm the first connection and retain the approved workspace certificate.
 extends Node
-const Link := preload("res://link.gd")
+const Link := preload("res://common/iphone/link.gd")
 var query := -1
 var ip := ""
 var probe: StreamPeerTCP
@@ -13,7 +13,7 @@ var pairing := Label.new()
 var confirm := Button.new()
 var forget := Button.new()
 var candidate := ""
-var until := 0.0
+var approved := false
 var cache := ""
 var token := ""
 var ping := 0
@@ -62,46 +62,51 @@ func _ready() -> void:
 	forget.text = "Forget Mac"
 	forget.pressed.connect(forget_mac)
 	if OS.get_name() == "iOS":
-		cache = OS.get_user_data_dir().path_join("../tmp/peekpal-flight.json").simplify_path()
+		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
 		restore()
 	RenderingServer.frame_post_draw.connect(drawn)
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	set_process(true)
 
-# iOS can recreate the viewer during a lock. Never put the bearer token in Documents.
+# Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
 func restore() -> void:
 	if not FileAccess.file_exists(cache): return
-	var saved = JSON.parse_string(FileAccess.get_file_as_string(cache))
-	var now := Time.get_unix_time_from_system()
-	if saved is Dictionary and saved.get("expires") is float and saved.expires > now and saved.expires <= now + 1800 and saved.get("ip") is String and Link.local_ip(saved.ip) and saved.get("pem") is String and saved.get("key") is String and saved.key.length() == 64 and saved.key.is_valid_hex_number():
+	var file := FileAccess.open(cache,FileAccess.READ)
+	if file == null or file.get_length() > 8192: return
+	var parser := JSON.new()
+	if parser.parse(file.get_as_text()) != OK: return
+	var saved = parser.data
+	if saved is Dictionary and saved.get("version") == 1 and saved.get("pem") is String and saved.get("key") is String and saved.key.length() == 64 and saved.key.is_valid_hex_number():
 		var cert := X509Certificate.new()
 		if cert.load_from_string(saved.pem) == OK and cert.save_to_string() == saved.pem:
 			token = saved.key
 			pem = saved.pem
-			ip = saved.ip
-			until = saved.expires
 			view.foot.text = "Reconnecting to paired Mac…"
 			forget.show()
-			return
-	DirAccess.remove_absolute(cache)
+
+func save_pair() -> bool:
+	if cache == "": return OS.get_name() != "iOS"
+	if DirAccess.make_dir_recursive_absolute(cache.get_base_dir()) != OK: return false
+	var file := FileAccess.open(cache + ".new",FileAccess.WRITE)
+	if file == null: return false
+	var written := file.store_string(JSON.stringify({"version":1,"pem":pem,"key":token}))
+	file.flush()
+	var ok := written and file.get_error() == OK
+	file.close()
+	return ok and DirAccess.rename_absolute(cache + ".new",cache) == OK
 
 func approve() -> void:
 	if candidate == "" or socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
-	token = candidate
-	candidate = ""
-	until = Time.get_unix_time_from_system() + 1800
+	approved = true
 	confirm.hide()
-	pairing.text = ""
+	pairing.text = "Confirm on your Mac"
 	socket.send_text("confirmed")
-	deadline = Time.get_ticks_msec() + 8000
-	if cache != "":
-		var file := FileAccess.open(cache,FileAccess.WRITE)
-		if file: file.store_string(JSON.stringify({"ip":ip,"pem":pem,"key":token,"expires":until}))
-		else: view.foot.text = "Session cache unavailable"
 
 func forget_mac() -> void:
+	if cache != "" and FileAccess.file_exists(cache) and DirAccess.remove_absolute(cache) != OK:
+		view.foot.text = "Cannot forget Mac. Check storage."
+		return
 	token = ""
-	if cache != "" and FileAccess.file_exists(cache): DirAccess.remove_absolute(cache)
 	lost()
 
 func _notification(what: int) -> void:
@@ -118,6 +123,7 @@ func lost() -> void:
 	probe = null
 	socket = null
 	candidate = ""
+	approved = false
 	confirm.hide()
 	forget.visible = token != ""
 	sent = false
@@ -146,9 +152,6 @@ func connect_pinned(now: int) -> void:
 	if socket.connect_to_url("wss://%s:%d" % [ip,Link.PORT],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
-	if not token.is_empty():
-		connect_pinned(now)
-		return
 	if probe == null:
 		if query < 0:
 			IP.clear_cache(Link.NAME)
@@ -162,6 +165,9 @@ func discover(now: int) -> void:
 		query = -1
 		if not Link.local_ip(ip):
 			lost()
+			return
+		if not token.is_empty():
+			connect_pinned(now)
 			return
 		probe = StreamPeerTCP.new()
 		deadline = now + 4000
@@ -180,9 +186,6 @@ func discover(now: int) -> void:
 func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if suspended or now < retry: return
-	if token != "" and Time.get_unix_time_from_system() >= until:
-		forget_mac()
-		return
 	if deadline > 0 and now > deadline:
 		lost()
 		return
@@ -195,7 +198,7 @@ func _process(_dt: float) -> void:
 		return
 	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
 	if not sent:
-		socket.send_text("pair" if token == "" else token)
+		socket.send_text("pair3" if token == "" else token)
 		sent = true
 		ping = now + 2000
 	if state != "" and now >= ping:
@@ -205,27 +208,27 @@ func _process(_dt: float) -> void:
 		var packet := socket.get_packet().get_string_from_utf8()
 		deadline = now + 8000
 		if candidate != "":
-			lost()
-			return
-		if token == "" and pairing.text == "" and packet.begins_with("compare "):
-			var code := Link.code(pem,packet.substr(8))
-			pairing.text = "Enter this code on your Mac\n%s  %s  %s" % [code.left(4),code.substr(4,4),code.right(4)]
-			view.foot.text = "Mac found · Waiting for approval"
-			if OS.get_name() == "macOS": print("Compare ",code)
-			deadline = now + 120000
-			continue
-		if token == "" and packet.begins_with("key ") and pairing.text != "":
-			candidate = packet.substr(4)
-			if candidate.length() != 64 or not candidate.is_valid_hex_number():
+			if not approved or packet != "accepted":
 				lost()
 				return
-			pairing.text = "Check the code on your Mac\n" + Link.code(pem,candidate)
+			token = candidate
+			candidate = ""
+			pairing.text = ""
+			if not save_pair():
+				view.foot.text = "Could not save pairing"
+				pairing.text = "Paired for this session only"
+			continue
+		if token == "":
+			if not packet.begins_with("compare ") or packet.length() != 72 or not packet.substr(8).is_valid_hex_number():
+				lost()
+				return
+			candidate = packet.substr(8)
+			var code := Link.code(pem,candidate)
+			pairing.text = "Check the code on your Mac\n%s   %s   %s" % [code.left(4),code.substr(4,4),code.right(4)]
+			view.foot.text = "Confirm on both devices only if the codes match."
 			confirm.show()
 			deadline = now + 120000
 			continue
-		if token == "":
-			lost()
-			return
 		if packet == "pong": continue
 		if packet == "reset":
 			clear_activity()

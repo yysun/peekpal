@@ -6,12 +6,14 @@ umask 077
 mkdir -p .run
 for role in mac phone; do
   dir=".run/$role"
-  mkdir -p "$dir"
-  cp -R ../../skills/peekpal/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
-  cp link.gd "$role.gd" "$dir/"
-  if [[ $role = mac ]]; then cp project_events.gd test_projection.gd "$dir/"; fi
-  sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
-  if [[ $role = phone ]]; then
+  if [[ -d $dir ]]; then mv "$dir" "$(mktemp -d /private/tmp/peekpal-stage.XXXXXX)/$role"; fi
+  mkdir "$dir"
+  if [[ $role = mac ]]; then
+    cp -R ../../skills/peekpal/. "$dir/"
+  else
+    cp -R ../../skills/peekpal/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
+    cp phone.gd "$dir/"
+    sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
     cp ../../docs/plane.jpg "$dir/"
     sed -i '' '/^\[application\]/a\
 config/icon="res://plane.jpg"
@@ -22,4 +24,5 @@ renderer/rendering_method="mobile"
 ' "$dir/project.godot"
   fi
   godot --headless --path "$dir" --import >".run/$role-import.log" 2>&1
+  if grep "ERROR:" ".run/$role-import.log"; then exit 1; fi
 done

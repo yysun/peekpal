@@ -5,6 +5,7 @@ signal invalidate
 signal snapshot(rows: Array, limited: bool)
 signal activity(event: String, data: Dictionary)
 signal narration(text: String)
+signal codex_status(state: String, count: int)
 signal status(state: String, count: int)
 
 const WindowsLogs = preload("res://common/windows.gd")
@@ -21,6 +22,7 @@ var claude_home := ""
 var claude_root := "" # Claude files a chat under the folder it started in.
 var worker := Thread.new()
 var wait := 0.0
+var last_codex_status := ""
 var last_status := ""
 var headlines := {}
 var active := {}
@@ -74,6 +76,7 @@ func follow(path: String, workspace: String, codex: String, claude: String) -> v
 	var result := []
 	if not project.is_absolute_path() or not root.is_absolute_path() or Shell.run("/usr/bin/id", ["-u"], result) != 0:
 		status.emit("unavailable", 0)
+		codex_status.emit("unavailable", 0)
 		return
 	uid = result[0].strip_edges()
 
@@ -88,6 +91,7 @@ func _process(delta: float) -> void:
 		if batch == null:
 			uid = ""
 			status.emit("unavailable", 0)
+			codex_status.emit("unavailable", 0)
 			return
 		dispatch(batch)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
@@ -124,6 +128,10 @@ func dispatch(batch: Dictionary) -> void:
 		active.clear()
 		headlines.clear()
 		show("")
+	var count := int(batch.get("codex_count",0))
+	if last_codex_status != batch.state + str(count):
+		last_codex_status = batch.state + str(count)
+		codex_status.emit(batch.state,count)
 	var key: String = batch.state + str(batch.count)
 	if key != last_status:
 		last_status = key
@@ -255,6 +263,7 @@ func scan(epoch: int, about: bool, restore: bool) -> Dictionary:
 	for id in found.keys():
 		if paused or found[id].meta.owners != now_owner: found.erase(id)
 	if paused or now_owner != account: codex_baseline = true
+	var codex_count := found.size()
 	account = now_owner
 	# The account check is about Codex. Claude chats carry no account and go on.
 	var oldest := Time.get_unix_time_from_system() - 604800.0
@@ -304,7 +313,7 @@ func scan(epoch: int, about: bool, restore: bool) -> Dictionary:
 	else: commits.poll(project, events)
 	codex_baseline = paused
 	claude_baseline = false
-	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"codex_count":codex_count,"count":found.size(),"events":events,"more":more}
 	# Codex joins a story with one verified owner only. Claude chats carry no account, and can make a story alone.
 	if epoch < 0 or withdrawn: return batch
 	var owners: Array = [] if paused else account

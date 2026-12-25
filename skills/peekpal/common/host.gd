@@ -9,6 +9,7 @@ var replay := preload("res://common/replay.gd").new()
 var picker := OptionButton.new()
 var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
+var iphone
 var view
 var selected := ""
 var session_count := 0
@@ -72,6 +73,10 @@ func _ready() -> void:
 		message = text
 		footer())
 	client.follow_project(arg)
+	if OS.get_name() == "macOS" and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
+		iphone = preload("res://common/iphone/button.gd").new()
+		ui.add_child(iphone)
+		iphone.attach(client)
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
