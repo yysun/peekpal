@@ -12,6 +12,13 @@ func make_replay() -> Node:
 func connect_stream() -> void:
 	client = get_parent().client
 
+# The host writes the bottom line. It asks for this at its end.
+func update_count() -> void:
+	get_parent().footer()
+
+func flight_note() -> String:
+	return "" if not homing else "finding your city" if city.waiting() else "flying home to " + ("your city" if city.label == city.HERE else city.label)
+
 var music := preload("res://plane/music.gd").new()
 var engine := preload("res://plane/engine.gd").new()
 

@@ -153,6 +153,7 @@ func status(state: String, count: int) -> void:
 	print(state, " ", count)
 
 func footer() -> void:
+	view.foot.offset_right = 438 if replay.playing or replay.waiting else 690 # The replay controls are shorter while live.
 	var count := "%d session%s" % [session_count,"" if session_count == 1 else "s"]
 	view.foot.text = message if message != "" else "LIVE   ·   %s   ·   %d active" % [count,view.act.turns.size()]
 	if message == "" and codex_paused: view.foot.text += "   ·   Codex paused, two accounts"
@@ -161,6 +162,7 @@ func footer() -> void:
 
 	if message == "" and not replay.playing and narrator.model != "" and live_text() != "":
 		view.foot.text += "   ·   Ollama"
+	if view.has_method("flight_note") and view.flight_note() != "": view.foot.text += "   ·   " + view.flight_note()
 
 func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words":
