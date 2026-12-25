@@ -71,6 +71,8 @@ npx github:yysun/peekpal
 
 ## 隐私与运行要求
 
+在 Mac 上点击 [Pair iPhone](docs/iphone.md)，可通过可信 Wi-Fi 在手机上显示 Codex 和 Claude Code 的实时进度、摘要标题和最多四个主题、已开启的消息预览与工具标签、活动和 Git 统计。默认关闭。配对后，重新打开该工作区会自动恢复共享，直到你手动停止。
+
 PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上。Plane、Voyage 和 Living Type 还会显示[你所发消息的开头](docs/skill.md#your-messages-on-screen)，可以在设置中关闭。同一仓库中其他 Git 工作树的提交也会触发画面特效。
 
 启用解说后，PeekPal 会将 Codex 和 Claude Code 会话中的用户请求、进度消息、答复、活动数据和上一版摘要发送给本机的 Ollama。首次生成摘要时还会附上 README 摘录。最新摘要保存在 `~/.peekpal/skills/` 下。

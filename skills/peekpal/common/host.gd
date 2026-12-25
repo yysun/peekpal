@@ -12,6 +12,7 @@ var replay := preload("res://common/replay.gd").new()
 var picker := OptionButton.new()
 var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
+var iphone
 var view
 var settings: RefCounted
 var screen := preload("res://common/settings_screen.gd").new()
@@ -87,8 +88,14 @@ func _ready() -> void:
 	choose_words()
 	screen.host = self
 	add_child(screen)
+	if OS.get_name() == "macOS" and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
+		iphone = preload("res://common/iphone/button.gd").new()
+		ui.add_child(iphone)
+		iphone.attach(client)
 	add_child(speech)
 	speech.configure(client)
+	if iphone != null:
+		iphone.share.bind_audio(settings)
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
@@ -208,6 +215,7 @@ func receive(event: String, data: Dictionary) -> void:
 		if not client.words or selected == "kart": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
+	if iphone != null: iphone.share.forward(event,data)
 	if event == "user.words": ask(data.text)
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
@@ -223,6 +231,7 @@ func choose_words() -> void:
 	Activity.signs = fixed() or settings.read("messages") != "off"
 	Activity.events = settings.read("events")
 	ToolLabel.on = client.labels
+	if iphone != null: iphone.share.sync_display()
 	if view == null: return
 	for a in [view.act, view.past]: a.hush()
 	if view.has_method("hush"): view.hush(client.words)
@@ -232,7 +241,7 @@ func choose_words() -> void:
 	headlines.assign(headlines.filter(func(one): return not one.yours))
 	if not showing.get("yours", false): return
 	showing = {}
-	if not replay.playing: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
+	if not replay.playing: present_headline(live_text(), narrator.story.streams, narrator.story.context)
 
 func clear_delivery() -> void:
 	headlines.clear()
@@ -242,11 +251,18 @@ func enqueue_headline(text: String, yours := false) -> void:
 	headlines.append({"text":text, "points":narrator.story.streams.duplicate(true), "about":narrator.story.context, "yours":yours})
 	advance_delivery()
 
+# One live display decision. Replays and typed messages never become reconnect snapshots.
+func present_headline(text: String, points := [], about := "") -> void:
+	# A filtered replacement or a clear will never call speak() to interrupt the old line.
+	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
+	view.display_headline(text,points,about)
+	if iphone != null: iphone.share.headline(text,points)
+
 func present() -> void:
 	if showing.yours:
 		view.show_message(showing.text, showing.points, showing.about)
 	else:
-		view.display_headline(showing.text, showing.points, showing.about)
+		present_headline(showing.text, showing.points, showing.about)
 	footer()
 
 func advance_delivery() -> void:
@@ -259,7 +275,8 @@ func advance_delivery() -> void:
 		showing = item
 		present()
 		# Speak once, as the headline appears. Showing it again after a view switch stays silent.
-		if not item.yours and not client.pattern.search(item.text): speech.speak(item.text)
+		if not item.yours and not client.pattern.search(item.text):
+			speech.speak(item.text)
 		return
 
 func resume_delivery() -> void:
@@ -304,8 +321,8 @@ func display_live() -> void:
 	if view.has_method("show_message"):
 		if stale(): view.show_message(asked, narrator.story.streams, narrator.story.context); footer(); return
 		if live_text() == "" and client.passing: return # The headline stays after its turn.
-	if live_text() == "": view.display_headline("")
-	else: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
+	if live_text() == "": present_headline("")
+	else: present_headline(live_text(), narrator.story.streams, narrator.story.context)
 	footer()
 
 func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:

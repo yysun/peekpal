@@ -31,3 +31,7 @@ Append `--ollama` only on explicit request for local headlines and supporting po
 Without a view, focus the existing window, or open the view last picked in its menu for this workspace (Plane at first). Use the same launcher to switch an open window. The picker also switches views in place. Wait for confirmation and report the workspace, view and eligible session count. Zero means waiting. Relay a note that Codex is paused. Relay permission, runtime or account errors without inspecting chat text or bypassing safeguards.
 
 The viewer follows new sessions automatically. Resume the user's work without extra agent turns, polling or forced commentary. Closing the window stops observation.
+
+## iPhone
+
+The macOS viewer offers **Pair iPhone** for one native companion on trusted Wi-Fi. Both devices confirm a code once. The phone receives live Codex and Claude Code progress, story headlines and up to four topics, activity and Git counts. Settings → Messages controls previews, tool labels and event words. Visible text can expose private details. Reopening the workspace resumes enabled sharing. Use the same button to stop or forget. Never confirm a code for the user.

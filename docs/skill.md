@@ -49,6 +49,8 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 Press **V**, or use the Voice page of [Settings](#settings), to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. **M** and **Main** do not change the voice, which has its own volume. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
 
+With [iPhone sharing](iphone.md#listen-on-the-phone), the phone follows the Mac Sound controls. Voice plays only on the Mac.
+
 Three voices can read. **System** is the voice that comes with your computer. It needs no setup and starts at once. **Kokoro** and **Qwen** sound more natural, run on macOS and need the setup below. Qwen needs Apple silicon and about 2.5 GB of memory while it reads. PeekPal uses Kokoro when it is installed and the system voice when it is not. The Voice page lets you pick another one, and lists the English and Mandarin voices installed on your computer. Picking one reads a short sample. **Automatic** uses the best quality installed. You can download more natural voices in the accessibility settings of macOS. Restart PeekPal to see them. Without a system voice for a language, its headlines stay silent. If nothing can read, **V** and the Voice page are hidden.
 
 Kokoro and Qwen stay loaded in a small voice server while reading is on. All your PeekPal windows share it. The first one starts it, and it ends about 15 seconds after the last one stops reading or closes. It opens no network port: windows reach it through a socket in `/tmp` that only your user can open. Headlines never appear in process arguments, logs or files. On an M5 Mac the first sound came after about 1.5 seconds with Kokoro and 0.5 seconds with Qwen. The first headline after you turn reading on also waits for the voice to load, up to about 10 seconds. A voice that keeps failing gives way to another one until you restart PeekPal.
@@ -196,3 +198,7 @@ They install a copy of the folder on disposable homes and open no window. The st
 Kart includes the [Kenney Car Kit license](../skills/peekpal/kart/kit/License.txt).
 
 To add an agent, write one translator in `common/` that extends `agent_log.gd`, as `claude_log.gd` does, and find its files in `session.gd`. The translator reports facts only: `begin` and `finish` a turn, `work` and `tool` for a tool that starts and ends, with a label if there is one, `plan`, `progress`, `cue` for a typed message, and `chat.write` for a story. The views, the text rule and Ollama need no change.
+
+## iPhone
+
+On macOS, [Pair iPhone](iphone.md) mirrors new Codex and Claude Code progress, story headlines and up to four topics, activity and Git counts on trusted Wi-Fi. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.

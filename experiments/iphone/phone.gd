@@ -1,0 +1,413 @@
+# Resolve one Bonjour name, confirm the first connection and retain the approved workspace certificate.
+extends Node
+const Link := preload("res://common/iphone/link.gd")
+var query := -1
+var ip := ""
+var probe: StreamPeerTCP
+var pem := ""
+var socket: WebSocketPeer
+var retry := 0
+var suspended := false
+var sent := false
+var pairing := Label.new()
+var confirm := Button.new()
+var forget := Button.new()
+var reconnect := Button.new()
+var warning := ConfirmationDialog.new()
+var candidate := ""
+var approved := false
+var cache := ""
+var token := ""
+var ping := 0
+var deadline := 0
+var replay := preload("res://common/replay.gd").new()
+var client = null
+var settings := preload("res://common/settings.gd").new("","")
+const Activity := preload("res://common/activity.gd")
+const ToolLabel := preload("res://common/tool_label.gd")
+var view
+var acks: Array[String] = []
+var started := 0
+var frames := 0
+var state := ""
+var voice := AudioStreamPlayer.new()
+var voice_enabled := false
+var report_voice := false
+var check_mix_at := 0
+
+func _ready() -> void:
+	set_process(false)
+	add_child(voice)
+	settings.chosen.muted = true
+	add_child(replay)
+	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
+	view = preload("res://plane_view.gd").new()
+	add_child(view)
+	# iOS system fallback lacks glyph outlines for the 3D letters.
+	view.bold.fallbacks = [preload("res://fonts/NotoSansSC.ttf")]
+	view.thin.fallbacks = view.bold.fallbacks
+	view.controls.hide()
+	view.controls.set_process(false)
+	view.awake_to = 1.0
+	view.foot.add_theme_font_size_override("font_size",32)
+	view.foot.offset_left = 160
+	view.foot.offset_top = -90
+	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	layer.add_child(pairing)
+	pairing.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pairing.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pairing.grow_vertical = Control.GROW_DIRECTION_BOTH
+	pairing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pairing.add_theme_font_size_override("font_size",64)
+	pairing.add_theme_constant_override("outline_size",14)
+	pairing.add_theme_color_override("font_outline_color",Color("#102442"))
+	for button in [confirm,forget]:
+		layer.add_child(button)
+		button.hide()
+		button.custom_minimum_size = Vector2(450,126)
+		button.add_theme_font_size_override("font_size",48)
+		button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		button.position.y += 160
+	confirm.text = "Codes match"
+	confirm.pressed.connect(approve)
+	forget.text = "Forget Mac"
+	layer.add_child(warning)
+	warning.title = "Forget Mac?"
+	warning.dialog_text = "This removes the saved pairing. To reconnect without a new code, cancel and tap Reconnect."
+	warning.dialog_autowrap = true
+	warning.min_size = Vector2i(980,350)
+	warning.get_label().add_theme_font_size_override("font_size",38)
+	warning.ok_button_text = "Forget Mac"
+	for button in [warning.get_ok_button(),warning.get_cancel_button()]:
+		button.add_theme_font_size_override("font_size",38)
+		button.custom_minimum_size = Vector2(320,112)
+	forget.pressed.connect(func(): warning.popup_centered())
+	warning.confirmed.connect(forget_mac)
+	layer.add_child(reconnect)
+	reconnect.text = "Connect"
+	reconnect.add_theme_font_size_override("font_size",38)
+	reconnect.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	reconnect.offset_left = -500
+	reconnect.offset_right = -160
+	reconnect.offset_top = -170
+	reconnect.offset_bottom = -48
+	reconnect.pressed.connect(retry_now)
+	if OS.get_name() == "iOS":
+		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
+		restore()
+	RenderingServer.frame_post_draw.connect(drawn)
+	if DisplayServer.get_name() != "headless":
+		# Compile the 3D text shader during startup, before a restored headline arrives.
+		view.display_headline("PeekPal")
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		view.display_headline("")
+	set_process(true)
+
+# Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
+func restore() -> void:
+	if not FileAccess.file_exists(cache): return
+	var file := FileAccess.open(cache,FileAccess.READ)
+	if file == null or file.get_length() > 8192: return
+	var parser := JSON.new()
+	if parser.parse(file.get_as_text()) != OK: return
+	var saved = parser.data
+	if saved is Dictionary and saved.get("version") == 1 and saved.get("pem") is String and saved.get("key") is String and saved.key.length() == 64 and saved.key.is_valid_hex_number():
+		var cert := X509Certificate.new()
+		if cert.load_from_string(saved.pem) == OK and cert.save_to_string() == saved.pem:
+			token = saved.key
+			pem = saved.pem
+			view.foot.text = "Reconnecting to paired Mac…"
+			forget.show()
+			reconnect.text = "Reconnect"
+
+func save_pair() -> bool:
+	if cache == "": return OS.get_name() != "iOS"
+	if DirAccess.make_dir_recursive_absolute(cache.get_base_dir()) != OK: return false
+	var file := FileAccess.open(cache + ".new",FileAccess.WRITE)
+	if file == null: return false
+	var written := file.store_string(JSON.stringify({"version":1,"pem":pem,"key":token}))
+	file.flush()
+	var ok := written and file.get_error() == OK
+	file.close()
+	return ok and DirAccess.rename_absolute(cache + ".new",cache) == OK
+
+func approve() -> void:
+	if candidate == "" or socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+	approved = true
+	confirm.hide()
+	pairing.text = "Confirm on your Mac"
+	socket.send_text("confirmed")
+
+func retry_now() -> void:
+	if candidate != "": return
+	lost()
+	ip = ""
+	retry = 0
+	view.foot.text = "Searching Wi-Fi… Open Pair iPhone on the Mac." if token == "" else "Reconnecting… Check sharing on the Mac."
+
+func forget_mac() -> void:
+	if state != "" or token == "": return
+	if cache != "" and FileAccess.file_exists(cache) and DirAccess.remove_absolute(cache) != OK:
+		view.foot.text = "Cannot forget Mac. Check storage."
+		return
+	token = ""
+	lost()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		suspended = true
+		if is_node_ready(): lost()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		suspended = false
+		retry = 0
+
+func lost() -> void:
+	if query >= 0: IP.erase_resolve_item(query)
+	query = -1
+	probe = null
+	socket = null
+	candidate = ""
+	approved = false
+	confirm.hide()
+	forget.visible = token != ""
+	reconnect.text = "Connect" if token == "" else "Reconnect"
+	reconnect.show()
+	sent = false
+	deadline = 0
+	started = 0
+	frames = 0
+	state = ""
+	voice_enabled = false
+	settings.chosen.muted = true
+	retry = Time.get_ticks_msec() + 1500
+	pairing.text = ""
+	clear_activity()
+	if token.is_empty():
+		pem = ""
+		ip = ""
+		view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
+	else:
+		view.foot.text = "Disconnected · Reconnecting to paired Mac…"
+	print("Disconnected")
+
+func connect_pinned(now: int) -> void:
+	var cert := X509Certificate.new()
+	if cert.load_from_string(pem) != OK or cert.save_to_string() != pem:
+		lost()
+		return
+	socket = WebSocketPeer.new()
+	socket.inbound_buffer_size = Link.BUFFER
+	deadline = now + 6000
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.AUDIO_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+
+func discover(now: int) -> void:
+	if probe == null:
+		if query < 0:
+			IP.clear_cache(Link.NAME)
+			query = IP.resolve_hostname_queue_item(Link.NAME,IP.TYPE_IPV4)
+			deadline = now + 7000
+			return
+		if IP.get_resolve_item_status(query) == IP.RESOLVER_STATUS_WAITING: return
+		if IP.get_resolve_item_status(query) == IP.RESOLVER_STATUS_DONE:
+			ip = IP.get_resolve_item_address(query)
+		IP.erase_resolve_item(query)
+		query = -1
+		if not Link.local_ip(ip):
+			lost()
+			return
+		if not token.is_empty():
+			connect_pinned(now)
+			return
+		probe = StreamPeerTCP.new()
+		deadline = now + 4000
+		if probe.connect_to_host(ip,Link.CERT_PORT) != OK: lost()
+		return
+	probe.poll()
+	var count := probe.get_available_bytes()
+	if count > 0 and count + pem.length() <= 2048:
+		pem += probe.get_string(count)
+		if pem.ends_with("-----END CERTIFICATE-----\n"):
+			probe = null
+			connect_pinned(now)
+			return
+	if probe.get_status() not in [StreamPeerTCP.STATUS_CONNECTING,StreamPeerTCP.STATUS_CONNECTED]: lost()
+
+# Plane also calls this after a home-flight toggle. Connection state owns the phone footer.
+func footer() -> void:
+	pass
+
+func _process(_dt: float) -> void:
+	var now := Time.get_ticks_msec()
+	if suspended or now < retry: return
+	if deadline > 0 and now > deadline:
+		lost()
+		return
+	if socket == null:
+		discover(now)
+		return
+	socket.poll()
+	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+		lost()
+		return
+	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+	if not sent:
+		socket.send_text("pair3" if token == "" else token)
+		sent = true
+		ping = now + 2000
+	if state != "" and now >= ping:
+		socket.send_text("ping")
+		ping = now + 2000
+	while socket.get_available_packet_count():
+		var bytes := socket.get_packet()
+		if not socket.was_string_packet():
+			if state != "watching" or not voice_enabled or not Link.valid_voice(bytes):
+				lost()
+				return
+			play_voice(bytes)
+			continue
+		var packet := bytes.get_string_from_utf8()
+		deadline = now + 8000
+		if candidate != "":
+			if not approved or packet != "accepted":
+				lost()
+				return
+			token = candidate
+			candidate = ""
+			pairing.text = ""
+			if not save_pair():
+				view.foot.text = "Could not save pairing"
+				pairing.text = "Paired for this session only"
+			continue
+		if token == "":
+			if not packet.begins_with("compare ") or packet.length() != 72 or not packet.substr(8).is_valid_hex_number():
+				lost()
+				return
+			candidate = packet.substr(8)
+			var code := Link.code(pem,candidate)
+			pairing.text = "Check the code on your Mac\n%s   %s   %s" % [code.left(4),code.substr(4,4),code.right(4)]
+			view.foot.text = "Confirm on both devices only if the codes match."
+			reconnect.hide()
+			confirm.show()
+			deadline = now + 120000
+			continue
+		if packet == "pong": continue
+		if state != "" and packet.begins_with("audio "):
+			if not apply_audio(JSON.parse_string(packet.substr(6))):
+				lost()
+				return
+			continue
+		if state != "" and packet == "voice.stop":
+			stop_voice()
+			continue
+		if packet.begins_with("display ") and state != "":
+			var flags = JSON.parse_string(packet.substr(8))
+			if not flags is Array or flags.size() != 4 or not flags.all(func(flag): return flag is bool):
+				lost()
+				return
+			Activity.signs = flags[0]
+			ToolLabel.on = flags[1]
+			Activity.events = flags[2]
+			view.act.hush()
+			view.hush(flags[3])
+			continue
+		if packet == "reset":
+			clear_activity()
+			continue
+		if packet in ["watching","mixed","unavailable","waiting"]:
+			warning.hide()
+			forget.hide()
+			reconnect.text = "Reconnect"
+			reconnect.show()
+			if state == "": socket.send_text("mirror1")
+			state = packet
+			if state != "watching": clear_activity()
+			view.foot.text = {"watching":"Live · Workspace","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}[state]
+			print("Source ",state)
+			if started == 0: started = now
+			continue
+		var item = JSON.parse_string(packet)
+		if state != "watching" or not item is Array or item.size() != 3:
+			lost()
+			return
+		if item[1] == "progress":
+			view.display_headline(item[2].text,item[2].get("points",[]))
+		else:
+			view.act.receive(item[1],item[2])
+		print("Received ",item[1])
+		acks.append(item[0])
+
+func apply_audio(levels) -> bool:
+	if not levels is Dictionary or not levels.get("enabled") is bool: return false
+	var mix := {}
+	for key in ["main","music","effects","muted","voice"]:
+		if not settings.valid_value(key,levels.get(key)): return false
+		mix[key] = levels[key]
+	settings.chosen = mix
+	check_mix_at = Time.get_ticks_msec() + 2200
+	voice_enabled = levels.enabled
+	voice.volume_linear = settings.read("voice") / 100.0
+	if not voice_enabled: stop_voice()
+	return true
+
+func play_voice(bytes: PackedByteArray) -> void:
+	var clip := AudioStreamWAV.new()
+	clip.format = AudioStreamWAV.FORMAT_16_BITS
+	clip.mix_rate = bytes.decode_u32(0)
+	clip.data = bytes.slice(4)
+	voice.stream = clip
+	voice.play()
+	report_voice = true
+
+func stop_voice() -> void:
+	report_voice = false
+	voice.stop()
+	voice.stream = null
+
+func clear_activity() -> void:
+	stop_voice()
+	view.display_headline("")
+	var previous := [Activity.signs,Activity.events,ToolLabel.on]
+	Activity.signs = false
+	Activity.events = false
+	ToolLabel.on = false
+	view.hush(false)
+	for plane in view.planes: plane.quiet()
+	Activity.signs = previous[0]
+	Activity.events = previous[1]
+	ToolLabel.on = previous[2]
+	view.act.clear()
+	view.live.sweep()
+	for balloon in view.live.balloons: balloon.node.queue_free()
+	view.live.balloons.clear()
+	view.earth.stops.clear()
+	acks.clear()
+
+func drawn() -> void:
+	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+	# Record mixer state only, never samples or message text. Debounce slider changes.
+	if check_mix_at > 0 and Time.get_ticks_msec() >= check_mix_at and state != "":
+		check_mix_at = 0
+		var report := FileAccess.open("user://live-mix.json",FileAccess.WRITE)
+		if report:
+			report.store_string(JSON.stringify({
+				"music":view.music.playing,"engine":view.engine.playing,
+				"music_gain":view.music.volume_linear,"engine_gain":view.engine.volume_linear,
+				"peak_db":AudioServer.get_bus_peak_volume_left_db(0,0),
+				"driver":AudioServer.get_driver_name(),"muted":settings.read("muted")}))
+	if report_voice and voice.playing and voice.get_playback_position() > 0:
+		report_voice = false
+		socket.send_text("voice.playing")
+	for id in acks: socket.send_text(id)
+	acks.clear()
+	if started <= 0: return
+	frames += 1
+	var duration := Time.get_ticks_msec() - started
+	if duration >= 60000:
+		var file := FileAccess.open("user://live-fps.json",FileAccess.WRITE)
+		if file: file.store_string(JSON.stringify({"frames":frames,"ms":duration,"fps":frames*1000.0/duration}))
+		started = -1

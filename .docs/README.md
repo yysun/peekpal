@@ -21,6 +21,12 @@ PeekPal is one Godot app with a Node launcher, in `skills/peekpal/`. It runs as 
 | Terminal command | `npx github:yysun/peekpal`, versions · root `package.json`, `scripts/live.mjs` | [From a terminal](../docs/skill.md#from-a-terminal) | current |
 | Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests | [Development](../docs/skill.md#development) | current |
 
+## Experiments
+
+| Area | Covers | Living doc | Status |
+|---|---|---|---|
+| iPhone | Native Wi-Fi trial · `experiments/iphone/` | [Pair iPhone, reconnect and control audio](../docs/iphone.md) | current |
+
 ## Older paths
 
 Dated records keep the paths of their time. The server, its CLI and its four viewers were removed after 1.0.0 on 24 December 2026, because the skill does the same work without them. Tag `1.0.0` has their code and documents.
