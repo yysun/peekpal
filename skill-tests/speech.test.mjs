@@ -37,6 +37,7 @@ require('node:net').createServer(link => {
     if (/Codex|重播/.test(text)) return
     for (let i = 0; i < 4; i++) send(id, Buffer.alloc(24000))
     if (text !== 'Endless.') send(id)
+    if (text === 'Last.') setTimeout(leave, 300, 1)
   })
 }).listen(path)
 `, {mode:0o700})
@@ -213,6 +214,16 @@ func run():
 	await until(func(): return q.complete)
 	assert(q.sound.size() == 96000)
 	await until(func(): return not s.busy())
+	# One that dies after a whole line: the line plays to its end, and is not read again.
+	s.speak("Last.")
+	await until(func(): return q.complete)
+	await until(func(): return not q.loaded)
+	assert(s.busy() and q.playing)
+	await until(func(): return q.loaded)
+	assert(s.busy() and q.complete and q.sound.size() == 96000)
+	await until(func(): return not s.busy())
+	s.speak("Fine.")
+	await until(func(): return not s.busy())
 	# One bad line is no reason to give up a voice. A good one makes it forgotten.
 	for i in 2:
 		s.speak("Broken.")
@@ -233,6 +244,14 @@ func run():
 	s.speak("Die.")
 	await until(func(): return not q.available)
 	assert(not s.busy() and s.engine() == "system")
+	# So does one that stays silent.
+	q.available = true
+	host.settings.write("speaker", "qwen")
+	s.speak("Endless.")
+	await until(func(): return q.playing)
+	q.spent = 91.0
+	await until(func(): return not q.available)
+	assert(not s.busy() and s.engine() == "system")
 	# Another version of any file the server reads means another server.
 	var before = k.path
 	var words = FileAccess.open("res://scripts/pronunciations.txt", FileAccess.READ_WRITE)
@@ -246,6 +265,6 @@ func run():
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
     {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Early.\nen Half.\nstart\nen Half.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\n')
+  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Early.\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\n')
   assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
 })

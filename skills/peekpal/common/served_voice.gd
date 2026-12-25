@@ -151,7 +151,7 @@ func connect_up(delta: float) -> void:
 			fresh.poll()
 			if fresh.get_status() == StreamPeerSocket.STATUS_CONNECTED:
 				link = fresh
-				if saying > 0: send(job)
+				if saying > 0 and not complete: send(job)
 				return
 	if not starter.is_empty():
 		if OS.is_process_running(starter.pid): return
