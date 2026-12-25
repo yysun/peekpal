@@ -4,7 +4,7 @@ Requirements: [req-settings](../../../../reqs/2026/12/25/req-settings.md). Git b
 
 ## Scope
 
-The user chose a first part on 25 December 2026: the screen, saved Main, Music and Sound effects volumes, the home choice and the key list. Messages followed the same day, as phase 4. **Graphics stays open** in the requirements and gets no empty place on the screen.
+The user chose a first part on 25 December 2026: the screen, saved Main, Music and Sound effects volumes, the home choice and the key list. Messages followed the same day, as phase 4. **Graphics was dropped** by the user the same day.
 
 ## Decisions
 

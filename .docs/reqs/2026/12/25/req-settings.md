@@ -1,6 +1,6 @@
 # A settings screen
 
-Like most games, PeekPal should have one screen where the user sees and changes how it behaves: home, controls, sound, graphics and messages. Asked for on 25 December 2026.
+Like most games, PeekPal should have one screen where the user sees and changes how it behaves: home, controls, sound and messages. Asked for on 25 December 2026, together with graphics, which the user dropped the same day.
 
 ## Problem
 
@@ -11,7 +11,6 @@ PeekPal's options are hard to find, and most are forgotten when the window close
 | Home | Device location, else the time zone's main city | The city can be wrong in a large time zone, and it cannot be changed. The only way to avoid the location request is to refuse it. |
 | Controls | Keys are described only in the docs. Seven or more work in Plane, fewer in the other views. | Nothing in the window says that they exist. |
 | Sound | **M**, **−** and **+** in Plane, for music and engine together | The volume returns to 40% in each new window. The music cannot be turned down without the engine. |
-| Graphics | One fixed quality at 30 frames a second | The window stays open all day beside other work. Nobody can trade looks for less load, or the other way round. |
 | Messages | `PEEKPAL_SHOW_MESSAGES`, set before launch | It must be known in advance and needs a restart. |
 
 These are gaps found in the code, not reports from several users. Only the request itself shows demand.
@@ -48,13 +47,6 @@ The user opens settings from any view, changes something, sees or hears it at on
 - [x] A mute switch silences everything and keeps all three volumes. The switch and Main always agree with **M**, **−** and **+**, whichever was used last. The keys leave Music and Sound effects alone.
 - [x] All three volumes and mute carry over to the next window. The first start sounds as today: Main at 40%, the other two at 100%.
 
-### Graphics
-
-*Left for later: the user chose a first part without Graphics on 25 December 2026.*
-
-- [ ] **Full screen** on or off.
-- [ ] **Quality** has three steps. The middle one is the default and looks as today. The low one measurably reduces GPU load in Plane on the same scene, and the high one is visibly smoother or sharper.
-
 ### Messages
 
 - [x] **Your messages** can be on (your words), cue (only "go!") or off (neither). On is the default, now in Voyage too. Kart has no room for words and shows "go!" for on. Living Type has no "go!" and keeps its headline.
@@ -82,7 +74,7 @@ The user opens settings from any view, changes something, sees or hears it at on
 
 - Changing keys.
 - New sounds, or separate volumes for engine and wind.
-- Individual graphics options, such as shadows, smoothing or frame rate. The three steps cover them.
+- Graphics options, such as full screen, quality, shadows or frame rate.
 - Sound in views other than Plane, settings per project, syncing, languages, or moving the view and model menus here.
 - The 90-second idle delay, plane speed and other tuning.
 
@@ -92,6 +84,7 @@ The user opens settings from any view, changes something, sees or hears it at on
 - **A picked city is saved, the device's location never is.** Proposed to the user the same day, without an objection. The docs promise that PeekPal never saves the location, so their wording changes to say this.
 - **Main, Music and Sound effects have their own volumes.** Asked for by the user the same day, in place of the single volume first proposed.
 - **Three separate controls for messages.** Chosen by the user the same day, in place of one setting with three steps. Agents' headlines get no switch for now.
+- **No Graphics page.** Dropped by the user the same day: the default is good already. Nobody has reported PeekPal being slow, and Plane holds 30 frames a second on an M5. Its load on the graphics chip was not measured. Look again if it drains a battery, runs hot or stutters, and try a lighter default for everyone before a setting.
 
 ## Documents
 
