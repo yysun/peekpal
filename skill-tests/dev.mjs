@@ -1,15 +1,28 @@
-// Run the skill on the project in this folder, from a copy, as Godot writes imported assets beside the sources.
+// Run the skill on the selected project, from a copy, as Godot writes imported assets beside the sources.
 // It reads the chats itself and opens the view last picked in its menu.
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { equip, slashes } from '../skills/peekpal/scripts/runtime.mjs'
 import { restartOnSave } from '../tools/restart.mjs'
 import { godot, source } from './skill.js'
 
 const extra = process.argv.slice(2), at = extra.indexOf('--view')
 const view = at < 0 ? '' : extra.splice(at, 2)[1] ?? ''
+// npm runs scripts at the package root even when invoked from a subfolder.
+const cwd = process.env.npm_lifecycle_event === 'dev:godot' ? process.env.INIT_CWD || process.cwd() : process.cwd()
+const index = extra.findIndex(arg => arg === '--project' || arg.startsWith('--project='))
+let project = cwd
+if (index >= 0) {
+  const [flag, value] = extra.splice(index, extra[index] === '--project' ? 2 : 1)
+  const folder = flag === '--project' ? value : flag.slice('--project='.length)
+  project = resolve(cwd, folder || '')
+  if (!folder || folder.startsWith('--') || !statSync(project, { throwIfNoEntry: false })?.isDirectory()) {
+    console.error('[dev:godot] --project requires an existing directory' + (folder ? ': ' + folder : ''))
+    process.exit(1)
+  }
+}
 const stage = mkdtempSync(join(tmpdir(), 'peekpal-dev-'))
 process.on('exit', () => rmSync(stage, { recursive: true, force: true }))
 const home = (path, fallback) => { const dir = path || join(homedir(), fallback); return slashes(existsSync(dir) ? realpathSync.native(dir) : dir) }
@@ -26,6 +39,6 @@ function prepare() {
 }
 
 restartOnSave({ label: '[dev:godot]', root: source, program: godot, prepare,
-  args: ['--path', stage, ...extra, '--', '--project=' + slashes(realpathSync.native(process.cwd())), '--view=' + view,
+  args: ['--path', stage, ...extra, '--', '--project=' + slashes(realpathSync.native(project)), '--view=' + view,
     '--codex-home=' + home(process.env.CODEX_HOME, '.codex'), '--claude-home=' + home(process.env.CLAUDE_CONFIG_DIR, '.claude'),
     '--messages=' + ({ 1: 'on', 0: 'off' }[process.env.PEEKPAL_SHOW_MESSAGES] ?? 'auto')] })

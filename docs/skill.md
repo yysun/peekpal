@@ -114,7 +114,7 @@ Run `npm run show:godot -- plane` to watch a failed command, retry and commit in
 
 Edit [skills/peekpal](../skills/peekpal) directly. It is the source and the release, with no build step.
 
-To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the skill. Switch views in its menu. A restart comes back in the view you picked. For another project, run `node /absolute/path/to/peekpal/skill-tests/dev.mjs` from its root.
+To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the skill. Switch views in its menu. A restart comes back in the view you picked. The project defaults to the directory you run the command from. To watch another project, run `npm run dev:godot -- --project "../My Project"`. Relative paths start from the same directory.
 
 To run the launcher without an agent, run `node /absolute/path/to/skills/peekpal/scripts/live.mjs` in the workspace to watch. Add a view name or `--ollama`.
 
