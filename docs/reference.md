@@ -23,7 +23,7 @@ See also the [Windows setup](skill.md#windows-x64).
 
 From the repository root, run `npm run record:stunts` with Godot 4.8, FFmpeg and FFprobe installed. Leave the recording window open until the command finishes. The script renders a single plane performing every manual stunt in catalog order, with a floating name and an MP4 chapter for each move. It uses a temporary copy of the scene with simulated activity and never opens session logs.
 
-The command replaces `recordings/peekpal-stunts.mp4` after verifying the new recording. The video is silent, 1920 × 1080 at 30 fps.
+The command replaces `recordings/peekpal-stunts.mp4` after verifying the new recording. The video includes the Airshow music, engine and wind in stereo at 1920 × 1080 and 30 fps.
 
 ## Early design prototype
 

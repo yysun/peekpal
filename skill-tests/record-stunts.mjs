@@ -33,11 +33,14 @@ script = ExtResource("1")
   writeFileSync(meta, ';FFMETADATA1\ntitle=PeekPal Stunts\n' + chapters.map(([, start, title], i) =>
     `[CHAPTER]\nTIMEBASE=1/30\nSTART=${i ? start : 0}\nEND=${chapters[i + 1]?.[1] ?? end}\ntitle=${title}\n`
   ).join(''))
-  execFileSync('ffmpeg', ['-v', 'error', '-i', movie, '-i', meta, '-map', '0:v:0', '-map_metadata', '1',
-    '-map_chapters', '1', '-an', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4],
+  execFileSync('ffmpeg', ['-v', 'error', '-i', movie, '-i', meta, '-map', '0:v:0', '-map', '0:a:0', '-map_metadata', '1',
+    '-map_chapters', '1', '-af', `volume=6dB,afade=t=in:d=0.15,afade=t=out:st=${end / 30 - 1.6}:d=1.6,alimiter=limit=0.85:level=false:latency=true`,
+    '-c:a', 'aac', '-b:a', '256k', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4],
     { stdio: 'inherit' })
   const info = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_chapters', '-show_streams', '-of', 'json', mp4]))
   const video = info.streams.find(s => s.codec_type === 'video')
+  const audio = info.streams.find(s => s.codec_type === 'audio')
+  if (!audio || audio.channels !== 2 || Math.abs(Number(audio.duration) - end / 30) > 0.1) throw Error('Audio verification failed')
   if (Math.abs(Number(video.nb_frames) - end) > 2 || info.chapters.length !== chapters.length ||
       info.chapters.some((c, i) => c.tags.title !== chapters[i][2])) throw Error('Video verification failed')
   renameSync(mp4, output)

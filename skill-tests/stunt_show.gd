@@ -13,9 +13,14 @@ var index := 0
 var frame := 0
 var next_frame := 15
 var caption := Node3D.new()
+var engine := preload("res://plane/engine.gd").new()
+var music := preload("res://plane/music.gd").new()
 
 # No connection to local sessions or replay.
 func connect_stream() -> void:
+	add_child(engine)
+	add_child(engine.notice)
+	add_child(music)
 	foot.hide()
 	controls.hide()
 	controls.set_process(false)
@@ -52,4 +57,6 @@ func _process(delta: float) -> void:
 		index += 1
 		next_frame = frame + roundi(seconds * 30) + (36 if index == moves.size() else 21)
 	super(delta)
+	engine.fly(star, away, delta)
+	music.follow(true, true, engine.master_gain(), delta)
 	frame += 1
