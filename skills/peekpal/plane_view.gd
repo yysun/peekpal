@@ -11,7 +11,28 @@ func make_replay() -> Node:
 
 func connect_stream() -> void:
 	client = get_parent().client
+	city.settings = get_parent().settings
+	engine.settings = city.settings
+	city.settings.changed.connect(func(key): if key in ["home", "city", ""]: city.reset())
 
+# The host writes the bottom line. It asks for this at its end.
+func update_count() -> void:
+	get_parent().footer()
+
+func flight_note() -> String:
+	return "" if not homing else "finding your city" if city.waiting() else "flying home to " + ("your city" if city.label == city.HERE else city.label)
+
+const Activity := preload("res://common/activity.gd")
+
+# A setting changed. Take away what should no longer show. The labels over a plane are its only direct solid words.
+func hush(words: bool) -> void:
+	for p in planes:
+		for l in p.get_children():
+			if not l is Solid: continue
+			var kept: bool = Activity.signs and (words or l.text == Activity.GO) if l.has_meta("cue") else Activity.events
+			if not kept: l.queue_free()
+
+const Solid := preload("res://common/solid_text.gd")
 var music := preload("res://plane/music.gd").new()
 var engine := preload("res://plane/engine.gd").new()
 
@@ -39,4 +60,4 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(d: float) -> void:
 	super(d)
 	engine.fly(star, away if not past.visible else 1.0, d)
-	music.follow(planes.any(func(p): return p.turn != null), airshow, 0.0 if past.visible else engine.master_gain(), d)
+	music.follow(planes.any(func(p): return p.turn != null), airshow, 0.0 if past.visible else engine.settings.gain("music"), d)

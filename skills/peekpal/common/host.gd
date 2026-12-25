@@ -1,6 +1,8 @@
 # One project observer and one timeline outlive the selected scene.
 extends Node
 const Controls := preload("res://common/controls.gd")
+const Activity := preload("res://common/activity.gd")
+const ToolLabel := preload("res://common/tool_label.gd")
 const Choice := preload("res://common/choice.gd")
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
@@ -11,6 +13,8 @@ var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
 var iphone
 var view
+var settings: RefCounted
+var screen := preload("res://common/settings_screen.gd").new()
 var selected := ""
 var session_count := 0
 var codex_paused := false
@@ -40,8 +44,8 @@ func _ready() -> void:
 	narrator.unsafe = client.pattern
 	add_child(narrator)
 	models.narrator = narrator
-	style_picker(ui, picker, -204, -28)
-	style_picker(ui, models, -430, -216)
+	style_picker(ui, picker, -244, -68) # The gear is right of it.
+	style_picker(ui, models, -470, -256)
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
 	client.evidence_ready.connect(narrator.generate)
@@ -73,6 +77,11 @@ func _ready() -> void:
 		message = text
 		footer())
 	client.follow_project(arg)
+	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
+	settings.changed.connect(func(key): if key in ["messages", "labels", "events", ""]: choose_words())
+	choose_words()
+	screen.host = self
+	add_child(screen)
 	if OS.get_name() == "macOS" and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
 		iphone = preload("res://common/iphone/button.gd").new()
 		ui.add_child(iphone)
@@ -116,6 +125,8 @@ func select_view(key: String, force := false) -> void:
 				button.add_theme_color_override(state,Color.WHITE)
 		view = script.new()
 		add_child(view)
+		move_child(screen, -1) # The last child gets input first.
+		screen.fill_keys()
 		view.foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		view.foot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		view.foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -158,6 +169,7 @@ func status(state: String, count: int) -> void:
 	print(state, " ", count)
 
 func footer() -> void:
+	view.foot.offset_right = 438 if replay.playing or replay.waiting else 690 # The replay controls are shorter while live.
 	var count := "%d session%s" % [session_count,"" if session_count == 1 else "s"]
 	view.foot.text = message if message != "" else "LIVE   ·   %s   ·   %d active" % [count,view.act.turns.size()]
 	if message == "" and codex_paused: view.foot.text += "   ·   Codex paused, two accounts"
@@ -166,11 +178,11 @@ func footer() -> void:
 
 	if message == "" and not replay.playing and narrator.model != "" and live_text() != "":
 		view.foot.text += "   ·   Ollama"
+	if view.has_method("flight_note") and view.flight_note() != "": view.foot.text += "   ·   " + view.flight_note()
 
 func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words":
-		if client.messages == "off" or selected == "kart": return
-		if selected not in ["plane", "live-type"] and client.messages != "on": return
+		if not client.words or selected == "kart": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if event == "user.words": ask(data.text)
@@ -178,6 +190,26 @@ func receive(event: String, data: Dictionary) -> void:
 		if not replay.playing and not replay.waiting: message = ""
 		footer()
 		print("active ", view.act.turns.size())
+
+# What was asked for at launch wins for this window.
+func fixed() -> bool: return client.messages in ["on", "off"]
+
+func choose_words() -> void:
+	client.words = client.messages == "on" if fixed() else settings.read("messages") == "on"
+	client.labels = client.messages == "on" if fixed() else settings.read("labels")
+	Activity.signs = fixed() or settings.read("messages") != "off"
+	Activity.events = settings.read("events")
+	ToolLabel.on = client.labels
+	if view == null: return
+	for a in [view.act, view.past]: a.hush()
+	if view.has_method("hush"): view.hush(client.words)
+	if client.words or asked == "": return
+	# Your message may be Living Type's headline, or wait to be.
+	asked = ""; stale_since = 0
+	headlines.assign(headlines.filter(func(one): return not one.yours))
+	if not showing.get("yours", false): return
+	showing = {}
+	if not replay.playing: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
 
 func clear_delivery() -> void:
 	headlines.clear()
@@ -211,7 +243,11 @@ func resume_delivery() -> void:
 	elif not headlines.is_empty(): advance_delivery()
 	else: display_live()
 
+func _exit_tree() -> void:
+	settings.flush()
+
 func _process(d: float) -> void:
+	settings.step(d)
 	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
 	interval -= d
 	if interval > 0 or request.is_empty(): return

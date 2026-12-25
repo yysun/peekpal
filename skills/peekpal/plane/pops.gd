@@ -47,7 +47,7 @@ func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> So
 
 func launch(plane: Node3D) -> void:
 	plane.color("start", plane.tint)
-	cue(plane, Activity.GO)
+	if Activity.signs: cue(plane, Activity.GO)
 
 # One cue per plane: "go!", or the start of the message.
 const Activity := preload("res://common/activity.gd")
@@ -165,7 +165,7 @@ func mine(plane: Node3D) -> Array: return items.filter(func(one): return one.pla
 func work(kind: String, text: String, plane: Node3D) -> void:
 	if kind == "failed": cloud(text, plane); return
 	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c)
-	if text == "": return
+	if text == "" or not Activity.events: return
 	var n := 1 # The same word again counts up instead of repeating.
 	for l in plane.get_children(): if l is Solid and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
 	var l := tell(plane, text if n == 1 else "%s ×%d" % [text, n], c.lerp(Color.WHITE, 0.55)); l.set_meta("word", text); l.set_meta("n", n)
@@ -173,7 +173,7 @@ func work(kind: String, text: String, plane: Node3D) -> void:
 # How much changed in the project is only text, at once. A newer total replaces the older one.
 func changes(text: String, plane: Node3D) -> void:
 	for l in plane.get_children(): if l is Solid and l.has_meta("long") and not l.has_meta("cue"): l.free()
-	tell(plane, text, TINT.edit.lerp(Color.WHITE, 0.55), INK, 6.0)
+	if Activity.events: tell(plane, text, TINT.edit.lerp(Color.WHITE, 0.55), INK, 6.0)
 
 # A failure is a storm cloud ahead, and the plane flies through it. Another one before it gets there makes it bigger.
 func cloud(text: String, plane: Node3D) -> void:
@@ -197,7 +197,7 @@ func met(one: Dictionary) -> void:
 	burst(one.node.position, Color(0.16, 0.16, 0.22), Color(0.34, 0.34, 0.42), 34, 7.0, puffs(), -plane.basis.z * plane.speed * 0.055)
 	var t: Tween = one.node.create_tween(); t.tween_property(one.node, "scale", one.node.scale * 0.01, 0.22).set_ease(Tween.EASE_OUT); t.tween_callback(one.node.queue_free)
 	var words: Array = one.words.keys().filter(func(w): return w != "").map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
-	if not words.is_empty(): tell(plane, "  ·  ".join(words), TINT.failed, Color(1.0, 0.95, 0.92))
+	if Activity.events and not words.is_empty(): tell(plane, "  ·  ".join(words), TINT.failed, Color(1.0, 0.95, 0.92))
 
 func puffs() -> Mesh: var m: SphereMesh = earth.ball(0.45); m.radial_segments = 8; m.rings = 4; return m
 
@@ -233,5 +233,6 @@ func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D
 		one.bag.position.y = sin(clock * 0.7 + one.s) * 0.5; one.bag.scale = Vector3.ONE * (1.0 + 2.2 * r) # Larger from far away, or they could not be seen.
 		if one.plane == null or one.plane.s < one.s: continue
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
-		tell(one.plane, "commit", GOLD); one.plane = null
+		if Activity.events: tell(one.plane, "commit", GOLD)
+		one.plane = null
 	float_heads(d, clock, star, eye, home, r)

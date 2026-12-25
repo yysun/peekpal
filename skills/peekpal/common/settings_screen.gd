@@ -1,0 +1,264 @@
+# The settings screen, over any view. Escape or the gear opens it while live. Every change applies at once.
+# A full-window control takes the mouse, and keys stop here before the view and the replay see them.
+extends CanvasLayer
+const City := preload("res://plane/city.gd")
+const AMBER := Color(1.0, 0.74, 0.40)
+const QUIET := Color(0.84, 0.88, 0.95)
+const PAGES := ["Home", "Sound", "Messages", "Controls"]
+const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
+const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
+const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
+const PLANE := [["Click a plane", "Solo stunt"], ["Space", "Group stunt"], ["Q", "Airshow, again to stop"], ["H", "Fly home, again to move on"], ["M", "Mute"], ["−  +", "Main volume"]]
+const REPLAY := [["1  2  3", "Replay the last hour, day or week"], ["Space", "Pause or play the replay"], ["Escape", "Settings, or leave a replay"]]
+var host: Node
+var gear := Button.new()
+var cover := ColorRect.new()
+var tabs: Array[Button] = []
+var pages: Array[Control] = []
+var homes := {}
+var zone := [] # The time zone's city, read when the screen opens.
+var now := Label.new()
+var picker := VBoxContainer.new()
+var search := LineEdit.new()
+var list := ItemList.new()
+var region := "All"
+var regions := {}
+var sliders := {}
+var amounts := {}
+var mute := Button.new()
+var yours := {}
+var yours_text: Label
+var labels := {}
+var events := {}
+var launched: Label
+var keys := GridContainer.new()
+var reset := Button.new()
+var sure := 0.0 # Seconds left to confirm the reset.
+var saved := Label.new()
+var font := SystemFont.new()
+
+func _ready() -> void:
+	layer = 20
+	font.font_names = ["Avenir Next", "Segoe UI", "Helvetica Neue"]; font.font_weight = 600
+	add_child(gear)
+	gear.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	gear.offset_left = -58; gear.offset_right = -22; gear.offset_top = -51; gear.offset_bottom = -15
+	gear.focus_mode = Control.FOCUS_NONE; gear.flat = true; gear.tooltip_text = "Settings (Escape)"
+	gear.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	gear.pressed.connect(open)
+	gear.draw.connect(draw_gear)
+	add_child(cover); cover.hide()
+	cover.color = Color(0.01, 0.02, 0.06, 0.55)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.theme = look()
+	var middle := CenterContainer.new(); cover.add_child(middle); middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel := PanelContainer.new(); panel.custom_minimum_size = Vector2(1180, 900); middle.add_child(panel)
+	var all := VBoxContainer.new(); all.add_theme_constant_override("separation", 28); panel.add_child(all)
+	var top := HBoxContainer.new(); all.add_child(top)
+	var title := text("Settings", 44, Color.WHITE); title.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(title)
+	var close_it := Button.new(); close_it.text = "Close"; close_it.pressed.connect(close); top.add_child(close_it)
+	var body := HBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_theme_constant_override("separation", 44); all.add_child(body)
+	var side := VBoxContainer.new(); side.custom_minimum_size.x = 220; side.add_theme_constant_override("separation", 12); body.add_child(side)
+	var group := ButtonGroup.new()
+	for i in PAGES.size():
+		var tab := Button.new(); tab.text = PAGES[i]; tab.toggle_mode = true; tab.button_group = group; tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tab.pressed.connect(show_page.bind(i)); side.add_child(tab); tabs.append(tab)
+		var page := VBoxContainer.new(); page.add_theme_constant_override("separation", 18); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body.add_child(page); pages.append(page)
+	build_home(pages[0]); build_sound(pages[1]); build_messages(pages[2])
+	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[3].add_child(keys)
+	var low := HBoxContainer.new(); all.add_child(low)
+	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
+	reset.pressed.connect(ask_reset); low.add_child(reset)
+	host.settings.changed.connect(func(_key): if cover.visible: sync())
+	show_page(0)
+
+# --- Looks
+
+func look() -> Theme:
+	var t := Theme.new(); t.default_font = font; t.default_font_size = 26
+	var box := func(fill: Color, line: Color, wide: int) -> StyleBoxFlat:
+		var b := StyleBoxFlat.new(); b.bg_color = fill; b.border_color = line; b.set_border_width_all(wide); b.set_corner_radius_all(12)
+		b.content_margin_left = 20; b.content_margin_right = 20; b.content_margin_top = 10; b.content_margin_bottom = 10; return b
+	var edge := Color(QUIET, 0.35)
+	var back: StyleBoxFlat = box.call(Color(0.05, 0.08, 0.16, 0.96), edge, 1); back.set_content_margin_all(44); back.set_corner_radius_all(24); t.set_stylebox("panel", "PanelContainer", back)
+	var ring: StyleBoxFlat = box.call(Color.TRANSPARENT, AMBER, 3); ring.draw_center = false
+	for kind in ["Button", "LineEdit", "ItemList"]:
+		t.set_stylebox("normal", kind, box.call(Color(0.30, 0.38, 0.52, 0.16), edge, 1)); t.set_stylebox("focus", kind, ring)
+	t.set_stylebox("hover", "Button", box.call(Color(0.30, 0.38, 0.52, 0.42), edge, 1))
+	for state in ["pressed", "hover_pressed"]: t.set_stylebox(state, "Button", box.call(Color(0.36, 0.48, 0.70, 0.55), Color(0.75, 0.85, 1.0, 0.8), 1))
+	for state in ["font_color", "font_hovered_color", "font_selected_color"]: t.set_color(state, "ItemList", Color.WHITE)
+	t.set_stylebox("panel", "ItemList", box.call(Color(0.02, 0.04, 0.09, 0.8), edge, 1))
+	for part in [["slider", QUIET, 0.3], ["grabber_area", AMBER, 0.9], ["grabber_area_highlight", AMBER, 1.0]]:
+		var bar := StyleBoxFlat.new(); bar.bg_color = Color(part[1], part[2]); bar.set_corner_radius_all(5); bar.content_margin_top = 5; bar.content_margin_bottom = 5; t.set_stylebox(part[0], "HSlider", bar)
+	return t
+
+func text(words: String, size: int, ink: Color) -> Label:
+	var l := Label.new(); l.text = words; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", ink); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; return l
+
+# Drawn, as not every system font has a gear.
+func draw_gear() -> void:
+	var ink := Color(1, 1, 1, 1.0 if gear.is_hovered() else 0.75); var c := gear.size / 2.0
+	for i in 8:
+		var out := Vector2.from_angle(TAU * i / 8.0); gear.draw_line(c + out * 8.0, c + out * 12.5, ink, 4.5, true)
+	gear.draw_arc(c, 7.0, 0, TAU, 32, ink, 4.0, true)
+
+# --- Pages
+
+func build_home(page: Control) -> void:
+	page.add_child(text("Where H and the idle flight in Plane go.", 24, QUIET))
+	homes = choices(page, "", [["auto", "Automatic"], ["zone", "Time zone"], ["city", "A city"]], choose_home)
+	now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; now.custom_minimum_size.y = 80; page.add_child(now)
+	picker.size_flags_vertical = Control.SIZE_EXPAND_FILL; picker.add_theme_constant_override("separation", 12); page.add_child(picker)
+	search.placeholder_text = "Search for a city or country"; search.text_changed.connect(func(_t): fill_list()); picker.add_child(search)
+	search.text_submitted.connect(func(_t):
+		fill_list() # A fast Enter comes before the list has changed.
+		if list.item_count > 0: pick(0))
+	var filters := HFlowContainer.new(); filters.add_theme_constant_override("h_separation", 8); filters.add_theme_constant_override("v_separation", 8); picker.add_child(filters)
+	for name in REGIONS:
+		var b := Button.new(); b.text = name; b.toggle_mode = true; b.add_theme_font_size_override("font_size", 20); b.pressed.connect(choose_region.bind(name)); filters.add_child(b); regions[name] = b
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]: # Narrow, so that all fit in one row.
+			var box: StyleBox = cover.theme.get_stylebox(state, "Button").duplicate(); box.content_margin_left = 12; box.content_margin_right = 12; b.add_theme_stylebox_override(state, box)
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL; list.item_selected.connect(pick); picker.add_child(list)
+
+# A row of buttons, one of which is chosen. Returns them by value.
+func choices(page: Control, title: String, options: Array, chosen: Callable) -> Dictionary:
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
+	if title != "": var l := text(title, 26, Color.WHITE); l.custom_minimum_size.x = 260; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(l)
+	var made := {}
+	for one in options:
+		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; b.pressed.connect(func(): chosen.call(one[0])); row.add_child(b); made[one[0]] = b
+	return made
+
+func build_messages(page: Control) -> void:
+	var switch := [[true, "On"], [false, "Off"]]
+	var pick_it := func(key: String) -> Callable: return func(value): host.settings.write(key, value); sync()
+	yours = choices(page, "Your messages", [["on", "On"], ["cue", "Cue"], ["off", "Off"]], pick_it.call("messages"))
+	yours_text = text("", 22, QUIET); yours_text.custom_minimum_size.y = 62; page.add_child(yours_text)
+	labels = choices(page, "Tool labels", switch, pick_it.call("labels"))
+	page.add_child(text("What a tool does, such as “Run the tests” or a file name. Not in Kart.", 22, QUIET))
+	events = choices(page, "Event messages", switch, pick_it.call("events"))
+	page.add_child(text("Words such as “edit”, “command failed” or “3 files +40 −12”. Trails, clouds, stars and balloons stay. Voyage has no such words.", 22, QUIET))
+	launched = text("PEEKPAL_SHOW_MESSAGES decides your messages and tool labels in this window.", 22, AMBER); page.add_child(launched)
+	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
+
+func build_sound(page: Control) -> void:
+	page.add_child(text("Sound plays in the live Plane view.", 24, QUIET))
+	for one in [["main", "Main"], ["music", "Music"], ["effects", "Sound effects"]]:
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); page.add_child(row)
+		var name_it := text(one[1], 26, Color.WHITE); name_it.custom_minimum_size.x = 200; row.add_child(name_it)
+		var s := HSlider.new(); s.max_value = 100; s.step = 10; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.custom_minimum_size.y = 40; row.add_child(s)
+		var key: String = one[0]
+		s.value_changed.connect(func(value):
+			if key == "main": host.settings.set_main(int(value))
+			else: host.settings.write(key, int(value)))
+		# A slider has no focus ring of its own.
+		var amount := text("", 26, QUIET); amount.custom_minimum_size.x = 80; amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; row.add_child(amount)
+		s.focus_entered.connect(func(): name_it.add_theme_color_override("font_color", AMBER)); s.focus_exited.connect(func(): name_it.add_theme_color_override("font_color", Color.WHITE))
+		sliders[key] = s; amounts[key] = amount
+	mute.toggle_mode = true; mute.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; mute.toggled.connect(func(on): host.settings.set_muted(on)); page.add_child(mute)
+
+# Only what works in this view.
+func fill_keys() -> void:
+	for old in keys.get_children(): old.free()
+	var rows := []
+	if host.selected == "plane": rows += PLANE
+	if host.selected in ["plane", "voyage"]: rows += CAMERA
+	for row in rows + REPLAY:
+		var key := text(row[0], 26, AMBER); key.custom_minimum_size.x = 250; keys.add_child(key)
+		var does := text(row[1], 26, Color.WHITE); does.custom_minimum_size.x = 500; keys.add_child(does)
+
+func show_page(index: int) -> void:
+	for i in pages.size(): pages[i].visible = i == index; tabs[i].set_pressed_no_signal(i == index)
+
+# --- Home
+
+func choose_home(what: String) -> void:
+	if what != "city" or host.settings.read("city") != "": host.settings.write("home", what)
+	sync()
+	if what == "city":
+		mark(homes, "city"); picker.show(); search.grab_focus(); search.edit()
+		if host.settings.read("city") == "": now.text = "Pick a city below."
+
+func mark(row: Dictionary, what) -> void:
+	for one in row: row[one].set_pressed_no_signal(one == what)
+
+func choose_region(name: String) -> void:
+	region = name
+	mark(regions, name)
+	fill_list()
+
+# The region and the search narrow the list together.
+func fill_list() -> void:
+	list.clear()
+	var wanted := search.text.strip_edges().to_lower()
+	for name in host.settings.Cities.CITIES:
+		if region != "All" and host.settings.Cities.CITIES[name][2] != region: continue
+		if wanted != "" and not name.to_lower().contains(wanted): continue
+		list.add_item(name)
+		if name == host.settings.read("city"): list.select(list.item_count - 1); list.ensure_current_is_visible()
+
+func pick(index: int) -> void:
+	host.settings.write("city", list.get_item_text(index))
+	host.settings.write("home", "city")
+	sync()
+
+func home_text() -> String:
+	var by_zone: String = "no city, as your time zone has none" if zone.is_empty() else zone[0] + ", from your time zone"
+	match host.settings.read("home"):
+		"zone": return "Home is %s. Your location is never requested." % by_zone
+		"city": if host.settings.read("city") != "": return "Home is %s." % host.settings.read("city")
+	return "Home is your approximate location, requested when a flight needs it and never saved. Without it: %s." % by_zone
+
+# --- Open, close and keep up
+
+func sync() -> void:
+	var home: String = host.settings.read("home")
+	if home == "city" and host.settings.read("city") == "": home = "auto"
+	mark(homes, home)
+	var fixed: bool = host.fixed()
+	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
+	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events"))
+	yours_text.text = YOURS[mine]; launched.visible = fixed
+	for b in yours.values() + labels.values(): # Still show which one is on.
+		b.disabled = fixed
+		b.add_theme_stylebox_override("disabled", cover.theme.get_stylebox("pressed" if b.button_pressed else "normal", "Button"))
+		b.add_theme_color_override("font_disabled_color", Color.WHITE if b.button_pressed else Color(QUIET, 0.45))
+	picker.visible = home == "city"; now.text = home_text()
+	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
+	mute.set_pressed_no_signal(host.settings.read("muted")); mute.text = "Muted, press to unmute" if mute.button_pressed else "Mute everything"
+	saved.text = "Could not save. These settings last until you close this window." if host.settings.failed else ""
+	reset.text = "Press again to reset everything" if sure > 0.0 else "Reset to defaults"
+
+func open() -> void:
+	if cover.visible: return
+	zone = City.zone_city(City.system_zone()); sure = 0.0; search.text = ""
+	fill_keys(); choose_region("All"); sync(); cover.show(); gear.hide()
+	for tab in tabs: if tab.button_pressed: tab.grab_focus()
+
+func close() -> void:
+	cover.hide(); gear.show(); host.settings.flush()
+
+func ask_reset() -> void:
+	if sure > 0.0: sure = 0.0; host.settings.reset(); fill_list()
+	else: sure = 5.0
+	sync()
+
+func _process(d: float) -> void:
+	if sure > 0.0:
+		sure -= d
+		if sure <= 0.0: sync()
+
+func _input(e: InputEvent) -> void:
+	if cover.visible and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		close(); get_viewport().set_input_as_handled()
+
+# Runs after the controls and before every view.
+func _shortcut_input(_e: InputEvent) -> void:
+	if cover.visible: get_viewport().set_input_as_handled()
+
+# Gestures pass through controls, so they stop here. The replay has its turn before this and keeps Escape while it runs.
+func _unhandled_input(e: InputEvent) -> void:
+	if cover.visible: get_viewport().set_input_as_handled()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		open(); get_viewport().set_input_as_handled()

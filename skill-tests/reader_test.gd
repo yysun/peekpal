@@ -14,6 +14,7 @@ func _initialize() -> void:
 		show("status", [state, count])
 		if state == "watching" and arg("replay") != "": client.since = 1.0)
 	client.activity.connect(show)
+	if arg("flip") != "": client.activity.connect(func(event, _d): if event == "turn.finished": client.words = false; client.labels = false)
 	client.narration.connect(func(text): show("headline", text))
 	client.snapshot.connect(func(rows, _limited): show("replay", rows))
 	root.add_child(client)

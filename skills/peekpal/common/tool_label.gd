@@ -4,6 +4,7 @@ extends RefCounted
 const READ := 1.8 # Quick tools take turns.
 const STAY := 3.0 # The last one stays a little.
 const DOING := {"edit":"editing ", "read":"reading ", "search":"searching "}
+static var on := false # One switch for live and replay.
 var text := ""
 var alpha := 0.0
 var age := 0.0
@@ -29,7 +30,7 @@ func receive(event: String, d: Dictionary) -> void:
 
 # A tool without a label leaves the last one to be read.
 func carry(d: Dictionary) -> void:
-	if not d.has("label"): return
+	if not on or not d.has("label"): return
 	at_work[d.tool] = DOING.get(d.kind, "") + d.label
 	if at_work.size() == 1: turn_to(d.tool)
 
@@ -43,6 +44,7 @@ func hang(what: String) -> void: text = what; next = ""; age = 0.0
 func clear() -> void: hang(""); left = 0.0; id = ""; started.clear(); at_work.clear()
 
 func step(d: float, over := false) -> void:
+	if not on and text != "": clear()
 	age += d
 	if next != "" and age >= READ: hang(next)
 	if over: left = minf(left, STAY)

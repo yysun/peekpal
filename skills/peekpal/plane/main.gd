@@ -110,7 +110,6 @@ var controls: HBoxContainer
 func update_count() -> void:
 	if replay.playing or replay.waiting: return
 	foot.text = "LIVE   ·   %d sessions   ·   %d active" % [session_count, act.turns.size()]
-	if homing: foot.text += "   ·   finding your city" if city.waiting() else "   ·   flying home"
 	if act.turns.size() > MOST: foot.text += "   ·   %d waiting for a plane" % (act.turns.size() - MOST)
 
 func connect_stream() -> void:
@@ -346,12 +345,12 @@ func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
-	var searching := homing and city.waiting()
+	var before := [city.waiting(), city.label]
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
 	if homing and point == Vector3.ZERO and not city.waiting():
 		homing = false
 		foot.text = "Cannot find your city by location or time zone"
-	elif homing != was_homing or searching != (homing and city.waiting()): update_count()
+	elif homing != was_homing or homing and before != [city.waiting(), city.label]: update_count()
 	was_homing = homing
 	# Wait for the globe before relocating. A late fix can arrive after zooming out.
 	if not homing and away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO

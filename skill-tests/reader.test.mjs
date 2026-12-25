@@ -224,8 +224,8 @@ test('messages and tool labels can stay in the reader, and messages never go int
   const home = storyHome(t), { project, chat, event, user, claudeChat, claudeRow, claudeUser } = home
   const folder = project.replace(/[^a-zA-Z0-9]/g, '-')
   const codex = chat(event('task_complete')), claude = claudeChat(claudeUser('before the launch'), folder)
-  const quiet = reader(t, home, '--messages=off'), usual = reader(t, home), r = reader(t, home, '--messages=on', '--replay=1')
-  for (const one of [quiet, usual, r]) await one.until(status('watching', 2), 'chats')
+  const quiet = reader(t, home, '--messages=off'), usual = reader(t, home), r = reader(t, home, '--messages=on', '--replay=1'), flip = reader(t, home, '--messages=on', '--flip=1')
+  for (const one of [quiet, usual, r, flip]) await one.until(status('watching', 2), 'chats')
   const item = (id, text) => event('item_completed', { item: { type: 'UserMessage', id, content: [{ type: 'Text', text }] } })
   codex.append(event('task_started') + item('one', 'Make the clouds softer\nand more') + user('Make the clouds softer\nand more') + item('two', 'Then check the replay'))
   const typed = ['yes', 'my password is hunter2', '<pasted_content id="1">\nconfidential log\n</pasted_content>', '把飞机的颜色改成绿色',
@@ -244,6 +244,14 @@ test('messages and tool labels can stay in the reader, and messages never go int
   assert.doesNotMatch(usual.out(), /Stir|"label"/)
   assert.ok(quiet.seen().some(([name, d]) => name === 'tool.started' && d.kind === 'command'))
   assert.doesNotMatch(quiet.out(), /user\.words|clouds|balloon|Stir|"label"/)
+  // Turned off while it runs, also for a chat already being read.
+  await flip.until((name, d) => name === 'turn.finished' && d.outcome === 'completed' && d.app === 'claude', 'end')
+  assert.match(flip.out(), /Stir the paint/)
+  claude.append(claudeUser('Polish the propeller too') + claudeRow('assistant', [{ type: 'tool_use', id: 'rub', name: 'Bash', input: { command: 'rub', description: 'Rub the brass' } }], {}, { id: 'rubbing', stop_reason: 'tool_use' }))
+  await r.until((name, d) => name === 'tool.started' && d.label === 'Rub the brass', 'label')
+  await flip.until((name, d) => name === 'tool.started' && !d.label && flip.seen().filter(([n]) => n === 'tool.started').length > 1, 'no label')
+  assert.match(r.out(), /Polish the propeller/)
+  assert.doesNotMatch(flip.out(), /Polish|Rub the/)
   assert.ok(!r.seen().filter(([name]) => name === 'replay').some(([, rows]) => rows.some(row => row.event === 'user.words')))
 })
 

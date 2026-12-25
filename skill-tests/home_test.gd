@@ -40,7 +40,7 @@ func run() -> void:
 	press()
 	scene._process(0.03)
 	if not here_zone.is_empty():
-		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.marker.text != "●  " + here_zone[0]: quit(13); return
+		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.marker.text != "●  " + here_zone[0] or not scene.foot.text.ends_with("flying home to " + here_zone[0]): quit(13); return
 		press()
 		scene._process(0.03)
 		if scene.city.label != City.HERE or earth.city != Vector3.ZERO: quit(14); return

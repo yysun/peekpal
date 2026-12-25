@@ -31,7 +31,9 @@ var saying := false # While an agent says something new. Else a message shown ag
 var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
-var messages := "" # "on" shows typed messages and tool labels outside Kart, "off" in none. Plane and Living Type default to messages only.
+var messages := "" # Asked for at launch: "on" shows typed messages and tool labels, "off" neither. Otherwise the settings decide.
+var words := true # Whether typed messages may leave the readers, and tool labels.
+var labels := false
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
 const Story := preload("res://common/story.gd")
@@ -61,6 +63,8 @@ func follow_project(arg: Callable) -> void:
 	if store_home.is_empty(): store_home = OS.get_environment("HOME").path_join(".peekpal")
 	store_home = arg.call("history-home",store_home)
 	messages = arg.call("messages", "")
+	words = messages != "off"
+	labels = messages == "on"
 	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", codex), arg.call("claude-home", claude))
 
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
@@ -286,10 +290,10 @@ func scan(epoch: int, about: bool, restore: bool) -> Dictionary:
 			number += 1
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
 			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
-			reader.messages = messages != "off"
-			reader.names = messages == "on"
 			readers[id] = {"reader":reader, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
+		log_reader.messages = words # They can change while it runs.
+		log_reader.names = labels
 		# Preserve the last observed byte boundary when enabling a model.
 		# A whole short turn can arrive before the first enabled scan.
 		log_reader.chat.forget(Time.get_unix_time_from_system() - Chat.DAY)

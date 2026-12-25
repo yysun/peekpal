@@ -1,0 +1,75 @@
+# What the user changed, for all projects on this computer. Keys, screen and views share this one object.
+# The file holds only changed values, so an untouched setting follows a later default. The device's location never gets here.
+extends "res://common/story_cache.gd"
+signal changed(key: String)
+const Cities := preload("res://plane/cities.gd")
+const DEFAULTS := {"main":40, "music":100, "effects":100, "muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true}
+const HOMES := ["auto", "zone", "city"]
+var chosen := {} # Also names this version does not know, for a newer one that shares the file.
+var unsaved := false
+var failed := false
+var wait := 0.0
+
+func _init(home: String, user: String) -> void:
+	super("", home, user, [])
+	path = home.path_join("skills").path_join("settings.json")
+	if not path.is_absolute_path() or not FileAccess.file_exists(path): return
+	if not private_path(path.get_base_dir(),true) or not private_path(path,false): return
+	var file := FileAccess.open(path,FileAccess.READ)
+	if not file or file.get_length() > LIMIT: return
+	var parser := JSON.new()
+	if parser.parse(file.get_as_text()) != OK or not parser.data is Dictionary or parser.data.get("version") != 1: return
+	chosen = parser.data
+	chosen.erase("version")
+
+func valid_value(key: String, value) -> bool:
+	match key:
+		"main", "music", "effects": return (value is float or value is int) and value >= 0 and value <= 100
+		"muted", "labels", "events": return value is bool
+		"messages": return value is String and value in ["on", "cue", "off"]
+		"home": return value is String and value in HOMES
+		"city": return value is String and Cities.CITIES.has(value)
+	return false
+
+func read(key: String):
+	var value = chosen.get(key)
+	if not valid_value(key, value): return DEFAULTS[key]
+	return roundi(value) if DEFAULTS[key] is int else value
+
+func write(key: String, value) -> void:
+	if not valid_value(key, value) or read(key) == value: return
+	chosen[key] = value
+	later(key)
+
+func later(key: String) -> void:
+	unsaved = true
+	wait = 0.6 # One save for a whole drag of a slider.
+	changed.emit(key)
+
+func reset() -> void:
+	chosen.clear()
+	later("")
+
+func step(d: float) -> void:
+	wait -= d
+	if unsaved and wait <= 0.0: flush()
+
+func flush() -> void:
+	if not unsaved: return
+	unsaved = false
+	var before := failed
+	failed = not save(JSON.stringify({"version":1}.merged(chosen)))
+	if failed != before: changed.emit("failed")
+
+# --- Sound. The keys and the screen come here, so they always agree.
+
+func set_main(value: int) -> void:
+	write("main", clampi(value, 0, 100))
+	write("muted", value <= 0)
+
+func set_muted(on: bool) -> void:
+	if not on and read("main") == 0: write("main", 10)
+	write("muted", on)
+
+func gain(part: String) -> float:
+	return 0.0 if read("muted") else read("main") * read(part) / 10000.0

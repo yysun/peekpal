@@ -17,7 +17,7 @@ func connect_stream() -> void:
 				burst = 1.0)
 		a.happened.connect(func(event, data):
 			if a.visible: react(event, data)
-			if a.visible and event in ["turn.started","user.followup","user.words"]:
+			if a.visible and event in ["turn.started","user.followup","user.words"] and (a.signs or event == "user.words"):
 				above.text = data.get("text", a.GO); above_left = a.stay(above.text)
 				above.fit(0.52 if above.text == a.GO else 0.32, 12.5, VERTICAL_ALIGNMENT_BOTTOM))
 	add_child(mast)
@@ -27,6 +27,10 @@ func connect_stream() -> void:
 	controls.replay = replay
 	controls.font = kit.thin
 	hud.add_child(controls)
+
+# A setting changed. Take away what should no longer show.
+func hush(words: bool) -> void:
+	if not act.signs or not words and above.text != act.GO: above_left = 0.0
 
 func sign_at(c: Color, side: VerticalAlignment, tall: float, lift: float) -> Solid:
 	var l := Solid.new(); mast.add_child(l); l.font = kit.font; l.lift = lift; l.paint(c, Color(0.55, 0.30, 0.20), 1.7); l.fit(tall, 12.5, side); return l

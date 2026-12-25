@@ -18,6 +18,7 @@ var music := preload("res://plane/music.gd").new()
 
 # No connection to local sessions or replay.
 func connect_stream() -> void:
+	engine.settings = preload("res://common/settings.gd").new("", "") # The defaults. Nothing saved is read.
 	add_child(engine)
 	add_child(engine.notice)
 	add_child(music)
@@ -58,5 +59,5 @@ func _process(delta: float) -> void:
 		next_frame = frame + roundi(seconds * 30) + (36 if index == moves.size() else 21)
 	super(delta)
 	engine.fly(star, away, delta)
-	music.follow(true, true, engine.master_gain(), delta)
+	music.follow(true, true, engine.settings.gain("music"), delta)
 	frame += 1

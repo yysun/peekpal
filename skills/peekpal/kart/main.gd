@@ -181,7 +181,7 @@ func react(event: String, d: Dictionary) -> void:
 		return
 	k = driver(d.turn) if d.has("turn") else null
 	if k == null: return
-	if event == "turn.started": k.boost = 1.0; pops.ring(k, TINT.get(k.app, Color.WHITE)); pops.tell(k, "go!", Color(1.0, 0.95, 0.84))
+	if event == "turn.started": k.boost = 1.0; pops.ring(k, TINT.get(k.app, Color.WHITE)); if act.signs: pops.tell(k, "go!", Color(1.0, 0.95, 0.84))
 	elif event == "tool.finished": pops.cube(d.kind if d.ok else "failed", label(d), k)
 	elif event == "model.replied" and d.tokens.thinking != null and d.tokens.thinking > 0: pops.cube("thought", "", k)
 
