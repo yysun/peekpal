@@ -28,9 +28,9 @@ require('node:net').createServer(link => {
   const rate = Buffer.alloc(4); rate.writeUInt32LE(24000); send(0, rate)
   link.on('error', () => {}).on('close', () => { if (!--windows) timer = setTimeout(leave, 2000, 0) })
   require('node:readline').createInterface({ input: link }).on('line', row => {
-    const { id, language, text } = JSON.parse(row)
+    const { id, language, voice, text } = JSON.parse(row)
     if (!text) return
-    note(language + ' ' + text)
+    note(language + ' ' + (['af_heart', 'zf_001', 'ryan', 'vivian'].includes(voice) ? '' : voice + ' ') + text)
     if (text === 'Die.') leave(1)
     if (text === 'Half.' && !existsSync(process.env.HOME + '/half')) { appendFileSync(process.env.HOME + '/half', ''); send(id, Buffer.alloc(24000)); return setTimeout(leave, 100, 1) }
     if (text === 'Broken.') return send(id, undefined, 0xffffffff)
@@ -143,7 +143,8 @@ func run():
 	assert(s.enabled and s.engine() == "kokoro")
 	host.screen.open()
 	assert(host.screen.speakers.kokoro.button_pressed and not host.screen.speakers.system.disabled and not host.screen.no_kokoro.visible)
-	assert(not host.screen.system_part.visible)
+	host.screen.show_page(2)
+	assert(host.screen.installed.en.item_count == 28 and host.screen.installed.zh.item_count == 100 and host.screen.installed.zh.selected == 0)
 	host.screen.show_page(2)
 	host.screen.speakers.system.pressed.emit()
 	assert(s.engine() == "system" and host.screen.speakers.system.button_pressed)
@@ -268,6 +269,21 @@ func run():
 	q.spent = 91.0
 	await until(func(): return not q.available)
 	assert(not s.busy() and s.engine() == "system")
+	# Every voice has its own setting. A sample while reading is off leaves no server behind.
+	q.available = true
+	s._process(0.0)
+	host.set_voice(false)
+	host.screen.open()
+	host.screen.show_page(2)
+	host.screen.installed.zh.item_selected.emit(3)
+	assert(host.settings.read("qwen_zh") == "serena")
+	host.settings.write("qwen_zh", "nobody")
+	assert(q.on and q.saying > 0)
+	await until(func(): return not q.on)
+	assert(host.settings.read("qwen_en") == "ryan" and host.settings.read("kokoro_zh") == "zf_001")
+	host.screen.speakers.kokoro.pressed.emit()
+	assert(s.key("en") == "voice_en") # Kokoro is missing here, so the system reads.
+	host.screen.close()
 	# Another version of any file the server reads means another server.
 	var before = k.path
 	var words = FileAccess.open("res://scripts/pronunciations.txt", FileAccess.READ_WRITE)
@@ -281,6 +297,6 @@ func run():
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
     {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Early.\nen Paused.\nen Replaced by 12\nen Replaced by 0\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\n')
+  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n').replace(/start\n(?=zh serena)/, ''), 'start\nen Endless.\nzh 你好。\nen Early.\nen Paused.\nen Replaced by 12\nen Replaced by 0\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\nzh serena 标题读出来是这样的。\n')
   assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
 })

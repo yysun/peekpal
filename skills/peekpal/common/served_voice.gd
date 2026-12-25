@@ -74,13 +74,13 @@ func fail(why: String) -> void:
 	close()
 	available = false
 
-func speak(text: String, language: String) -> void:
+func speak(text: String, language: String, voice: String) -> void:
 	cancel()
 	open()
 	line += 1
 	saying = line
 	spent = 0.0
-	job = {"id":line, "language":language, "text":text}
+	job = {"id":line, "language":language, "voice":voice, "text":text}
 	send(job)
 
 # Never wait for the server. Only the newest line matters.

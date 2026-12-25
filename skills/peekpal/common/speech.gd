@@ -9,7 +9,8 @@ var system := false
 var wanted := "kokoro" # From the settings. Another one steps in when it is missing.
 var tts: Object = DisplayServer
 var voices := [] # The system takes a moment to list them, so ask once.
-var picked := {"en":"", "zh":""} # Voice ids from the settings. Empty means the best one installed.
+# Voice ids from the settings. The system has "voice_en" and "voice_zh". Empty means the best one installed.
+var picked := {"voice_en":"", "voice_zh":"", "kokoro_en":"", "kokoro_zh":"", "qwen_en":"", "qwen_zh":""}
 var line := 0 # Numbers the lines given to the system. A cancelled line may report its end late.
 var saying := 0 # The line the system reads now.
 var spent := 0.0
@@ -26,7 +27,7 @@ func _ready() -> void:
 
 func configure(client: Node) -> void:
 	var own := Choice.new("voice", client.project, client.store_home, client.uid)
-	for served in [kokoro, qwen]: served.look(client.uid, own)
+	for one in [kokoro, qwen]: one.look(client.uid, own)
 	system = tts.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH)
 	if engine() == "": return
 	if system:
@@ -45,14 +46,15 @@ func engine() -> String:
 
 # Load a voice before the first headline, and only the one that reads.
 func prepare() -> void:
-	for served in [kokoro, qwen]:
-		if enabled and engine() == served.engine: served.open()
-		else: served.close()
+	for one in [kokoro, qwen]:
+		if enabled and engine() == one.engine: one.open()
+		else: one.close()
 
 func set_wanted(value: String) -> void:
 	var before := engine()
 	wanted = value
-	if engine() != before: cancel()
+	if engine() == before: return
+	cancel()
 	prepare()
 
 func done(id: int) -> void:
@@ -68,14 +70,14 @@ func toggle() -> void:
 # The system keeps the volume a line started with.
 func set_level(value: float) -> void:
 	level = value
-	for served in [kokoro, qwen]: served.set_level(value)
+	for one in [kokoro, qwen]: one.set_level(value)
 
 func busy() -> bool:
 	return enabled and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
 
 func hold(value: bool) -> void:
 	held = value
-	for served in [kokoro, qwen]: served.hold(value)
+	for one in [kokoro, qwen]: one.hold(value)
 	if saying > 0:
 		if value: tts.tts_pause()
 		else: tts.tts_resume()
@@ -84,7 +86,7 @@ func cancel() -> void:
 	held = false
 	last = ""
 	hush()
-	for served in [kokoro, qwen]: served.cancel()
+	for one in [kokoro, qwen]: one.cancel()
 
 func hush() -> void:
 	if saying == 0: return
@@ -99,7 +101,14 @@ func speak(text: String) -> void:
 		speak_system(text, language)
 		return
 	last = text
-	(kokoro if engine() == "kokoro" else qwen).speak(text, language)
+	served().speak(text, language, picked[key(language)])
+
+func served() -> Served:
+	return kokoro if engine() == "kokoro" else qwen
+
+# The setting that holds the voice of the one who reads now.
+func key(language: String) -> String:
+	return ("voice" if engine() == "system" else engine()) + "_" + language
 
 # The installed voices of a language, the best first. The old macOS voices are mostly jokes, such as Bells and Boing.
 func installed(language: String) -> Array:
@@ -118,13 +127,15 @@ func installed(language: String) -> Array:
 # A picked voice may have been removed since.
 func voice_for(language: String) -> String:
 	var all := installed(language)
-	if all.any(func(v): return v.id == picked[language]): return picked[language]
+	var wish: String = picked["voice_" + language]
+	if all.any(func(v): return v.id == wish): return wish
 	return "" if all.is_empty() else all[0].id
 
 # Lets the user hear a voice, also while reading is off.
 func sample(language: String) -> void:
 	cancel()
-	speak_system(SAMPLES[language], language)
+	if engine() == "system": speak_system(SAMPLES[language], language)
+	elif engine() != "": served().speak(SAMPLES[language], language, picked[key(language)])
 
 func speak_system(text: String, language: String) -> void:
 	var voice := voice_for(language)
@@ -138,6 +149,8 @@ func speak_system(text: String, language: String) -> void:
 	tts.tts_speak(text, voice, roundi(level * 100), 1.0, 1.0, line, true)
 
 func _process(delta: float) -> void:
+	if not enabled: # Leave the server once a sample has ended.
+		for one in [kokoro, qwen]: if one.on and one.saying == 0: one.close()
 	if saying == 0 or held: return
 	spent += delta
 	if spent > 60.0: # Its end was never reported. Do not hold up a replay.

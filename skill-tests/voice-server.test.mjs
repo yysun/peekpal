@@ -23,8 +23,9 @@ class Voice:
     rate = 24000
     def __init__(self):
         open(sys.argv[2], "a").write("load\\n"); time.sleep(0.5)
-    def speak(self, text, language):
+    def speak(self, text, language, voice):
         if text == "broken": raise RuntimeError("no")
+        if text == "voice": text = voice or "none"
         if text == "huge": yield b"h" * 5_000_000; return
         for i in range(200 if text == "long" else 2):
             yield text.encode().ljust(1000, b"."); time.sleep(0.02)
@@ -57,7 +58,7 @@ async function window(path) {
     }
   })
   const until = async what => { for (let i = 0; i < 250; i++) { if (frames.some(what)) return; await sleep(20) } assert.fail('waited too long: ' + JSON.stringify(frames.slice(-3))) }
-  return { link, frames, until, say: (id, text) => link.write(JSON.stringify({ id, language: 'en', text }) + '\n'),
+  return { link, frames, until, say: (id, text, voice) => link.write(JSON.stringify({ id, language: 'en', voice, text }) + '\n'),
     ended: id => until(f => f.id === id && f.count === 0) }
 }
 
@@ -86,6 +87,9 @@ test('one server, two windows, and each hears its own newest line', { skip }, as
 
   a.say(6, 'broken'); await a.until(f => f.id === 6 && f.count === FAILED)
   a.say(7, 'fine'); await a.ended(7)
+  a.say(10, 'voice', 'bella'); await a.ended(10)
+  a.say(11, 'voice'); await a.ended(11)
+  assert.deepEqual([10, 11].map(id => a.frames.find(f => f.id === id).text), ['bella', 'none'])
 
   b.link.pause(); b.say(8, 'huge'); await sleep(200)
   a.say(8, 'beside'); await a.ended(8)

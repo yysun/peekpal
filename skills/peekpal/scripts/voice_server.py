@@ -3,7 +3,8 @@
 Usage: voice_server.py kokoro|qwen SOCKET, with the Python of that voice's installation. The first window starts it.
 It leaves soon after the last window has left.
 
-In: one JSON line per headline, {"id", "language", "text"}. A newer line, also one without text, replaces the
+In: one JSON line per headline, {"id", "language", "voice", "text"}. An
+unknown voice reads as the default one. A newer line, also one without text, replaces the
 window's current one. Out: frames of two little-endian u32, the id and a byte count, then mono 16-bit sound. An empty
 frame ends a headline, and the count FAILED gives it up. The frame of id 0 says that the voice is loaded, and holds the
 sample rate as u32.
@@ -34,8 +35,7 @@ class Kokoro:
 
     def __init__(self):
         import sherpa_onnx as sherpa
-        self.voices = {}
-        # Speaker 3 is the selected Mandarin sample in v1.1-zh and af_heart in v1.0.
+        self.voices, self.speakers = {}, {}
         for language, folder in (("en", "english"), ("zh", "model")):
             model = Path(sys.prefix).parent / folder
             lexicons = [Path(__file__).with_name("pronunciations.txt"),
@@ -44,13 +44,16 @@ class Kokoro:
                 model=str(model / "model.int8.onnx"), voices=str(model / "voices.bin"),
                 tokens=str(model / "tokens.txt"), data_dir=str(model / "espeak-ng-data"),
                 lexicon=",".join(map(str, lexicons)))
+            self.speakers[language] = speakers(model / "model.int8.onnx")
             self.voices[language] = sherpa.OfflineTts(sherpa.OfflineTtsConfig(
                 model=sherpa.OfflineTtsModelConfig(kokoro=voice, num_threads=4)))
 
-    def speak(self, text, language):
+    def speak(self, text, language, voice):
         import numpy as np
+        # Speaker 3 is the default of both models, af_heart and zf_001.
+        speaker = self.speakers[language].get(voice, 3)
         for part in clauses(text):  # The first is heard while the next is made.
-            samples = np.asarray(self.voices[language].generate(part, sid=3, speed=1.0).samples, dtype="<f4").copy()
+            samples = np.asarray(self.voices[language].generate(part, sid=speaker, speed=1.0).samples, dtype="<f4").copy()
             edge = min(len(samples) // 2, round(self.rate * 0.015))  # Smooth both ends.
             if edge:
                 ramp = np.linspace(0, 1, edge, dtype="<f4")
@@ -61,22 +64,33 @@ class Kokoro:
 
 class Qwen:
     rate = 24000
-    voices = {"en": ("ryan", "english"), "zh": ("vivian", "chinese")}
+    defaults = {"en": ("ryan", "english"), "zh": ("vivian", "chinese")}
 
     def __init__(self):
         import mlx.core as mx
         from mlx_audio.tts.utils import load_model
         mx.set_cache_limit(256 << 20)
-        self.model = load_model(Path(sys.prefix).parent / "model")
-        for _ in self.speak("Ready.", "en"):  # The first line is slow. Do not let it be a headline.
+        folder = Path(sys.prefix).parent / "model"
+        self.model = load_model(folder)
+        self.speakers = json.loads((folder / "config.json").read_text())["talker_config"]["spk_id"]
+        for _ in self.speak("Ready.", "en", ""):  # The first line is slow. Do not let it be a headline.
             pass
 
-    def speak(self, text, language):
+    def speak(self, text, language, voice):
         import numpy as np
-        voice, name = self.voices[language]
-        for part in self.model.generate_custom_voice(text=text, speaker=voice, language=name, stream=True,
+        default, name = self.defaults[language]
+        for part in self.model.generate_custom_voice(text=text, speaker=voice if voice in self.speakers else default, language=name, stream=True,
                                                      streaming_interval=0.4):
             yield (np.clip(np.asarray(part.audio).reshape(-1), -1, 1) * 32767).astype("<i2").tobytes()
+
+
+def speakers(model):
+    """The voices of a Kokoro model by name. They stand in the metadata at the end of its file."""
+    with open(model, "rb") as file:
+        file.seek(-65536, os.SEEK_END)
+        end = file.read()
+    at = end.find(b"speaker2id")
+    return {name.decode(): int(number) for name, number in re.findall(rb"(\w+)->(\d+)", end[at:])} if at >= 0 else {}
 
 
 def clauses(text):
@@ -188,7 +202,7 @@ class Hub(threading.Thread):
             *lines, window.rest = (window.rest + data).split(b"\n")
             if lines:
                 job = json.loads(lines[-1])
-                window.job = {"id": int(job["id"]) & 0xFFFFFFFF, "text": str(job["text"]), "language": "zh" if job["language"] == "zh" else "en"}
+                window.job = {"id": int(job["id"]) & 0xFFFFFFFF, "text": str(job["text"]), "language": "zh" if job["language"] == "zh" else "en", "voice": str(job.get("voice", ""))}
                 while len(window.out) > window.cut:  # What waits belongs to the replaced line. Never cut a frame.
                     window.out.pop()
                 if self.rate:  # May have been among them.
@@ -282,7 +296,7 @@ def serve(make, path):
         window, job = hub.next()
         signal.alarm(60)
         try:
-            for sound in voice.speak(job["text"], job["language"]):
+            for sound in voice.speak(job["text"], job["language"], job["voice"]):
                 signal.alarm(60)
                 if not hub.post(window, frame(job["id"], sound)):
                     break

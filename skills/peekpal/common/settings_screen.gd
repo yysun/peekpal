@@ -31,7 +31,6 @@ var voice := {}
 var speakers := {}
 var no_kokoro: Label
 var heavy: Label
-var system_part := VBoxContainer.new() # Only while the system voice reads.
 var installed := {} # A list of voices per language.
 var yours := {}
 var yours_text: Label
@@ -161,13 +160,12 @@ func build_voice(page: Control) -> void:
 	speakers = choices(page, "Voice", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
 	no_kokoro = text("Kokoro is not installed, so the system voice reads. Kokoro sounds more natural and needs a separate setup on macOS.", 22, AMBER); page.add_child(no_kokoro)
 	heavy = text("Qwen stays loaded while reading is on and uses several GB of memory. After you turn it on, the first headline can take a while.", 22, AMBER); page.add_child(heavy)
-	system_part.add_theme_constant_override("separation", 18); page.add_child(system_part)
 	for one in [["en", "English"], ["zh", "Mandarin"]]:
-		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); system_part.add_child(row)
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
 		var name_it := text(one[1], 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
 		var menu := OptionButton.new(); menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL; menu.clip_text = true; row.add_child(menu)
 		menu.item_selected.connect(func(index):
-			host.settings.write("voice_" + one[0], menu.get_item_metadata(index))
+			host.settings.write(host.speech.key(one[0]), menu.get_item_metadata(index))
 			host.speech.sample(one[0]))
 		installed[one[0]] = menu
 	slider(page, "voice", "Volume")
@@ -187,16 +185,23 @@ func slider(page: Control, key: String, title: String) -> void:
 
 # Asked for only when the list shows, as the first answer takes a moment.
 func fill_voices() -> void:
-	system_part.visible = host.speech.engine() == "system"
-	if not system_part.visible or not pages[PAGES.find("Voice")].visible: return
+	if host.speech.choice == null or not pages[PAGES.find("Voice")].visible: return
 	for language in installed:
 		var menu: OptionButton = installed[language]
+		var key: String = host.speech.key(language)
+		menu.clear(); menu.disabled = false
+		if host.speech.engine() != "system":
+			var names: Dictionary = host.settings.Voices.of(key)
+			for id in names:
+				menu.add_item(names[id]); menu.set_item_metadata(menu.item_count - 1, id)
+				if id == host.settings.read(key): menu.select(menu.item_count - 1)
+			continue
 		var all: Array = host.speech.installed(language)
-		menu.clear(); menu.disabled = all.is_empty()
+		menu.disabled = all.is_empty()
 		menu.add_item("None installed" if all.is_empty() else "Automatic (%s)" % all[0].name); menu.set_item_metadata(0, "")
 		for v in all:
 			menu.add_item("%s (%s)" % [v.name, v.language]); menu.set_item_metadata(menu.item_count - 1, v.id)
-			if v.id == host.speech.picked[language]: menu.select(menu.item_count - 1)
+			if v.id == host.speech.picked[key]: menu.select(menu.item_count - 1)
 
 # Only what works in this view.
 func fill_keys() -> void:
