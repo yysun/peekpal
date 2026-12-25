@@ -11,6 +11,11 @@ godot --headless --path phone --export-release iOS "$PWD/$app.ipa" >pack.log 2>&
 sed -i '' 's/Apple Distribution/Apple Development/g' "$app.xcodeproj/project.pbxproj"
 plutil -replace NSLocalNetworkUsageDescription -string 'Connect to your paired Mac to animate Codex activity on this Wi-Fi network.' "$app/PeekPalDemo-Info.plist"
 if grep 'ERROR:' pack.log; then exit 1; fi
+# iOS keeps a launch image by its name, even after an update. A new picture needs a new name.
+splash="Splash$(shasum phone/splash.png | cut -c1-8)"
+rm -rf "$app/Images.xcassets/"Splash????????.imageset
+mv "$app/Images.xcassets/SplashImage.imageset" "$app/Images.xcassets/$splash.imageset"
+sed -i '' "s/\"SplashImage\"/\"$splash\"/g" "$app/Launch Screen.storyboard"
 xcodebuild -quiet -project "$app.xcodeproj" -scheme PeekPalDemo -configuration Release \
   -destination "platform=iOS,id=$PHONE" -derivedDataPath device CODE_SIGN_IDENTITY='Apple Development' >build.log 2>&1
 xcrun devicectl device install app --device "$PHONE" device/Build/Products/Release-iphoneos/PeekPalDemo.app
