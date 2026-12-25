@@ -29,6 +29,7 @@ func run():
 	key.pressed = true
 	key.keycode = KEY_V
 	assert(not host.speech.enabled)
+	assert(host.screen.keys.get_children().any(func(l): return l.text == "V"))
 	host._unhandled_key_input(key)
 	assert(host.speech.enabled)
 	host.narrator.model = "fixture"

@@ -10,6 +10,7 @@ const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South Ame
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
 const PLANE := [["Click a plane", "Solo stunt"], ["Space", "Group stunt"], ["Q", "Airshow, again to stop"], ["H", "Fly home, again to move on"], ["M", "Mute"], ["−  +", "Main volume"]]
 const REPLAY := [["1  2  3", "Replay the last hour, day or week"], ["Space", "Pause or play the replay"], ["Escape", "Settings, or leave a replay"]]
+const VOICE := [["V", "Read headlines aloud, again to stop"]]
 var host: Node
 var gear := Button.new()
 var cover := ColorRect.new()
@@ -164,6 +165,7 @@ func fill_keys() -> void:
 	var rows := []
 	if host.selected == "plane": rows += PLANE
 	if host.selected in ["plane", "voyage"]: rows += CAMERA
+	if host.speech.choice: rows += VOICE # Only with Kokoro installed.
 	for row in rows + REPLAY:
 		var key := text(row[0], 26, AMBER); key.custom_minimum_size.x = 250; keys.add_child(key)
 		var does := text(row[1], 26, Color.WHITE); does.custom_minimum_size.x = 500; keys.add_child(does)
