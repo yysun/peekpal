@@ -165,8 +165,30 @@ func run() -> void:
 	var before_switch = music.selected.duplicate()
 	host.select_view("voyage")
 	host.select_view("plane")
-	if host.view.music.selected != before_switch: quit(25); return
+	if host.view.music != music or host.view.music.selected != before_switch: quit(25); return
 	if not host.settings.read("muted") or host.settings.read("main") != 10: quit(8); return
+	# A saved Kart view must be audible even without a plane or engine.
+	host.select_view("kart")
+	press(KEY_M)
+	press(KEY_PLUS)
+	if host.settings.read("muted") or host.settings.read("main") != 20: quit(28); return
+	for key in ["kart", "voyage", "live-type"]:
+		host.select_view(key)
+		host._process(music.BAR)
+		if not music.playing or await peak(0.6) < 0.0005: quit(29); return
+		for app in ["codex", "claude"]:
+			host.receive("turn.started", {"turn":app,"app":app})
+			host._process(0.1)
+			if music.target != music.WORKING: quit(30); return
+			host.receive("turn.finished", {"turn":app,"app":app,"outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}})
+			host._process(0.1)
+			if music.target != music.IDLE: quit(31); return
+		host.view.switch_view(true)
+		host._process(0.1)
+		if music.volume_linear != 0.0: quit(32); return
+		host.view.switch_view(false)
+	press(KEY_M)
+	if await peak() != 0.0: quit(33); return
 	host.queue_free()
 	# Give the audio thread time to release the stopped playbacks.
 	await create_timer(0.25).timeout

@@ -136,7 +136,7 @@ func run() -> void:
 			var at := root.gui_get_focus_owner()
 			if at == null or not screen.cover.is_ancestor_of(at) or not at.is_visible_in_tree(): return fail(6, at)
 		var rows: int = screen.keys.get_child_count() / 2
-		if rows != {"plane":12, "voyage":6, "kart":3, "live-type":3}[view]: return fail(7, rows)
+		if rows != {"plane":12, "voyage":8, "kart":5, "live-type":5}[view]: return fail(7, rows)
 		var window := Rect2(Vector2.ZERO, screen.cover.size)
 		for i in screen.tabs.size():
 			screen.show_page(i); await process_frame; await process_frame

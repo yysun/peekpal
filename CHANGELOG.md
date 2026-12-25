@@ -11,6 +11,8 @@
 
 ### Changed
 
+- Music follows agent activity across all four live views. Switching views keeps the soundtrack playing. **M**, **−** and **+** work in every view.
+
 - The iPhone pairing window no longer blocks the viewer. It opens at the bottom right, and settings, views and keys keep working beside it.
 - Pairing an iPhone takes one confirmation, on the phone. The Mac shows the code as soon as you click **Pair iPhone**.
 - The iPhone’s camera returns behind the plane when it reconnects.

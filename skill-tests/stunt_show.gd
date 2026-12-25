@@ -20,7 +20,6 @@ var music := preload("res://plane/music.gd").new()
 func connect_stream() -> void:
 	engine.settings = preload("res://common/settings.gd").new("", "") # The defaults. Nothing saved is read.
 	add_child(engine)
-	add_child(engine.notice)
 	add_child(music)
 	foot.hide()
 	controls.hide()

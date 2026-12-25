@@ -1,4 +1,4 @@
-# One project observer and one timeline outlive the selected scene.
+# The project observer, timeline and soundtrack outlive the selected scene.
 extends Node
 const Controls := preload("res://common/controls.gd")
 const Activity := preload("res://common/activity.gd")
@@ -6,6 +6,7 @@ const ToolLabel := preload("res://common/tool_label.gd")
 const Choice := preload("res://common/choice.gd")
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
+var music := preload("res://plane/music.gd").new()
 var speech := preload("res://common/speech.gd").new()
 var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
@@ -39,6 +40,7 @@ func _ready() -> void:
 	request = arg("request")
 	add_child(client)
 	add_child(replay)
+	add_child(music)
 	var ui := CanvasLayer.new()
 	ui.layer = 10
 	add_child(ui)
@@ -135,6 +137,7 @@ func select_view(key: String, force := false) -> void:
 			for state in ["font_color","font_hover_color","font_pressed_color"]:
 				button.add_theme_color_override(state,Color.WHITE)
 		view = script.new()
+		if key == "plane": view.music = music
 		add_child(view)
 		move_child(screen, -1) # The last child gets input first.
 		screen.fill_keys()
@@ -293,6 +296,9 @@ func _exit_tree() -> void:
 
 func _process(d: float) -> void:
 	settings.step(d)
+	# Plane drives the same player after its formation and Airshow update.
+	if selected != "plane" and view != null:
+		music.follow(not view.act.turns.is_empty(), false, 0.0 if view.past.visible else settings.gain("music"), d)
 	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
 	interval -= d
 	if interval > 0 or request.is_empty(): return

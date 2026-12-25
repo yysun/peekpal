@@ -5,8 +5,6 @@ extends AudioStreamPlayer
 const RATE := 16000
 var settings: RefCounted
 var wind := AudioStreamPlayer.new()
-var notice := Label.new()
-var fade: Tween
 var throttle := 0.0
 
 # One second at 60 engine pulses and 15 propeller beats per second.
@@ -44,25 +42,6 @@ func _ready() -> void:
 		player.stream = make_loop(player == wind)
 		player.volume_db = -80
 		player.play()
-
-func control(e: InputEventKey) -> bool:
-	if not e.pressed or e.ctrl_pressed or e.meta_pressed or e.alt_pressed: return false
-	match e.keycode:
-		KEY_M:
-			if e.echo: return true
-			settings.set_muted(not settings.read("muted"))
-		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
-			settings.set_main(settings.read("main") + 10)
-		KEY_MINUS, KEY_KP_SUBTRACT:
-			settings.set_main(settings.read("main") - 10)
-		_: return false
-	notice.text = "Sound muted" if settings.read("muted") else "Volume  %d%%" % settings.read("main")
-	notice.modulate.a = 1.0
-	if fade: fade.kill()
-	fade = create_tween()
-	fade.tween_interval(1.1)
-	fade.tween_property(notice, "modulate:a", 0.0, 0.3)
-	return true
 
 func fly(plane: Node3D, away: float, delta: float) -> void:
 	var speed := clampf(plane.speed / (plane.GLIDE + plane.WORK), 0.0, 1.0)

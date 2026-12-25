@@ -8,7 +8,8 @@ const PAGES := ["Home", "Sound", "Voice", "Messages", "Controls"]
 const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
-const PLANE := [["Click a plane", "Solo stunt"], ["Space", "Group stunt"], ["Q", "Airshow, again to stop"], ["H", "Fly home, again to move on"], ["M", "Mute"], ["−  +", "Main volume"]]
+const PLANE := [["Click a plane", "Solo stunt"], ["Space", "Group stunt"], ["Q", "Airshow, again to stop"], ["H", "Fly home, again to move on"]]
+const SOUND := [["M", "Mute"], ["−  +", "Main volume"]]
 const REPLAY := [["1  2  3", "Replay the last hour, day or week"], ["Space", "Pause or play the replay"], ["Escape", "Settings, or leave a replay"]]
 const VOICE := [["V", "Read headlines aloud, again to stop"]]
 var host: Node
@@ -43,10 +44,22 @@ var reset := Button.new()
 var sure := 0.0 # Seconds left to confirm the reset.
 var saved := Label.new()
 var font := SystemFont.new()
+var notice := Label.new()
+var fade: Tween
 
 func _ready() -> void:
 	layer = 20
 	font.font_names = ["Avenir Next", "Segoe UI", "Helvetica Neue"]; font.font_weight = 600
+	add_child(notice)
+	notice.add_theme_font_override("font", font)
+	notice.add_theme_font_size_override("font_size", 24)
+	notice.add_theme_constant_override("outline_size", 6)
+	notice.add_theme_color_override("font_outline_color", Color(0.04, 0.08, 0.16))
+	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	notice.offset_top = -108
+	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	add_child(gear)
 	gear.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	gear.offset_left = -58; gear.offset_right = -22; gear.offset_top = -51; gear.offset_bottom = -15
@@ -150,7 +163,7 @@ func build_messages(page: Control) -> void:
 	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
 
 func build_sound(page: Control) -> void:
-	page.add_child(text("Music and sound effects play in the live Plane view.", 24, QUIET))
+	page.add_child(text("Music plays in all live views. Engine and wind play in Plane.", 24, QUIET))
 	slider(page, "main", "Main"); slider(page, "music", "Music"); slider(page, "effects", "Sound effects")
 	play_row(page, "muted", "phone_muted")
 
@@ -223,6 +236,7 @@ func fill_keys() -> void:
 	for old in keys.get_children(): old.free()
 	var rows := []
 	if host.selected == "plane": rows += PLANE
+	rows += SOUND
 	if host.selected in ["plane", "voyage"]: rows += CAMERA
 	if host.speech.choice: rows += VOICE
 	for row in rows + REPLAY:
@@ -326,6 +340,25 @@ func _process(d: float) -> void:
 		sure -= d
 		if sure <= 0.0: sync()
 
+func sound_key(e: InputEventKey) -> bool:
+	if not e.pressed or e.ctrl_pressed or e.meta_pressed or e.alt_pressed: return false
+	match e.keycode:
+		KEY_M:
+			if e.echo: return true
+			host.settings.set_muted(not host.settings.read("muted"))
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+			host.settings.set_main(host.settings.read("main") + 10)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			host.settings.set_main(host.settings.read("main") - 10)
+		_: return false
+	notice.text = "Sound muted" if host.settings.read("muted") else "Volume  %d%%" % host.settings.read("main")
+	notice.modulate.a = 1.0
+	if fade: fade.kill()
+	fade = create_tween()
+	fade.tween_interval(1.1)
+	fade.tween_property(notice, "modulate:a", 0.0, 0.3)
+	return true
+
 func _input(e: InputEvent) -> void:
 	if cover.visible and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		close(); get_viewport().set_input_as_handled()
@@ -337,5 +370,6 @@ func _shortcut_input(_e: InputEvent) -> void:
 # Gestures pass through controls, so they stop here. The replay has its turn before this and keeps Escape while it runs.
 func _unhandled_input(e: InputEvent) -> void:
 	if cover.visible: get_viewport().set_input_as_handled()
+	elif e is InputEventKey and sound_key(e): get_viewport().set_input_as_handled()
 	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		open(); get_viewport().set_input_as_handled()

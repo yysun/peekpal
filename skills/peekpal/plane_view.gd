@@ -33,29 +33,17 @@ func hush(words: bool) -> void:
 			if not kept: l.queue_free()
 
 const Solid := preload("res://common/solid_text.gd")
-var music := preload("res://plane/music.gd").new()
+const Music := preload("res://plane/music.gd")
+var music: Music
 var engine := preload("res://plane/engine.gd").new()
 
 func _ready() -> void:
 	super()
 	add_child(engine)
-	add_child(music)
-	var label := engine.notice
-	foot.get_parent().add_child(label)
-	label.add_theme_font_override("font", bold)
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_constant_override("outline_size", 6)
-	label.add_theme_color_override("font_outline_color", Color(0.04, 0.08, 0.16))
-	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	label.offset_top = -108
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and engine.control(e):
-		get_viewport().set_input_as_handled()
-	else:
-		super(e)
+	# The iPhone runs Plane without a desktop host and mixes its own audio.
+	if music == null:
+		music = Music.new()
+		add_child(music)
 
 func _process(d: float) -> void:
 	super(d)
