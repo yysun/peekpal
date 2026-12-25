@@ -1,5 +1,7 @@
 # Phase 4 · iPhone audio
 
+> The rules on the voice and on one mute for both devices are superseded by [req-phone-voice.md](req-phone-voice.md).
+
 A paired phone shows the right headline but stays on its own audio defaults and cannot read it. Use the Mac as the only place to choose audio.
 
 - [x] On connection, settings change and reconnect, follow the Mac's main, music, effects and mute controls. Keep Mac narration independent. No phone settings screen or changes to system volume.

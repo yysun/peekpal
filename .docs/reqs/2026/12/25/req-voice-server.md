@@ -1,5 +1,7 @@
 # A shared local voice server
 
+> The non-goal "A choice between Qwen's voices" is superseded by [req-phone-voice.md](req-phone-voice.md).
+
 Spoken headlines should start sooner, and Qwen should be available as a voice the user installs, like Kokoro. Asked for on 25 December 2026: "go straight to the server route now", for Kokoro and Qwen, with our own server code.
 
 ## Problem
