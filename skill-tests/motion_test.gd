@@ -73,6 +73,7 @@ func run() -> void:
 			for i in 12: first.bank = 0.8; first.step(0.02, 1.0, true, null)
 			l._process(0.0)
 			if absf(l.lean) < 0.4 or absf(angle_difference(l.lean, first.body.rotation.z)) > 0.15: quit(28); return
+		if not manual_moves(host): quit(45); return
 		if not headlines(host) or not ship(host) or not fades(host): return
 	quit(code)
 
@@ -311,3 +312,53 @@ func fades(host) -> bool:
 	if host.stale() or not shown.call("Story"): quit(38); return false
 	host.narrator.model = ""; host.narrator.reset()
 	return true
+
+func click_at(point: Vector2, drag := Vector2.ZERO) -> void:
+	for down in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.position = point if down else point + drag
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = down
+		root.push_input(button, true)
+
+func manual_moves(host) -> bool:
+	var scene = host.view
+	var plane = scene.star
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	var wing: Vector2 = scene.eye.unproject_position(plane.body.to_global(Vector3(1.8, -0.12, -0.35)))
+	click_at(wing, Vector2(30, 0))
+	click_at(Vector2(10, 10))
+	if plane.requested: return false
+	scene.act.receive("turn.started", {"turn":"wingman", "app":"codex"})
+	var other = scene.pilot("wingman")
+	other.cooldown = 10.0
+	click_at(wing)
+	for move in ["corkscrew", "loop", "four_point", "barrel"]:
+		scene._process(0.01)
+		print("Manual ", move, " got ", plane.stunt)
+		if plane.stunt != move: return false
+		if move == "corkscrew":
+			if other.stunt != "": return false
+		elif other.stunt != move or other.elapsed != plane.elapsed: return false
+		if move != "barrel": root.push_input(space, true)
+		for frame in 120:
+			scene._process(1.0 / 30.0)
+			if move == "corkscrew":
+				if other.stunt != "": return false
+			elif other.stunt != plane.stunt or other.elapsed != plane.elapsed: return false
+			for side in [-2.35, 2.35]:
+				if not scene.eye.is_position_in_frustum(plane.body.to_global(Vector3(side, 0, 0))): return false
+			if plane.stunt == "": break
+		if plane.stunt != "" or not plane.body.position.is_zero_approx(): return false
+	var was_up: bool = host.client.up
+	host.client.up = true
+	host.replay.playing = true
+	host.replay.switch_view.emit(true)
+	root.push_input(space, true)
+	if not host.replay.paused or scene.formation_requested: return false
+	host.replay.go_live()
+	host.client.up = was_up
+	root.push_input(space, true)
+	return scene.formation_requested

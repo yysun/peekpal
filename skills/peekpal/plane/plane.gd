@@ -24,7 +24,10 @@ var here := 0.0 # 0 is gone, 1 has joined.
 var clock := randf() * 10.0
 var body := Node3D.new()
 # Only the model leaves the flight path. The camera follows the parent.
-const DURATION := {"waggle":1.65, "barrel":2.5, "loop":3.4}
+const DURATION := {"waggle":1.65, "barrel":2.5, "loop":3.4, "corkscrew":3.2, "four_point":3.0}
+const SHOW := ["corkscrew", "loop", "four_point", "barrel"]
+var next_move := 0
+var requested := false
 var stunt := ""
 var pending := ""
 var elapsed := 0.0
@@ -91,20 +94,45 @@ func join(id, near: Node3D, first: bool) -> void:
 func offset_at(distance: float) -> Vector2:
 	return Vector2(place.x + sin(distance * 0.045) * 4.0, place.y + sin(distance * 0.031 + 1.0) * 1.8)
 
+# Pick in model space so the clickable wings follow rolls and camera zoom.
+func hit_distance(origin: Vector3, ray: Vector3) -> float:
+	if not body.is_visible_in_tree(): return INF
+	var start := body.to_local(origin)
+	var direction := body.global_basis.inverse() * ray
+	var nearest := INF
+	for box in [AABB(Vector3(-0.6, -0.6, -2), Vector3(1.2, 1.4, 4)),
+			AABB(Vector3(-2.35, -0.3, -1), Vector3(4.7, 0.36, 1.3)),
+			AABB(Vector3(-1, -0.1, 1.3), Vector3(2, 0.5, 0.7)),
+			AABB(Vector3(-0.15, 0, 1.2), Vector3(0.3, 1.2, 0.9))]:
+		var hit = box.intersects_ray(start, direction)
+		if hit != null: nearest = minf(nearest, origin.distance_to(body.to_global(hit)))
+	return nearest
+
 # A burst can reserve one follow-up. Always give the milestone priority.
 func perform(move: String) -> void:
 	if move == stunt or pending == "loop": return
 	if move == "loop" or pending == "": pending = move
 
-func aerobatics(d: float, cruise: float) -> void:
+func start_manual(index: int) -> void:
+	stunt = SHOW[index]
+	next_move = (index + 1) % SHOW.size()
+	requested = false
+	elapsed = 0.0
+
+func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 	body.position = Vector3.ZERO
 	body.rotation = Vector3(0, 0, cruise)
 	cooldown = maxf(0.0, cooldown - d)
 	if stunt == "":
-		if pending == "" or cooldown > 0.0 or here < 0.95: return
-		stunt = pending
-		pending = ""
-		elapsed = 0.0
+		if wait_for_group or here < 0.95: return
+		# Keep one tap during a stunt without displacing a command milestone.
+		if requested and pending != "loop":
+			start_manual(next_move)
+		else:
+			if pending == "" or (cooldown > 0.0 and not requested): return
+			stunt = pending
+			pending = ""
+			elapsed = 0.0
 		print("stunt ", stunt)
 	elapsed += d
 	var t: float = minf(elapsed / DURATION[stunt], 1.0)
@@ -116,6 +144,14 @@ func aerobatics(d: float, cruise: float) -> void:
 		"barrel":
 			body.position = Vector3(0.85 * sin(angle), 0.65 * lift, -0.4 * lift)
 			body.rotation.z -= angle
+		"corkscrew":
+			body.position = Vector3(-1.5 * sin(angle), 1.25 * lift, -0.65 * lift)
+			body.rotation.z += 2.0 * angle
+		"four_point":
+			# Hold each quarter turn briefly, including inverted flight.
+			var quarter := t * 4.0
+			body.rotation.z -= PI * 0.5 * (floorf(quarter) + smoothstep(0.1, 0.9, fmod(quarter, 1.0)))
+			body.position.y = 0.55 * lift
 		"loop":
 			body.position = Vector3(0, 1.95 * lift, -1.95 * sin(angle) - 0.8 * lift)
 			body.rotation = Vector3(angle, 0, cruise * (1.0 - 0.5 * lift))
@@ -124,12 +160,12 @@ func aerobatics(d: float, cruise: float) -> void:
 		stunt = ""
 		cooldown = 1.4
 
-func step(d: float, awake: float, unmet: bool, lead: Node3D) -> void:
+func step(d: float, awake: float, unmet: bool, lead: Node3D, wait_for_group := false) -> void:
 	signs(d)
 	if not visible: return
 	clock += d; busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
-	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; return
+	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; return
 	var want := maxf(GLIDE + WORK * busy, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
 	if lead != null: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s += speed * d
@@ -146,7 +182,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D) -> void:
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
 	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb))
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
-	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble)
+	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble, wait_for_group)
 	# The words bank with the wings, but not through a full roll or loop, where nobody could read them.
 	var lean: float = body.rotation.z if stunt in ["", "waggle"] and tumble == 0.0 else -bank
 	tool_text.lean = lerp_angle(tool_text.lean, lean, 1.0 - exp(-d * 14.0))

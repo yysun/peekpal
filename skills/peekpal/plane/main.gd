@@ -155,7 +155,48 @@ func display_headline(text: String, points := [], _about := "") -> void:
 	pops.headline({"head":text, "streams":points})
 	check_headline = true
 
+var formation_requested := false
+var clicked: Node3D
+var pressed_at: Vector2
+
+func _unhandled_input(e: InputEvent) -> void:
+	if past.visible or OS.has_feature("movie"): return
+	if e is InputEventKey and e.keycode == KEY_SPACE and e.pressed and not e.echo:
+		formation_requested = true
+		idle = 0.0
+		get_viewport().set_input_as_handled()
+	elif e is InputEventMouseMotion and clicked != null:
+		if e.position.distance_to(pressed_at) > 6.0: clicked = null
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			clicked = null
+			if e.double_click: return
+			pressed_at = e.position
+			var ray := eye.project_ray_normal(pressed_at)
+			var nearest := INF
+			for plane in planes:
+				var distance: float = plane.hit_distance(eye.global_position, ray)
+				if distance < nearest:
+					nearest = distance
+					clicked = plane
+		else:
+			if clicked != null and clicked.visible and e.position.distance_to(pressed_at) <= 6.0:
+				clicked.requested = true
+				idle = 0.0
+			clicked = null
+
+# Wait for ongoing moves to finish, then start everyone on the same frame.
+func formation_stunt() -> void:
+	for p in planes:
+		if p.visible and (p.stunt != "" or p.spin > 0.0): return
+	var index: int = star.next_move
+	for p in planes:
+		if p.visible: p.start_manual(index)
+	formation_requested = false
+
 func switch_view(back: bool) -> void:
+	formation_requested = false
+	clicked = null
 	if pops != live: pops.queue_free()
 	pops = air() if back else live
 	live.visible = not back
@@ -166,6 +207,7 @@ func switch_view(back: bool) -> void:
 		p.turn = null
 		p.quiet()
 		p.colors.clear()
+		p.requested = false
 		p.pending = ""
 		p.stunt = ""
 		p.successes = 0
@@ -237,6 +279,7 @@ func react(event: String, d: Dictionary) -> void:
 	if event == "turn.started":
 		pops.launch(p)
 		p.successes = 0
+		p.requested = false
 		p.pending = ""
 		p.perform("waggle")
 	elif event == "user.followup":
@@ -285,8 +328,9 @@ func _process(d: float) -> void:
 			for line in p.tips: line.clear()
 	earth.set_city(point, star.s)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
-	star.step(d, awake, pops.unmet(star), null)
-	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star)
+	if formation_requested: formation_stunt()
+	star.step(d, awake, pops.unmet(star), null, formation_requested)
+	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, formation_requested)
 	film(d)
 	marker.visible = point != Vector3.ZERO and away > 0.7 and point.dot(eye.position.normalized()) > 0.35
 	if marker.visible: marker.position = point * (earth.R + maxf(earth.height(point), 0.0) + 5.0)
