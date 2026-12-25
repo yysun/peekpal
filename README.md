@@ -6,7 +6,7 @@
 
 Glance at a second screen to see what your agents are working on, what changed and when they finish. Choose one of four Godot views, replay what you missed or use an optional local model to explain the changes.
 
-**Take it with you on iPhone.** [Pair your phone](docs/iphone.md) with PeekPal on your Mac to watch live Plane over trusted Wi-Fi, with the same headlines, music and spoken voice from Kokoro or Qwen. You need to [build the app yourself](docs/iphone.md#developer-setup) with Xcode, as it is not in the App Store.
+**Take it with you on iPhone.** [Pair your phone](docs/iphone.md) with PeekPal on your Mac to watch live Plane over trusted Wi-Fi, with the same headlines, music and spoken voice from Kokoro or Qwen. Tap a plane for a named stunt, double-tap the sky to check uncommitted changes, or tap the screen and choose **Fly home**. You need to [build the app yourself](docs/iphone.md#developer-setup) with Xcode, as it is not in the App Store.
 
 [Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Optional AI narration](#optional-ai-narration)
 
@@ -75,7 +75,7 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 ## Privacy and requirements
 
-On macOS, [Pair iPhone](docs/iphone.md) shares live Codex and Claude Code progress, story headlines and up to four topics, enabled previews and tool labels, activity and Git counts over trusted Wi-Fi. The iPhone app is not in the App Store. You [build and sign it yourself](docs/iphone.md#developer-setup) with Xcode. Sharing is off by default. Reopening that workspace resumes it until you stop it.
+On macOS, [Pair iPhone](docs/iphone.md) shares live Codex and Claude Code progress, story headlines and up to four topics, enabled previews and tool labels, activity and Git counts over trusted Wi-Fi. The phone also gets estimated costs and the home city you chose or the main city of your Mac’s time zone. It does not receive your Mac’s location. The iPhone app is not in the App Store. You [build and sign it yourself](docs/iphone.md#developer-setup) with Xcode. Sharing is off by default. Reopening that workspace resumes it until you stop it.
 
 PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane, Voyage and Living Type also show the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off in settings. With spoken headlines on, people nearby can hear project details. Git commit effects include other worktrees of the same repository.
 

@@ -6,7 +6,7 @@
 
 瞥一眼副屏，就知道编程助手在忙什么、改了什么、任务做完了没有。你可以在四种 Godot 视图之间切换，回放错过的进展，也可以让本地模型解释这次改动。
 
-**在 iPhone 上也能看。** 将手机与 Mac 上的 PeekPal [配对](docs/iphone.md)，就能通过可信 Wi-Fi 观看 Plane 实时画面，手机上同样有标题、音乐以及 Kokoro 或 Qwen 语音朗读。应用没有上架 App Store，需要用 Xcode [自行构建](docs/iphone.md#developer-setup)。
+**在 iPhone 上也能看。** 将手机与 Mac 上的 PeekPal [配对](docs/iphone.md)，就能通过可信 Wi-Fi 观看 Plane 实时画面，手机上同样有标题、音乐以及 Kokoro 或 Qwen 语音朗读。轻点飞机可看特技和动作名称，轻点两下天空可查看未提交的更改，轻点屏幕后选择 **Fly home** 即可返航。应用没有上架 App Store，需要用 Xcode [自行构建](docs/iphone.md#developer-setup)。
 
 [快速上手](#快速上手) · [在编程助手中使用](#在编程助手中使用) · [可选的本地 AI 解说](#可选的本地-ai-解说)
 
@@ -75,7 +75,7 @@ npx github:yysun/peekpal
 
 ## 隐私与运行要求
 
-在 Mac 上点击 [Pair iPhone](docs/iphone.md)，可通过可信 Wi-Fi 在手机上显示 Codex 和 Claude Code 的实时进度、摘要标题和最多四个主题、已开启的消息预览与工具标签、活动和 Git 统计。iPhone 应用没有上架 App Store，需要用 Xcode [自行构建并签名](docs/iphone.md#developer-setup)。共享默认关闭。配对后，重新打开该工作区会自动恢复共享，直到你手动停止。
+在 Mac 上点击 [Pair iPhone](docs/iphone.md)，可通过可信 Wi-Fi 在手机上显示 Codex 和 Claude Code 的实时进度、摘要标题和最多四个主题、已开启的消息预览与工具标签、活动和 Git 统计。手机还会收到预估费用，以及你选定的城市或 Mac 所在时区的主要城市。Mac 不会发送设备定位信息。iPhone 应用没有上架 App Store，需要用 Xcode [自行构建并签名](docs/iphone.md#developer-setup)。共享默认关闭。配对后，重新打开该工作区会自动恢复共享，直到你手动停止。
 
 PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上。Plane、Voyage 和 Living Type 还会显示[你所发消息的开头](docs/skill.md#your-messages-on-screen)，可以在设置中关闭。开启朗读后，周围的人可能听到项目内容。同一仓库中其他 Git 工作树的提交也会触发画面特效。
 

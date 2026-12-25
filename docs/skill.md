@@ -97,7 +97,7 @@ npx github:yysun/peekpal
 
 It fetches PeekPal from GitHub and runs the launcher the skill uses, with the same views, settings and one window per project. Add a view name or `--ollama` at the end. The first run asks before it installs the package in npm's cache. It does not add the skill to your agent, so `/peekpal` and `$peekpal` still need the install above.
 
-To stay on one version, add its tag, as in `npx "github:yysun/peekpal#3.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
+To stay on one version, add its tag, as in `npx "github:yysun/peekpal#3.1.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
 ### Windows x64
 
@@ -220,4 +220,4 @@ To add an agent, write one translator in `common/` that extends `agent_log.gd`, 
 
 ## iPhone
 
-On macOS, [Pair iPhone](iphone.md) mirrors new Codex and Claude Code progress, story headlines and up to four topics, activity and Git counts on trusted Wi-Fi. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup). Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.
+On macOS, [Pair iPhone](iphone.md) mirrors new Codex and Claude Code progress, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the Mac’s time zone. The Mac keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup). Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.
