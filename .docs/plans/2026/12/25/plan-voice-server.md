@@ -61,3 +61,6 @@ No one-way changes: the stored settings gain one more value, which older version
 
 - `3c9f23b`: the server, the windows and the documents. Focused tests passed.
 - Fixes after the first code review: a window that leaves before it is let in, a pause before the first sound, and a server that dies halfway through a line.
+- `5a1f7e5`, `a13183d`, `f4b201c`: those fixes, and no second reading of a complete line. Code review passed.
+- `557dbf3`: main with iPhone sharing merged in.
+- `56f6fc1`: checks for resuming halfway and for cancelling with the headline; the iPhone trial uses the new player.

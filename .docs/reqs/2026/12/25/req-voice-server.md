@@ -21,28 +21,28 @@ A headline starts to sound within about a second or two with either voice. Sever
 
 ### Voices
 
-- [ ] **Qwen** is a third choice next to **Kokoro** and **System**, available when it is installed in `~/.local/share/peekpal/qwen`, and greyed out otherwise. Nothing is downloaded or shipped.
-- [ ] A voice that is missing or stops working gives way to another available one. The user gets no error screen and the window goes on.
-- [ ] The Voice page says that Qwen uses several GB of memory while it reads.
+- [x] **Qwen** is a third choice next to **Kokoro** and **System**, available when it is installed in `~/.local/share/peekpal/qwen`, and greyed out otherwise. Nothing is downloaded or shipped.
+- [x] A voice that is missing or stops working gives way to another available one. The user gets no error screen and the window goes on.
+- [x] The Voice page says that Qwen uses several GB of memory while it reads.
 
 ### Delay
 
-- [ ] Once a voice is loaded, the first sound comes in a median of at most 1.5 s for Qwen and 2.5 s for Kokoro, over [the six trial lines](../../../../tests/test-voice-server.md), on the user's Mac under normal use.
-- [ ] A line that runs dry pauses once instead of stuttering.
-- [ ] A newer headline replaces the current one, also halfway. Muted speech, a seek and leaving a replay stop it.
+- [x] Once a voice is loaded, the first sound comes in a median of at most 1.5 s for Qwen and 2.5 s for Kokoro, over [the six trial lines](../../../../tests/test-voice-server.md), on the user's Mac under normal use.
+- [x] A line that runs dry pauses once instead of stuttering.
+- [x] A newer headline replaces the current one, also halfway. Muted speech, a seek and leaving a replay stop it.
 
 ### The server
 
-- [ ] One server per voice serves all PeekPal windows of the user. Two windows load the model once, and each hears only its own headlines.
-- [ ] The first window that reads starts it. It ends by itself within 30 s after the last window stops reading, closes or crashes.
-- [ ] It outlives the window that started it while another one still reads.
-- [ ] It opens no network port and makes no request. Only the same user can reach it. Headlines stay out of process arguments, logs and files.
-- [ ] A new PeekPal version never talks to a server of an older one.
+- [x] One server per voice serves all PeekPal windows of the user. Two windows load the model once, and each hears only its own headlines.
+- [x] The first window that reads starts it. It ends by itself within 30 s after the last window stops reading, closes or crashes.
+- [x] It outlives the window that started it while another one still reads.
+- [x] It opens no network port and makes no request. Only the same user can reach it. Headlines stay out of process arguments, logs and files.
+- [x] A new PeekPal version never talks to a server of an older one.
 
 ### Kept
 
-- [ ] Pause, resume, volume while speaking, and waiting for a line in a replay work as before with Kokoro. The system voice reads as before, apart from the picked voice [below](#also-in-this-change): **Automatic** now takes the best installed one.
-- [ ] Without Kokoro and Qwen no server starts. Neither does one while reading is off.
+- [x] Pause, resume, volume while speaking, and waiting for a line in a replay work as before with Kokoro. The system voice reads as before, apart from the picked voice [below](#also-in-this-change): **Automatic** now takes the best installed one.
+- [x] Without Kokoro and Qwen no server starts. Neither does one while reading is off.
 
 ## Constraints
 
@@ -60,7 +60,7 @@ A headline starts to sound within about a second or two with either voice. Sever
 
 The lists of installed system voices on the Voice page were finished and tested before this story and not yet committed. They touch the same files and are delivered with it.
 
-- [ ] With **System**, the user picks one of the installed English and Mandarin voices and hears a sample.
+- [x] With **System**, the user picks one of the installed English and Mandarin voices and hears a sample.
 
 ## Documents
 
