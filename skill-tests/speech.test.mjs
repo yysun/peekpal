@@ -209,6 +209,22 @@ func run():
 	s.hold(false)
 	await until(func(): return q.playing)
 	await until(func(): return not s.busy())
+	# A pause halfway stops there, and the rest follows.
+	s.speak("Paused.")
+	await until(func(): return q.complete and q.playing)
+	s.hold(true)
+	var spot = q.played
+	await create_timer(0.4).timeout
+	assert(s.busy() and q.stream_paused and q.played == spot and spot < 96000)
+	s.hold(false)
+	await until(func(): return q.played == 96000)
+	await until(func(): return not s.busy())
+	# A headline that is filtered or cleared stops the line that is being read.
+	for replacement in ["private/path", ""]:
+		s.speak("Replaced by " + str(replacement.length()))
+		await until(func(): return q.started)
+		host.present_headline(replacement)
+		assert(not s.busy() and s.last == "")
 	# A server that dies after half a line: the next one reads it from the beginning.
 	s.speak("Half.")
 	await until(func(): return q.complete)
@@ -265,6 +281,6 @@ func run():
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
     {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Early.\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\n')
+  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Early.\nen Paused.\nen Replaced by 12\nen Replaced by 0\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\n')
   assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
 })

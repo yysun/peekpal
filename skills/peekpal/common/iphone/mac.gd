@@ -312,5 +312,5 @@ func sync_audio() -> void:
 	if not audio or not current(): return
 	var levels := {}
 	for key in ["main","music","effects","muted","voice"]: levels[key] = mix.read(key)
-	levels.enabled = false # Voice stays on the Mac until the headline server is ready.
+	levels.enabled = false # Voice stays on the Mac.
 	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()

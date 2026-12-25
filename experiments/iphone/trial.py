@@ -177,9 +177,6 @@ def main(home):
     wait_for("reopen.log","iPhone resumed",25)
     wait_for("restart.log","Source watching")
     wait_for("restart.log","Flags [true, true, false]")
-    fake = home/"fake_voice"
-    fake.write_text("#!/bin/sh\nread -r line\nprintf '\\300\\135\\000\\000'\nexec /bin/dd if=/dev/zero bs=48000 count=5 2>/dev/null\n")
-    fake.chmod(0o700)
     press("audio")
     wait_for("reopen.log","After audio")
     time.sleep(.3)

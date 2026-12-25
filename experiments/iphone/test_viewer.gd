@@ -41,14 +41,15 @@ func _process(_delta: float) -> bool:
 			"interrupt":
 				for replacement in ["private/path", ""]:
 					viewer.speech.speak("A pending line")
-					assert(not viewer.speech.worker.is_empty())
+					assert(viewer.speech.kokoro.saying > 0)
 					viewer.present_headline(replacement)
-					assert(viewer.speech.worker.is_empty() and viewer.speech.last == "")
+					assert(not viewer.speech.busy() and viewer.speech.last == "")
 				print("Local cancellation verified")
 			"audio":
 				assert(button.share.audio)
-				viewer.speech.python = folder.path_join("fake_voice")
-				viewer.speech.kokoro = true
+				viewer.speech.kokoro.available = true
+				viewer.speech.kokoro.set_process(false) # Takes lines, but starts no server and makes no sound.
+				viewer.settings.write("speaker","kokoro")
 				viewer.settings.set_main(62)
 				viewer.settings.set_muted(true)
 				viewer.settings.write("effects",25)

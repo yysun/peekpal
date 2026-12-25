@@ -66,7 +66,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 In the Mac window, open **Settings → Sound**. **Main**, **Music**, **Effects** and **Mute** apply to the paired phone on connection and as you change them. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
 
-Both speakers stay active by default. The Mac Sound controls apply to both devices. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. The Mac’s Voice page affects the Mac alone. Voice streaming is on hold until the headline voice server is ready.
+Both speakers stay active by default. The Mac Sound controls apply to both devices. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. The Mac’s Voice page affects the Mac alone. The phone does not play it yet.
 
 ```mermaid
 sequenceDiagram

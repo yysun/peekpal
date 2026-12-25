@@ -41,7 +41,7 @@ A headline starts to sound within about a second or two with either voice. Sever
 
 ### Kept
 
-- [ ] Pause, resume, volume while speaking, and waiting for a line in a replay work as before with Kokoro. The system voice is unchanged.
+- [ ] Pause, resume, volume while speaking, and waiting for a line in a replay work as before with Kokoro. The system voice reads as before, apart from the picked voice [below](#also-in-this-change): **Automatic** now takes the best installed one.
 - [ ] Without Kokoro and Qwen no server starts. Neither does one while reading is off.
 
 ## Constraints
