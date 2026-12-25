@@ -47,9 +47,9 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 ### Spoken headlines
 
-Press **V**, or use the Voice page of [Settings](#settings), to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. **M** and **Main** do not change the voice, which has its own volume. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
+Press **V**, or use the Voice page of [Settings](#settings), to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. **M** and **Main** do not change the voice, which has its own volume and its own mute. When nobody can hear a headline, no speech is made. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
 
-With [iPhone sharing](iphone.md#listen-on-the-phone), the phone follows the Mac Sound controls. Kokoro and Qwen are heard on both. The system voice and replays are heard on the Mac only.
+With [iPhone sharing](iphone.md#listen-on-the-phone), the phone follows the volumes on the Mac and has its own mutes for sound and for the voice. Kokoro and Qwen are heard on both. The system voice and replays are heard on the Mac only.
 
 Three voices can read. **System** is the voice that comes with your computer. It needs no setup and starts at once. **Kokoro** and **Qwen** sound more natural, run on macOS and need the setup below. Qwen needs Apple silicon and about 2.5 GB of memory while it reads. PeekPal uses Kokoro when it is installed and the system voice when it is not. The Voice page lets you pick another one, and lists the English and Mandarin voices installed on your computer. Picking one reads a short sample. **Automatic** uses the best quality installed. You can download more natural voices in the accessibility settings of macOS. Restart PeekPal to see them. Without a system voice for a language, its headlines stay silent. Kokoro and Qwen have a choice for English and one for Mandarin too, and each keeps its own: 28 English and 100 numbered Mandarin voices for Kokoro, 9 voices for Qwen. Picking one plays a sample. If nothing can read, **V** and the Voice page are hidden.
 
@@ -112,8 +112,8 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 | Page | What it has |
 | --- | --- |
 | Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
-| Sound | **Main**, **Music** and **Sound effects** (engine and wind), and mute. **M**, **−** and **+** change mute and Main. |
-| Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro, the system voice or Qwen. With the system voice, **English** and **Mandarin** pick one of the voices installed on your computer. **Volume** sets how loud it is. These hold for all projects. |
+| Sound | **Main**, **Music** and **Sound effects** (engine and wind), and mute. With a paired iPhone, each device has its own mute. **M**, **−** and **+** change the mute of the Mac and Main. Main leaves a muted Mac muted, unless it rises from 0. |
+| Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro, the system voice or Qwen. **English** and **Mandarin** pick one of its voices, or one of those installed on your computer for the system voice. **Volume** sets how loud it is. **Mute** silences the voice on this Mac or on a paired iPhone, apart from the mute on the Sound page. These hold for all projects. |
 | Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
 | Controls | The keys and mouse actions of the current view and of replay. |
 

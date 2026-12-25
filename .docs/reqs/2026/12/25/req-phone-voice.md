@@ -24,7 +24,7 @@ The user asked for all three on 25 December 2026, committed step by step. They f
 ### Mute per device
 
 - [ ] The Sound page mutes music and effects on the Mac and, once an iPhone is paired, on the iPhone. The Voice page does the same for the voice. The four mutes never change each other, and all are remembered. **M** mutes the sound of the Mac. **V** turns reading on and off for the project, as before.
-- [ ] Muting the voice stops it at once on that device, and unmuting lets the rest of the line be heard. It goes on on the other device.
+- [ ] Muting the voice stops it at once on that device, and unmuting lets the rest of the line be heard. It goes on on the other device. Only the system voice cannot go on, so muting ends its line.
 - [ ] When nobody can hear a line, none is made, and a replay does not wait. That is so with the voice muted on every connected device, and with the voice of the Mac muted for a replay or the system voice.
 - [ ] Changing Main does not unmute a muted Mac, except when it rises from 0. It never changes the voice.
 - [ ] The Voice page and, while reading is on, the footer show that the voice of the Mac is muted.

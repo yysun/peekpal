@@ -178,6 +178,18 @@ func run() -> void:
 	if not host.settings.read("muted") or not screen.mute.button_pressed: return fail(14)
 	screen.sliders.main.value = 60
 	if host.settings.read("muted") or screen.mute.button_pressed: return fail(15)
+	# Main leaves a muted Mac muted. Each of the four mutes is its own.
+	screen.mute.button_pressed = true
+	screen.sliders.main.value = 80
+	if not host.settings.read("muted") or host.settings.read("main") != 80: return fail(40)
+	screen.mute.button_pressed = false
+	screen.sliders.main.value = 60
+	if screen.mutes.phone_muted.visible or screen.mutes.phone_voice_muted.visible: return fail(41)
+	for one in screen.mutes:
+		screen.mutes[one].button_pressed = true
+		for other in screen.mutes:
+			if host.settings.read(other) != (other == one): return fail(42, one + " " + other)
+		screen.mutes[one].button_pressed = false
 	# Home: the time zone, then a city found by typing.
 	var city = host.view.city
 	city.zone = "Tokyo Standard Time"

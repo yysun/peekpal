@@ -25,6 +25,8 @@ var last := ""
 var live := false # Not a replay and not a sample.
 var held := false
 var level := 1.0 # From the settings.
+var muted := false # On this Mac.
+var elsewhere := func(): return false # Whether a phone would play a live line.
 var han := RegEx.create_from_string(r"\p{Han}")
 
 func _ready() -> void:
@@ -80,10 +82,20 @@ func toggle() -> void:
 # The system keeps the volume a line started with.
 func set_level(value: float) -> void:
 	level = value
-	for one in [kokoro, qwen]: one.set_level(value)
+	for one in [kokoro, qwen]: one.set_level(0.0 if muted else level)
 
+# A line goes on without sound, for the phone and in case it is unmuted. The system cannot do that.
+func set_muted(on: bool) -> void:
+	muted = on
+	set_level(level)
+	if muted: hush()
+
+func heard(now: bool) -> bool:
+	return not muted or (now and engine() != "system" and elsewhere.call())
+
+# A replay waits for this. It is heard on this Mac only.
 func busy() -> bool:
-	return enabled and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
+	return enabled and not muted and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
 
 func hold(value: bool) -> void:
 	held = value
@@ -107,6 +119,7 @@ func hush() -> void:
 func speak(text: String, now := false) -> void:
 	if not enabled or engine() == "" or text.is_empty() or text == last: return
 	cancel()
+	if not heard(now): return
 	var language := "zh" if han.search(text) else "en"
 	if engine() == "system":
 		speak_system(text, language)
@@ -145,6 +158,7 @@ func voice_for(language: String) -> String:
 
 # Lets the user hear a voice, also while reading is off.
 func sample(language: String) -> void:
+	if muted: return
 	cancel()
 	if engine() == "system": speak_system(SAMPLES[language], language)
 	elif engine() != "": served().speak(SAMPLES[language], language, picked[key(language)])

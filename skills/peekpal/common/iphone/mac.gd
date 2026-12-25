@@ -320,6 +320,7 @@ func send_event(event: String, clean: Dictionary) -> void:
 func bind_audio(settings, reader: Node) -> void:
 	mix = settings
 	speech = reader
+	speech.elsewhere = func(): return voice and state == "watching" and not mix.read("phone_voice_muted")
 	speech.line_started.connect(start_voice)
 	speech.line_sound.connect(func(bytes):
 		if line_open: for at in range(0,bytes.size(),Link.CHUNK): waiting.append(bytes.slice(at,at + Link.CHUNK)))
@@ -328,12 +329,14 @@ func bind_audio(settings, reader: Node) -> void:
 		line_open = false)
 	speech.line_stopped.connect(stop_voice)
 	mix.changed.connect(func(key):
-		if key in ["main","music","effects","muted","voice",""]: sync_audio())
+		if key in ["main","music","effects","phone_muted","voice","phone_voice_muted",""]: sync_audio())
 
 func sync_audio() -> void:
 	if not audio or not current(): return
 	var levels := {}
-	for key in ["main","music","effects","muted","voice"]: levels[key] = mix.read(key)
+	for key in ["main","music","effects","voice"]: levels[key] = mix.read(key)
+	levels.muted = mix.read("phone_muted")
+	if mix.read("phone_voice_muted"): levels.voice = 0
 	levels.enabled = false # For phones that wait for whole clips. Newer ones go by voice.start.
 	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()
 

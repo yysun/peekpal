@@ -26,7 +26,9 @@ var region := "All"
 var regions := {}
 var sliders := {}
 var amounts := {}
-var mute := Button.new()
+var mute: Button # The sound of this Mac.
+var mutes := {} # All four, by the name of their setting.
+var silent: Label
 var voice := {}
 var speakers := {}
 var no_kokoro: Label
@@ -151,7 +153,19 @@ func build_messages(page: Control) -> void:
 func build_sound(page: Control) -> void:
 	page.add_child(text("Music and sound effects play in the live Plane view.", 24, QUIET))
 	slider(page, "main", "Main"); slider(page, "music", "Music"); slider(page, "effects", "Sound effects")
-	mute.toggle_mode = true; mute.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; mute.toggled.connect(func(on): host.settings.set_muted(on)); page.add_child(mute)
+	mute_row(page, "muted", "phone_muted")
+	mute = mutes.muted
+
+# One switch for each device. That of the iPhone shows once one is paired.
+func mute_row(page: Control, mac: String, phone: String) -> void:
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
+	var name_it := text("Mute", 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
+	for one in [[mac, "This Mac"], [phone, "iPhone"]]:
+		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; row.add_child(b); mutes[one[0]] = b
+		b.toggled.connect(func(on):
+			if one[0] == "muted": host.settings.set_muted(on)
+			else: host.settings.write(one[0], on)
+			sync())
 
 # The tab shows only where something can read aloud.
 func build_voice(page: Control) -> void:
@@ -169,7 +183,9 @@ func build_voice(page: Control) -> void:
 			host.speech.sample(one[0]))
 		installed[one[0]] = menu
 	slider(page, "voice", "Volume")
-	page.add_child(text("On and Off hold for this project only, and V does the same. Voice and volume hold for all projects. The system voice takes a new volume from the next headline. Mute and Main on the Sound page do not change the voice.", 22, QUIET))
+	mute_row(page, "voice_muted", "phone_voice_muted")
+	silent = text("", 22, AMBER); page.add_child(silent)
+	page.add_child(text("On and Off hold for this project only, and V does the same. Voice and volume hold for all projects. The system voice takes a new volume from the next headline. The Sound page does not change the voice.", 22, QUIET))
 
 func slider(page: Control, key: String, title: String) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); page.add_child(row)
@@ -270,7 +286,13 @@ func sync() -> void:
 	for b in yours.values() + labels.values(): lock(b, fixed)
 	picker.visible = home == "city"; now.text = home_text()
 	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
-	mute.set_pressed_no_signal(host.settings.read("muted")); mute.text = "Muted, press to unmute" if mute.button_pressed else "Mute music and effects"
+	for key in mutes: mutes[key].set_pressed_no_signal(host.settings.read(key))
+	var phone: bool = host.iphone != null and host.iphone.share.verifier != ""
+	mutes.phone_muted.visible = phone; mutes.phone_voice_muted.visible = phone; lock(mutes.phone_voice_muted, host.speech.engine() == "system")
+	var notes := []
+	if host.settings.read("voice_muted"): notes.append("The voice is muted on this Mac, so you hear no samples either.")
+	if phone and host.speech.engine() == "system": notes.append("The iPhone reads with Kokoro or Qwen only.")
+	silent.text = " ".join(notes); silent.visible = not notes.is_empty()
 	tabs[PAGES.find("Voice")].visible = host.speech.choice != null; mark(voice, host.speech.enabled)
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
 	heavy.visible = host.speech.engine() == "qwen"; lock(speakers.qwen, not host.speech.qwen.available)

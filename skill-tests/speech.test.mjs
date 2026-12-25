@@ -196,6 +196,35 @@ func run():
 		await until(func(): return q.started)
 		host.present_headline(replacement)
 		assert(not s.busy() and s.last == "")
+	# The voice muted on this Mac, halfway and back. The mute of the sound does nothing to it.
+	host.settings.set_muted(true)
+	s.speak("Muted halfway.")
+	await until(func(): return q.started)
+	assert(is_equal_approx(q.volume_linear, 0.7))
+	host.settings.write("voice_muted", true)
+	assert(q.volume_linear == 0.0 and q.playing and not s.busy())
+	host.message = ""
+	host.footer()
+	assert(host.view.foot.text.contains("Voice muted on this Mac"))
+	host.settings.write("voice_muted", false)
+	assert(is_equal_approx(q.volume_linear, 0.7) and s.busy() and host.settings.read("muted"))
+	host.settings.write("voice_muted", true)
+	await until(func(): return q.saying == 0)
+	# Nobody hears it, so nothing is made: live, in a replay or as a sample. A phone changes that for a live line only.
+	s.speak("Unheard.", true)
+	assert(q.saying == 0)
+	s.elsewhere = func(): return true
+	s.speak("Unheard replay.")
+	s.sample("en")
+	assert(q.saying == 0)
+	s.speak("For the phone.", true)
+	assert(q.saying > 0 and not s.busy())
+	await until(func(): return q.playing)
+	assert(q.volume_linear == 0.0)
+	await until(func(): return q.saying == 0)
+	s.elsewhere = func(): return false
+	host.settings.write("voice_muted", false)
+	host.settings.set_muted(false)
 	# A server that dies after half a line: the next one reads it from the beginning.
 	s.speak("Half.")
 	await until(func(): return q.complete)
@@ -267,6 +296,6 @@ func run():
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
     {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n').replace(/start\n(?=zh serena)/, ''), 'start\nen Endless.\nzh 你好。\nen Early.\nen Paused.\nen Replaced by 12\nen Replaced by 0\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\nzh serena 标题读出来是这样的。\n')
+  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n').replace(/start\n(?=zh serena)/, ''), 'start\nen Endless.\nzh 你好。\nen Early.\nen Paused.\nen Replaced by 12\nen Replaced by 0\nen Muted halfway.\nen For the phone.\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\nzh serena 标题读出来是这样的。\n')
   assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
 })

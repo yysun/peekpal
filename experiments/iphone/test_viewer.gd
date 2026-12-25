@@ -51,14 +51,14 @@ func _process(_delta: float) -> bool:
 				viewer.speech.kokoro.set_process(false) # Takes lines, but starts no server and makes no sound.
 				viewer.settings.write("speaker","kokoro")
 				viewer.settings.set_main(62)
-				viewer.settings.set_muted(true)
+				viewer.settings.write("phone_muted",true)
 				viewer.settings.write("effects",25)
 				viewer.settings.write("music",50)
 				viewer.settings.write("voice",38)
 				viewer.set_voice(true)
 				assert(viewer.speech.enabled)
 				button.share.sync_audio()
-			"unmute": viewer.settings.set_muted(false)
+			"unmute": viewer.settings.write("phone_muted",false)
 			"silent": viewer.set_voice(false)
 			"story":
 				viewer.narrator.model = "fixture"

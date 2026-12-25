@@ -4,7 +4,7 @@ extends "res://common/story_cache.gd"
 signal changed(key: String)
 const Cities := preload("res://plane/cities.gd")
 const Voices := preload("res://common/voices.gd")
-const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true}
+const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "phone_muted":false, "voice_muted":false, "phone_voice_muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true}
 const SPEAKERS := ["kokoro", "system", "qwen"]
 const HOMES := ["auto", "zone", "city"]
 var chosen := {} # Also names this version does not know, for a newer one that shares the file.
@@ -27,7 +27,7 @@ func _init(home: String, user: String) -> void:
 func valid_value(key: String, value) -> bool:
 	match key:
 		"main", "music", "effects", "voice": return (value is float or value is int) and value >= 0 and value <= 100
-		"muted", "labels", "events": return value is bool
+		"muted", "phone_muted", "voice_muted", "phone_voice_muted", "labels", "events": return value is bool
 		"messages": return value is String and value in ["on", "cue", "off"]
 		"voice_en", "voice_zh": return value is String and value.length() < 300
 		"kokoro_en", "kokoro_zh", "qwen_en", "qwen_zh": return value is String and Voices.of(key).has(value)
@@ -66,11 +66,12 @@ func flush() -> void:
 	failed = not save(JSON.stringify({"version":1}.merged(chosen)))
 	if failed != before: changed.emit("failed")
 
-# --- Sound. The keys and the screen come here, so they always agree.
+# --- Sound. The keys and the screen come here, so they always agree. "muted" is the sound of this Mac. The voice has its own.
 
 func set_main(value: int) -> void:
+	var before: int = read("main")
 	write("main", clampi(value, 0, 100))
-	write("muted", value <= 0)
+	if value <= 0 or before == 0: write("muted", value <= 0) # Otherwise a muted Mac stays muted.
 
 func set_muted(on: bool) -> void:
 	if not on and read("main") == 0: write("main", 10)

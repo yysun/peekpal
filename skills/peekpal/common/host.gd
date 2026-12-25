@@ -83,7 +83,7 @@ func _ready() -> void:
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
 	settings.changed.connect(func(key):
 		if key in ["messages", "labels", "events", ""]: choose_words()
-		if key in ["voice", "speaker", ""] or speech.picked.has(key): tune_voice())
+		if key in ["voice", "voice_muted", "speaker", ""] or speech.picked.has(key): tune_voice())
 	tune_voice()
 	choose_words()
 	screen.host = self
@@ -96,6 +96,7 @@ func _ready() -> void:
 	speech.configure(client)
 	if iphone != null:
 		iphone.share.bind_audio(settings, speech)
+		iphone.share.changed.connect(func(): if screen.cover.visible: screen.sync())
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
@@ -192,7 +193,9 @@ func set_voice(on: bool) -> void:
 
 func tune_voice() -> void:
 	speech.set_level(settings.read("voice") / 100.0)
+	speech.set_muted(settings.read("voice_muted"))
 	speech.set_wanted(settings.read("speaker"))
+	if view != null: footer()
 	for key in speech.picked: speech.picked[key] = settings.read(key)
 
 func footer() -> void:
@@ -208,7 +211,7 @@ func footer() -> void:
 	if view.has_method("flight_note") and view.flight_note() != "": view.foot.text += "   ·   " + view.flight_note()
 
 	if message == "" and not replay.playing and speech.enabled:
-		view.foot.text += "   ·   V to mute voice"
+		view.foot.text += "   ·   Voice muted on this Mac" if speech.muted else "   ·   V to stop reading"
 
 func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words":

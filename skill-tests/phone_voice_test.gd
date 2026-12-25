@@ -112,6 +112,28 @@ func run() -> void:
 	speech.cancel()
 	await until(func(): return not phone.voice.opened)
 
+	# Four mutes. Those of the voice go on halfway, and touch neither the other device nor the sound.
+	speech.set_muted(true)
+	assert(speech.heard(true) and not speech.heard(false))
+	say("Long and muted.")
+	await until(func(): return phone.voice.started and speech.kokoro.started)
+	assert(speech.kokoro.volume_linear == 0.0 and phone.voice.volume_linear == 1.0 and phone.settings.gain("music") > 0.0)
+	settings.write("phone_voice_muted", true)
+	await until(func(): return phone.voice.volume_linear == 0.0)
+	assert(phone.voice.playing and phone.settings.gain("music") > 0.0 and not speech.heard(true))
+	settings.write("phone_voice_muted", false)
+	settings.write("phone_muted", true)
+	await until(func(): return phone.settings.gain("music") == 0.0)
+	assert(phone.voice.volume_linear == 1.0 and phone.voice.playing and settings.gain("music") > 0.0)
+	settings.write("phone_muted", false)
+	settings.set_muted(true)
+	await create_timer(0.3).timeout
+	assert(phone.settings.gain("music") > 0.0 and phone.voice.volume_linear == 1.0)
+	settings.set_muted(false)
+	speech.set_muted(false)
+	speech.cancel()
+	await until(func(): return not phone.voice.opened)
+
 	# Only what the phone shows, only live, and only while the source is watching.
 	mac.headline("Shown.", [])
 	for other in [["Something else.", true], ["Shown.", false]]:

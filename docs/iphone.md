@@ -64,9 +64,9 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-In the Mac window, open **Settings → Sound**. **Main**, **Music**, **Effects** and **Mute** apply to the paired phone on connection and as you change them. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
+In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Effects** apply to both devices, on connection and as you change them. **Mute** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
 
-Both speakers stay active by default. The Mac Sound controls apply to both devices. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
+Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 
 ```mermaid
 sequenceDiagram

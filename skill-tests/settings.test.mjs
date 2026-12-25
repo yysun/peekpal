@@ -22,7 +22,7 @@ test('settings work in every view, last for all projects and survive a damaged f
   assert.equal(launch('read'), fresh)
   assert.throws(() => readdirSync(folder), 'nothing is saved without a change')
   assert.equal(launch('use'), fresh + ' · end ' + changed)
-  assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, main: 60, music: 80, effects: 90, muted: false, home: 'city', city: 'Montreal, Canada', messages: 'on', labels: false, events: true })
+  assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, main: 60, music: 80, effects: 90, muted: false, phone_muted: false, voice_muted: false, phone_voice_muted: false, home: 'city', city: 'Montreal, Canada', messages: 'on', labels: false, events: true })
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
   const other = join(home, 'elsewhere')
   mkdirSync(other)

@@ -47,7 +47,7 @@ Rejected: complete clips as in 37411fc, which wait for the whole line; speech ma
 
 ### 3. Each device has its own mute. One commit
 
-- [ ] `settings.gd`, `settings_screen.gd`, `speech.gd`, `host.gd`, `engine.gd`, `mac.gd`. Tests: each combination, a line halfway on each device, a replay with the Mac muted and the phone listening, Main moved while the Mac is muted, old settings files.
+- [x] `settings.gd`, `settings_screen.gd`, `speech.gd`, `host.gd`, `engine.gd`, `mac.gd`. Tests: each combination, a line halfway on each device, a replay with the Mac muted and the phone listening, Main moved while the Mac is muted, old settings files.
 
 ### 4. Documents and the real phone
 
