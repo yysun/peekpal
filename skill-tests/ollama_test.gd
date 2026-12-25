@@ -22,11 +22,32 @@ func append(path: String, data: String) -> void:
 	f.seek_end()
 	f.store_string(data)
 
+# A point keeps its place. Only the ones Ollama names change, so Living Type rewrites nothing else.
+func places(stub) -> bool:
+	var bad := func(code: int) -> bool: print(stub.story.streams); quit(code); return false
+	var tell := func(name: String, number, words := "Now it works.") -> Array:
+		stub.story.merge({"meaningful":true,"headline":"News","context":"Clips edits videos.","workstreams":[{"quote":"","updates":number,"name":name,"changed":words,"open":""}]})
+		return stub.story.streams.map(func(p): return p.name)
+	stub.reset()
+	for name in ["Login","Search","Export","Build"]: tell.call(name,0)
+	var before: Array = stub.story.streams.duplicate(true)
+	if tell.call("登录",1,"登录可以使用。") != ["登录","Search","Export","Build"]: return bad.call(65) # A translated name.
+	if tell.call("search",2,"Search is faster.") != ["登录","Search","Export","Build"] or stub.story.streams[1].changed != "Search is faster.": return bad.call(66)
+	if stub.story.streams.slice(2) != before.slice(2): return bad.call(67)
+	# Another name in the same language is another goal, whatever the number says. It replaces the point unchanged for longest.
+	if tell.call("Startup",4) != ["登录","Search","Startup","Build"]: return bad.call(68)
+	if tell.call("Sound",0) != ["登录","Search","Startup","Sound"]: return bad.call(69)
+	for number in [9,-1,"2",null]:
+		if tell.call("Sound",number,"Sound %s." % str(number)) != ["登录","Search","Startup","Sound"]: return bad.call(70)
+	return true
+
 # A picked language wins over that of the chats. Ollama still gets the story on screen as it is, and no topic is lost.
 func languages(stub) -> bool:
 	var bad := func(code: int) -> bool: quit(code); return false
 	var four := []
 	for name in ["Login","Search","Export","Build"]: four.append({"name":name,"changed":name+" works.","open":""})
+	var numbered := []
+	for i in 4: numbered.append({"point":i+1}.merged(four[i]))
 	stub.reset()
 	stub.story.headline = "Build works"
 	stub.story.context = "Clips edits videos."
@@ -41,7 +62,7 @@ func languages(stub) -> bool:
 		var both: Array = sent.call(case[1])
 		if not both[1].contains(case[2]) or both[1].contains(case[3]): return bad.call(58)
 		if both[0].contains("latest user request.") or both[0].contains("user’s language") or both[0].contains("choose the language") or both[0].contains("match the message") or not both[0].contains("whatever language the chats"): return bad.call(59) # Nothing speaks against it.
-		if not both[1].contains(JSON.stringify({"headline":"Build works","workstreams":four},"",false)): return bad.call(60)
+		if not both[1].contains(JSON.stringify({"headline":"Build works","workstreams":numbered},"",false)): return bad.call(60)
 		if not both[1].contains("About the project"): return bad.call(61) # The project line is asked for again.
 	stub.language = "zh"
 	var reply := {"meaningful":true,"headline":"登录完成","context":"剪辑视频。","workstreams":[{"name":"Login","changed":"登录已经可以使用。","open":""}]}
@@ -155,7 +176,7 @@ func run() -> void:
 	stub.generate(evidence)
 	if stub.calls.size() != before+1 or stub.calls[-1][0] != "show": return quit(8)
 	stub.remote = false
-	if not languages(stub): return
+	if not places(stub) or not languages(stub): return
 	stub.reset()
 	for update in oracle.updates: stub.story.merge(update)
 	if stub.story.streams != oracle.expected.streams or stub.story.context != oracle.expected.context or stub.story.headline != oracle.expected.headline: return quit(9)

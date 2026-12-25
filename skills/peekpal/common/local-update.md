@@ -14,6 +14,7 @@ When a topic changes, include the following fields.
 
 - "workstreams": only the one or two goals that the new messages changed. A workstream is an outcome someone wants, not a chat or a file.
   - "quote": first copy, word for word, the one or two sentences from a new agent message that show the change. Prefer the newest answer.
+  - "updates": the "point" number of the workstream on screen whose name still fits this change. The same goal in other words, or its next step, fix or test, is the same point. If the change is about something else, no name fits: use 0. Never put a change under a name that does not describe it.
   - "name": 1 to 3 words for the specific goal, such as "Login timeout" or "Faster search". Never a generic label such as "Core functionality", "Development" or "Updates". If a workstream already on screen covers the same goal, reuse its name in the user’s language.
   - "changed": one sentence, at most 18 words. Say what the quote says and nothing more. Keep every "not", "still" and "only".
   - "open": one sentence, at most 12 words. The decision, check or work that remains. Write the equivalent of "Complete." in the user’s language only if the chat says nothing is left.

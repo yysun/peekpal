@@ -10,6 +10,8 @@ const PROMPT := "res://common/local-update.md"
 var headline := ""
 var context := ""
 var streams := []
+var ages := {} # When each point last changed, by its place. A restored story has none yet.
+var age := 0
 var language := "auto" # Or "en" or "zh", picked in the settings.
 var unsafe: RegEx
 
@@ -74,8 +76,10 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 	if not streams.is_empty():
 		var owners: Array = evidence.get("owners",[])
 		var previous := {"headline":redact(headline,owners),"workstreams":streams.duplicate(true)}
-		for point in previous.workstreams:
-			for field in point: point[field] = redact(point[field],owners)
+		for i in previous.workstreams.size():
+			var point := {"point":i + 1}
+			for field in previous.workstreams[i]: point[field] = redact(previous.workstreams[i][field],owners)
+			previous.workstreams[i] = point
 		content += "\n\n## On screen now\n\n" + JSON.stringify(previous,"",false)
 	var text := {"type":"string"}
 	var fields := {"meaningful":{"type":"boolean"},"headline":text}
@@ -88,6 +92,7 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions)
 	if hint != "": content += "\n\n" + hint
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}
+	if not streams.is_empty(): parts = {"quote":text,"updates":{"type":"integer","enum":range(streams.size() + 1)},"name":text,"changed":text,"open":text}
 	fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
 	return {"model":model,"stream":false,"think":false,"keep_alive":"1m",
 		"format":{"type":"object","properties":fields,"required":fields.keys()},
@@ -114,27 +119,41 @@ func merge(reply: Dictionary, asks := "") -> bool:
 		update_topics(reply)
 	return true # A repeated headline still represents a new agent message.
 
+func chinese(text: String) -> bool: return RegEx.create_from_string(r"\p{Han}").search(text) != null
+
 func update_topics(reply: Dictionary) -> bool:
 	if reply.workstreams.is_empty() or reply.workstreams.size() > 2: return false
 	var next := streams.duplicate(true)
 	var touched := []
+	var stamps := ages.duplicate()
 	for item in reply.workstreams:
 		if not item is Dictionary: return false
 		var name := clean(item.get("name"))
 		var detail := clean(item.get("changed"),true)
 		var todo := clean(item.get("open"),true)
 		if name.is_empty() or detail.is_empty() or (item.get("open","") != "" and todo.is_empty()): return false
-		var at := next.find_custom(func(old): return old.name.to_lower() == name.to_lower())
+		# Ollama says which point on screen it means. Having to choose keeps it from giving one goal many names. Its number
+		# counts alone only for a translated name. With another name in the same language it was wrong when tried.
 		var entry := {"name":name,"changed":detail,"open":todo}
-		if at == -1: next.append(entry)
-		else:
-			entry.name = next[at].name
-			next[at] = entry
+		var number = item.get("updates",0)
+		var at := int(number) - 1 if (number is float or number is int) and number >= 1 and number <= streams.size() else -1
+		if at == -1 or next[at].name in touched or chinese(next[at].name) == chinese(name):
+			at = next.find_custom(func(old): return old.name.to_lower() == name.to_lower())
+			if at != -1: entry.name = next[at].name
+		if at == -1 and next.size() < 4:
+			next.append(entry)
+			at = next.size() - 1
+		elif at == -1:
+			# The new point takes the place of the one unchanged for longest. The others stay where they are, so Living Type leaves them alone.
+			for i in next.size():
+				if not next[i].name in touched and (at == -1 or stamps.get(i,0) < stamps.get(at,0)): at = i
+		next[at] = entry
+		stamps[at] = age + 1
 		touched.append(entry.name)
-	while next.size() > 4:
-		next.remove_at(next.find_custom(func(old): return not old.name in touched))
 	if streams == next and context != "": return false
 	streams = next
+	ages = stamps
+	age += 1
 	if context.is_empty(): context = clean(reply.get("context"),true)
 	return true
 

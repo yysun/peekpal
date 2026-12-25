@@ -91,6 +91,13 @@
         "quote": {
          "type": "string"
         },
+        "updates": {
+         "type": "integer",
+         "enum": [
+          0,
+          1
+         ]
+        },
         "name": {
          "type": "string"
         },
@@ -103,6 +110,7 @@
        },
        "required": [
         "quote",
+        "updates",
         "name",
         "changed",
         "open"
@@ -128,7 +136,7 @@
     },
     {
      "role": "user",
-     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":5,\"appended\":true,\"kind\":\"answer\",\"text\":\"The new model selector lists two local chat models.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Replay stays aligned\",\"workstreams\":[{\"name\":\"Replay\",\"changed\":\"The replay controls and view picker now stay aligned in all four views.\",\"open\":\"Complete.\"}]}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":5,\"appended\":true,\"kind\":\"answer\",\"text\":\"The new model selector lists two local chat models.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Replay stays aligned\",\"workstreams\":[{\"point\":1,\"name\":\"Replay\",\"changed\":\"The replay controls and view picker now stay aligned in all four views.\",\"open\":\"Complete.\"}]}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
    ]
   }
@@ -225,6 +233,13 @@
         "quote": {
          "type": "string"
         },
+        "updates": {
+         "type": "integer",
+         "enum": [
+          0,
+          1
+         ]
+        },
         "name": {
          "type": "string"
         },
@@ -237,6 +252,7 @@
        },
        "required": [
         "quote",
+        "updates",
         "name",
         "changed",
         "open"
@@ -262,7 +278,7 @@
     },
     {
      "role": "user",
-     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The wings stay steady in every view.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Wings under review\",\"workstreams\":[{\"name\":\"Wings\",\"changed\":\"Wings under review.\",\"open\":\"Complete.\"}]}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The wings stay steady in every view.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Wings under review\",\"workstreams\":[{\"point\":1,\"name\":\"Wings\",\"changed\":\"Wings under review.\",\"open\":\"Complete.\"}]}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
    ]
   }
@@ -277,6 +293,11 @@
     "open": "Check it."
    },
    {
+    "name": "Five",
+    "changed": "Five changed.",
+    "open": "Check it."
+   },
+   {
     "name": "Three",
     "changed": "Three changed.",
     "open": "Check it."
@@ -284,11 +305,6 @@
    {
     "name": "Four",
     "changed": "Four changed.",
-    "open": "Check it."
-   },
-   {
-    "name": "Five",
-    "changed": "Five changed.",
     "open": "Check it."
    }
   ]
