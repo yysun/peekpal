@@ -34,4 +34,4 @@ The viewer follows new sessions automatically. Resume the user's work without ex
 
 ## iPhone
 
-The macOS viewer offers **Pair iPhone** for one native companion on trusted Wi-Fi. Both devices confirm a code once. The phone receives live Codex and Claude Code progress, story headlines and up to four topics, activity and Git counts. Settings → Messages controls previews, tool labels and event words. Visible text can expose private details. Reopening the workspace resumes enabled sharing. Use the same button to stop or forget. Never confirm a code for the user.
+The macOS viewer offers **Pair iPhone** for one native companion on trusted Wi-Fi. The Mac shows a code, and the user confirms it once on the phone. The phone receives live Codex and Claude Code progress, story headlines and up to four topics, activity and Git counts. Settings → Messages controls previews, tool labels and event words. Visible text can expose private details. Reopening the workspace resumes enabled sharing. Use the same button to stop or forget. Never confirm a code for the user.

@@ -18,9 +18,8 @@ var tls: StreamPeerTLS
 var socket: WebSocketPeer
 var deadline := 0
 var verifier := ""
-var candidate := ""
-var mac_ok := false
-var phone_ok := false
+var candidate := "" # Becomes the phone's key. Its code shows from the start of pairing.
+var offered := false # A phone has the candidate. If it leaves, the next one gets another.
 var paired := false
 var display_requested := false
 var mirror := false
@@ -85,10 +84,20 @@ func toggle() -> void:
 		else:
 			enabled = true
 			next_check = 0
+			prepare()
 	changed.emit()
 
+# Everything that the code is made of, before any phone is there.
+func prepare() -> void:
+	if verifier != "" or candidate != "": return
+	if pem == "":
+		key = crypto.generate_rsa(2048)
+		cert = crypto.generate_self_signed_certificate(key,"CN=peekpal.local,O=PeekPal,C=CA")
+		pem = cert.save_to_string()
+	candidate = crypto.generate_random_bytes(32).hex_encode()
+
 func reconnect() -> void:
-	if not enabled or candidate != "" or not current(): return
+	if not enabled or offered or not current(): return
 	shutdown()
 	next_check = 0
 
@@ -117,9 +126,9 @@ func drop() -> void:
 	waiting.clear()
 	line_open = false
 	line_sent = false
-	candidate = ""
-	mac_ok = false
-	phone_ok = false
+	if offered or not enabled: candidate = ""
+	offered = false
+	if enabled: prepare()
 	filter.turns.clear()
 	pending.clear()
 	socket = null
@@ -150,10 +159,6 @@ func listen() -> void:
 		shutdown()
 		problem = "Sharing ports in use. Stop sharing in the other PeekPal window."
 	else:
-		if pem == "":
-			key = crypto.generate_rsa(2048)
-			cert = crypto.generate_self_signed_certificate(key,"CN=peekpal.local,O=PeekPal,C=CA")
-			pem = cert.save_to_string()
 		address = ip
 		# EOF also arrives on abrupt viewer termination. Never leave a stale Bonjour alias.
 		var advertise := '/usr/bin/dns-sd -P PeekPal _peekpal._tcp local "$1" "$2" "$3" >/dev/null 2>&1 & child=$!; read -r line; kill "$child"'
@@ -164,15 +169,9 @@ func listen() -> void:
 			problem = "Could not advertise PeekPal with Bonjour."
 	changed.emit()
 
-func approve() -> void:
-	if candidate == "": return
-	mac_ok = true
-	finish()
-
+# The phone's owner compared the codes and tapped. The user chose this over a second click on the Mac, and accepts that
+# another device on the Wi-Fi could answer first while the pairing window is open.
 func finish() -> void:
-	if not mac_ok or not phone_ok:
-		changed.emit()
-		return
 	var digest := candidate.sha256_text()
 	if not store.remember(true,key,pem,digest):
 		problem = "Could not save pairing. Check the private PeekPal folder."
@@ -180,6 +179,7 @@ func finish() -> void:
 		return
 	verifier = digest
 	candidate = ""
+	offered = false
 	socket.send_text("accepted")
 	accept_phone()
 
@@ -244,12 +244,11 @@ func _process(_dt: float) -> void:
 	while socket.get_available_packet_count():
 		var packet := socket.get_packet().get_string_from_utf8()
 		if not paired:
-			if candidate != "" and packet == "confirmed" and not phone_ok:
-				phone_ok = true
+			if offered and packet == "confirmed":
 				finish()
 				return
-			if verifier == "" and candidate == "" and packet == "pair3":
-				candidate = crypto.generate_random_bytes(32).hex_encode()
+			if verifier == "" and not offered and packet == "pair3":
+				offered = true
 				problem = ""
 				deadline = now + 120000
 				socket.send_text("compare " + candidate)

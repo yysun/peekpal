@@ -85,14 +85,11 @@ def main(home):
     wait_for("viewer.log","Discovery reset")
     press("open")
     original = compare(1)
-    press("ok","phone")
-    time.sleep(.5)
     assert "Source " not in (run/"viewer.log").read_text()
     press("cancel")
     wait_for("viewer.log","Disconnected")
     press("open")
     assert compare(2) != original
-    press("ok")
     time.sleep(.5)
     assert "Source " not in (run/"viewer.log").read_text()
     press("ok","phone")
@@ -263,10 +260,9 @@ def main(home):
     wait_for("pinned.log","Discovery reset")
     press("forget","phone")
     wait_for("pinned.log","Compare ",25)
-    press("ok","phone")
     time.sleep(.5)
     assert (run/"pinned.log").read_text().count("Source watching")==1
-    press("ok")
+    press("ok","phone")
     wait_for("pinned.log","Source watching",25,2)
     for name in ["paused.log","pinned.log","reopen.log","viewer.log"]:
         assert "SCRIPT ERROR" not in (run/name).read_text()
@@ -283,7 +279,6 @@ def main(home):
     press("forget")
     press("open")
     wait_for("missing.log","Compare ",25)
-    press("ok")
     time.sleep(.5)
     assert "Source " not in (run/"missing.log").read_text()
     press("ok","phone")
@@ -299,7 +294,7 @@ def main(home):
     assert "SCRIPT ERROR" not in (run/"restart.log").read_text()
     close(mac)
     close(viewer,"phone")
-    print("Two-sided confirmation, recovery, cold restarts, isolation, pause, revoke and host pin passed")
+    print("Confirmation on the phone, recovery, cold restarts, isolation, pause, revoke and host pin passed")
 
 with tempfile.TemporaryDirectory() as folder:
     try:

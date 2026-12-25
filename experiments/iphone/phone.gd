@@ -138,7 +138,7 @@ func approve() -> void:
 	if candidate == "" or socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
 	approved = true
 	confirm.hide()
-	pairing.text = "Confirm on your Mac"
+	pairing.text = "Connecting…"
 	socket.send_text("confirmed")
 
 func retry_now() -> void:
@@ -289,7 +289,7 @@ func _process(_dt: float) -> void:
 			candidate = packet.substr(8)
 			var code := Link.code(pem,candidate)
 			pairing.text = "Check the code on your Mac\n%s   %s   %s" % [code.left(4),code.substr(4,4),code.right(4)]
-			view.foot.text = "Confirm on both devices only if the codes match."
+			view.foot.text = "Tap Codes match only if your Mac shows this same code."
 			reconnect.hide()
 			confirm.show()
 			deadline = now + 120000

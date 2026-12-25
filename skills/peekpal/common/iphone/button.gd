@@ -17,6 +17,7 @@ func attach(reader: Node) -> void:
 	focus_mode = Control.FOCUS_NONE
 	add_child(dialog)
 	dialog.title = "Pair iPhone"
+	dialog.exclusive = false # The viewer, and the settings this window points to, stay usable.
 	dialog.dialog_autowrap = true
 	dialog.dialog_hide_on_ok = false
 	dialog.min_size = Vector2i(760,330)
@@ -41,12 +42,18 @@ func attach(reader: Node) -> void:
 func open() -> void:
 	if not share.enabled and share.verifier == "" and not share.broken: share.toggle()
 	refresh()
-	dialog.popup_centered()
+	if dialog.visible:
+		dialog.grab_focus()
+		return
+	# Above the pickers at the bottom right, away from the headline and most of the plane. It can be dragged.
+	dialog.reset_size()
+	var room := get_viewport_rect().size
+	dialog.get_ok_button().focus_mode = Control.FOCUS_ALL # The window gives it the focus as it opens.
+	dialog.popup(Rect2i(Vector2i(room) - dialog.size - Vector2i(24,78),dialog.size))
+	dialog.get_ok_button().focus_mode = Control.FOCUS_NONE # A stray Space must never stop sharing.
 
 func accept() -> void:
-	if share.candidate != "":
-		share.approve()
-	elif share.verifier != "":
+	if share.verifier != "":
 		share.toggle()
 		if share.problem == "": dialog.hide()
 
@@ -60,17 +67,17 @@ func refresh() -> void:
 	if share.stale: text = "Reopen PeekPal"
 	tooltip_text = "Share live activity for this workspace" if not share.enabled else "Manage sharing for this workspace"
 	forget.visible = known or share.broken
-	reconnect.visible = share.enabled and not comparing
+	reconnect.visible = share.enabled and not share.offered
 	dialog.get_cancel_button().text = "Close" if known or share.broken else "Cancel"
-	dialog.get_ok_button().visible = known or (comparing and not share.mac_ok)
-	dialog.ok_button_text = ("Stop sharing" if share.enabled else "Resume sharing") if known else "Codes match"
+	dialog.get_ok_button().visible = known
+	dialog.ok_button_text = "Stop sharing" if share.enabled else "Resume sharing"
 	if share.problem != "": dialog.dialog_text = share.problem
 	elif known:
 		var status := "Connected" if share.paired else "Waiting for your iPhone" if share.enabled else "Sharing stopped"
-		dialog.dialog_text = status + "\n\nReconnect retries with the saved pairing. Stop sharing keeps it. Forget iPhone removes access for this workspace."
+		var other := " If it is not yours, choose it now." if share.paired else ""
+		dialog.dialog_text = status + "\n\nReconnect retries with the saved pairing. Stop sharing keeps it. Forget iPhone removes access for this workspace." + other
 	elif comparing:
 		var code := share.Link.code(share.pem,share.candidate)
-		var prompt := "Confirm on your iPhone." if share.mac_ok else "Check that your iPhone shows this same code."
-		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nShare Codex and Claude Code headlines, visible previews, tool labels and Git counts when this workspace opens." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
-	else:
-		dialog.dialog_text = "Open PeekPal on your iPhone on the same Wi-Fi.\n\nThis includes progress headlines. Visible messages and tool labels may reveal project details. Review Settings → Messages first."
+		var prompt := "Same code on your iPhone? Tap Codes match there." if share.offered else "Open PeekPal on your iPhone and tap Connect."
+		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nThis shares headlines, visible messages, tool labels and Git counts, which may reveal project details. Review Settings → Messages first." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
+	else: dialog.dialog_text = "Close this window and click Pair iPhone again."

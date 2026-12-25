@@ -7,10 +7,10 @@ After setup, double-click **PeekPal.app** on the Mac and open **PeekPal** on you
 1. Use the Phase 4 builds on both devices. If you already have the Finder shortcut and the signed iPhone app, skip the [developer setup](#developer-setup). An older desktop installation can still open a window without a Pair button.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
 3. Open the Mac shortcut for the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Another worktree has its own pairing.
-4. Click **Pair iPhone** at the top of the viewer. Open PeekPal on the phone in landscape. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
+4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone in landscape and tap **Connect**. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
-6. If even one character differs, click **Cancel** on the Mac. Check the devices and network before trying again. The comparison expires after two minutes. Use the new value on both screens.
-7. If all 12 match, choose **Codes match** on both devices in either order. Close the Mac dialog once it says **Connected**. **Stop sharing** will disconnect the phone.
+6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.
+7. If all 12 match, tap **Codes match** on the phone. The Mac needs no second click. Close its window once it says **Connected**. If it says so but your phone does not, another device answered first: choose **Forget iPhone** at once.
 8. Look for **Live · Workspace**. USB is optional. A wall charger is fine. Start a new Codex task in that folder, for example ask Codex to run the project's tests. The phone restores the current headline or story. Previous activity and message previews do not replay.
 
 ## How an event reaches the screen
@@ -86,19 +86,20 @@ sequenceDiagram
   participant Mac as Mac viewer
   participant Phone as iPhone
   You->>Mac: Pair iPhone
+  Mac->>Mac: Make a candidate and show its code
   Mac-->>Phone: Bonjour name and public certificate
   Phone->>Mac: Request pairing over TLS
-  Mac->>Phone: Random candidate for this connection
-  Note over Mac,Phone: Both derive 12 characters from certificate and candidate
+  Mac->>Phone: The candidate, for this connection only
+  Note over Mac,Phone: Both derive the same 12 characters from certificate and candidate
   You->>Phone: Codes match
-  You->>Mac: Codes match
+  Phone->>Mac: Confirmed
   Mac->>Mac: Save identity, verifier and sharing choice
   Mac->>Phone: Accept pairing
   Phone->>Phone: Save certificate and credential
   Mac->>Phone: Source status, current headline and new events
 ```
 
-Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
+Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
 The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The Finder trial uses `experiments/iphone/.run/preferences`. The standard launcher normally uses `~/.peekpal`. Keep using the same launcher and folder. The iPhone stores the certificate and credential under the app's Library/Application Support. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
