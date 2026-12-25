@@ -5,3 +5,22 @@ Treat Codex and Claude Code as equal sources of workspace activity. Translate di
 ## Test window cleanup
 
 Run Godot headless when the check does not need a visible window. Track the processes each test starts and close its temporary windows on success, failure, timeout or cancellation. Verify cleanup before reporting completion. Leave the user's live viewer and unrelated development sessions running. Never quit every Godot process by name.
+
+## Release
+
+`npx github:yysun/peekpal` runs whatever is on GitHub's `main`, so pushing `main` releases it. Push only as part of a release, and only when the user asks for one. Keep unreleased work local or on a branch.
+
+1. Start on a clean `main` that contains `origin/main`. Read `git log <last tag>..HEAD` and make sure "Unreleased" in `CHANGELOG.md` covers every change users will notice.
+2. Choose the version: major when something users rely on is removed or breaks, minor for new features, patch for fixes only. Confirm it with the user.
+3. Bring the docs in line with those changes:
+   - `README.md` and `README.zh-CN.md`: features, controls, requirements and privacy. Both say the same thing.
+   - `docs/`: the guides the READMEs link to.
+   - `.docs/README.md`: an accurate row, status and link for each area, and removed paths under "Older paths". Leave the dated records as they are.
+4. Run `npm test` and `npm run test:e2e`. Stop if either fails. Report skipped tests and anything not tried on a real device, such as Windows or an iPhone.
+5. Set the version in `package.json`, `skills/peekpal/SKILL.md` and the pinned example in `docs/skill.md`. Rename "Unreleased" to `## X.Y.Z - YYYY-MM-DD`.
+6. Commit as `chore: release X.Y.Z`, then tag it with `git tag -a X.Y.Z -m "PeekPal X.Y.Z"`. Tags have no `v`.
+7. Show the user the version, changelog and test results. After they approve, run `git push --atomic origin main X.Y.Z`.
+8. Create the GitHub release from that changelog section with `gh release create X.Y.Z --verify-tag --title "PeekPal X.Y.Z" --notes-file <file>`.
+9. From a folder outside this repo, run `npx --yes "github:yysun/peekpal#X.Y.Z" nonsense`. It should install, print "Choose plane, voyage, kart or live-type" and exit with code 2, without opening a window. Check that `gh release list` marks the new version as Latest.
+
+Never move or reuse a pushed tag. Fix a bad release with a new patch version. PeekPal is not published on npm, and the iPhone app is not part of a release.
