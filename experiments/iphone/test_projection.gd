@@ -12,6 +12,14 @@ func _init() -> void:
 		if event == "tool.finished": assert(result.ok and result.kind == "tool" and result.tool == "2")
 		if event == "model.replied": assert(result.tokens.input == 321 and result.total.tokens.cacheRead == 4)
 	assert(filter.turns.is_empty())
+	for cost in [0.0, 1.25]:
+		d.total.costUsd = cost
+		assert(filter.project("model.replied",d).total.costUsd == cost)
+	for cost in [null, "private", -1.0, NAN, INF]:
+		d.total.costUsd = cost
+		assert(not filter.project("model.replied",d).total.has("costUsd"))
+	d.total.erase("costUsd")
+	filter = preload("res://common/iphone/project_events.gd").new()
 	for hidden in ["user.words","progress","answer"]:
 		assert(filter.project(hidden,d).is_empty())
 	d.kind = "command"

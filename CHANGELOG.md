@@ -9,6 +9,7 @@
 ### Fixed
 
 - Tapping a plane on the iPhone for a solo stunt now works when your finger moves a little.
+- The iPhone shows the estimated cost of a turn. It always said "cost unavailable" before.
 
 ## 3.0.0 - 2026-12-25
 

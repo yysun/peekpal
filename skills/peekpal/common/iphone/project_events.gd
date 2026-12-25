@@ -64,4 +64,7 @@ func project(event: String, data: Dictionary, mirror := false, words := false, l
 		out.total = counts(total, ["elapsedMs"])
 		out.total.tools = counts(total.get("tools"), ["finished"])
 		if total.get("tokens") is Dictionary: out.total.tokens = tokens(total.tokens)
+		# Without a known price the phone says so. Never send a zero in its place.
+		var cost = total.get("costUsd")
+		if (cost is int or cost is float) and cost >= 0 and cost <= 1e6: out.total.costUsd = float(cost)
 	return out

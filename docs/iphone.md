@@ -62,7 +62,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 
 Both sources use the same Mac reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the Mac. The companion keeps its own layout and stays live during Mac replay.
 
-**Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, timing and Git totals. The reader filters some sensitive content. Progress, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
+**Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals. The reader filters some sensitive content. Progress, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
 
 The updated phone requests the display stream on each authenticated connection. Earlier activity-only builds do not request text. If both devices retain their pairing files, the updated phone starts mirroring display text on reconnect without another code.
 

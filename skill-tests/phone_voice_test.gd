@@ -95,6 +95,17 @@ func run() -> void:
 		music.remaining[music.IDLE] = 0.0
 		if i == 0: await until(func(): return music.current != was)
 
+	# The same cost as on the Mac, for both agents. A model without a price has none.
+	for app in ["codex", "claude"]:
+		for cost in [[1.25, "≈ $1.25"], [null, "cost unavailable"]]:
+			var turn := "%s %s" % [app, cost[1]]
+			mac.forward("turn.started", {"app":app, "turn":turn})
+			mac.forward("model.replied", {"app":app, "turn":turn, "total":{"elapsedMs":1000, "costUsd":cost[0],
+				"tokens":{"input":900, "output":100, "cacheRead":0, "cacheWrite":0, "thinking":0}}})
+			await until(func(): return phone.view.act.meter.text.ends_with(cost[1]))
+			mac.forward("turn.finished", {"app":app, "turn":turn, "outcome":"completed"})
+			await until(func(): return phone.view.act.turns.is_empty())
+
 	# The same sound on both, at about the same time.
 	say("One line.")
 	await until(func(): return speech.kokoro.started)
