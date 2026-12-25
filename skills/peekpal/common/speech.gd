@@ -9,6 +9,7 @@ var worker := {}
 var pcm := PackedByteArray()
 var fade: Tween
 var held := false
+var level := 1.0 # From the settings.
 var started := 0
 var han := RegEx.create_from_string(r"\p{Han}")
 
@@ -22,6 +23,10 @@ func toggle() -> void:
 	enabled = not enabled
 	if not enabled: cancel()
 	if not choice.remember("kokoro" if enabled else ""): push_warning("Could not save speech preference.")
+
+func set_level(value: float) -> void:
+	level = value
+	if not (fade and fade.is_running()): volume_linear = level
 
 func busy() -> bool:
 	return enabled and (not worker.is_empty() or playing)
@@ -85,7 +90,7 @@ func _process(_delta: float) -> void:
 	clip.data = pcm.slice(4)
 	pcm.clear()
 	if fade: fade.kill()
-	volume_linear = 1.0
+	volume_linear = level
 	stream = clip
 	play()
 	stream_paused = held

@@ -30,6 +30,14 @@ func run():
 	key.keycode = KEY_V
 	assert(not host.speech.enabled)
 	assert(host.screen.keys.get_children().any(func(l): return l.text == "V"))
+	host.screen.open()
+	assert(host.screen.tabs[2].visible and host.screen.voice[false].button_pressed)
+	host.screen.voice[true].pressed.emit()
+	assert(host.speech.enabled and host.screen.voice[true].button_pressed)
+	host.screen.voice[false].pressed.emit()
+	assert(not host.speech.enabled)
+	host.screen.sliders.voice.value = 40
+	host.screen.close()
 	host._unhandled_key_input(key)
 	assert(host.speech.enabled)
 	host.narrator.model = "fixture"
@@ -53,6 +61,9 @@ func run():
 		await create_timer(0.04).timeout
 	assert(host.speech.playing)
 	assert(host.speech.stream.mix_rate == 24000)
+	assert(is_equal_approx(host.speech.volume_linear, 0.4))
+	host.settings.write("voice", 70)
+	assert(is_equal_approx(host.speech.volume_linear, 0.7))
 	assert(host.speech.stream.data.size() == 96000)
 	host._unhandled_key_input(key)
 	assert(host.speech.playing and host.speech.fade.is_running())

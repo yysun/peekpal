@@ -80,7 +80,10 @@ func _ready() -> void:
 		footer())
 	client.follow_project(arg)
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
-	settings.changed.connect(func(key): if key in ["messages", "labels", "events", ""]: choose_words())
+	settings.changed.connect(func(key):
+		if key in ["messages", "labels", "events", ""]: choose_words()
+		if key in ["voice", ""]: speech.set_level(settings.read("voice") / 100.0))
+	speech.set_level(settings.read("voice") / 100.0)
 	choose_words()
 	screen.host = self
 	add_child(screen)
@@ -171,9 +174,14 @@ func status(state: String, count: int) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and event.keycode == KEY_V and not event.is_command_or_control_pressed():
-		speech.toggle()
-		if replay.playing and speech.enabled: replay.read_pending = true
-		footer()
+		set_voice(not speech.enabled)
+
+# The V key and the Sound page both come here.
+func set_voice(on: bool) -> void:
+	if on == speech.enabled: return
+	speech.toggle()
+	if replay.playing and speech.enabled: replay.read_pending = true
+	footer()
 
 func footer() -> void:
 	view.foot.offset_right = 438 if replay.playing or replay.waiting else 690 # The replay controls are shorter while live.

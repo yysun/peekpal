@@ -3,7 +3,7 @@
 extends "res://common/story_cache.gd"
 signal changed(key: String)
 const Cities := preload("res://plane/cities.gd")
-const DEFAULTS := {"main":40, "music":100, "effects":100, "muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true}
+const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true}
 const HOMES := ["auto", "zone", "city"]
 var chosen := {} # Also names this version does not know, for a newer one that shares the file.
 var unsaved := false
@@ -24,7 +24,7 @@ func _init(home: String, user: String) -> void:
 
 func valid_value(key: String, value) -> bool:
 	match key:
-		"main", "music", "effects": return (value is float or value is int) and value >= 0 and value <= 100
+		"main", "music", "effects", "voice": return (value is float or value is int) and value >= 0 and value <= 100
 		"muted", "labels", "events": return value is bool
 		"messages": return value is String and value in ["on", "cue", "off"]
 		"home": return value is String and value in HOMES

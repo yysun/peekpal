@@ -4,7 +4,7 @@ extends CanvasLayer
 const City := preload("res://plane/city.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
-const PAGES := ["Home", "Sound", "Messages", "Controls"]
+const PAGES := ["Home", "Sound", "Voice", "Messages", "Controls"]
 const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
@@ -27,6 +27,7 @@ var regions := {}
 var sliders := {}
 var amounts := {}
 var mute := Button.new()
+var voice := {}
 var yours := {}
 var yours_text: Label
 var labels := {}
@@ -66,8 +67,8 @@ func _ready() -> void:
 		tab.pressed.connect(show_page.bind(i)); side.add_child(tab); tabs.append(tab)
 		var page := VBoxContainer.new(); page.add_theme_constant_override("separation", 18); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(page); pages.append(page)
-	build_home(pages[0]); build_sound(pages[1]); build_messages(pages[2])
-	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[3].add_child(keys)
+	build_home(pages[0]); build_sound(pages[1]); build_voice(pages[2]); build_messages(pages[3])
+	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[4].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
 	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
 	reset.pressed.connect(ask_reset); low.add_child(reset)
@@ -144,20 +145,28 @@ func build_messages(page: Control) -> void:
 	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
 
 func build_sound(page: Control) -> void:
-	page.add_child(text("Sound plays in the live Plane view.", 24, QUIET))
-	for one in [["main", "Main"], ["music", "Music"], ["effects", "Sound effects"]]:
-		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); page.add_child(row)
-		var name_it := text(one[1], 26, Color.WHITE); name_it.custom_minimum_size.x = 200; row.add_child(name_it)
-		var s := HSlider.new(); s.max_value = 100; s.step = 10; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.custom_minimum_size.y = 40; row.add_child(s)
-		var key: String = one[0]
-		s.value_changed.connect(func(value):
-			if key == "main": host.settings.set_main(int(value))
-			else: host.settings.write(key, int(value)))
-		# A slider has no focus ring of its own.
-		var amount := text("", 26, QUIET); amount.custom_minimum_size.x = 80; amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; row.add_child(amount)
-		s.focus_entered.connect(func(): name_it.add_theme_color_override("font_color", AMBER)); s.focus_exited.connect(func(): name_it.add_theme_color_override("font_color", Color.WHITE))
-		sliders[key] = s; amounts[key] = amount
+	page.add_child(text("Music and sound effects play in the live Plane view.", 24, QUIET))
+	slider(page, "main", "Main"); slider(page, "music", "Music"); slider(page, "effects", "Sound effects")
 	mute.toggle_mode = true; mute.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; mute.toggled.connect(func(on): host.settings.set_muted(on)); page.add_child(mute)
+
+# The tab shows only with Kokoro installed.
+func build_voice(page: Control) -> void:
+	page.add_child(text("Reads new headlines aloud in every view, also in a replay.", 24, QUIET))
+	voice = choices(page, "Read headlines", [[true, "On"], [false, "Off"]], func(on): host.set_voice(on); sync())
+	slider(page, "voice", "Volume")
+	page.add_child(text("On and Off hold for this project only, and V does the same. The volume holds for all projects. Mute and Main on the Sound page do not change the voice.", 22, QUIET))
+
+func slider(page: Control, key: String, title: String) -> void:
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); page.add_child(row)
+	var name_it := text(title, 26, Color.WHITE); name_it.custom_minimum_size.x = 200; row.add_child(name_it)
+	var s := HSlider.new(); s.max_value = 100; s.step = 10; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.custom_minimum_size.y = 40; row.add_child(s)
+	s.value_changed.connect(func(value):
+		if key == "main": host.settings.set_main(int(value))
+		else: host.settings.write(key, int(value)))
+	# A slider has no focus ring of its own.
+	var amount := text("", 26, QUIET); amount.custom_minimum_size.x = 80; amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; row.add_child(amount)
+	s.focus_entered.connect(func(): name_it.add_theme_color_override("font_color", AMBER)); s.focus_exited.connect(func(): name_it.add_theme_color_override("font_color", Color.WHITE))
+	sliders[key] = s; amounts[key] = amount
 
 # Only what works in this view.
 func fill_keys() -> void:
@@ -228,7 +237,8 @@ func sync() -> void:
 		b.add_theme_color_override("font_disabled_color", Color.WHITE if b.button_pressed else Color(QUIET, 0.45))
 	picker.visible = home == "city"; now.text = home_text()
 	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
-	mute.set_pressed_no_signal(host.settings.read("muted")); mute.text = "Muted, press to unmute" if mute.button_pressed else "Mute everything"
+	mute.set_pressed_no_signal(host.settings.read("muted")); mute.text = "Muted, press to unmute" if mute.button_pressed else "Mute music and effects"
+	tabs[PAGES.find("Voice")].visible = host.speech.choice != null; mark(voice, host.speech.enabled)
 	saved.text = "Could not save. These settings last until you close this window." if host.settings.failed else ""
 	reset.text = "Press again to reset everything" if sure > 0.0 else "Reset to defaults"
 
