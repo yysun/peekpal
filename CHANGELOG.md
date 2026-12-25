@@ -1,24 +1,29 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 - 2026-12-25
+
+PeekPal now has sound, spoken headlines, a settings screen and an iPhone companion you build yourself.
 
 ### Added
 
-- In live Plane, press **H** to fly home to your city and circle it. Press **H** again to move on.
-- Without a location, **H** and idle flight use the main city of your time zone.
-- **A settings screen.** Press **Escape** or click the gear. Pick your home, set Main, Music and Sound effects volumes, and see the keys that work in each view. Settings last across windows and projects.
+- **Music in every live view.** It follows what your agents do and keeps playing when you switch views. Each window starts with a random orchestral or jazz score. Plane also has engine and wind sounds. Sound is on at first: press **M** to mute, **−** and **+** for the volume. Replay has no music.
+- **Spoken headlines.** Press **V** to have new headlines read aloud in English or Mandarin. This is off at first. The computer's own voice needs no setup. On macOS you can [install Kokoro or Qwen](docs/skill.md#spoken-headlines) for more natural voices that run locally, and choose a voice for each language.
+- **A settings screen.** Press **Escape** or click the gear. Pick your home, set the volumes and the voice, and see the keys that work in each view. Settings last across windows and projects, except **Read headlines**, which is set for each project.
 - **Choose which messages show**, under Messages in settings: your messages (On, Cue or Off), tool labels, and event messages such as "edit" or "command failed". Changes apply at once.
+- **32 plane stunts.** In live Plane, click a plane for a solo stunt, press **Space** for the whole formation, or press **Q** to fly all 32 as an airshow.
+- **Fly home.** In live Plane, press **H** to fly to your city and circle it. Press **H** again to move on.
+- **Pair an iPhone** from the Mac viewer to watch live Plane on the phone over trusted Wi-Fi, with the same headlines, sound and Kokoro or Qwen voice. Sharing is off until you pair. There is no App Store app: you [build and sign it yourself](docs/iphone.md#developer-setup) with Xcode.
+- From a checkout, `npm run demo` plays a 20-second demo, `npm run test:e2e` checks all four views and `npm run record:stunts` records the stunts.
 
 ### Changed
 
-- Music follows agent activity across all four live views. Switching views keeps the soundtrack playing. **M**, **−** and **+** work in every view.
-
-- The iPhone pairing window no longer blocks the viewer. It opens at the bottom right, and settings, views and keys keep working beside it.
-- Pairing an iPhone takes one confirmation, on the phone. The Mac shows the code as soon as you click **Pair iPhone**.
-- The iPhone’s camera returns behind the plane when it reconnects.
-- The iPhone hides **Reconnect** while live. Tap the screen to show it.
-- Starting the voice no longer freezes a window on its old headline, without replay controls or iPhone sharing.
 - Voyage shows the start of your messages by default, as Plane does. Choose **Cue** for only "go!".
+- Without a location, idle flight uses the main city of your time zone.
+- Plane's coasts and mountains are smoother.
+
+### Removed
+
+- `npm run show:godot`. Use `npm run demo`.
 
 ## 2.1.0 - 2026-12-24
 

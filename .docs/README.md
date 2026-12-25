@@ -15,11 +15,12 @@ PeekPal is one Godot app with a Node launcher, in `skills/peekpal/`. It runs as 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
 | Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `scripts/live.mjs`, `scripts/runtime.mjs`, `inventory.cs` | [Skill](../docs/skill.md) | current |
+| Flight and sound | Plane stunts and airshow, engine, scores that follow activity in every live view · `plane/stunts.gd`, `plane/engine.gd`, `plane/music.gd`, `common/host.gd` | [Switch views](../docs/skill.md#switch-views) | current |
 | Settings | Home, volumes, which messages show, key list, what is saved · `common/settings.gd`, `common/settings_screen.gd`, `plane/city.gd` | [Settings](../docs/skill.md#settings) | current |
 | Local headlines | Optional Ollama stories from Codex chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
 | Spoken headlines | Kokoro, Qwen and system voices, the shared voice server, setup, privacy · `common/speech.gd`, `common/served_voice.gd`, `common/streamed_sound.gd`, `common/voices.gd`, `scripts/voice_server.py` | [Spoken headlines](../docs/skill.md#spoken-headlines) | current |
 | Terminal command | `npx github:yysun/peekpal`, versions · root `package.json`, `scripts/live.mjs` | [From a terminal](../docs/skill.md#from-a-terminal) | current |
-| Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests | [Development](../docs/skill.md#development) | current |
+| Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests, stunt recording · `skill-tests/` | [Development](../docs/skill.md#development), [Record the Plane stunts](../docs/reference.md#record-the-plane-stunts) | current |
 
 ## Experiments
 
@@ -38,6 +39,7 @@ Dated records keep the paths of their time. The server, its CLI and its four vie
 | `serve`, `watch`, `export`, `report`, `/stories`, `/history`, `usage.sqlite` | removed |
 | `docs/terminal.md` | [From a terminal](../docs/skill.md#from-a-terminal) |
 | `npm run test:skill` | `npm test` |
+| `npm run show:godot`, `skill-tests/show.mjs` | `npm run demo`, and `npm run test:e2e` for all four views |
 | `godot-views/`, `godot-common/`, `scripts/build-skill.sh` | `skills/peekpal/`, edited directly |
 
 ## Not yet covered

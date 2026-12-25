@@ -6,6 +6,8 @@
 
 Glance at a second screen to see what your agents are working on, what changed and when they finish. Choose one of four Godot views, replay what you missed or use an optional local model to explain the changes.
 
+**Take it with you on iPhone.** [Pair your phone](docs/iphone.md) with PeekPal on your Mac to watch live Plane over trusted Wi-Fi, with the same headlines, music and spoken voice from Kokoro or Qwen. You need to [build the app yourself](docs/iphone.md#developer-setup) with Xcode, as it is not in the App Store.
+
 [Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Optional AI narration](#optional-ai-narration)
 
 ![An orange plane and two blue planes fly over Australia past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
@@ -31,6 +33,8 @@ The first time, press **y** to let `npx` install it. PeekPal opens in **Plane**.
 In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop. Press **H** to fly home to your city, and again to move on. The first time, your system may ask for location permission. Without it, they fly to the main city of your time zone.
 
 Music follows your work across all four live views. In Plane, **Q** brings in the airshow score. **M** mutes or unmutes music and engine together. Use **−** and **+** to adjust both. Press **Esc** or click the gear for settings: your home city, separate music and effects volumes, which messages show, and all keys.
+
+Press **V** to have new headlines read aloud in English or Mandarin. This is off at first and works with your computer's own voice. On macOS you can add the more natural [Kokoro or Qwen voices](docs/skill.md#spoken-headlines), which also run locally.
 
 **3. Replay what you missed.** Press **1**, **2** or **3** for the last hour, day or week. **Space** pauses or resumes. **Esc** returns to live activity.
 
@@ -71,9 +75,9 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 ## Privacy and requirements
 
-On macOS, [Pair iPhone](docs/iphone.md) shares live Codex and Claude Code progress, story headlines and up to four topics, enabled previews and tool labels, activity and Git counts over trusted Wi-Fi. Sharing is off by default. Reopening that workspace resumes it until you stop it.
+On macOS, [Pair iPhone](docs/iphone.md) shares live Codex and Claude Code progress, story headlines and up to four topics, enabled previews and tool labels, activity and Git counts over trusted Wi-Fi. The iPhone app is not in the App Store. You [build and sign it yourself](docs/iphone.md#developer-setup) with Xcode. Sharing is off by default. Reopening that workspace resumes it until you stop it.
 
-PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane, Voyage and Living Type also show the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off in settings. Git commit effects include other worktrees of the same repository.
+PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane, Voyage and Living Type also show the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off in settings. With spoken headlines on, people nearby can hear project details. Git commit effects include other worktrees of the same repository.
 
 With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`.
 
