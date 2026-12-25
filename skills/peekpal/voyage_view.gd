@@ -41,6 +41,9 @@ func _process(d: float) -> void:
 	below.alpha = now.doing_alpha
 	mast.transform = Transform3D(ship.basis.orthonormalized(), ship.position)
 
+func headline_ready() -> bool:
+	return queue.is_empty() and clock >= busy_until
+
 func display_headline(text: String, points := [], about := "") -> void:
 	queue.clear()
 	busy_until = 0.0

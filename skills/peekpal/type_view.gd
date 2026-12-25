@@ -32,17 +32,18 @@ func _process(d: float) -> void:
 	if blocks.has("head"): # No light crosses your own words, also while they leave.
 		for l in blocks.head.pair: if l.get_theme_color("font_color") == act.YOU: l.material.set_shader_parameter("sweep", 0.0)
 
+func headline_ready() -> bool:
+	return not working and queue.is_empty() and clock >= busy_until
+
 func display_headline(text: String, points := [], about := "") -> void:
 	live_story = preload("res://common/story.gd").markdown(text, points, about)
-	if text == "": asked_story = ""
-	# Your message is drawn and read first, however fast the answer comes.
-	queue.assign([asked_story, live_story] if asked_story != "" and asked_story in queue else [live_story])
-	if asked_story == "": busy_until = 0.0
+	asked_story = ""
+	queue.assign([live_story])
+	busy_until = 0.0
 
 # Your message is the headline until the next one. The topics stay.
 func show_message(text: String, points := [], about := "") -> void:
 	var story: String = preload("res://common/story.gd").markdown(text, points, about)
-	if story == asked_story: return
 	asked_story = story; live_story = story
 	queue.assign([story]); busy_until = 0.0
 

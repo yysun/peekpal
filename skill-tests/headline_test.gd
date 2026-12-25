@@ -1,0 +1,74 @@
+extends SceneTree
+
+# Headless Godot cannot read pixels. Keep the real label swaps and timing.
+class TestType extends "res://type_view.gd":
+	func sample(b: Dictionary, _text: String, _pos: Vector2, _wide: float, _lines: int) -> Dictionary:
+		return {"tex":b.tex, "lines":1, "lh":80.0, "right":300.0, "h":80.0}
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	var host = load("res://main.tscn").instantiate()
+	root.add_child(host)
+	host.client.up = true
+	var n = host.narrator
+	n.model = "test"
+	n.asked_at = 1
+	var burst := ["Checking", "Checking", "Verified"]
+	for key in ["plane", "kart", "voyage", "live-type"]:
+		n.story.headline = ""
+		host.select_view(key, true)
+		if key == "live-type":
+			host.view.free()
+			host.view = TestType.new()
+			host.add_child(host.view)
+		var v = host.view
+		v.awake = 1.0
+		n.story.streams.assign([{"name":"Topic","changed":"First","open":""}])
+		for text in burst:
+			n.story.headline = text
+			if text == "Verified": n.story.streams[0].changed = "Last"
+			n.changed.emit()
+		var previous = null
+		for i in burst.size():
+			if host.showing.text != burst[i] or host.headlines.size() != 2-i: return quit(1)
+			if host.showing.points[0].changed != ("Last" if i == 2 else "First"): return quit(2)
+			match key:
+				"plane", "kart":
+					var h = v.pops.heads[-1]
+					if h.name != burst[i]: return quit(3)
+					if key == "plane":
+						if i == 1 and (h.root != previous or h.beam != 0.0): return quit(4)
+						v.check_headline = false
+					elif h.root == previous: return quit(5)
+					previous = h.root
+				"voyage":
+					v.tell(0.0)
+					var h = v.road.headline()
+					if h.story.head != burst[i] or h.root == previous: return quit(6)
+					previous = h.root
+				"live-type":
+					v.show_story(v.queue.pop_front())
+					if v.blocks.head.text != burst[i] or v.blocks.head.pair[0] == previous: return quit(7)
+					previous = v.blocks.head.pair[0]
+			if v.headline_ready(): return quit(8)
+			if key in ["plane", "kart"]: v.pops.heads[-1].age += 10.0
+			else: v.clock = v.busy_until + 0.1
+			host.advance_delivery()
+		if not host.showing.is_empty(): return quit(9)
+	# Switching midway must restore the active item, not the newest generated result.
+	host.select_view("plane")
+	for text in burst:
+		n.story.headline = text
+		n.changed.emit()
+	host.select_view("kart")
+	if host.view.pops.heads[-1].name != "Checking" or host.headlines.size() != 2: return quit(10)
+	for text in burst.slice(1):
+		host.view.pops.heads[-1].age = 10.0
+		host._process(0.01)
+		if host.view.pops.heads[-1].name != text: return quit(11)
+	n.choose("")
+	if not host.showing.is_empty() or not host.headlines.is_empty(): return quit(12)
+	print("ordered headlines passed")
+	quit()

@@ -75,8 +75,6 @@ func fold(text: String, tall: float, wide: float) -> PackedStringArray:
 
 # Words pop in one after another, then the parts of the story below them.
 func headline(p: Dictionary) -> void:
-	if not heads.is_empty() and heads[-1].name == p.head:
-		names(heads[-1], p, 0.0); return
 	var root := Node3D.new(); add_child(root); var tall := 3.6; var lines: PackedStringArray
 	for size in [3.4, 2.8, 2.2, 1.8]:
 		tall = size; lines = fold(p.head, tall, 42.0)

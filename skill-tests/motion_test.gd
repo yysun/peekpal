@@ -166,6 +166,10 @@ func headlines(host) -> bool:
 		data.merge(more)
 		host.client.dispatch({"state":"watching","count":1,"events":[{"event":event,"data":data}]})
 	var heads = host.view.pops.heads
+	var finish := func():
+		host.view.check_headline = false
+		heads[-1].age = 12.0
+		host.advance_delivery()
 	var done := {"outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}}
 	send.call("turn.started", "old")
 	send.call("progress", "old", {"text":"Old progress"})
@@ -174,12 +178,16 @@ func headlines(host) -> bool:
 	if heads.is_empty() or not heads[-1].name.ends_with("Old progress"): quit(45); return false
 	send.call("turn.finished", "old", done)
 	send.call("progress", "new", {"text":"Fresh progress"})
+	if heads[-1].name != "Old progress": quit(52); return false
+	finish.call()
 	if heads.is_empty() or heads[-1].name != "Fresh progress": quit(46); return false
 	send.call("user.followup", "new")
 	if heads.is_empty() or heads[-1].name != "Fresh progress": quit(47); return false
 	send.call("progress", "new", {"text":"Wings updated"})
 	send.call("turn.finished", "new", done)
+	finish.call()
 	if heads.is_empty() or heads[-1].name != "Wings updated": quit(48); return false
+	finish.call()
 	host.narrator.model = "test"
 	host.narrator.asked_at = Time.get_ticks_msec()
 	host.narrator.story.headline = "Old story"
@@ -194,6 +202,7 @@ func headlines(host) -> bool:
 	host.narrator.story.headline = "Fresh story"
 	host.narrator.changed.emit()
 	if heads.is_empty() or heads[-1].name != "Fresh story" or heads[-1].parts.get_child_count() == 0: quit(50); return false
+	finish.call()
 	host.narrator.model = ""
 	host.narrator.reset()
 	send.call("turn.finished", "story", done)
@@ -257,6 +266,10 @@ func fades(host) -> bool:
 		var d := {"turn":turn,"session":session,"app":"claude"}; d.merge(more)
 		host.client.dispatch({"state":"watching","count":2,"events":[{"event":event,"data":d}]})
 	var over := {"outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}}
+	var finish := func():
+		host.view.queue.clear()
+		host.view.asked_story = ""
+		host.advance_delivery()
 	var shown := func(text: String) -> bool: return text in host.view.live_story
 	tell.call("turn.started", 3, "z") # Someone else works all the time.
 	tell.call("turn.started", 1, "a")
@@ -265,7 +278,8 @@ func fades(host) -> bool:
 	if not shown.call("Dry the old paint") or host.view.asked_story == "": quit(41); return false
 	tell.call("progress", 1, "a", {"text":"The old paint is dry"})
 	# The answer waits until your message has been drawn.
-	if not shown.call("The old paint is dry") or host.view.queue.size() != 2 or not "Dry the" in host.view.queue[0]: quit(32); return false
+	if host.headlines.size() != 1 or not "The old paint is dry" in host.headlines[0].text or not "Dry the" in host.view.queue[0]: quit(32); return false
+	finish.call()
 	tell.call("turn.finished", 1, "a", over)
 	tell.call("turn.started", 2, "b") # Another session does not make it old.
 	if not shown.call("The old paint is dry") or host.stale(): quit(33); return false
@@ -273,10 +287,15 @@ func fades(host) -> bool:
 	tell.call("turn.started", 1, "c")
 	tell.call("user.words", 1, "c", {"text":"Now the tail"})
 	tell.call("turn.finished", 3, "z", over) # Old words, shown again without a new one, wait behind yours.
+	finish.call()
+	if not shown.call("Folding the paper"): quit(53); return false
+	finish.call()
 	if not shown.call("Now the tail"): quit(34); return false
 	tell.call("progress", 1, "c", {"text":"Mixing the new paint"})
+	finish.call()
 	if not shown.call("Mixing the new paint") or host.stale(): quit(35); return false
 	tell.call("turn.finished", 1, "c", over)
+	finish.call()
 	# With a model on, a story asked for before the message is still old. The topics stay.
 	host.narrator.model = "test"; host.narrator.story.headline = "Story"; host.narrator.story.streams.assign([{"name":"Wings","changed":"Painted","open":""}]); host.narrator.asked_at = 1
 	tell.call("turn.started", 1, "d")

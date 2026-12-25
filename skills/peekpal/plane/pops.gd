@@ -93,6 +93,7 @@ func fold(text: String, tall: float, wide: float) -> PackedStringArray:
 func headline(p: Dictionary) -> void:
 	if not heads.is_empty() and heads[-1].name == p.head:
 		names(heads[-1], p, 0.0)
+		heads[-1].read_until = heads[-1].age + SWEEP + 1.5
 		flash()
 		return
 	var root := Node3D.new(); add_child(root); var words := Node3D.new(); root.add_child(words); var tall := 0.0; var lines: PackedStringArray
@@ -106,7 +107,7 @@ func headline(p: Dictionary) -> void:
 		for word in lines[i].split(" ", false):
 			solid(word, bold, tall, Color(1.0, 0.96, 0.86), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "held": true, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
+	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
 
 # Light crosses the headline once for each message. A headline that has just come up is let in first.
 const SWEEP := 1.3

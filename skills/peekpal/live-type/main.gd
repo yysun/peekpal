@@ -188,10 +188,11 @@ func show_story(md: String) -> void:
 		keep["c%d" % i] = true; keep["o%d" % i] = true
 	for id in blocks:
 		if not keep.has(id) and blocks[id].text != "": todo.append([blocks[id], "", Vector2.ZERO, 1, 0.4, colw])
-	# Settled passages stay still: only text that changed, moved or was resized is rewritten.
+	# Rewrite every headline. Settled topics stay still unless their content or layout changes.
 	var ready: Array = []
 	for t in todo:
-		if t[0].text != t[1] or (t[1] != "" and t[0].place != [t[0].size, t[2], t[5]]): ready.append([t, await sample(t[0], t[1], t[2], t[5], t[3])])
+		if t[0].text != t[1] or (t[1] != "" and (t[0] == blocks.head or t[0].place != [t[0].size, t[2], t[5]])):
+			ready.append([t, await sample(t[0], t[1], t[2], t[5], t[3])])
 	var at := clock + 0.3; var after := at # Topics wait for the headline.
 	schedule.clear()
 	# With a new number of columns, everything below the headline moves at once, so nothing crosses or loses its heading.

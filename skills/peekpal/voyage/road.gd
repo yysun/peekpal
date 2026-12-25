@@ -52,13 +52,9 @@ func star(kind: String, x := -1.0) -> void:
 
 func headline() -> Dictionary: return heads[-1] if not heads.is_empty() else {}
 
-# A story. The same headline again is the same milestone with newer details.
+# Each delivery gets its own milestone, even when the words repeat.
 func story(md: String) -> bool:
-	var now := headline()
-	if not now.is_empty() and now.md == md: return false # Also once passed, as a reconnect sends the last story again.
 	var p: Dictionary = kit.parse(md)
-	if not now.is_empty() and now.held and now.story.head == p.head:
-		now.md = md; now.story = p; details(now, clock + 0.6); return true
 	release()
 	milestone(p, md, s + 250.0, true); return true
 

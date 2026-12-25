@@ -68,6 +68,12 @@ func run() -> void:
 		quit(10)
 		return
 	var expected = scene.client.visible_text
+	if scene.headlines.size() != 1 or scene.view.pops.heads[-1].name == expected:
+		return quit(16)
+	scene.view.check_headline = false
+	scene.view.pops.heads[-1].age = 10.0
+	scene.advance_delivery()
+	if scene.view.pops.heads[-1].name != expected: return quit(17)
 	if not expected.begins_with("Session "):
 		quit(7)
 		return

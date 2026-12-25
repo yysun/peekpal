@@ -6,6 +6,9 @@ func connect_stream() -> void:
 	replay = get_parent().replay
 	controls.replay = replay
 
+func headline_ready() -> bool:
+	return pops.heads.is_empty() or pops.heads[-1].age >= pops.READ
+
 func display_headline(text: String, points := [], _about := "") -> void:
 	if text.is_empty():
 		title.text = ""

@@ -75,10 +75,14 @@ func run() -> void:
 			{"name":"Playback","changed":"Playback works","open":""},
 			{"name":"Controls","changed":"Controls stay aligned","open":""}]}
 		await n.generate({"sessions":[{"messages":[{"kind":"answer","text":"Playback verified","appended":true}]}]})
+		if host.view.pops.heads[-1].name != "Checking playback": return quit(18)
+		host.view.check_headline = false
+		host.view.pops.heads[-1].age = 10.0
+		host.advance_delivery()
 		if host.live_text() != "Playback verified" or host.view.pops.heads[-1].name != "Playback verified": return quit(12)
 		if n.story.streams.size() != 4 or host.view.pops.heads[-1].parts.get_child_count() != 8: return quit(13)
 		var headlines := []
-		n.changed.connect(func(): headlines.append(host.view.pops.heads[-1].name))
+		n.changed.connect(func(): headlines.append(n.story.headline))
 		var points := n.story.streams.duplicate(true)
 		n.burst = true
 		append(probe.file,probe.burst)

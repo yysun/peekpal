@@ -16,6 +16,9 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
+# Keep each headline with the topics it arrived with, even across a view switch.
+var headlines: Array[Dictionary] = []
+var showing := {}
 var asked := "" # Your last message.
 var stale_since := 0 # When that made the headline old.
 
@@ -43,21 +46,28 @@ func _ready() -> void:
 	client.evidence_ready.connect(narrator.generate)
 	narrator.changed.connect(func():
 		if narrator.story.headline.is_empty():
-			# Changing models must also discard any old animated text.
+			clear_delivery()
 			if view != null: select_view(selected,true)
-		elif not replay.playing: display_live())
+		elif narrator.asked_at == 0:
+			if not replay.playing: display_live() # Restore is a snapshot, not a new message.
+		else: enqueue_headline(narrator.story.headline))
 	for label in VIEWS.values(): picker.add_item(label)
-	client.narration.connect(func(_text): # Before the replay hears of it, and also while one plays.
-		if client.saying and narrator.model == "": stale_since = 0)
+	client.narration.connect(func(text):
+		if narrator.model != "": return
+		if client.saying:
+			stale_since = 0
+			enqueue_headline(text)
+		elif not client.passing and text == "":
+			clear_delivery()
+			if not replay.playing: display_live())
 	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
 	replay.headline.connect(func(text):
-		if replay.playing: view.display_headline(text)
-		elif narrator.model == "": display_live()) # A story is drawn once, not again for each message.
+		if replay.playing: view.display_headline(text))
 	replay.switch_view.connect(func(back):
 		view.switch_view(back)
-		if not back: display_live())
+		if not back: resume_delivery())
 	replay.note.connect(func(text):
 		message = text
 		footer())
@@ -109,13 +119,14 @@ func select_view(key: String, force := false) -> void:
 		view.awake_to = 1.0 if client.up else 0.0
 		replay.past = view.past
 		if replay.playing: replay.seek(replay.spot)
-		else: display_live()
+		else: resume_delivery()
 		picker.select(VIEWS.keys().find(key))
 		get_window().title = "PeekPal · " + VIEWS[key]
 		footer()
 	print("view ", key)
 
 func reset_scene() -> void:
+	clear_delivery()
 	stale_since = 0
 	narrator.reset()
 	replay.go_live()
@@ -163,7 +174,40 @@ func receive(event: String, data: Dictionary) -> void:
 		footer()
 		print("active ", view.act.turns.size())
 
+func clear_delivery() -> void:
+	headlines.clear()
+	showing = {}
+
+func enqueue_headline(text: String, yours := false) -> void:
+	headlines.append({"text":text, "points":narrator.story.streams.duplicate(true), "about":narrator.story.context, "yours":yours})
+	advance_delivery()
+
+func present() -> void:
+	if showing.yours:
+		view.show_message(showing.text, showing.points, showing.about)
+	else:
+		view.display_headline(showing.text, showing.points, showing.about)
+	footer()
+
+func advance_delivery() -> void:
+	if replay.playing: return
+	if not showing.is_empty() and not view.headline_ready(): return
+	showing = {}
+	while not headlines.is_empty():
+		var item := headlines.pop_front() as Dictionary
+		if item.yours and not view.has_method("show_message"): continue
+		showing = item
+		present()
+		return
+
+func resume_delivery() -> void:
+	if showing.get("yours", false) and not view.has_method("show_message"): showing = {}
+	if not showing.is_empty(): present()
+	elif not headlines.is_empty(): advance_delivery()
+	else: display_live()
+
 func _process(d: float) -> void:
+	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
 	interval -= d
 	if interval > 0 or request.is_empty(): return
 	interval = 0.25
@@ -184,7 +228,7 @@ func live_text() -> String:
 # In Living Type your message is the headline, until something newer than it arrives.
 func ask(text: String) -> void:
 	asked = text; stale_since = Time.get_ticks_msec()
-	if not replay.playing and view.has_method("show_message"): display_live()
+	if view.has_method("show_message"): enqueue_headline(text, true)
 
 func stale() -> bool:
 	return stale_since > 0 and (narrator.model == "" or narrator.asked_at < stale_since)
