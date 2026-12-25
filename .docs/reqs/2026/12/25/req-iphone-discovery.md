@@ -1,3 +1,5 @@
+Superseded by [iPhone sharing](req-iphone-sharing.md) for pairing, temporary trust, disconnect and relaunch.
+
 # Resume a live flight
 The developer currently copies a ticket through Xcode and loses the feed on lock. On one trusted Wi-Fi with one Mac, open the installed native Plane app and get back to the current workspace after unlocking.
 

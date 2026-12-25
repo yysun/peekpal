@@ -1,3 +1,5 @@
+Superseded by [iPhone sharing](plan-iphone-sharing.md) for pairing, temporary trust, disconnect and relaunch.
+
 # Discover and resume Plane
 Base e9592e8213654bd5c82cf6310026e8a0768a890d. Keep changes in experiments/iphone. No public contract, data migration or new service. Replace the trial ticket and require matching builds. Roll back to the Phase 1 branch point for both endpoints.
 ## Phased Tasks

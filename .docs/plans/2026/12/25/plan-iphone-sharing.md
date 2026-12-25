@@ -41,3 +41,11 @@ Superseded by mirroring below. Initially the user selected “Show activity labe
 - [x] The first restored headline took 1399 and 2061 ms on two cold disposable Metal runs. Draw the Plane title during initial loading so the headline shader is ready before accepting any live events. Retest the same strict acknowledgement check.
 
 - [x] The user requires a single Mac display decision. Supersede separate narrator/reader subscriptions with the Mac host’s actual live presentation call for a headline and points, including clears. Forward the events accepted by host.receive. Keep transport projection and existing app privacy controls. Send the last presented headline on reconnect. Remove phone-side headline scheduling. The companion remains native live Plane. The user approved use of the already selected Mac Ollama for PeekPal headlines and points.
+
+- [x] Add Reconnect inside the existing Mac dialog while enabled and paired or waiting, restart listener and Bonjour using shutdown and next_check. Phone footer Connect/Reconnect forces lost and immediate fresh discovery while keeping trust. Hide during comparison. Confirm Forget Mac separately. No new forget-and-pair action. Test live forced retries both ways, missing credentials and manual recovery in isolated trial. Update guide. Run TT, ET, trial and signed physical test.
+
+## Final device checks
+
+- 0cf062c passed the isolated comparison and the real device displayed the saved Mac headline and four points. The first minute after a new pairing ran at 29.53 FPS. The normal Mac shortcut resumed with a 65 ms acknowledgement.
+- d2fed05 added manual retry after the user clarified both devices must be able to force a new connection. The update kept both records. The user confirmed both manual retries returned to Live. First headline acknowledgements were 66 and 100 ms. The trial now checks recovery with each record missing in turn.
+- One local timing check during simultaneous app launches exceeded one second at 1027 ms. The same strict check passed on rerun at 31–46 ms. TT passed 37 with one Windows skip.

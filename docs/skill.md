@@ -186,4 +186,4 @@ To add an agent, write one translator in `common/` that extends `agent_log.gd`, 
 
 ## iPhone
 
-On a Mac, use [Pair iPhone](iphone.md) in the viewer to share Codex activity and Git counts over trusted Wi-Fi. Pairing is optional and specific to this workspace. It resumes when reopened. Use the same button to stop or forget the phone.
+On macOS, [Pair iPhone](iphone.md) mirrors new Codex and Claude Code progress, story headlines and up to four topics, activity and Git counts on trusted Wi-Fi. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.

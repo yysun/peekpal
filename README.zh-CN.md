@@ -71,7 +71,7 @@ npx github:yysun/peekpal
 
 ## 隐私与运行要求
 
-在 Mac 上点击 [Pair iPhone](docs/iphone.md)，可通过可信 Wi-Fi 将新的 Codex 活动和 Git 统计传到一部运行 Plane 的 iPhone。默认关闭。配对后，重新打开该工作区会自动恢复共享，直到你手动停止。消息设置决定是否共享消息预览、进度及标签。
+在 Mac 上点击 [Pair iPhone](docs/iphone.md)，可通过可信 Wi-Fi 在手机上显示 Codex 和 Claude Code 的实时进度、摘要标题和最多四个主题、已开启的消息预览与工具标签、活动和 Git 统计。默认关闭。配对后，重新打开该工作区会自动恢复共享，直到你手动停止。
 
 PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上。Plane、Voyage 和 Living Type 还会显示[你所发消息的开头](docs/skill.md#your-messages-on-screen)，可以在设置中关闭。同一仓库中其他 Git 工作树的提交也会触发画面特效。
 
