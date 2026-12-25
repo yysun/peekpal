@@ -15,7 +15,7 @@ test('live and replay speech follow the displayed headline, pause, seek and mute
     const python = join(home, `.local/share/peekpal/${name}/venv/bin/python`)
     mkdirSync(dirname(python), {recursive:true})
     writeFileSync(python, `#!/usr/bin/env node
-const { appendFileSync, mkdirSync, rmSync } = require('node:fs'), { dirname } = require('node:path')
+const { appendFileSync, existsSync, mkdirSync, rmSync } = require('node:fs'), { dirname } = require('node:path')
 const [, , , script, engine, path] = process.argv
 if (!script.endsWith('voice_server.py')) process.exit(1)
 const note = text => appendFileSync(process.env.HOME + '/' + engine, text + '\\n')
@@ -26,12 +26,13 @@ require('node:net').createServer(link => {
   windows++; clearTimeout(timer)
   const send = (id, sound = Buffer.alloc(0), count = sound.length) => { const head = Buffer.alloc(8); head.writeUInt32LE(id, 0); head.writeUInt32LE(count, 4); link.write(Buffer.concat([head, sound])) }
   const rate = Buffer.alloc(4); rate.writeUInt32LE(24000); send(0, rate)
-  link.on('error', () => {}).on('close', () => { if (!--windows) timer = setTimeout(leave, 300, 0) })
+  link.on('error', () => {}).on('close', () => { if (!--windows) timer = setTimeout(leave, 2000, 0) })
   require('node:readline').createInterface({ input: link }).on('line', row => {
     const { id, language, text } = JSON.parse(row)
     if (!text) return
     note(language + ' ' + text)
     if (text === 'Die.') leave(1)
+    if (text === 'Half.' && !existsSync(process.env.HOME + '/half')) { appendFileSync(process.env.HOME + '/half', ''); send(id, Buffer.alloc(24000)); return setTimeout(leave, 100, 1) }
     if (text === 'Broken.') return send(id, undefined, 0xffffffff)
     if (/Codex|重播/.test(text)) return
     for (let i = 0; i < 4; i++) send(id, Buffer.alloc(24000))
@@ -198,6 +199,20 @@ func run():
 	s.speak("你好。")
 	assert(not q.stream_paused)
 	await until(func(): return not s.busy())
+	# A pause before the first sound holds too.
+	s.speak("Early.")
+	s.hold(true)
+	await until(func(): return q.complete)
+	await create_timer(0.3).timeout
+	assert(s.busy() and not q.playing)
+	s.hold(false)
+	await until(func(): return q.playing)
+	await until(func(): return not s.busy())
+	# A server that dies after half a line: the next one reads it from the beginning.
+	s.speak("Half.")
+	await until(func(): return q.complete)
+	assert(q.sound.size() == 96000)
+	await until(func(): return not s.busy())
 	# One bad line is no reason to give up a voice. A good one makes it forgotten.
 	for i in 2:
 		s.speak("Broken.")
@@ -229,8 +244,8 @@ func run():
 	quit()
 `)
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
-    {env,encoding:'utf8',timeout:25000})
+    {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\n')
+  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Early.\nen Half.\nstart\nen Half.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\n')
   assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
 })

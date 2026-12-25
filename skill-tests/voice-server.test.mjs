@@ -114,6 +114,20 @@ test('a vanished socket file makes room for a new server', { skip }, async t => 
   b.link.destroy()
 })
 
+test('a window that leaves before it is let in does no harm', { skip }, async t => {
+  const { path, start } = place(t)
+  const child = start(), a = await window(path)
+  await a.until(f => f.id === 0)
+  child.kill('SIGSTOP')
+  const brief = connect(path)
+  await once(brief, 'connect'); brief.destroy(); await sleep(100)
+  child.kill('SIGCONT')
+  a.say(1, 'still served'); await a.ended(1)
+  const b = await window(path); await b.until(f => f.id === 0)
+  const gone = once(child, 'exit'); a.link.destroy(); b.link.destroy()
+  assert.equal((await gone)[0], 0)
+})
+
 test('a folder that others can enter is refused', { skip }, async t => {
   const { path, start } = place(t)
   mkdirSync(join(path, '..')); chmodSync(join(path, '..'), 0o755)

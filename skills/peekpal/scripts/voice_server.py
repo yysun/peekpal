@@ -127,6 +127,12 @@ class Hub(threading.Thread):
         os.set_blocking(self.ring, False)
 
     def run(self):
+        try:
+            self.serve_windows()
+        finally:
+            os._exit(1)  # Without this thread the process would only keep the lock and the memory.
+
+    def serve_windows(self):
         while True:
             with self.change:
                 writing = [w.link for w in self.windows if w.out]
@@ -165,8 +171,12 @@ class Hub(threading.Thread):
             link = self.door.accept()[0]
         except OSError:
             return
-        link.setblocking(False)
-        link.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 18)
+        try:
+            link.setblocking(False)
+            link.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 18)
+        except OSError:  # Already gone. macOS refuses the option then.
+            link.close()
+            return
         window = Window(link)
         self.windows.append(window)
         if self.rate:
@@ -178,7 +188,7 @@ class Hub(threading.Thread):
             *lines, window.rest = (window.rest + data).split(b"\n")
             if lines:
                 job = json.loads(lines[-1])
-                window.job = {"id": int(job["id"]), "text": str(job["text"]), "language": "zh" if job["language"] == "zh" else "en"}
+                window.job = {"id": int(job["id"]) & 0xFFFFFFFF, "text": str(job["text"]), "language": "zh" if job["language"] == "zh" else "en"}
                 while len(window.out) > window.cut:  # What waits belongs to the replaced line. Never cut a frame.
                     window.out.pop()
                 if self.rate:  # May have been among them.
@@ -228,7 +238,7 @@ class Hub(threading.Thread):
         return True
 
     def next(self):
-        """Wait for a line. None when no window has been here for a while."""
+        """Wait for a line. Ends the process when no window has been here for a while."""
         with self.change:
             while True:
                 for window in self.windows:
@@ -239,9 +249,10 @@ class Hub(threading.Thread):
                         return window, job
                 rest = self.left + GRACE - time.monotonic()
                 if not self.windows and rest <= 0:
-                    if self.door:
-                        self.close_door()
-                    return None
+                    signal.alarm(60)
+                    if self.door and self.owns():
+                        self.path.unlink()
+                    os._exit(0)  # Holding the condition, so that no window gets in now.
                 self.change.wait(None if self.windows else rest)
 
 
@@ -268,11 +279,8 @@ def serve(make, path):
     signal.alarm(0)
     hub.loaded(voice.rate)
     while True:
-        found = hub.next()
+        window, job = hub.next()
         signal.alarm(60)
-        if not found:
-            os._exit(0)
-        window, job = found
         try:
             for sound in voice.speak(job["text"], job["language"]):
                 signal.alarm(60)

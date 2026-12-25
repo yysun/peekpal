@@ -56,3 +56,8 @@ Rejected: a TCP port, which other users and web pages could reach; one process f
 - **Two windows ask at once:** one waits for the other's line to be made. Accepted, as both would sound over each other anyway.
 
 No one-way changes: the stored settings gain one more value, which older versions read as the default.
+
+## Milestones
+
+- `3c9f23b`: the server, the windows and the documents. Focused tests passed.
+- Fixes after the first code review: a window that leaves before it is let in, a pause before the first sound, and a server that dies halfway through a line.

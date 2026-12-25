@@ -28,6 +28,7 @@ var bytes := PackedByteArray()
 var sound := PackedByteArray() # Mono, 16 bits.
 var played := 0 # Bytes of it handed to the player.
 var started := false
+var held := false # stream_paused is lost while nothing plays yet.
 var ahead := 0.7 # Seconds to have before playing, against gaps on a busy computer.
 var room := 0 # Free space of an empty buffer. Back at this, everything has played.
 var level := 1.0
@@ -98,6 +99,7 @@ func push_out() -> void:
 		sending = sending.slice(gone)
 
 func hold(value: bool) -> void:
+	held = value
 	stream_paused = value
 
 func set_level(value: float) -> void:
@@ -111,7 +113,8 @@ func cancel() -> void:
 	started = false
 	sound.clear()
 	played = 0
-	if stream_paused or not is_inside_tree():
+	if held or not is_inside_tree():
+		held = false
 		stream_paused = false
 		stop()
 	elif playing and not (fade and fade.is_running()):
@@ -123,7 +126,7 @@ func _process(delta: float) -> void:
 	if not on: return
 	if link: listen()
 	else: connect_up(delta)
-	if not on or saying == 0 or stream_paused: return
+	if not on or saying == 0 or held: return
 	if not complete: spent += delta # Since the last new sound.
 	if spent > 90.0: fail("The %s voice timed out." % engine)
 	else: play_on()
@@ -137,7 +140,8 @@ func connect_up(delta: float) -> void:
 	wait -= delta
 	if wait > 0.0: return
 	wait = 0.25
-	if DirAccess.dir_exists_absolute(path.get_base_dir()):
+	var folder := DirAccess.open(path.get_base_dir())
+	if folder and folder.file_exists(path.get_file()):
 		if not trusted: trusted = guard.private_path(path.get_base_dir(), true)
 		if not trusted:
 			fail("Cannot trust " + path.get_base_dir())
@@ -161,11 +165,11 @@ func connect_up(delta: float) -> void:
 func listen() -> void:
 	link.poll()
 	push_out()
-	var arrived := link.get_available_bytes()
-	while arrived > 0: # A socket holds only a few KB.
+	while link.get_status() == StreamPeerSocket.STATUS_CONNECTED: # A socket holds only a few KB.
+		var arrived := link.get_available_bytes()
+		if arrived <= 0: break
 		bytes.append_array(link.get_data(arrived)[1])
 		link.poll()
-		arrived = link.get_available_bytes()
 	unpack()
 	if not link: return
 	if link.get_status() == StreamPeerSocket.STATUS_CONNECTED: return
@@ -173,8 +177,11 @@ func listen() -> void:
 	lose()
 	starter = {}
 	trouble()
+	if saying == 0 or complete: return # All its sound is here.
 	if started: cancel()
-	elif on and saying > 0: send(job)
+	else:
+		sound.clear() # The new server begins again.
+		send(job)
 
 func unpack() -> void:
 	var at := 0
