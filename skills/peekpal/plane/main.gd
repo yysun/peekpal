@@ -14,6 +14,8 @@ var client: Node
 var act: Node2D
 var check_headline := false
 var flash := ColorRect.new()
+var city := preload("res://plane/city.gd").new()
+var marker := Label3D.new()
 var idle := 0.0 # Seconds without work or a new story, live only.
 var awake := 0.0
 var awake_to := 0.0
@@ -47,7 +49,20 @@ func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
 	earth = load("res://plane/earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
 	star = hire("codex"); star.join(null, star, true); star.speed = star.GLIDE
+	marker.text = "●  Your city"
+	marker.font = bold
+	marker.font_size = 38
+	marker.outline_size = 12
+	marker.modulate = AMBER
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.fixed_size = true
+	marker.pixel_size = 0.00055
+	marker.visible = false
+	add_child(marker)
 	film(0.0); hud(); connect_stream()
+
+func _exit_tree() -> void:
+	city.cancel()
 
 func air() -> Node3D:
 	var p: Node3D = load("res://plane/pops.gd").new(); p.earth = earth; p.bold = bold; p.thin = thin; add_child(p); return p
@@ -262,10 +277,20 @@ func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
+	var point := city.update(quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
+	# Wait for the globe before relocating. A late fix can arrive after zooming out.
+	if away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO
+	if point != Vector3.ZERO and point != earth.city:
+		for p in planes:
+			for line in p.tips: line.clear()
+	earth.set_city(point, star.s)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	star.step(d, awake, pops.unmet(star), null)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star)
-	film(d); earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
+	film(d)
+	marker.visible = point != Vector3.ZERO and away > 0.7 and point.dot(eye.position.normalized()) > 0.35
+	if marker.visible: marker.position = point * (earth.R + maxf(earth.height(point), 0.0) + 5.0)
+	earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
 	if check_headline and not pops.heads.is_empty():
 		var h: Dictionary = pops.heads[-1]
 		if h.root.is_visible_in_tree() and h.show > 0.9 and h.words.get_child_count() > 0 and h.words.get_child(0).scale.x > 0.5:

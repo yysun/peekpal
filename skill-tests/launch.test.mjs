@@ -49,6 +49,7 @@ function setup(t) {
   })
   for (const folder of [skill, join(app, 'MacOS'), project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
   for (const file of ['live.mjs', 'runtime.mjs']) cpSync(join(source, 'scripts', file), join(skill, 'scripts', file.replace('runtime', 'real')))
+  cpSync(join(source, 'location'), join(skill, 'location'), { recursive: true })
   writeFileSync(join(skill, 'project.godot'), '')
   writeFileSync(join(skill, 'scripts/runtime.mjs'), `export * from './real.mjs'\nexport const godot = () => ${JSON.stringify(join(app, 'MacOS/Godot'))}\n`)
   writeFileSync(join(app, 'MacOS/Godot'), FAKE, { mode: 0o755 })

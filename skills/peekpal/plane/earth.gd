@@ -10,6 +10,8 @@ var way: Array[Dictionary] = [] # One point per unit, with all that is needed to
 var first := -60 # The position of the first one. What is far behind is forgotten.
 var goals: Array = load("res://plane/land.gd").NAMES.map(func(n): return spot(n[2], n[1]))
 var aim := Vector3.ZERO
+var city := Vector3.ZERO
+const ORBIT := 20.0
 var seen: Array[Vector3] = []
 var veer := 0.0 # How far events still turn the way.
 var stops: Array[Vector3] = [] # Where balloons are.
@@ -30,12 +32,36 @@ func begin() -> void:
 	var dir: Vector3 = goals.pick_random(); var side := dir.cross(Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1))).normalized()
 	way = [{"dir": dir, "head": side, "curve": 0.0, "far": R + HIGH + 4.0, "climb": 0.0}]; aim = dir
 
+func set_city(point: Vector3, distance: float) -> void:
+	if point == city: return
+	city = point
+	# Move the route as a unit so the formation and camera keep their heading.
+	if city != Vector3.ZERO:
+		var rotation_to_city := Basis(Quaternion(at(distance).normalized(), city))
+		for sample in way:
+			sample.dir = rotation_to_city * sample.dir
+			sample.head = rotation_to_city * sample.head
+		veer = 0.0
+	bend(0.0, distance + 6.0)
+
+# Far away, steer towards the city. Near it, turn onto a clockwise tangent.
+func home_curve(dir: Vector3, head: Vector3, right: Vector3) -> float:
+	var distance := dir.angle_to(city) * (R + HIGH)
+	var bearing := atan2(city.dot(right), city.dot(head))
+	var tangent := atan2(16.0, distance - ORBIT)
+	var circle := smoothstep(50.0, 25.0, distance) / ORBIT
+	return clampf(angle_difference(tangent, bearing) * 0.12 + circle, -0.05, 0.07)
+
 # One unit further. The bend and the climb change slowly, as a sharp bend would throw the headline out of the picture.
 func grow() -> void:
 	var p: Dictionary = way[-1]; var dir: Vector3 = p.dir; var head: Vector3 = p.head; var right := head.cross(dir)
-	if aim.dot(head) < 0.0 or aim.dot(dir) > 0.995: aim = pick(dir, head)
-	var turn := clampf(veer * 0.15, -0.014, 0.014); veer -= turn
-	var curve := lerpf(p.curve, clampf(atan2(aim.dot(right), aim.dot(head)) * 0.03, -0.012, 0.012) + turn, 0.12)
+	var curve: float
+	if city != Vector3.ZERO:
+		curve = lerpf(p.curve, home_curve(dir, head, right), 0.25)
+	else:
+		if aim.dot(head) < 0.0 or aim.dot(dir) > 0.995: aim = pick(dir, head)
+		var turn := clampf(veer * 0.15, -0.014, 0.014); veer -= turn
+		curve = lerpf(p.curve, clampf(atan2(aim.dot(right), aim.dot(head)) * 0.03, -0.012, 0.012) + turn, 0.12)
 	var low := 0.0
 	for k in [[0, 0], [10, 0], [20, 0], [30, 0], [10, 10], [10, -10], [20, 10], [20, -10]]: low = maxf(low, height((dir * R + head * k[0] + right * k[1]).normalized()))
 	var want := maxf(HIGH + 3.0 * sin((first + way.size()) * 0.026), low + 13.0)

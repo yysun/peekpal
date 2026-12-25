@@ -35,6 +35,7 @@ test('every view opens, and the plane flies its stunts under a steady camera', {
   }
   for (const view of ['plane', 'voyage', 'kart', 'live-type'])
     assert.match(run('--quit-after', '5', '--', '--project=' + project, '--view=' + view), new RegExp(`^view ${view}$`, 'm'))
+  assert.match(run('--script', join(import.meta.dirname, 'city_test.gd'), '--', '--project=' + project, '--view=plane'), /idle flight passed/)
   assert.match(run('--script', join(import.meta.dirname, 'motion_test.gd'), '--', '--project=' + project), /inside camera: true/)
 })
 

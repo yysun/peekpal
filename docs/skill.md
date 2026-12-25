@@ -85,6 +85,12 @@ Every progress message of an agent becomes a headline as soon as it is in the lo
 
 When Claude’s app keeps a plan, every view shows the current step under the activity line, such as “step 2 of 6”. Codex logs no plan. Labels and steps follow the same rule for held-back text. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory, and the unfiltered messages of the last day so that a story can start at any time. They leave memory only when you select a model. It writes diagnostic counts and event types to its cache.
 
+## Idle flight
+
+After 90 quiet seconds in live Plane, the camera pulls back. PeekPal requests a single approximate device location for that idle period. With permission, the plane appears over **Your city** as the globe comes into view, then circles the marker until activity resumes. If the location arrives later, the plane moves there as soon as it is available. Replay never requests a location.
+
+The location helper rounds latitude and longitude to one decimal place. PeekPal keeps the destination in memory for the idle flight and does no city-name or IP lookup. If permission is denied, the fix is stale or inaccurate, or the helper is unavailable, the plane continues its usual flight. Building the optional helper on macOS requires Xcode or its Command Line Tools.
+
 ## Replay
 
 Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. **Space** pauses or resumes. Drag the slider to seek. **Escape** or **Live** returns to current activity. Live monitoring continues while replay is open. Replay uses local event timestamps, up to 5,000 recent events per session and up to 900 per playback. A partial replay is marked. No previous-visit tracking or automatic playback.
