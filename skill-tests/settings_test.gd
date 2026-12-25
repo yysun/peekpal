@@ -175,21 +175,21 @@ func run() -> void:
 	press(KEY_LEFT)
 	if values() != "50 80 90 false auto ": return fail(13, values())
 	screen.sliders.main.value = 0
-	if not host.settings.read("muted") or not screen.mute.button_pressed: return fail(14)
+	if not host.settings.read("muted") or screen.plays.muted.button_pressed: return fail(14)
 	screen.sliders.main.value = 60
-	if host.settings.read("muted") or screen.mute.button_pressed: return fail(15)
+	if host.settings.read("muted") or not screen.plays.muted.button_pressed: return fail(15)
 	# Main leaves a muted Mac muted. Each of the four mutes is its own.
-	screen.mute.button_pressed = true
+	screen.plays.muted.button_pressed = false
 	screen.sliders.main.value = 80
 	if not host.settings.read("muted") or host.settings.read("main") != 80: return fail(40)
-	screen.mute.button_pressed = false
+	screen.plays.muted.button_pressed = true
 	screen.sliders.main.value = 60
-	if screen.mutes.phone_muted.visible or screen.mutes.phone_voice_muted.visible: return fail(41)
-	for one in screen.mutes:
-		screen.mutes[one].button_pressed = true
-		for other in screen.mutes:
+	if screen.plays.phone_muted.visible or screen.plays.phone_voice_muted.visible: return fail(41)
+	for one in screen.plays:
+		screen.plays[one].button_pressed = false
+		for other in screen.plays:
 			if host.settings.read(other) != (other == one): return fail(42, one + " " + other)
-		screen.mutes[one].button_pressed = false
+		screen.plays[one].button_pressed = true
 	# Home: the time zone, then a city found by typing.
 	var city = host.view.city
 	city.zone = "Tokyo Standard Time"

@@ -112,8 +112,8 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 | Page | What it has |
 | --- | --- |
 | Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
-| Sound | **Main**, **Music** and **Sound effects** (engine and wind), and mute. With a paired iPhone, each device has its own mute. **M**, **−** and **+** change the mute of the Mac and Main. Main leaves a muted Mac muted, unless it rises from 0. |
-| Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro, the system voice or Qwen. **English** and **Mandarin** pick one of its voices, or one of those installed on your computer for the system voice. **Volume** sets how loud it is. **Mute** silences the voice on this Mac or on a paired iPhone, apart from the mute on the Sound page. These hold for all projects. |
+| Sound | **Main**, **Music** and **Sound effects** (engine and wind), and **Play on**, which picks where they are heard: this Mac, a paired iPhone or both. **M**, **−** and **+** change the mute of the Mac and Main. Main leaves a muted Mac muted, unless it rises from 0. |
+| Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro, the system voice or Qwen. **English** and **Mandarin** pick one of its voices, or one of those installed on your computer for the system voice. **Volume** sets how loud it is. **Play on** picks where the voice is heard, apart from the one on the Sound page. These hold for all projects. |
 | Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
 | Controls | The keys and mouse actions of the current view and of replay. |
 

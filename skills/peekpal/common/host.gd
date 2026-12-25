@@ -211,7 +211,7 @@ func footer() -> void:
 	if view.has_method("flight_note") and view.flight_note() != "": view.foot.text += "   ·   " + view.flight_note()
 
 	if message == "" and not replay.playing and speech.enabled:
-		view.foot.text += "   ·   Voice muted on this Mac" if speech.muted else "   ·   V to stop reading"
+		view.foot.text += "   ·   Voice off on this Mac" if speech.muted else "   ·   V to stop reading"
 
 func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words":

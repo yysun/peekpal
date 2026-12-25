@@ -205,7 +205,7 @@ func run():
 	assert(q.volume_linear == 0.0 and q.playing and not s.busy())
 	host.message = ""
 	host.footer()
-	assert(host.view.foot.text.contains("Voice muted on this Mac"))
+	assert(host.view.foot.text.contains("Voice off on this Mac"))
 	host.settings.write("voice_muted", false)
 	assert(is_equal_approx(q.volume_linear, 0.7) and s.busy() and host.settings.read("muted"))
 	host.settings.write("voice_muted", true)
