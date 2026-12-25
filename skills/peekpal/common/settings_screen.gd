@@ -30,6 +30,9 @@ var mute := Button.new()
 var voice := {}
 var speakers := {}
 var no_kokoro: Label
+var heavy: Label
+var system_part := VBoxContainer.new() # Only while the system voice reads.
+var installed := {} # A list of voices per language.
 var yours := {}
 var yours_text: Label
 var labels := {}
@@ -155,8 +158,18 @@ func build_sound(page: Control) -> void:
 func build_voice(page: Control) -> void:
 	page.add_child(text("Reads new headlines aloud in every view, also in a replay.", 24, QUIET))
 	voice = choices(page, "Read headlines", [[true, "On"], [false, "Off"]], func(on): host.set_voice(on); sync())
-	speakers = choices(page, "Voice", [["kokoro", "Kokoro"], ["system", "System"]], func(value): host.settings.write("speaker", value); sync())
+	speakers = choices(page, "Voice", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
 	no_kokoro = text("Kokoro is not installed, so the system voice reads. Kokoro sounds more natural and needs a separate setup on macOS.", 22, AMBER); page.add_child(no_kokoro)
+	heavy = text("Qwen stays loaded while reading is on and uses several GB of memory. After you turn it on, the first headline can take a while.", 22, AMBER); page.add_child(heavy)
+	system_part.add_theme_constant_override("separation", 18); page.add_child(system_part)
+	for one in [["en", "English"], ["zh", "Mandarin"]]:
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); system_part.add_child(row)
+		var name_it := text(one[1], 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
+		var menu := OptionButton.new(); menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL; menu.clip_text = true; row.add_child(menu)
+		menu.item_selected.connect(func(index):
+			host.settings.write("voice_" + one[0], menu.get_item_metadata(index))
+			host.speech.sample(one[0]))
+		installed[one[0]] = menu
 	slider(page, "voice", "Volume")
 	page.add_child(text("On and Off hold for this project only, and V does the same. Voice and volume hold for all projects. The system voice takes a new volume from the next headline. Mute and Main on the Sound page do not change the voice.", 22, QUIET))
 
@@ -172,6 +185,19 @@ func slider(page: Control, key: String, title: String) -> void:
 	s.focus_entered.connect(func(): name_it.add_theme_color_override("font_color", AMBER)); s.focus_exited.connect(func(): name_it.add_theme_color_override("font_color", Color.WHITE))
 	sliders[key] = s; amounts[key] = amount
 
+# Asked for only when the list shows, as the first answer takes a moment.
+func fill_voices() -> void:
+	system_part.visible = host.speech.engine() == "system"
+	if not system_part.visible or not pages[PAGES.find("Voice")].visible: return
+	for language in installed:
+		var menu: OptionButton = installed[language]
+		var all: Array = host.speech.installed(language)
+		menu.clear(); menu.disabled = all.is_empty()
+		menu.add_item("None installed" if all.is_empty() else "Automatic (%s)" % all[0].name); menu.set_item_metadata(0, "")
+		for v in all:
+			menu.add_item("%s (%s)" % [v.name, v.language]); menu.set_item_metadata(menu.item_count - 1, v.id)
+			if v.id == host.speech.picked[language]: menu.select(menu.item_count - 1)
+
 # Only what works in this view.
 func fill_keys() -> void:
 	for old in keys.get_children(): old.free()
@@ -185,6 +211,7 @@ func fill_keys() -> void:
 
 func show_page(index: int) -> void:
 	for i in pages.size(): pages[i].visible = i == index; tabs[i].set_pressed_no_signal(i == index)
+	fill_voices()
 
 # --- Home
 
@@ -240,8 +267,10 @@ func sync() -> void:
 	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
 	mute.set_pressed_no_signal(host.settings.read("muted")); mute.text = "Muted, press to unmute" if mute.button_pressed else "Mute music and effects"
 	tabs[PAGES.find("Voice")].visible = host.speech.choice != null; mark(voice, host.speech.enabled)
-	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro
-	lock(speakers.kokoro, not host.speech.kokoro); lock(speakers.system, not host.speech.system)
+	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
+	heavy.visible = host.speech.engine() == "qwen"; lock(speakers.qwen, not host.speech.qwen.available)
+	lock(speakers.kokoro, not host.speech.kokoro.available); lock(speakers.system, not host.speech.system)
+	fill_voices()
 	saved.text = "Could not save. These settings last until you close this window." if host.settings.failed else ""
 	reset.text = "Press again to reset everything" if sure > 0.0 else "Reset to defaults"
 

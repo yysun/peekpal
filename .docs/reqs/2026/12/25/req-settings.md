@@ -44,7 +44,7 @@ The user opens settings from any view, changes something, sees or hears it at on
 
 - [x] Three volumes from 0 to 100%: **Main**, **Music** and **Sound effects**. Main scales the other two. Sound effects are the engine and the wind, the only ones today.
 - [x] Music at 0% leaves the effects as they were, and the other way round.
-- [x] A mute switch silences everything and keeps all three volumes. The switch and Main always agree with **M**, **−** and **+**, whichever was used last. The keys leave Music and Sound effects alone.
+- [x] A mute switch silences everything and keeps all three volumes. (Superseded in part by [the voice server](req-voice-server.md): the voice came later and has its own switch and volume.) The switch and Main always agree with **M**, **−** and **+**, whichever was used last. The keys leave Music and Sound effects alone.
 - [x] All three volumes and mute carry over to the next window. The first start sounds as today: Main at 40%, the other two at 100%.
 
 ### Messages

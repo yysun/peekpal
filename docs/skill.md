@@ -49,9 +49,13 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 Press **V**, or use the Voice page of [Settings](#settings), to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. **M** and **Main** do not change the voice, which has its own volume. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
 
-Two voices can read. **Kokoro** sounds more natural, runs on macOS and needs the setup below. **System** is the voice that comes with your computer and needs no setup. PeekPal uses Kokoro when it is installed and the system voice when it is not. The Voice page lets you pick the system voice anyway. Without a system voice for a language, its headlines stay silent. If neither can read, **V** and the Voice page are hidden.
+Three voices can read. **System** is the voice that comes with your computer. It needs no setup and starts at once. **Kokoro** and **Qwen** sound more natural, run on macOS and need the setup below. Qwen needs Apple silicon and about 2.5 GB of memory while it reads. PeekPal uses Kokoro when it is installed and the system voice when it is not. The Voice page lets you pick another one, and lists the English and Mandarin voices installed on your computer. Picking one reads a short sample. **Automatic** uses the best quality installed. You can download more natural voices in the accessibility settings of macOS. Restart PeekPal to see them. Without a system voice for a language, its headlines stay silent. If nothing can read, **V** and the Voice page are hidden.
+
+Kokoro and Qwen stay loaded in a small voice server while reading is on. All your PeekPal windows share it. The first one starts it, and it ends about 15 seconds after the last one stops reading or closes. It opens no network port: windows reach it through a socket in `/tmp` that only your user can open. Headlines never appear in process arguments, logs or files. On an M5 Mac the first sound came after about 1.5 seconds with Kokoro and 0.5 seconds with Qwen. The first headline after you turn reading on also waits for the voice to load, up to about 10 seconds. A voice that keeps failing gives way to another one until you restart PeekPal.
 
 For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.
+
+For the optional Qwen setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/qwen/venv` with `mlx-audio[tts]==0.6.13`. Put all files of [mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit/tree/049ef77fe8816b536193c0c25f9a214d17921282), about 2 GB, in `~/.local/share/peekpal/qwen/model`. Keep its `speech_tokenizer` folder. Restart PeekPal.
 
 ## Install
 
@@ -107,7 +111,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 | --- | --- |
 | Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
 | Sound | **Main**, **Music** and **Sound effects** (engine and wind), and mute. **M**, **−** and **+** change mute and Main. |
-| Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro or the system voice, and **Volume** how loud it is, for all projects. |
+| Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro, the system voice or Qwen. With the system voice, **English** and **Mandarin** pick one of the voices installed on your computer. **Volume** sets how loud it is. These hold for all projects. |
 | Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
 | Controls | The keys and mouse actions of the current view and of replay. |
 

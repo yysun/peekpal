@@ -10,9 +10,36 @@ test('live and replay speech follow the displayed headline, pause, seek and mute
   const { home, project, env } = storyHome(t)
   const app = join(home, 'installed peekpal $test')
   install(app)
-  const python = join(home, '.local/share/peekpal/kokoro/venv/bin/python')
-  mkdirSync(dirname(python), {recursive:true})
-  writeFileSync(python, '#!/bin/sh\nread -r line\ntest -f "$2" || exit 1\necho "$3 $line" >> "$HOME/read"\nif [ "$3" = en ]; then printf "\\300\\135\\000\\000"; exec /bin/dd if=/dev/zero bs=48000 count=2; fi\nexec /bin/sleep 10\n', {mode:0o700})
+  // Stands in for scripts/voice_server.py. Notes what it gets. The text says how it answers.
+  for (const name of ['kokoro', 'qwen']) {
+    const python = join(home, `.local/share/peekpal/${name}/venv/bin/python`)
+    mkdirSync(dirname(python), {recursive:true})
+    writeFileSync(python, `#!/usr/bin/env node
+const { appendFileSync, mkdirSync, rmSync } = require('node:fs'), { dirname } = require('node:path')
+const [, , , script, engine, path] = process.argv
+if (!script.endsWith('voice_server.py')) process.exit(1)
+const note = text => appendFileSync(process.env.HOME + '/' + engine, text + '\\n')
+const leave = code => { rmSync(path, {force:true}); process.exit(code) }
+let windows = 0, timer
+mkdirSync(dirname(path), {recursive:true, mode:0o700}); rmSync(path, {force:true}); note('start')
+require('node:net').createServer(link => {
+  windows++; clearTimeout(timer)
+  const send = (id, sound = Buffer.alloc(0), count = sound.length) => { const head = Buffer.alloc(8); head.writeUInt32LE(id, 0); head.writeUInt32LE(count, 4); link.write(Buffer.concat([head, sound])) }
+  const rate = Buffer.alloc(4); rate.writeUInt32LE(24000); send(0, rate)
+  link.on('error', () => {}).on('close', () => { if (!--windows) timer = setTimeout(leave, 300, 0) })
+  require('node:readline').createInterface({ input: link }).on('line', row => {
+    const { id, language, text } = JSON.parse(row)
+    if (!text) return
+    note(language + ' ' + text)
+    if (text === 'Die.') leave(1)
+    if (text === 'Broken.') return send(id, undefined, 0xffffffff)
+    if (/Codex|重播/.test(text)) return
+    for (let i = 0; i < 4; i++) send(id, Buffer.alloc(24000))
+    if (text !== 'Endless.') send(id)
+  })
+}).listen(path)
+`, {mode:0o700})
+  }
   writeFileSync(join(app, 'check.gd'), `extends SceneTree
 class FakeSystem extends RefCounted:
 	var said := []
@@ -20,15 +47,21 @@ class FakeSystem extends RefCounted:
 	var ended: Callable
 	func has_feature(_what): return true
 	func tts_set_utterance_callback(_event, what): ended = what
-	func tts_get_voices_for_language(language): return [] if language == "zh" else ["voice " + language]
+	func tts_get_voices(): return [["com.apple.speech.synthesis.voice.Boing", "Boing", "en-US"], ["com.apple.eloquence.en-US.Eddy", "Eddy", "en-US"],
+		["voice en", "Samantha", "en-US"], ["voice gb", "Daniel", "en-GB"], ["voice fr", "Thomas", "fr-FR"]].map(func(v): return {"id":v[0], "name":v[1], "language":v[2]})
 	func tts_speak(text, voice, volume, _pitch, _rate, id, _interrupt): said.append([text, voice, volume, id])
 	func tts_pause(): calls.append("pause")
 	func tts_resume(): calls.append("resume")
 	func tts_stop(): calls.append("stop")
 func _initialize():
 	run.call_deferred()
+func until(what):
+	for i in 150:
+		if what.call(): return
+		await create_timer(0.04).timeout
+	assert(false, "Waited too long")
 func wait_for_read(language):
-	var path = OS.get_environment("HOME").path_join("read")
+	var path = OS.get_environment("HOME").path_join("kokoro")
 	for i in 100:
 		if FileAccess.file_exists(path) and FileAccess.get_file_as_string(path).contains(language): return
 		await create_timer(0.04).timeout
@@ -36,6 +69,7 @@ func wait_for_read(language):
 func run():
 	var host = preload("res://common/host.gd").new()
 	root.add_child(host)
+	var k = host.speech.kokoro
 	var key = InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_V
@@ -55,32 +89,29 @@ func run():
 	host.ask("private message")
 	host.narrator.story.headline = "restored"
 	host.narrator.changed.emit()
-	assert(host.speech.worker.is_empty())
+	assert(k.saying == 0 and k.on and not host.speech.qwen.on)
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
 	host.narrator.story.headline = "Codex 发现了一个 API 兼容性问题。"
 	host.narrator.changed.emit()
-	var pid = host.speech.worker.pid
+	var line = k.saying
 	host.narrator.changed.emit()
-	assert(pid == host.speech.worker.pid)
+	assert(line > 0 and line == k.saying)
 	await wait_for_read("zh")
 	host.narrator.story.headline = "The tests passed."
 	host.narrator.changed.emit()
 	await wait_for_read("en")
-	assert(not OS.is_process_running(pid))
-	for i in 100:
-		if host.speech.playing: break
-		await create_timer(0.04).timeout
-	assert(host.speech.playing)
-	assert(host.speech.stream.mix_rate == 24000)
-	assert(is_equal_approx(host.speech.volume_linear, 0.4))
+	assert(k.saying == line + 1)
+	await until(func(): return k.playing)
+	assert(k.stream.mix_rate == 24000)
+	assert(is_equal_approx(k.volume_linear, 0.4))
 	host.settings.write("voice", 70)
-	assert(is_equal_approx(host.speech.volume_linear, 0.7))
-	assert(host.speech.stream.data.size() == 96000)
+	assert(is_equal_approx(k.volume_linear, 0.7))
+	assert(k.sound.size() == 96000)
 	host._unhandled_key_input(key)
-	assert(host.speech.playing and host.speech.fade.is_running())
+	assert(k.playing and k.fade.is_running())
 	assert(not host.speech.enabled)
 	await create_timer(0.2).timeout
-	assert(not host.speech.playing)
+	assert(not k.playing and not k.on)
 	host._unhandled_key_input(key)
 	var replay = host.replay
 	host.client.up = true
@@ -90,21 +121,18 @@ func run():
 		{"at":2, "event":"progress", "data":{"session":1,"turn":"a","text":"Skipped while seeking."}},
 		{"at":3, "event":"progress", "data":{"session":1,"turn":"a","text":"重播。"}}
 	], false)
-	for i in 100:
-		if host.speech.playing: break
-		await create_timer(0.04).timeout
-	assert(host.speech.playing)
+	await until(func(): return k.playing)
 	replay._process(6.0)
 	assert(replay.current == "First replay line.")
 	host.view.controls.play.pressed.emit()
-	assert(host.speech.stream_paused)
+	assert(k.stream_paused)
 	replay.seek(replay.queue[2][0])
 	await create_timer(0.1).timeout
-	assert(not host.speech.playing and host.speech.worker.is_empty())
+	assert(not k.playing and k.saying == 0)
 	host.view.controls.play.pressed.emit()
 	await wait_for_read("zh 重播。")
 	host.view.controls.live.pressed.emit()
-	assert(not replay.playing and host.speech.worker.is_empty())
+	assert(not replay.playing and k.saying == 0)
 	# The system voice, picked by hand and then as the only one.
 	var s = host.speech
 	var fake = FakeSystem.new()
@@ -113,11 +141,13 @@ func run():
 	assert(s.enabled and s.engine() == "kokoro")
 	host.screen.open()
 	assert(host.screen.speakers.kokoro.button_pressed and not host.screen.speakers.system.disabled and not host.screen.no_kokoro.visible)
+	assert(not host.screen.system_part.visible)
+	host.screen.show_page(2)
 	host.screen.speakers.system.pressed.emit()
 	assert(s.engine() == "system" and host.screen.speakers.system.button_pressed)
 	host.screen.close()
 	s.speak("First.")
-	assert(s.busy() and s.worker.is_empty() and fake.said == [["First.", "voice en", 70, 1]])
+	assert(s.busy() and k.saying == 0 and not k.on and fake.said == [["First.", "voice en", 70, 1]])
 	s.hold(true)
 	s.hold(false)
 	s.speak("Second.")
@@ -128,19 +158,79 @@ func run():
 	assert(not s.busy())
 	s.speak("没有声音。")
 	assert(not s.busy() and fake.said.size() == 2)
+	# Pick an installed voice and hear it, also while reading is off. A removed one gives way to the best.
+	host.screen.open()
+	var menu = host.screen.installed.en
+	assert(range(menu.item_count).map(menu.get_item_text) == ["Automatic (Samantha)", "Samantha (en-US)", "Daniel (en-GB)", "Eddy (en-US)"])
+	assert(menu.selected == 0 and host.screen.installed.zh.disabled)
+	host.set_voice(false)
+	menu.item_selected.emit(2)
+	assert(fake.said[2] == [s.SAMPLES.en, "voice gb", 70, 3])
+	host.screen.sync()
+	assert(menu.selected == 2)
+	host.screen.close()
+	host.set_voice(true)
+	s.speak("Picked.")
+	assert(fake.said[3][1] == "voice gb")
+	host.settings.write("voice_en", "gone")
+	assert(s.voice_for("en") == "voice en")
+	host.settings.write("voice_en", "")
 	s.speak("Third.")
 	s._process(61.0)
 	assert(not s.busy())
 	host.settings.write("speaker", "kokoro")
 	assert(s.engine() == "kokoro")
-	s.kokoro = false
+	k.available = false
 	assert(s.engine() == "system")
 	host.screen.open()
 	assert(host.screen.speakers.kokoro.disabled and host.screen.speakers.system.button_pressed and host.screen.no_kokoro.visible)
+	# Qwen, by the same way. It stays loaded between lines.
+	var q = s.qwen
+	assert(not q.on and not host.screen.speakers.qwen.disabled)
+	host.screen.speakers.qwen.pressed.emit()
+	assert(s.engine() == "qwen" and host.screen.heavy.visible and not host.screen.no_kokoro.visible)
+	host.screen.close()
+	s.speak("Endless.")
+	await until(func(): return q.playing)
+	assert(s.busy() and is_equal_approx(q.volume_linear, 0.7))
+	s.hold(true)
+	assert(q.stream_paused)
+	s.speak("你好。")
+	assert(not q.stream_paused)
+	await until(func(): return not s.busy())
+	# One bad line is no reason to give up a voice. A good one makes it forgotten.
+	for i in 2:
+		s.speak("Broken.")
+		await until(func(): return not s.busy())
+		s.last = ""
+	assert(q.available and q.troubles == 2)
+	s.speak("Good.")
+	await until(func(): return not s.busy())
+	assert(q.troubles == 0)
+	# On and off without a line is no trouble either.
+	for i in 4:
+		host.set_voice(false)
+		assert(not q.on)
+		host.set_voice(true)
+	await until(func(): return q.loaded)
+	assert(q.available and q.troubles == 0)
+	# A voice that loads, but dies at every line, gives way.
+	s.speak("Die.")
+	await until(func(): return not q.available)
+	assert(not s.busy() and s.engine() == "system")
+	# Another version of any file the server reads means another server.
+	var before = k.path
+	var words = FileAccess.open("res://scripts/pronunciations.txt", FileAccess.READ_WRITE)
+	words.seek_end()
+	words.store_string("new")
+	words.close()
+	k.look(host.client.uid, k.guard)
+	assert(k.path != before and k.path.length() < 104)
 	quit()
 `)
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
     {env,encoding:'utf8',timeout:25000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  assert.equal(readFileSync(join(home, 'read'), 'utf8'), 'zh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
+  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n'), 'start\nen Endless.\nzh 你好。\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\n')
+  assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
 })
