@@ -171,14 +171,12 @@ func headlines(host) -> bool:
 	send.call("progress", "old", {"text":"Old progress"})
 	send.call("turn.started", "new")
 	send.call("user.words", "new", {"text":"Change the wings"})
+	if heads.is_empty() or not heads[-1].name.ends_with("Old progress"): quit(45); return false
 	send.call("turn.finished", "old", done)
-	host.display_live()
-	if not heads.is_empty(): quit(45); return false
 	send.call("progress", "new", {"text":"Fresh progress"})
 	if heads.is_empty() or heads[-1].name != "Fresh progress": quit(46); return false
 	send.call("user.followup", "new")
-	send.call("user.hidden", "new")
-	if not heads.is_empty(): quit(47); return false
+	if heads.is_empty() or heads[-1].name != "Fresh progress": quit(47); return false
 	send.call("progress", "new", {"text":"Wings updated"})
 	send.call("turn.finished", "new", done)
 	if heads.is_empty() or heads[-1].name != "Wings updated": quit(48); return false
@@ -188,13 +186,10 @@ func headlines(host) -> bool:
 	host.narrator.story.streams.assign([{"name":"Wings","changed":"Painted","open":""}])
 	host.display_live()
 	if heads[-1].parts.get_child_count() == 0: quit(51); return false
-	host.narrator.pending = HTTPRequest.new()
+	var old_head = heads[-1].root
 	send.call("turn.started", "story")
 	send.call("user.words", "story", {"text":"Check the tail"})
-	host.display_live()
-	if not host.narrator.discard_pending or not heads.is_empty(): quit(49); return false
-	host.narrator.pending.free()
-	host.narrator.pending = null
+	if heads.is_empty() or heads[-1].root != old_head or heads[-1].parts.get_child_count() == 0: quit(49); return false
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
 	host.narrator.story.headline = "Fresh story"
 	host.narrator.changed.emit()

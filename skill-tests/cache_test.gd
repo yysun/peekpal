@@ -4,6 +4,10 @@ extends SceneTree
 class Stub extends "res://common/ollama.gd":
 	var calls := []
 	var prompt := ""
+	var burst := false
+	var inputs := []
+	var busy := false
+	var overlap := false
 	var reply := {"meaningful":false,"headline":"Checking playback","workstreams":[]}
 	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
 		http.queue_free()
@@ -11,6 +15,15 @@ class Stub extends "res://common/ollama.gd":
 		if route == "tags": return {"models":[{"name":DEFAULT}]}
 		if route == "show": return {"capabilities":["completion"],"model_info":{"size":42}}
 		prompt = _data.messages[-1].content
+		if burst:
+			if busy: overlap = true
+			busy = true
+			var chat = JSON.parse_string(prompt.split("\n\n")[1]).sessions[0]
+			var fresh = chat.messages.filter(func(m): return m.appended and m.kind != "user")
+			inputs.append(fresh.map(func(m): return m.text))
+			await get_tree().create_timer(0.15).timeout
+			busy = false
+			return {"message":{"content":JSON.stringify({"meaningful":false,"headline":"Push confirmed" if inputs.size() == 3 else "Checking remote","workstreams":[]})}}
 		return {"message":{"content":JSON.stringify(reply)}}
 
 func _initialize() -> void:
@@ -32,16 +45,20 @@ func run() -> void:
 	if n.restore_pending or n.story.headline != host.arg("expected"): return quit(2)
 	if n.story.streams.size() != host.arg("points").to_int(): return quit(3)
 	if not n.calls.is_empty(): return quit(4)
-	if host.live_text() != "" or not host.view.pops.heads.is_empty(): return quit(8)
+	if host.live_text() != host.arg("expected"): return quit(8)
+	var heads = host.view.pops.heads
+	if host.live_text().is_empty():
+		if not heads.is_empty(): return quit(18)
+	elif heads.is_empty() or heads[-1].name != host.live_text() or heads[-1].parts.get_child_count() != n.story.streams.size() * 2: return quit(19)
 	if host.arg("probe") != "":
 		host.select_view("voyage")
 		if host.live_text() != host.arg("expected"): return quit(9)
 		host.select_view("plane")
-		if not host.view.pops.heads.is_empty(): return quit(10)
+		if host.view.pops.heads[-1].name != host.arg("expected"): return quit(10)
 		var probe = JSON.parse_string(FileAccess.get_file_as_string(host.arg("probe")))
 		append(probe.file,probe.followup)
 		await create_timer(1.6).timeout
-		if not n.calls.is_empty() or host.live_text() != "": return quit(15)
+		if not n.calls.is_empty() or host.live_text() != host.arg("expected"): return quit(15)
 		append(probe.file,probe.tool)
 		await create_timer(1.6).timeout
 		if not n.calls.is_empty(): return quit(5)
@@ -51,15 +68,24 @@ func run() -> void:
 			await create_timer(0.1).timeout
 		if n.calls != ["tags","show","chat"]: return quit(6)
 		if not n.prompt.contains(host.arg("expected")) or not n.prompt.contains("Check the replay controls too."): return quit(7)
-		if host.live_text() != "Checking playback" or host.view.pops.heads.size() != 1: return quit(11)
+		if host.live_text() != "Checking playback" or host.view.pops.heads[-1].name != "Checking playback": return quit(11)
 		if n.story.streams.size() != host.arg("points").to_int(): return quit(14)
 		# The first meaningful update must pass the same filter as a model selected from the menu.
 		n.reply = {"meaningful":true,"headline":"Playback verified","workstreams":[
 			{"name":"Playback","changed":"Playback works","open":""},
 			{"name":"Controls","changed":"Controls stay aligned","open":""}]}
-		n.next_start = 0
 		await n.generate({"sessions":[{"messages":[{"kind":"answer","text":"Playback verified","appended":true}]}]})
 		if host.live_text() != "Playback verified" or host.view.pops.heads[-1].name != "Playback verified": return quit(12)
 		if n.story.streams.size() != 4 or host.view.pops.heads[-1].parts.get_child_count() != 8: return quit(13)
+		var headlines := []
+		n.changed.connect(func(): headlines.append(host.view.pops.heads[-1].name))
+		var points := n.story.streams.duplicate(true)
+		n.burst = true
+		append(probe.file,probe.burst)
+		for tick in 60:
+			if headlines.size() == 3: break
+			await create_timer(0.1).timeout
+		if n.overlap or n.inputs != [["Checking the remote."],["Checking the remote."],["The push succeeded."]]: return quit(16)
+		if headlines != ["Checking remote","Checking remote","Push confirmed"] or n.story.streams != points: return quit(17)
 	print("cache restart passed")
 	quit()

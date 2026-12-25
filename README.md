@@ -57,7 +57,7 @@ The top line shows who’s working and what they’re doing.
 
 ## Optional AI narration
 
-By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project. With a model selected, PeekPal restores the saved story on startup without contacting Ollama. Plane keeps the saved story as context and shows no headline or topics until the first fresh summary. Only agent progress and final answers trigger updates. Your messages provide context.
+By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project. With a model selected, PeekPal restores the saved story on startup without contacting Ollama. Plane keeps the latest headline and topics visible when you send a message. Only agent progress and final answers trigger updates. Your messages provide context.
 
 - **The headline** tells you what just changed.
 - **Up to four labels** beside it show what you’ve been working on lately. Topics carry over across updates, so some may already be finished.

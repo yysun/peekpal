@@ -31,7 +31,6 @@ func run() -> void:
 	for i in count:
 		if i > 0:
 			n.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
-			if i != 1: n.next_start = 0 # The first completion must bypass the throttle itself.
 			for part in oracle.later[i-1]: # Each part is read in a scan of its own.
 				append(oracle.file,part)
 				await create_timer(1.6 if oracle.later[i-1].size() > 1 else 0.0).timeout
@@ -42,7 +41,6 @@ func run() -> void:
 		await process_frame
 		print("request ", JSON.stringify(n.calls[i]))
 		if n.story.headline != oracle.replies[i].headline: return quit(20+i)
-	n.next_start = 0 # Tools alone are no reason for a story.
 	append(oracle.file,oracle.tool)
 	await create_timer(1.6).timeout
 	if n.calls.size() != count: return quit(9)

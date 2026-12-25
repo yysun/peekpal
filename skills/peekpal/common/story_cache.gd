@@ -32,7 +32,7 @@ func read_story() -> String:
 	var data: Dictionary = parser.data
 	if data.get("version") != 1 or not valid(data,"headline") or not valid(data,"context",true): return ""
 	var points = data.get("workstreams")
-	if not points is Array or points.is_empty() or points.size() > 4: return ""
+	if not points is Array or points.size() > 4: return ""
 	for point in points:
 		if not point is Dictionary or not valid(point,"name") or not valid(point,"changed") or not valid(point,"open",true): return ""
 	return Story.markdown(data.headline,points,data.context)

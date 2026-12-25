@@ -93,11 +93,10 @@ func merge(reply: Dictionary, asks := "") -> bool:
 	var title := tidy(asks).replace("`","")
 	if title.is_empty(): title = clean(reply.get("headline")).trim_suffix(".")
 	if title.is_empty(): return false
-	var changed := title != headline
 	headline = title
 	if reply.get("meaningful") == true and reply.get("workstreams") is Array:
-		changed = update_topics(reply) or changed
-	return changed
+		update_topics(reply)
+	return true # A repeated headline still represents a new agent message.
 
 func update_topics(reply: Dictionary) -> bool:
 	if reply.workstreams.is_empty() or reply.workstreams.size() > 2: return false
@@ -152,7 +151,7 @@ func restore(md: String, owners: Array) -> bool:
 		elif not points.is_empty() and line.begins_with("**Changed** — "): points[-1].changed = line.trim_prefix("**Changed** — ").strip_edges()
 		elif not points.is_empty() and line.begins_with("**Still open** — "): points[-1].open = line.trim_prefix("**Still open** — ").strip_edges()
 		else: return false
-	if title.is_empty() or points.is_empty(): return false
+	if title.is_empty(): return false
 	for point in points:
 		if point.name.is_empty() or point.changed.is_empty(): return false
 	headline = title

@@ -6,7 +6,7 @@ const API := "http://127.0.0.1:11434/api/"
 const DEFAULT := "gemma4:e4b"
 const Story := preload("res://common/story.gd")
 var story := Story.new()
-var next_start := 0
+var queue: Array[Dictionary] = []
 var models: Array[String] = []
 var discovering := false
 var model := ""
@@ -14,7 +14,6 @@ var revision := 0
 var restore_pending := false
 var asked_at := 0 # When the story was asked for.
 var pending: HTTPRequest
-var discard_pending := false
 var writer := Thread.new()
 var unsafe: RegEx:
 	set(value):
@@ -102,17 +101,19 @@ func reset() -> void:
 		pending = null
 	story = Story.new()
 	story.unsafe = unsafe
-	next_start = 0
-
-func available() -> bool:
-	return model != "" and pending == null and Time.get_ticks_msec() >= next_start
+	queue.clear()
 
 func generate(evidence: Dictionary) -> void:
-	if not available() or evidence.sessions.is_empty(): return
+	if model == "" or evidence.sessions.is_empty(): return
+	queue.append(evidence)
+	if pending != null: return
 	var version := revision
-	discard_pending = false
+	while version == revision and not queue.is_empty():
+		await generate_one(queue.pop_front())
+
+func generate_one(evidence: Dictionary) -> void:
+	var version := revision
 	var asked := Time.get_ticks_msec()
-	next_start = asked + 5000
 	# A remembered name has not yet passed local model discovery.
 	if model not in models:
 		pending = HTTPRequest.new()
@@ -133,7 +134,6 @@ func generate(evidence: Dictionary) -> void:
 	var answer := await fetch("chat", payload, pending)
 	if version != revision: return
 	pending = null
-	if discard_pending: return
 	var message = answer.get("message")
 	if not message is Dictionary or not message.get("content") is String: return
 	var parsed := JSON.new()
@@ -141,7 +141,7 @@ func generate(evidence: Dictionary) -> void:
 	var open: Array = evidence.sessions.filter(func(s): return s.has("asks"))
 	if story.merge(reply, "" if open.is_empty() else open[0].asks):
 		asked_at = asked
-		if evidence.has("cache") and reply.get("meaningful") == true and not story.streams.is_empty():
+		if evidence.has("cache"):
 			var points := story.streams.duplicate(true)
 			for point in points:
 				for key in point: point[key] = Story.redact(point[key],evidence.owners)
@@ -151,7 +151,7 @@ func generate(evidence: Dictionary) -> void:
 			if writer.start(evidence.cache.save.bind(data)) != OK: push_warning("Could not save the local story.")
 		print("local story ", story.streams.size(), " workstreams")
 		changed.emit()
-	else: print("story unchanged")
+	else: print("headline rejected: invalid or unsafe response")
 
 func finish_write() -> void:
 	if writer.is_started() and not writer.wait_to_finish():

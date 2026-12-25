@@ -16,7 +16,6 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
-var plane_waiting := false
 var asked := "" # Your last message.
 var stale_since := 0 # When that made the headline old.
 
@@ -46,19 +45,10 @@ func _ready() -> void:
 		if narrator.story.headline.is_empty():
 			# Changing models must also discard any old animated text.
 			if view != null: select_view(selected,true)
-		else:
-			if narrator.asked_at > 0: plane_waiting = false
-			if not replay.playing: display_live())
-	client.user_message.connect(func():
-		plane_waiting = true
-		if selected != "plane": return
-		if narrator.pending != null: narrator.discard_pending = true
-		if not replay.playing: display_live())
+		elif not replay.playing: display_live())
 	for label in VIEWS.values(): picker.add_item(label)
 	client.narration.connect(func(_text): # Before the replay hears of it, and also while one plays.
-		if client.saying and narrator.model == "":
-			stale_since = 0
-			plane_waiting = false)
+		if client.saying and narrator.model == "": stale_since = 0)
 	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
@@ -126,7 +116,6 @@ func select_view(key: String, force := false) -> void:
 	print("view ", key)
 
 func reset_scene() -> void:
-	plane_waiting = false
 	stale_since = 0
 	narrator.reset()
 	replay.go_live()
@@ -190,8 +179,6 @@ func _process(d: float) -> void:
 
 # One source for the headline: Ollama's story while a model is on, else what agents say.
 func live_text() -> String:
-	# Restoring a story supplies context but does not count as a new update in Plane.
-	if selected == "plane" and (plane_waiting or (narrator.model != "" and narrator.asked_at == 0)): return ""
 	return client.visible_text if narrator.model == "" else narrator.story.headline
 
 # In Living Type your message is the headline, until something newer than it arrives.
@@ -203,6 +190,7 @@ func stale() -> bool:
 	return stale_since > 0 and (narrator.model == "" or narrator.asked_at < stale_since)
 
 func display_live() -> void:
+	if selected == "plane" and client.passing and live_text() == "": return
 	if view.has_method("show_message"):
 		if stale(): view.show_message(asked, narrator.story.streams, narrator.story.context); footer(); return
 		if live_text() == "" and client.passing: return # The headline stays after its turn.

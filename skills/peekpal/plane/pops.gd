@@ -91,7 +91,10 @@ func fold(text: String, tall: float, wide: float) -> PackedStringArray:
 
 # Words pop in one after another, then the parts of the story beside them.
 func headline(p: Dictionary) -> void:
-	if not heads.is_empty() and heads[-1].name == p.head: names(heads[-1], p, 0.0); return
+	if not heads.is_empty() and heads[-1].name == p.head:
+		names(heads[-1], p, 0.0)
+		flash()
+		return
 	var root := Node3D.new(); add_child(root); var words := Node3D.new(); root.add_child(words); var tall := 0.0; var lines: PackedStringArray
 	for size in [[5.6, 46.0], [4.7, 46.0], [3.8, 50.0], [2.9, 56.0]]: # Long ones get smaller letters before they get cut.
 		tall = size[0]; lines = fold(p.head, tall, size[1])

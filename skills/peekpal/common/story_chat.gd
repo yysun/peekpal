@@ -125,26 +125,29 @@ static func question(text: String) -> String:
 	line = line.substr(before[-1].get_end() if not before.is_empty() else 0).lstrip("*_->\"“ ")
 	return line if line.length() <= 160 else "" # Too long for a headline.
 
-func digest(number: int, time: float, initial: bool, budget: int, owners: Array) -> Dictionary:
+func digest(number: int, time: float, initial: bool, budget: int, owners: Array, target := 0) -> Dictionary:
 	if turn == "" or changed > time or time-changed > DAY: return {}
 	forget(time-DAY)
 	var visible := 0
 	var recent := {}
 	var fresh := {}
 	var nonprogress := []
+	var last = null
 	for e in entries:
+		if target > 0 and e.id > target: break
 		if e.kind == "tool": continue
+		last = e
 		visible += 1
 		recent[e.kind] = e
 		e.appended = (e.turn == turn and state == "active") if initial else e.text != e.prior
+		if target > 0 and e.kind != "user": e.appended = e.id == target
 		if e.appended:
 			fresh[e.kind] = e
 			if e.kind != "progress": nonprogress.push_front(e)
 	if initial and fresh.is_empty(): return {}
 	var selected := {}
-	var choices := [fresh.get("user"),fresh.get("answer"),recent.get("user"),recent.get("answer")]
+	var choices := [fresh.get("progress"),fresh.get("answer"),fresh.get("user"),recent.get("user"),recent.get("answer")]
 	choices.append_array(nonprogress.slice(0,6))
-	choices.append(fresh.get("progress"))
 	for e in choices:
 		if e == null or selected.has(e.id): continue
 		var msg := {"id":e.id,"appended":e.appended,"kind":e.kind,"text":e.text}
@@ -161,7 +164,6 @@ func digest(number: int, time: float, initial: bool, budget: int, owners: Array)
 	var status := "unknown" if state == "active" and (time-changed > 30 or partial) else state
 	var chat := {"session":number,"state":status,"updatedAt":updated,"commands":commands.duplicate(),"edits":edits.duplicate()}
 	if not files.is_empty(): chat.files = files.duplicate()
-	var last = entries.filter(func(e): return e.kind != "tool").back()
 	var asks: String = question(last.text) if last != null and last.kind == "answer" and last.appended else ""
 	if asks != "": chat.asks = preload("res://common/story.gd").redact(asks,owners)
 	chat.merge({"historyIncomplete":partial or earlier,"omittedMessages":visible-messages.size(),"messages":messages})

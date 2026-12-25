@@ -2,7 +2,6 @@
 # for the complete workspace before dispatching activity to the scene.
 extends Node
 signal invalidate
-signal user_message
 signal snapshot(rows: Array, limited: bool)
 signal activity(event: String, data: Dictionary)
 signal narration(text: String)
@@ -22,7 +21,6 @@ var claude_home := ""
 var claude_root := "" # Claude files a chat under the folder it started in.
 var worker := Thread.new()
 var wait := 0.0
-var finish_refresh := false
 var last_status := ""
 var headlines := {}
 var active := {}
@@ -92,12 +90,9 @@ func _process(delta: float) -> void:
 			status.emit("unavailable", 0)
 			return
 		dispatch(batch)
-		# A completion in a throttled scan needs a fresh read. Never overlap requests.
-		if up and narrator != null and narrator.model != "" and not batch.has("evidence") and batch.events.any(func(e): return e.event == "turn.finished"):
-			finish_refresh = true
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
-			if batch.has("evidence"): evidence_ready.emit(batch.evidence)
+			for evidence in batch.get("requests", []): evidence_ready.emit(evidence)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -110,20 +105,14 @@ func _process(delta: float) -> void:
 			since = 0.0
 			snapshot.emit(rows, limited)
 		wait = 0.02 if batch.more else 0.65
-	if finish_refresh and narrator.pending == null:
-		finish_refresh = false
-		narrator.next_start = 0
-		wait = 0.0
 	wait -= delta
 	if wait <= 0:
 		var epoch := -1
-		var ready := false
 		var about := false
 		if narrator != null and narrator.model != "":
 			epoch = narrator.revision
-			ready = narrator.available()
 			about = narrator.story.context.is_empty()
-		worker.start(scan.bind(epoch,ready,about,ready and narrator.restore_pending))
+		worker.start(scan.bind(epoch,about,epoch >= 0 and narrator.restore_pending))
 
 func dispatch(batch: Dictionary) -> void:
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
@@ -141,8 +130,6 @@ func dispatch(batch: Dictionary) -> void:
 		status.emit(batch.state, batch.count)
 	for item in batch.events:
 		var d: Dictionary = item.data
-		if item.event in ["user.words", "user.hidden"]: user_message.emit()
-		if item.event == "user.hidden": continue
 		var said: bool = item.event == "progress" and d.text != ""
 		saying = said
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
@@ -242,7 +229,7 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
-func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
+func scan(epoch: int, about: bool, restore: bool) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
 	var claude_files = list(claude_root, claude_home, ["-maxdepth","1"]) if claude_home != "" else []
@@ -319,18 +306,20 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 	claude_baseline = false
 	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
 	# Codex joins a story with one verified owner only. Claude chats carry no account, and can make a story alone.
-	if not ready or withdrawn: return batch
+	if epoch < 0 or withdrawn: return batch
 	var owners: Array = [] if paused else account
 	var cache_file := StoryCache.new(project,store_home,uid,owners)
 	if restore:
 		batch.epoch = epoch
 		batch.owners = owners
 		batch.saved = cache_file.read_story()
-	if not more:
-		var sessions := collect_stories(found,epoch,owners)
-		if not sessions.is_empty():
-			batch.epoch = epoch
-			batch.evidence = {"cache":cache_file,"owners":owners,"sessions":sessions,"overview":Story.overview(project) if about else {}}
+	var requests := collect_stories(found,epoch,owners)
+	if not requests.is_empty():
+		batch.epoch = epoch
+		var overview := Story.overview(project) if about else {}
+		batch.requests = []
+		for sessions in requests:
+			batch.requests.append({"cache":cache_file,"owners":owners,"sessions":sessions,"overview":overview})
 	return batch
 
 # Everything up to here has been offered for a story.
@@ -339,45 +328,46 @@ func told(entry: Dictionary) -> void:
 	entry.words = entry.reader.chat.said
 	entry.reader.chat.mark()
 
-# Build the model context off the render thread only when a request can
-# start. Offsets remain at the last attempted story during inference.
+# Snapshot each new message on the worker. The model may still be reading an earlier one.
 func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 	var now := Time.get_unix_time_from_system()
-	var remaining := 12 * 1024
-	var sessions := []
-	var ids := found.keys()
-	# A tool-only batch never triggers inference. When another chat has
-	# new words, include concurrent activity and the other chat's context.
-	var spoke := false
-	var candidates := []
-	for id in ids:
-		var entry: Dictionary = readers[id]
-		if entry.epoch != epoch or entry.cursor != entry.reader.offset:
-			candidates.append(id)
-			if entry.epoch != epoch or entry.words != entry.reader.chat.said: spoke = true
-	if not spoke:
-		for id in candidates: told(readers[id])
-		return []
-	ids = candidates
-	ids.sort_custom(func(a,b): return found[a].changed > found[b].changed)
-	for id in ids:
-		var info: Dictionary = found[id]
+	var jobs := []
+	var concurrent := []
+	for id in found:
 		var entry: Dictionary = readers[id]
 		var reader = entry.reader
+		# Leave the model change pending until the entire startup history has been read.
+		if reader.initial_end or (entry.epoch == epoch and entry.cursor == reader.offset): continue
 		var initial: bool = entry.epoch != epoch and (entry.cursor == 0 or entry.words == reader.chat.said)
 		entry.epoch = epoch
-		var result := {}
-		if info.changed >= now-Chat.DAY and not (initial and (reader.turn == "" or reader.dormant)):
-			result = reader.chat.digest(reader.number,now,initial,remaining,owners)
-		told(entry)
-		if not result.is_empty() and not result.chat.messages.is_empty():
+		if found[id].changed < now-Chat.DAY or (initial and (reader.turn == "" or reader.dormant)):
+			told(entry)
+			continue
+		var chat = reader.chat
+		var targets := []
+		for msg in chat.entries:
+			if msg.kind not in ["progress","answer"]: continue
+			if initial:
+				if msg.turn == chat.turn: targets.assign([msg]) # One snapshot when enabling a model mid-turn.
+			elif msg.text != msg.prior: targets.append(msg)
+		if targets.is_empty():
+			var context: Dictionary = chat.digest(reader.number,now,false,12288,owners)
+			if not context.is_empty() and not context.chat.messages.is_empty(): concurrent.append(context)
+		for target in targets:
+			var result: Dictionary = chat.digest(reader.number,now,initial,12288,owners,target.id)
+			if result.is_empty(): continue
 			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
-			sessions.append(result.chat)
-			remaining = result.remaining
-		if remaining <= 0: break
-	sessions.sort_custom(func(a,b): return a.updatedAt > b.updatedAt)
-	# Requests stay in the digest for context and language, even when they arrive with a reply.
-	for session in sessions:
-		if session.messages.any(func(m): return m.appended and m.kind in ["progress", "answer"]):
-			return sessions
-	return []
+			jobs.append({"at":target.date,"order":jobs.size(),"result":result})
+		told(entry)
+	jobs.sort_custom(func(a,b): return a.at < b.at if a.at != b.at else a.order < b.order)
+	var requests := []
+	for job in jobs:
+		var sessions := [job.result.chat]
+		var remaining: int = job.result.remaining
+		for other in concurrent:
+			var cost: int = 12288 - other.remaining
+			if cost <= remaining:
+				sessions.append(other.chat)
+				remaining -= cost
+		requests.append(sessions)
+	return requests

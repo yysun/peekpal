@@ -48,7 +48,6 @@ func run() -> void:
 	stub.discover()
 	if stub.models != ["gemma4:e4b"]: return quit(2)
 	stub.choose("gemma4:e4b")
-	var first_start := 0
 	for i in 2:
 		stub.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
 		if i == 1:
@@ -56,21 +55,10 @@ func run() -> void:
 			await create_timer(1.0).timeout
 			if stub.calls.size() != 6: return quit(3)
 			append(oracle.file,oracle.later.substr(27))
-			# Keep Ollama busy until the reader has seen the completion.
-			stub.pending = HTTPRequest.new()
-			for tick in 30:
-				if host.client.finish_refresh: break
-				await create_timer(0.1).timeout
-			if not host.client.finish_refresh or stub.calls.size() != 6: return quit(56)
-			stub.pending.free()
-			stub.pending = null
 		for tick in 60:
 			if stub.story.streams.size() == i+1: break
 			await create_timer(0.1).timeout
 		if stub.story.streams.size() != i+1: return quit(4)
-		if stub.next_start - stub.asked_at != 5000: return quit(57)
-		if i == 0: first_start = stub.asked_at
-		elif stub.asked_at - first_start >= 5000: return quit(58)
 		var req = JSON.parse_string(JSON.stringify(stub.calls[-1][1]))
 		if req != oracle.requests[i]:
 			# All evidence is synthetic. Emit only mismatched keys.
@@ -78,7 +66,6 @@ func run() -> void:
 				if req[key] != oracle.requests[i].get(key): print("mismatch ",key)
 			return quit(5)
 	var count := stub.calls.size()
-	stub.next_start = 0
 	append(oracle.file,oracle.tool)
 	await create_timer(1.2).timeout
 	if stub.calls.size() != count: return quit(6)
@@ -91,11 +78,18 @@ func run() -> void:
 		out.store_string(contents.replace(original_id,id))
 		out.close()
 	for tick in 45:
-		if stub.calls.size() > count: break
+		if stub.calls.size() >= count+12: break
 		await create_timer(0.1).timeout
-	if stub.calls.size() != count+2: return quit(22)
-	var section = stub.calls.back()[1].messages[1].content.split("\n\n")[1]
-	if JSON.parse_string(section).sessions.size() != 2: return quit(23)
+	if stub.calls.size() != count+12: return quit(22)
+	var by_chat := {}
+	for i in range(count+1,stub.calls.size(),2):
+		var section = stub.calls[i][1].messages[1].content.split("\n\n")[1]
+		var session = JSON.parse_string(section).sessions[0]
+		var fresh = session.messages.filter(func(m): return m.appended and m.kind != "user")
+		if fresh.size() != 1: return quit(23)
+		if not by_chat.has(session.session): by_chat[session.session] = []
+		by_chat[session.session].append(fresh[0].kind)
+	if by_chat.size() != 2 or not by_chat.values().all(func(kinds): return kinds == ["progress","answer","answer"]): return quit(56)
 	# One new message and a concurrent tool change must share the digest.
 	var task = JSON.parse_string(contents.get_slice("\n",1))
 	task.payload.turn_id = "next-turn"
@@ -107,7 +101,6 @@ func run() -> void:
 	new_tool.payload.turn_id = "next-turn"
 	append(oracle.file.replace(original_id,other),header+JSON.stringify(new_tool)+"\n")
 	append(oracle.file,header+oracle.later.replace("test-turn","next-turn"))
-	stub.next_start = 0
 	await create_timer(1.6).timeout
 	var mixed = JSON.parse_string(stub.calls.back()[1].messages[1].content.split("\n\n")[1]).sessions
 	if mixed.size() != 2 or not mixed.any(func(s): return s.commands.passed == 1 and s.messages.all(func(m): return not m.appended)): return quit(24)
@@ -122,12 +115,10 @@ func run() -> void:
 	var evidence := {"sessions":[{}],"overview":{}}
 	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"meaningful":false})}},{"message":{"content":JSON.stringify({"meaningful":true,"headline":"password=private","workstreams":oracle.replies[0].workstreams})}}]:
 		stub.reply = bad
-		stub.next_start = 0
 		stub.generate(evidence)
 		if stub.story.headline != oracle.replies[1].headline: return quit(7)
 	stub.remote = true
 	var before := stub.calls.size()
-	stub.next_start = 0
 	stub.generate(evidence)
 	if stub.calls.size() != before+1 or stub.calls[-1][0] != "show": return quit(8)
 	stub.remote = false
@@ -170,7 +161,7 @@ func run() -> void:
 	if n.story.streams != oracle.expected.streams or n.story.headline != oracle.expected.headline or n.story.context != oracle.expected.context: return quit(28)
 	var restored = n.story.request(model,evidence).messages[1].content
 	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
-	if not host.view.pops.heads.is_empty(): return quit(30)
+	if host.view.pops.heads.is_empty() or host.view.pops.heads[-1].name != n.story.headline: return quit(30)
 	# Exercise the remaining view checks with a fresh update.
 	if not n.story.merge({}, "Should we check playback?"): return quit(48)
 	n.asked_at = Time.get_ticks_msec()
@@ -185,7 +176,7 @@ func run() -> void:
 	if not asked.merge(said, "Is it fine to drop Node 18?") or asked.headline != "Is it fine to drop Node 18?": return quit(41)
 	if not asked.merge(said) or asked.headline != "The build fails": return quit(42)
 	if not asked.merge({"meaningful":false}, "Shall I push it?") or asked.headline != "Shall I push it?" or asked.streams.size() != 1: return quit(43)
-	if asked.merge({"meaningful":false}, "Shall I push it?") or asked.merge({"meaningful":false}): return quit(44)
+	if not asked.merge({"meaningful":false}, "Shall I push it?") or asked.merge({"meaningful":false}): return quit(44)
 	if not asked.merge({}, "Is it done?") or asked.headline != "Is it done?": return quit(45) # A reply that cannot be read.
 	said.workstreams[0].changed = "See /private/file.md"
 	if not asked.merge(said, "Shall I push it now?") or asked.headline != "Shall I push it now?" or asked.streams[0].changed != "It fails.": return quit(46)
@@ -222,7 +213,7 @@ func run() -> void:
 	for tick in 40:
 		if not n.restore_pending: break
 		await create_timer(0.1).timeout
-	if n.story.headline != oracle.expected.headline or host.live_text() != "" or not host.view.pops.heads.is_empty(): return quit(39)
+	if not leads.call(oracle.expected.headline): return quit(39)
 	host.client.dispatch({"state":"mixed","count":0,"events":[]})
 	if n.story.headline != "" or n.restore_pending: return quit(31)
 	n.choose("")
@@ -242,10 +233,9 @@ func run() -> void:
 	append(oracle.file,oracle.realTurn)
 	for tick in 1250:
 		if n.story.headline != "": break
-		if n.next_start > 0 and n.pending == null: return quit(14)
 		await create_timer(0.1).timeout
 	if n.story.streams.is_empty(): return quit(15)
-	var version = n.next_start
+	var version = n.asked_at
 	for index in [1,2,3,0]:
 		host.picker.item_selected.emit(index)
 		await process_frame
@@ -253,12 +243,12 @@ func run() -> void:
 			var story = host.view.parse(host.view.live_story)
 			if story.streams[0].chg != n.story.streams[0].changed or story.streams[0].open != n.story.streams[0].open or story.head != "PeekPal · " + host.live_text(): return quit(16)
 		if index == 0 and host.view.pops.heads[-1].parts.get_child_count() == 0: return quit(17)
-		if host.live_text() == "" or n.next_start != version: return quit(18)
+		if host.live_text() == "" or n.asked_at != version: return quit(18)
 	host.replay.playing = true
 	host.replay.headline.emit("Original")
 	if host.view.pops.heads[-1].name != "Original": return quit(19)
 	host.replay.go_live()
-	if host.view.pops.heads[-1].name != n.story.headline or n.next_start != version: return quit(20)
+	if host.view.pops.heads[-1].name != n.story.headline or n.asked_at != version: return quit(20)
 	menu.item_selected.emit(0)
 	if host.live_text() != host.client.visible_text or menu.text != "No Ollama" or not n.story.streams.is_empty(): return quit(21)
 	print("real narration passed")

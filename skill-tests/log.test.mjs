@@ -64,6 +64,6 @@ for (const stories of [true, false]) test('a log plays once, ' + (stories ? 'wit
   session.append(event('task_started', { turn_id: 'next' }) + event('task_complete', { turn_id: 'next' }))
   await expect([...expected, 'turn.started', 'turn.finished'])
   await wait(300)
-  assert.equal(output().match(/^headline cleared$/gm)?.length ?? 0, stories ? 1 : 0)
+  assert.equal(output().match(/^headline cleared$/gm)?.length ?? 0, 0)
   assert.doesNotMatch(output(), /SCRIPT ERROR|ERROR:|private prompt|private final|replay controls/)
 })

@@ -67,14 +67,16 @@ test('stories send the recorded request, merge, and come back after a restart', 
   assert.doesNotMatch(body,/Private|account|user|Checking the layout|quote|messages/)
   assert.equal(JSON.parse(body).headline,replies[1].headline)
   function restart(title,points,workspace=project,probe="") {
-    const result = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:12000})
+    const result = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
     assert.equal(result.status,0,result.stdout+result.stderr)
     assert.match(result.stdout,/cache restart passed/)
   }
   // An unfinished turn is history too, even if the cache predates it.
   const active = chat(user('Check playback after restart.'))
   const probe = join(home,'probe.json')
-  writeFileSync(probe,JSON.stringify({file:active.file,followup:user('Check the replay controls too.'),tool:event('item_completed',{item:{id:'probe',type:'CommandExecution',status:'completed',exit_code:0}}),answer:agent('Playback works after restart.','final_answer')}))
+  writeFileSync(probe,JSON.stringify({file:active.file,
+    burst:agent('Checking the remote.')+agent('Checking the remote.')+agent('The push succeeded.','final_answer')+event('task_complete'),
+    followup:user('Check the replay controls too.'),tool:event('item_completed',{item:{id:'probe',type:'CommandExecution',status:'completed',exit_code:0}}),answer:agent('Playback works after restart.','final_answer')}))
   restart(replies[1].headline,2,project,probe)
   restart('',0,join(project,'nested'))
   const changeOwner = (from,to) => {
@@ -86,9 +88,11 @@ test('stories send the recorded request, merge, and come back after a restart', 
   changeOwner('account','second')
   restart('',0)
   changeOwner('second','account')
-  restart(replies[1].headline,2)
+  restart('Push confirmed',4)
   restart('',0,odd)
   for (const folder of [home,project,odd,skill,process.cwd()]) assert.equal(existsSync(join(folder,'pwned')),false,folder)
+  writeFileSync(cache, JSON.stringify({version:1,headline:'Checking playback',context:'',workstreams:[]}))
+  restart('Checking playback',0)
   writeFileSync(cache,'{broken')
   restart('',0)
   assert.equal(readFileSync(cache,'utf8'),'{broken')

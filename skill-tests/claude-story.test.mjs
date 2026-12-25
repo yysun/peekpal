@@ -47,7 +47,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
     assert.deepEqual(sent[n], requests[n])
   }
   assert.ok(evidence(sent[0]).sessions[0].messages.some(message => message.kind === 'progress' && message.text === 'I will check every view.'))
-  assert.ok(evidence(sent[2]).sessions[0].messages.some(message => message.text === 'Also steady the tail.' && message.appended))
+  assert.ok(evidence(sent[2]).sessions[0].messages.every(message => message.text !== 'Also steady the tail.')) // Follow-up came after this progress message.
   // Saved without a Codex account, as privately as any other story.
   const folder = join(home, '.peekpal/skills'), [saved] = readdirSync(folder)
   assert.equal(statSync(join(folder, saved)).mode & 0o777, 0o600)
