@@ -4,13 +4,16 @@ extends AudioStreamPlayer
 
 const BAR := 4.0 * 60.0 / 128.0
 enum { IDLE, WORKING, AIRSHOW }
-const NAMES := ["Idle", "Working", "Airshow", "WindowSeat", "SideStreet", "GreenLights", "NightExpress"]
+# The script outlives individual Plane views. The first three positions
+# correspond to the mood enum. Jazz has a second idle and working pair.
+const ORCHESTRAL := ["Idle", "Working", "Airshow"]
+const JAZZ := ["WindowSeat", "GreenLights", "JazzAirshow", "SideStreet", "NightExpress"]
+static var session_score: Array = [ORCHESTRAL, JAZZ].pick_random()
+var names := session_score
 # Match the original Side Street master (-19.5 LUFS) to Idle (-25.9 LUFS).
 const TRIM_DB := {"SideStreet": -6.5}
-const POOLS := [[0, 3, 4], [1, 5, 6]]
 var tracks := AudioStreamSynchronized.new()
-var bags := [[], []]
-var selected := [-1, -1, 2]
+var selected := [IDLE, WORKING, AIRSHOW]
 var remaining := [0.0, 0.0]
 var target := IDLE
 var current := -1
@@ -19,33 +22,29 @@ var previous := PackedFloat32Array()
 var elapsed := 0.0
 
 func _ready() -> void:
-	tracks.stream_count = NAMES.size()
-	weights.resize(NAMES.size())
-	for i in NAMES.size():
-		var path := "res://plane/%s.ogg" % NAMES[i]
+	if names == JAZZ:
+		selected[IDLE] = [0, 3].pick_random()
+		selected[WORKING] = [1, 4].pick_random()
+	tracks.stream_count = names.size()
+	weights.resize(names.size())
+	for i in names.size():
+		var path := "res://plane/%s.ogg" % names[i]
 		var loop: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(path) if FileAccess.file_exists(path) else load(path)
 		loop.loop = true
 		tracks.set_sync_stream(i, loop)
 		tracks.set_sync_stream_volume(i, -80.0)
+	for mood in [IDLE, WORKING]:
+		remaining[mood] = tracks.get_sync_stream(selected[mood]).get_length()
 	stream = tracks
 	volume_db = -80.0
 	play()
 
-func advance(mood: int) -> void:
-	var bag: Array = bags[mood]
-	if bag.is_empty():
-		bag.assign(POOLS[mood])
-		bag.shuffle()
-		if bag.back() == selected[mood]:
-			bag.push_front(bag.pop_back())
-	selected[mood] = bag.pop_back()
-	remaining[mood] = tracks.get_sync_stream(selected[mood]).get_length()
-
 func follow(working: bool, show: bool, gain: float, delta: float) -> void:
 	target = AIRSHOW if show else WORKING if working else IDLE
-	if target != AIRSHOW:
+	if target != AIRSHOW and names == JAZZ:
 		if remaining[target] <= 0.0:
-			advance(target)
+			selected[target] = target + 3 if selected[target] == target else target
+			remaining[target] = tracks.get_sync_stream(selected[target]).get_length()
 		remaining[target] -= delta
 	if current != selected[target]:
 		previous = weights.duplicate()
@@ -56,5 +55,5 @@ func follow(working: bool, show: bool, gain: float, delta: float) -> void:
 		var blend := 0.5 - 0.5 * cos(PI * elapsed / BAR)
 		for i in weights.size():
 			weights[i] = lerpf(previous[i], 1.0 if i == current else 0.0, blend)
-			tracks.set_sync_stream_volume(i, linear_to_db(maxf(0.0001, weights[i])) + TRIM_DB.get(NAMES[i], 0.0))
+			tracks.set_sync_stream_volume(i, linear_to_db(maxf(0.0001, weights[i])) + TRIM_DB.get(names[i], 0.0))
 	volume_linear = gain
