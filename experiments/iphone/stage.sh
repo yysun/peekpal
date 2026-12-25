@@ -12,7 +12,7 @@ for role in mac phone; do
     cp -R ../../skills/peekpal/. "$dir/"
   else
     cp -R ../../skills/peekpal/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
-    cp phone.gd "$dir/"
+    cp phone.gd phone_view.gd "$dir/"
     sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
     cp ../../docs/plane.jpg "$dir/"
     sed -i '' '/^\[application\]/a\

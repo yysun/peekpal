@@ -3,7 +3,8 @@ extends SceneTree
 var viewer
 var folder := OS.get_environment("TRIAL_HOME")
 var previous := ""
-var desktop := OS.get_environment("TRIAL_ROLE") == "mac"
+var flags := ""
+var desktop := OS.get_environment("TRIAL_ROLE").begins_with("mac")
 
 func _initialize() -> void:
 	viewer = load("res://main.tscn").instantiate()
@@ -25,7 +26,14 @@ func _process(_delta: float) -> bool:
 	var code := ""
 	if desktop:
 		var button = viewer.iphone
+		if button.share.stale and flags != "stale":
+			flags = "stale"
+			print("Stale window stopped")
 		match command:
+			"off": viewer.settings.write("messages","off")
+			"cue": viewer.settings.write("messages","cue")
+			"labels": viewer.settings.write("labels",true)
+			"quiet": viewer.settings.write("events",false)
 			"open": button.pressed.emit()
 			"cancel": button.dialog.canceled.emit(); button.dialog.hide()
 			"ok": button.dialog.confirmed.emit()
@@ -35,6 +43,11 @@ func _process(_delta: float) -> bool:
 	elif viewer.confirm.visible:
 		code = viewer.pairing.text.get_slice("\n",1)
 		if command == "ok": viewer.confirm.pressed.emit()
+	if not desktop and viewer.state != "":
+		var current := str([viewer.Activity.signs,viewer.ToolLabel.on,viewer.Activity.events])
+		if current != flags:
+			print("Flags ",current)
+			flags = current
 	if code != previous:
 		previous = code
 		if code != "": print("Compare ",code.replace(" ",""))

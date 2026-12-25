@@ -200,6 +200,7 @@ func choose_words() -> void:
 	Activity.signs = fixed() or settings.read("messages") != "off"
 	Activity.events = settings.read("events")
 	ToolLabel.on = client.labels
+	if iphone != null: iphone.share.sync_display()
 	if view == null: return
 	for a in [view.act, view.past]: a.hush()
 	if view.has_method("hush"): view.hush(client.words)

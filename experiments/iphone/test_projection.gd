@@ -12,7 +12,10 @@ func _init() -> void:
 		if event == "tool.finished": assert(result.ok and result.kind == "tool" and result.tool == "2")
 		if event == "model.replied": assert(result.tokens.input == 321 and result.total.tokens.cacheRead == 4)
 	assert(filter.turns.is_empty())
-	assert(filter.project("user.words",d).is_empty())
+	for hidden in ["user.words","progress","answer"]:
+		assert(filter.project(hidden,d).is_empty())
+	d.kind = "command"
+	assert(not filter.project("tool.finished",d).has("label"))
 	assert(filter.project("plan.changed",d).is_empty())
 	d.app = "claude"
 	assert(filter.project("turn.started",d).is_empty())

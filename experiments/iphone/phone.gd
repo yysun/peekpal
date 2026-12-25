@@ -20,6 +20,9 @@ var ping := 0
 var deadline := 0
 var replay := preload("res://common/replay.gd").new()
 var client = null
+var settings := preload("res://common/settings.gd").new("","")
+const Activity := preload("res://common/activity.gd")
+const ToolLabel := preload("res://common/tool_label.gd")
 var view
 var acks: Array[String] = []
 var started := 0
@@ -29,7 +32,7 @@ var state := ""
 func _ready() -> void:
 	set_process(false)
 	add_child(replay)
-	view = preload("res://plane_view.gd").new()
+	view = preload("res://phone_view.gd").new()
 	add_child(view)
 	view.controls.hide()
 	view.controls.set_process(false)
@@ -230,11 +233,23 @@ func _process(_dt: float) -> void:
 			deadline = now + 120000
 			continue
 		if packet == "pong": continue
+		if packet.begins_with("display ") and state != "":
+			var flags = JSON.parse_string(packet.substr(8))
+			if not flags is Array or flags.size() != 3 or not flags.all(func(flag): return flag is bool):
+				lost()
+				return
+			Activity.signs = flags[0]
+			ToolLabel.on = flags[1]
+			Activity.events = flags[2]
+			view.act.hush()
+			view.hush(false)
+			continue
 		if packet == "reset":
 			clear_activity()
 			continue
 		if packet in ["watching","mixed","unavailable","waiting"]:
 			forget.hide()
+			if state == "": socket.send_text("display")
 			state = packet
 			if state != "watching": clear_activity()
 			view.foot.text = {"watching":"Live · Codex","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for Codex"}[state]
@@ -245,11 +260,22 @@ func _process(_dt: float) -> void:
 		if state != "watching" or not item is Array or item.size() != 3:
 			lost()
 			return
+		if item[1] in ["tool.started","tool.finished"] and ToolLabel.on:
+			item[2].label = {"read":"file","edit":"file","search":"project","command":"command","web":"web","agent":"helper"}.get(item[2].kind,"tool")
 		view.act.receive(item[1],item[2])
 		print("Received ",item[1])
 		acks.append(item[0])
 
 func clear_activity() -> void:
+	var previous := [Activity.signs,Activity.events,ToolLabel.on]
+	Activity.signs = false
+	Activity.events = false
+	ToolLabel.on = false
+	view.hush(false)
+	for plane in view.planes: plane.quiet()
+	Activity.signs = previous[0]
+	Activity.events = previous[1]
+	ToolLabel.on = previous[2]
 	view.act.clear()
 	view.live.sweep()
 	for balloon in view.live.balloons: balloon.node.queue_free()

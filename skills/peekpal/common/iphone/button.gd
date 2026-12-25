@@ -47,9 +47,10 @@ func cancel() -> void:
 	if share.verifier == "" and share.enabled: share.toggle()
 
 func refresh() -> void:
-	var known := share.verifier != ""
+	var known := share.verifier != "" and not share.stale
 	var comparing := share.candidate != ""
 	text = "iPhone connected" if share.paired else "iPhone waiting" if share.enabled else "Resume iPhone" if known else "Pair iPhone"
+	if share.stale: text = "Reopen PeekPal"
 	tooltip_text = "Share live activity for this workspace" if not share.enabled else "Manage sharing for this workspace"
 	forget.visible = known or share.broken
 	dialog.get_cancel_button().text = "Close" if known or share.broken else "Cancel"

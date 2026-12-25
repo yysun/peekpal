@@ -22,14 +22,19 @@ var candidate := ""
 var mac_ok := false
 var phone_ok := false
 var paired := false
+var display_requested := false
 var enabled := false
 var problem := ""
 var ad := {}
 var address := ""
 var next_check := 0
 var broken := false
+var reader_worker: Thread
+var next_validation := 0
+var stale := false
 
 func attach(reader: Node) -> void:
+	reader_worker = reader.worker
 	store = Pairing.new(reader.project,reader.store_home,reader.uid)
 	reader.activity.connect(forward)
 	reader.invalidate.connect(reset)
@@ -46,8 +51,17 @@ func attach(reader: Node) -> void:
 	verifier = saved.verifier
 	enabled = saved.enabled
 
+func current() -> bool:
+	if stale: return false
+	if store.current(): return true
+	stale = true
+	enabled = false
+	problem = "Sharing changed in another window. Reopen this viewer to use the latest pairing."
+	shutdown()
+	return false
+
 func toggle() -> void:
-	if broken: return
+	if broken or not current(): return
 	if enabled:
 		enabled = false
 		shutdown()
@@ -64,6 +78,7 @@ func toggle() -> void:
 	changed.emit()
 
 func forget() -> void:
+	if not broken and not current(): return
 	enabled = false
 	shutdown()
 	if not store.forget():
@@ -80,6 +95,7 @@ func forget() -> void:
 func drop() -> void:
 	if paired: print("iPhone disconnected")
 	paired = false
+	display_requested = false
 	candidate = ""
 	mac_ok = false
 	phone_ok = false
@@ -153,10 +169,23 @@ func accept_phone() -> void:
 	print("iPhone connected")
 	changed.emit()
 
+# Send effective switches only. All labels are composed by the phone.
+func sync_display() -> void:
+	if paired and display_requested:
+		socket.send_text("display " + JSON.stringify([Activity.signs,ToolLabel.on,Activity.events]))
+
+const Activity := preload("res://common/activity.gd")
+const ToolLabel := preload("res://common/tool_label.gd")
+
 func _process(_dt: float) -> void:
 	if not enabled: return
 	var now := Time.get_ticks_msec()
-	if now >= next_check:
+	if now >= next_validation:
+		next_validation = now + 500
+		if not current(): return
+	if now >= next_check and not reader_worker.is_started():
+		# A spawned process inherits open scan pipes and would keep a concurrent scan waiting forever.
+		if not current(): return
 		next_check = now + 3000
 		listen()
 	if address == "": return
@@ -205,8 +234,12 @@ func _process(_dt: float) -> void:
 			if verifier == "" or packet.sha256_text() != verifier:
 				drop()
 				return
+			if not current(): return
 			print("iPhone resumed")
 			accept_phone()
+		elif packet == "display" and not display_requested:
+			display_requested = true
+			sync_display()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
 			print("Drawn ",item[0]," ",now - item[1]," ms")
@@ -226,7 +259,7 @@ func status(value: String, count: int) -> void:
 	if paired: socket.send_text(state)
 
 func forward(event: String, data: Dictionary) -> void:
-	if not paired or state != "watching": return
+	if not paired or state != "watching" or not current(): return
 	var received := Time.get_ticks_msec()
 	var clean := filter.project(event,data)
 	if clean.is_empty(): return

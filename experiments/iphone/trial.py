@@ -45,7 +45,7 @@ def main(home):
     def start(role, log, workspace=project):
         env = dict(os.environ,CODEX_HOME=str(home),CLAUDE_CONFIG_DIR=str(home/"empty"),
                    PEEKPAL_HOME=str(home),TRIAL_HOME=str(home),TRIAL_ROLE=role)
-        args = ["godot","--resolution","960x540","--path",str(run/("mac" if role=="mac" else "phone")),
+        args = ["godot","--resolution","960x540","--path",str(run/("mac" if role.startswith("mac") else "phone")),
                 "--script",str(Path("test_viewer.gd").resolve()),"--","--project="+str(workspace)]
         return spawn(log,args,env=env)
     def press(cmd,role="mac"):
@@ -82,6 +82,15 @@ def main(home):
     assert "Source " not in (run/"viewer.log").read_text()
     press("ok","phone")
     wait_for("viewer.log","Source watching")
+    wait_for("viewer.log","Flags [true, false, true]")
+    press("off")
+    wait_for("viewer.log","Flags [false, false, true]")
+    press("labels")
+    wait_for("viewer.log","Flags [false, true, true]")
+    press("cue")
+    wait_for("viewer.log","Flags [true, true, true]")
+    press("quiet")
+    wait_for("viewer.log","Flags [true, true, false]")
     emit("task_started")
     emit("user_message",message="private")
     wait_for("trial.log","Drawn turn.started")
@@ -129,8 +138,13 @@ def main(home):
     viewer = start("phone","restart.log")
     wait_for("reopen.log","iPhone resumed",25)
     wait_for("restart.log","Source watching")
+    wait_for("restart.log","Flags [true, true, false]")
+    second = start("mac2","duplicate.log")
+    wait_for("duplicate.log","Initial iPhone waiting")
     press("open")
     press("ok")
+    wait_for("duplicate.log","Stale window stopped")
+    close(second,"mac2")
     wait_for("reopen.log","After ok Resume iPhone")
     close(mac)
     mac = start("mac","paused.log")
@@ -138,13 +152,19 @@ def main(home):
     press("open")
     press("ok")
     wait_for("paused.log","iPhone resumed",25)
+    second = start("mac2","stale.log")
+    wait_for("stale.log","Initial iPhone waiting")
     press("open")
     press("forget")
+    wait_for("stale.log","Stale window stopped")
+    press("open","mac2")
+    press("ok","mac2")
+    close(second,"mac2")
     wait_for("paused.log","After forget Pair iPhone")
     assert not list((home/"skills").glob("iphone-*.json"))
     press("open")
     wait_for("restart.log","TLS handshake error",25)
-    assert (run/"paused.log").read_text().count("iPhone connected")==1
+    assert (run/"paused.log").read_text().splitlines().count("iPhone connected")==1
     assert "SCRIPT ERROR" not in (run/"restart.log").read_text()
     close(mac)
     close(viewer,"phone")
