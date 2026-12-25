@@ -14,8 +14,12 @@ var revision := 0
 var restore_pending := false
 var asked_at := 0 # When the story was asked for.
 var pending: HTTPRequest
+var discard_pending := false
 var writer := Thread.new()
-var unsafe: RegEx
+var unsafe: RegEx:
+	set(value):
+		unsafe = value
+		story.unsafe = value # Startup resumes the model without resetting the initial story.
 var valid_name := RegEx.create_from_string("^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}$")
 
 func fetch(route: String, data: Dictionary, http: HTTPRequest) -> Dictionary:
@@ -106,6 +110,7 @@ func available() -> bool:
 func generate(evidence: Dictionary) -> void:
 	if not available() or evidence.sessions.is_empty(): return
 	var version := revision
+	discard_pending = false
 	var asked := Time.get_ticks_msec()
 	next_start = asked + 20000
 	# A remembered name has not yet passed local model discovery.
@@ -128,6 +133,7 @@ func generate(evidence: Dictionary) -> void:
 	var answer := await fetch("chat", payload, pending)
 	if version != revision: return
 	pending = null
+	if discard_pending: return
 	var message = answer.get("message")
 	if not message is Dictionary or not message.get("content") is String: return
 	var parsed := JSON.new()

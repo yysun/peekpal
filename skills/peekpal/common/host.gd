@@ -16,6 +16,7 @@ var codex_paused := false
 var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
+var plane_waiting := false
 var asked := "" # Your last message.
 var stale_since := 0 # When that made the headline old.
 
@@ -45,10 +46,19 @@ func _ready() -> void:
 		if narrator.story.headline.is_empty():
 			# Changing models must also discard any old animated text.
 			if view != null: select_view(selected,true)
-		elif not replay.playing: display_live())
+		else:
+			if narrator.asked_at > 0: plane_waiting = false
+			if not replay.playing: display_live())
+	client.user_message.connect(func():
+		plane_waiting = true
+		if selected != "plane": return
+		if narrator.pending != null: narrator.discard_pending = true
+		if not replay.playing: display_live())
 	for label in VIEWS.values(): picker.add_item(label)
 	client.narration.connect(func(_text): # Before the replay hears of it, and also while one plays.
-		if client.saying and narrator.model == "": stale_since = 0)
+		if client.saying and narrator.model == "":
+			stale_since = 0
+			plane_waiting = false)
 	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
@@ -116,6 +126,7 @@ func select_view(key: String, force := false) -> void:
 	print("view ", key)
 
 func reset_scene() -> void:
+	plane_waiting = false
 	stale_since = 0
 	narrator.reset()
 	replay.go_live()
@@ -148,11 +159,13 @@ func footer() -> void:
 	if message == "" and selected in ["plane","kart"] and view.act.turns.size() > 8:
 		view.foot.text += "   ·   %d waiting" % (view.act.turns.size() - 8)
 
-	if message == "" and not replay.playing and has_story():
+	if message == "" and not replay.playing and narrator.model != "" and live_text() != "":
 		view.foot.text += "   ·   Ollama"
 
 func receive(event: String, data: Dictionary) -> void:
-	if event == "user.words" and (selected == "kart" or (selected != "live-type" and client.messages != "on")): return # "go!" stays.
+	if event == "user.words":
+		if client.messages == "off" or selected == "kart": return
+		if selected not in ["plane", "live-type"] and client.messages != "on": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if event == "user.words": ask(data.text)
@@ -177,6 +190,8 @@ func _process(d: float) -> void:
 
 # One source for the headline: Ollama's story while a model is on, else what agents say.
 func live_text() -> String:
+	# Restoring a story supplies context but does not count as a new update in Plane.
+	if selected == "plane" and (plane_waiting or (narrator.model != "" and narrator.asked_at == 0)): return ""
 	return client.visible_text if narrator.model == "" else narrator.story.headline
 
 # In Living Type your message is the headline, until something newer than it arrives.
@@ -194,8 +209,6 @@ func display_live() -> void:
 	if live_text() == "": view.display_headline("")
 	else: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
 	footer()
-
-func has_story() -> bool: return not narrator.story.headline.is_empty()
 
 func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:
 	ui.add_child(button)

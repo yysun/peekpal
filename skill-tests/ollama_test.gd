@@ -156,7 +156,12 @@ func run() -> void:
 	if n.story.streams != oracle.expected.streams or n.story.headline != oracle.expected.headline or n.story.context != oracle.expected.context: return quit(28)
 	var restored = n.story.request(model,evidence).messages[1].content
 	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
-	if host.view.pops.heads[-1].name != n.story.headline: return quit(30)
+	if not host.view.pops.heads.is_empty(): return quit(30)
+	# Exercise the remaining view checks with a fresh update.
+	if not n.story.merge({}, "Should we check playback?"): return quit(48)
+	n.asked_at = Time.get_ticks_msec()
+	n.changed.emit()
+	if host.view.pops.heads.is_empty() or host.view.pops.heads[-1].name != n.story.headline: return quit(49)
 	# A question to the user stays that question, whatever the model makes of it.
 	var asked = n.Story.new()
 	asked.unsafe = n.unsafe
@@ -168,7 +173,7 @@ func run() -> void:
 	if not asked.merge({}, "Is it done?") or asked.headline != "Is it done?": return quit(45) # A reply that cannot be read.
 	said.workstreams[0].changed = "See /private/file.md"
 	if not asked.merge(said, "Shall I push it now?") or asked.headline != "Shall I push it now?" or asked.streams[0].changed != "It fails.": return quit(46)
-	# One source: while a model is on, nothing an agent says takes the headline, and a new prompt does not clear it.
+	# One source: while a model is on, nothing an agent says takes the headline, and a turn start alone does not clear it.
 	var tell := func(event: String, app: String, text := ""): host.client.dispatch({"state":"watching","count":1,"more":false,"events":[{"event":event,"data":{"turn":"9-"+app,"session":9,"app":app,"text":text,"outcome":"interrupted","total":{"elapsedMs":0,"tools":{"finished":0}}}}]})
 	var leads := func(text: String) -> bool: return host.live_text().ends_with(text) and host.view.pops.heads[-1].name.ends_with(text)
 	var headline: String = n.story.headline
@@ -201,7 +206,7 @@ func run() -> void:
 	for tick in 40:
 		if not n.restore_pending: break
 		await create_timer(0.1).timeout
-	if not leads.call(headline): return quit(39)
+	if n.story.headline != oracle.expected.headline or host.live_text() != "" or not host.view.pops.heads.is_empty(): return quit(39)
 	host.client.dispatch({"state":"mixed","count":0,"events":[]})
 	if n.story.headline != "" or n.restore_pending: return quit(31)
 	n.choose("")

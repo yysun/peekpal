@@ -54,10 +54,28 @@ const Activity := preload("res://common/activity.gd")
 func cue(plane: Node3D, text: String) -> void:
 	for label in plane.get_children():
 		if label is Solid and label.has_meta("cue"): label.queue_free()
+	var size := 0.40 if text.length() < 50 else 0.33
+	if text != Activity.GO: text = cue_lines(text, size)
 	var l := tell(plane, text, Activity.YOU, INK, Activity.stay(text)); l.set_meta("cue", true)
 	if text == Activity.GO: return
 	# A sentence at full size hides the planes beside it. A long one takes a second line, upwards.
-	l.fit(0.40 if text.length() < 50 else 0.33, 14.5, VERTICAL_ALIGNMENT_BOTTOM); l.lift = 1.8
+	l.fit(size, 0.0, VERTICAL_ALIGNMENT_BOTTOM); l.lift = 1.8
+
+# Wrap once using the actual font, breaking long words only when needed.
+func cue_lines(text: String, size: float) -> String:
+	var p := TextParagraph.new()
+	p.width = 10.0 / size * Solid.EM
+	p.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	p.add_string(text, bold, Solid.EM)
+	if p.get_line_count() < 2: return text
+	var first := text.left(p.get_line_range(0).y).strip_edges()
+	var second := p.get_line_range(1)
+	var last := text.substr(second.x, second.y - second.x).strip_edges()
+	if p.get_line_count() > 2:
+		while bold.get_string_size(last + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, Solid.EM).x > p.width:
+			last = last.left(-1).strip_edges()
+		last += "…"
+	return first + "\n" + last
 
 # --- Stories
 

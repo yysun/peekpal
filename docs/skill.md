@@ -15,7 +15,7 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 
 Without a view, PeekPal focuses the existing window, or starts in the view you last picked in the menu for this project. At first that is Plane. A view you name wins for that window and does not change the pick. Close the window to stop.
 
-Plane shows [**go!**](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. It keeps the same plane and stunt sequence.
+Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. A new message clears the previous headline and its topics together, even when the message itself is hidden. They stay off screen until fresh progress arrives, or until a new summary is ready if Ollama is on. Completing the last turn leaves the latest headline visible.
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.
 
@@ -25,7 +25,7 @@ Only aggregate commit and change counts cross worktrees. Narration, session coun
 
 Direct progress comes from local sessions. When you select a local model without saved history, the first meaningful update starts the story and later updates fill in the topics.
 
-**No Ollama** is the default until you pick a model. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Selecting one enables project stories for this window. This gives the local model access to more than the visible progress line. Choose **No Ollama** to stop and restore the original immediately. PeekPal remembers the last pick for this project. With a model selected, a new window restores the saved story after checking project and account ownership, even if Ollama is offline. Startup makes no Ollama requests. The next new chat message triggers a local model check before PeekPal sends any excerpts. If the model is unavailable, the saved story stays on screen. Opening the model menu explicitly checks which models are installed. The pick is stored in `~/.peekpal/skills/` and holds only the model name.
+**No Ollama** is the default until you pick a model. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Selecting one enables project stories for this window. This gives the local model access to more than the visible progress line. Choose **No Ollama** to stop and restore the original immediately. PeekPal remembers the last pick for this project. With a model selected, a new window restores the saved story after checking project and account ownership, even if Ollama is offline. Startup makes no Ollama requests. The next new chat message triggers a local model check before PeekPal sends any excerpts. Plane keeps the saved story as context for the next summary. Its headline and topics stay hidden until the model produces a fresh update. Other views show the saved story even if the model is unavailable. Opening the model menu explicitly checks which models are installed. The pick is stored in `~/.peekpal/skills/` and holds only the model name.
 
 For a fresh window, `$peekpal voyage --ollama` requests `gemma4:e4b` for that window only. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
 
@@ -97,13 +97,13 @@ Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. *
 
 ## Your messages on screen
 
-In Living Type each message you send is the headline, in the same large letters but gold, until the next headline arrives. It stays long enough to be read, even when the answer comes at once. A long one is cut to two lines. Plane, Voyage and Kart show a short **go!** above the plane, ship or car instead. No view shows the names of tools and files at work. The activity line still says what kind of work it is, such as "Claude is editing".
+In Living Type each message you send is the headline, in the same large letters but gold, until the next headline arrives. It stays long enough to be read, even when the answer comes at once. A long one is cut to two lines. Plane shows the start of your message in gold above the plane. Voyage and Kart show **go!** above the ship or car. No view shows the names of tools and files at work. The activity line still says what kind of work it is, such as "Claude is editing".
 
 **Keep this in mind when you share your screen.** To change it, close the window and launch with one of these. An open window keeps the setting it started with.
 
 | Setting | Your messages | Tool and file labels |
 | --- | --- | --- |
-| none | Living Type | none |
+| none | Plane and Living Type | none |
 | `PEEKPAL_SHOW_MESSAGES=0` | none | none |
 | `PEEKPAL_SHOW_MESSAGES=1` | every view but Kart | every view but Kart |
 

@@ -2,6 +2,7 @@
 # for the complete workspace before dispatching activity to the scene.
 extends Node
 signal invalidate
+signal user_message
 signal snapshot(rows: Array, limited: bool)
 signal activity(event: String, data: Dictionary)
 signal narration(text: String)
@@ -29,7 +30,7 @@ var saying := false # While an agent says something new. Else a message shown ag
 var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
-var messages := "" # "on" shows typed messages and tool labels in every view, "off" in none. Else Living Type shows the messages.
+var messages := "" # "on" shows typed messages and tool labels outside Kart, "off" in none. Plane and Living Type default to messages only.
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
 const Story := preload("res://common/story.gd")
@@ -132,6 +133,8 @@ func dispatch(batch: Dictionary) -> void:
 		status.emit(batch.state, batch.count)
 	for item in batch.events:
 		var d: Dictionary = item.data
+		if item.event in ["user.words", "user.hidden"]: user_message.emit()
+		if item.event == "user.hidden": continue
 		var said: bool = item.event == "progress" and d.text != ""
 		saying = said
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")

@@ -21,11 +21,20 @@ func run() -> void:
 	if opening.size() != 1 or followup.size() != 1 or opening[0] == followup[0]:
 		quit(2)
 		return
-	scene.act.receive("user.words", {"turn":"test","app":"codex","text":"Show my words"})
+	host.client.messages = "off"
+	host.receive("user.words", {"turn":"test","app":"codex","text":"Hidden words"})
+	if labels.call().size() != 1: quit(3); return
+	host.client.messages = "auto"
+	host.receive("user.words", {"turn":"test","app":"codex","text":"Show my words"})
 	var cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
 	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
 		quit(3)
 		return
+	for long_text in ["Paint the wings and check the tail. ".repeat(5), "W".repeat(160), "飞机".repeat(80)]:
+		var lines = scene.pops.cue_lines(long_text, 0.33).split("\n")
+		if lines.size() != 2 or not lines[1].ends_with("…"): print(lines); quit(43); return
+		for row in lines:
+			if scene.pops.bold.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, Solid.EM).x * 0.33 / Solid.EM > 10.01: quit(44); return
 	if not signs(scene, first) or not line(scene): return
 	var moves := []
 	var inside := true
@@ -64,7 +73,7 @@ func run() -> void:
 			for i in 12: first.bank = 0.8; first.step(0.02, 1.0, true, null)
 			l._process(0.0)
 			if absf(l.lean) < 0.4 or absf(angle_difference(l.lean, first.body.rotation.z)) > 0.15: quit(28); return
-		if not ship(host) or not fades(host): return
+		if not headlines(host) or not ship(host) or not fades(host): return
 	quit(code)
 
 # A message sends light across the headline. Below a plane hang tool labels, long enough to read.
@@ -151,13 +160,57 @@ func line(scene) -> bool:
 	act.free()
 	return true
 
+func headlines(host) -> bool:
+	var send := func(event: String, turn: String, more := {}):
+		var data := {"turn":turn,"session":1,"app":"codex"}
+		data.merge(more)
+		host.client.dispatch({"state":"watching","count":1,"events":[{"event":event,"data":data}]})
+	var heads = host.view.pops.heads
+	var done := {"outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}}
+	send.call("turn.started", "old")
+	send.call("progress", "old", {"text":"Old progress"})
+	send.call("turn.started", "new")
+	send.call("user.words", "new", {"text":"Change the wings"})
+	send.call("turn.finished", "old", done)
+	host.display_live()
+	if not heads.is_empty(): quit(45); return false
+	send.call("progress", "new", {"text":"Fresh progress"})
+	if heads.is_empty() or heads[-1].name != "Fresh progress": quit(46); return false
+	send.call("user.followup", "new")
+	send.call("user.hidden", "new")
+	if not heads.is_empty(): quit(47); return false
+	send.call("progress", "new", {"text":"Wings updated"})
+	send.call("turn.finished", "new", done)
+	if heads.is_empty() or heads[-1].name != "Wings updated": quit(48); return false
+	host.narrator.model = "test"
+	host.narrator.asked_at = Time.get_ticks_msec()
+	host.narrator.story.headline = "Old story"
+	host.narrator.story.streams.assign([{"name":"Wings","changed":"Painted","open":""}])
+	host.display_live()
+	if heads[-1].parts.get_child_count() == 0: quit(51); return false
+	host.narrator.pending = HTTPRequest.new()
+	send.call("turn.started", "story")
+	send.call("user.words", "story", {"text":"Check the tail"})
+	host.display_live()
+	if not host.narrator.discard_pending or not heads.is_empty(): quit(49); return false
+	host.narrator.pending.free()
+	host.narrator.pending = null
+	host.narrator.asked_at = Time.get_ticks_msec() + 1
+	host.narrator.story.headline = "Fresh story"
+	host.narrator.changed.emit()
+	if heads.is_empty() or heads[-1].name != "Fresh story" or heads[-1].parts.get_child_count() == 0: quit(50); return false
+	host.narrator.model = ""
+	host.narrator.reset()
+	send.call("turn.finished", "story", done)
+	return true
+
 # In Voyage your message is over the ship and the tool message under it, not at the top.
 func ship(host) -> bool:
 	host.select_view("voyage")
 	var view = host.view
 	host.receive("user.followup", {"turn":"one","app":"claude"})
 	view._process(0.1)
-	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"}) # Only Living Type shows it unasked.
+	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"}) # Voyage requires opt-in.
 	if view.above.text != "go!" or not view.above.visible or view.below.text != "": quit(40); return false
 	host.client.messages = "on"
 	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})

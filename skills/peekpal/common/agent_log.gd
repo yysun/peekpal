@@ -152,7 +152,7 @@ func record(row: Dictionary, out: Array) -> void:
 	last_event = at
 	if last_event < Time.get_unix_time_from_system() - 604800: return
 	for entry in fresh:
-		if entry.event == "user.words": continue # Live only. Replay keeps "go!".
+		if entry.event in ["user.words", "user.hidden"]: continue # Live only. Replay keeps "go!".
 		entry.at = last_event
 		history.append(entry)
 	if history.size() > 5000:
@@ -186,13 +186,15 @@ static var spaces := RegEx.create_from_string(r"\s+")
 # What was typed, as one line cut to about 160 letters. Pasted blocks are dropped. When it is held back,
 # or as short as "yes", the views keep "go!".
 func cue(value, out: Array) -> void:
+	# Even a withheld message makes the previous Plane headline obsolete.
+	out.append(event("user.hidden"))
 	if not messages: return
 	if value is Array: value = "\n".join(value.filter(func(part): return part is Dictionary and part.get("text") is String).map(func(part): return part.text))
 	if not value is String: return
 	var line := spaces.sub(pasted.sub(value, "", true), " ", true).strip_edges()
 	# Bytes, so that a few Chinese characters count as a real message.
 	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
-	out.append(event("user.words", {"text":clip(line, 160)}))
+	out[-1] = event("user.words", {"text":clip(line, 160)})
 
 static func clip(line: String, room: int) -> String:
 	for i in line.length():

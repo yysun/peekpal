@@ -3,12 +3,15 @@ extends SceneTree
 
 class Stub extends "res://common/ollama.gd":
 	var calls := []
+	var prompt := ""
+	var reply := {"meaningful":false}
 	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
 		http.queue_free()
 		calls.append(route)
 		if route == "tags": return {"models":[{"name":DEFAULT}]}
 		if route == "show": return {"capabilities":["completion"],"model_info":{"size":42}}
-		return {"message":{"content":JSON.stringify({"meaningful":false})}}
+		prompt = _data.messages[-1].content
+		return {"message":{"content":JSON.stringify(reply)}}
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -26,10 +29,15 @@ func run() -> void:
 	host.narrator = n
 	root.add_child(host)
 	while not host.client.up: await process_frame
-	if n.restore_pending or host.live_text() != host.arg("expected"): return quit(2)
+	if n.restore_pending or n.story.headline != host.arg("expected"): return quit(2)
 	if n.story.streams.size() != host.arg("points").to_int(): return quit(3)
 	if not n.calls.is_empty(): return quit(4)
+	if host.live_text() != "" or not host.view.pops.heads.is_empty(): return quit(8)
 	if host.arg("probe") != "":
+		host.select_view("voyage")
+		if host.live_text() != host.arg("expected"): return quit(9)
+		host.select_view("plane")
+		if not host.view.pops.heads.is_empty(): return quit(10)
 		var probe = JSON.parse_string(FileAccess.get_file_as_string(host.arg("probe")))
 		append(probe.file,probe.tool)
 		await create_timer(1.6).timeout
@@ -39,6 +47,15 @@ func run() -> void:
 			if not n.calls.is_empty(): break
 			await create_timer(0.1).timeout
 		if n.calls != ["tags","show","chat"]: return quit(6)
-		if host.live_text() != host.arg("expected"): return quit(7)
+		if not n.prompt.contains(host.arg("expected")): return quit(7)
+		if host.live_text() != "" or not host.view.pops.heads.is_empty(): return quit(11)
+		# The first meaningful update must pass the same filter as a model selected from the menu.
+		n.reply = {"meaningful":true,"headline":"Playback verified","workstreams":[
+			{"name":"Playback","changed":"Playback works","open":""},
+			{"name":"Controls","changed":"Controls stay aligned","open":""}]}
+		n.next_start = 0
+		await n.generate({"sessions":[{"messages":[{"kind":"user","text":"Check playback"}]}]})
+		if host.live_text() != "Playback verified" or host.view.pops.heads.size() != 1: return quit(12)
+		if n.story.streams.size() != 4 or host.view.pops.heads[-1].parts.get_child_count() != 8: return quit(13)
 	print("cache restart passed")
 	quit()

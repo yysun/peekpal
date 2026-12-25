@@ -57,7 +57,7 @@ The top line shows who’s working and what they’re doing.
 
 ## Optional AI narration
 
-By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project. With a model selected, PeekPal restores the saved story on startup without contacting Ollama. Automatic updates wait for new chat messages.
+By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project. With a model selected, PeekPal restores the saved story on startup without contacting Ollama. Plane keeps the saved story as context and shows no headline or topics until the first fresh summary. Automatic updates wait for new chat messages.
 
 - **The headline** tells you what just changed.
 - **Up to four labels** beside it show what you’ve been working on lately. Topics carry over across updates, so some may already be finished.
@@ -65,7 +65,7 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 ## Privacy and requirements
 
-PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Living Type also shows the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off. Git commit effects include other worktrees of the same repository.
+PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane and Living Type also show the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off. Git commit effects include other worktrees of the same repository.
 
 With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`.
 

@@ -57,7 +57,7 @@ npx github:yysun/peekpal
 
 ## 可选的本地 AI 解说
 
-默认情况下，PeekPal 直接显示两个助手的进度消息。想看摘要时，打开视图选择器旁的 **No Ollama** 菜单，选择已安装的本地模型。模型会总结本项目的 Codex 和 Claude Code 会话。PeekPal 会按项目记住你选择的模型。选择模型后，PeekPal 启动时会直接显示已保存的摘要，不会连接 Ollama。收到新聊天消息后才会自动更新。
+默认情况下，PeekPal 直接显示两个助手的进度消息。想看摘要时，打开视图选择器旁的 **No Ollama** 菜单，选择已安装的本地模型。模型会总结本项目的 Codex 和 Claude Code 会话。PeekPal 会按项目记住你选择的模型。选择模型后，PeekPal 启动时会读取已保存的摘要，不会连接 Ollama。Plane 仅将旧摘要用作上下文，等新摘要生成后才显示标题和主题。收到新聊天消息后才会自动更新。
 
 - **标题**概括刚刚发生的变化。
 - 标题旁**最多显示四个标签**，列出你最近在做的事。这些主题可以跨多次更新保留，其中一些可能已经完成。
@@ -65,7 +65,7 @@ npx github:yysun/peekpal
 
 ## 隐私与运行要求
 
-PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上。Living Type 还会显示[你所发消息的开头](docs/skill.md#your-messages-on-screen)，可以关闭。同一仓库中其他 Git 工作树的提交也会触发画面特效。
+PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上。Plane 和 Living Type 还会显示[你所发消息的开头](docs/skill.md#your-messages-on-screen)，可以关闭。同一仓库中其他 Git 工作树的提交也会触发画面特效。
 
 启用解说后，PeekPal 会将 Codex 和 Claude Code 会话中的用户请求、进度消息、答复、活动数据和上一版摘要发送给本机的 Ollama。首次生成摘要时还会附上 README 摘录。最新摘要保存在 `~/.peekpal/skills/` 下。
 
