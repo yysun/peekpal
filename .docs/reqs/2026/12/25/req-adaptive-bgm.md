@@ -1,6 +1,6 @@
 # Adaptive BGM
 Long Plane sessions repeat a single 30-second loop per activity. Give listeners variety and an audible signal when any agent works.
-- [ ] Idle and working each rotate randomly among three distinct loops with no consecutive repeat within a mood. Include Side Street and three original instrumental variants.
+- [ ] Idle and working each rotate randomly among three distinct loops with no consecutive repeat within a mood. Keep Side Street byte-for-byte and three original instrumental variants.
 - [ ] Any active turn selects the energetic pool. The last completion restores quiet. Quick changes blend from the current mix. Airshow overrides both and returns to current activity.
 - [ ] Preserve original loops, mute, gain, silent replay and loose and imported resource loading.
 

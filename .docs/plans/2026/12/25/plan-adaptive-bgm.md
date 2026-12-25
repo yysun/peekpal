@@ -7,7 +7,7 @@ Keep the existing synchronized player, original indexes and 1.875 s fade. Random
 - [x] Probe seven looping streams including Side Street in a temporary headless project within one minute. Require sound past the short loop and on the longer stream.
 - [x] Prepare level-matched Ogg tracks and check seams.
 ### 2. Rotate the score
-- [ ] Implement in plane/music.gd, extend engine and export checks, and update docs/skill.md.
+- [x] Implement in plane/music.gd, extend engine and export checks, and update docs/skill.md.
 - [ ] Run npm test and the adaptive BGM spec.
 
 AR risk: low — localized reversible mix, no persistent changes.
@@ -15,3 +15,6 @@ AR review round: 1; reviewer: not applicable
 AR passed: no blocking architecture flaws
 
 Godot 4.8 headless at 29.9 s yielded peaks 0.045 and 0.186 after crossing 30 s on short and long tracks respectively. Checked loop joins and matched levels to Idle and Working.
+Asset milestone 7413ec6. Loop and level checks passed.
+
+The user asked to keep the existing music and Side Street. Preserve all four source files unchanged. Apply Side Street’s 6.5 dB level correction during playback so the original recording stays intact. AR round 2, low risk, local review. AR passed: no blocking architecture flaws

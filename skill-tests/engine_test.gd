@@ -23,6 +23,28 @@ func peak() -> float:
 	for pair in capture.get_buffer(samples): result = maxf(result, absf(pair.x))
 	return result
 
+func check_rotation(music, working: bool, gain: float) -> bool:
+	var mood: int = music.WORKING if working else music.IDLE
+	var choices := [1, 5, 6] if working else [0, 3, 4]
+	var last := -1
+	for cycle in 2:
+		var seen := []
+		for slot in 3:
+			music.follow(working, false, gain, music.BAR)
+			var index: int = music.current
+			if index == last or index in seen or index not in choices: return false
+			seen.append(index)
+			last = index
+			var loop = music.tracks.get_sync_stream(index)
+			if not loop.loop or loop.get_length() < 29.99: return false
+			if not is_equal_approx(music.remaining[mood], loop.get_length() - music.BAR): return false
+			if not is_equal_approx(music.tracks.get_sync_stream_volume(index), -6.5 if index == 4 else 0.0): return false
+			if index == 0: music.seek(29.9)
+			if await peak() < 0.0005: return false
+			print("Rotation ", mood, " ", music.NAMES[index])
+			music.follow(working, false, gain, music.remaining[mood])
+	return true
+
 func run() -> void:
 	AudioServer.add_bus_effect(0, capture)
 	var host = load("res://main.tscn").instantiate()
@@ -42,10 +64,19 @@ func run() -> void:
 	if score < 0.0005: quit(11); return
 	music.seek(29.9)
 	if await peak() < 0.0005: quit(15); return
+	var idle_track: int = music.current
 	music.follow(true, false, host.settings.gain("music"), music.BAR * 0.5)
-	if not music.weights.is_equal_approx(Vector3(0.5,0.5,0)): quit(12); return
+	var busy_track: int = music.current
+	if music.weights[idle_track] != 0.5 or music.weights[busy_track] != 0.5 or music.weights[2] != 0.0: quit(12); return
 	music.follow(true, true, host.settings.gain("music"), music.BAR * 0.5)
-	if not music.weights.is_equal_approx(Vector3(0.25,0.25,0.5)): quit(13); return
+	if music.weights[idle_track] != 0.25 or music.weights[busy_track] != 0.25 or music.weights[2] != 0.5: quit(13); return
+	music.follow(false, false, 0.0, music.BAR)
+	if music.current != idle_track or music.volume_linear != 0.0: quit(21); return
+	if music.tracks.stream_count != 7: quit(22); return
+	# The initial picks are still active. Restart only their countdowns.
+	for mood in [music.IDLE, music.WORKING]:
+		music.remaining[mood] = music.tracks.get_sync_stream(music.selected[mood]).get_length()
+		if not await check_rotation(music, mood == music.WORKING, host.settings.gain("music")): quit(23); return
 	plane.speed = plane.GLIDE
 	sound.fly(plane, 0.0, 1.0)
 	var idle: float = sound.pitch_scale
