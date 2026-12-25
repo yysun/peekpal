@@ -28,7 +28,7 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var state := ""
-var headlines: Array[String] = []
+var headlines: Array[Dictionary] = []
 
 func _ready() -> void:
 	set_process(false)
@@ -191,13 +191,20 @@ func discover(now: int) -> void:
 			return
 	if probe.get_status() not in [StreamPeerTCP.STATUS_CONNECTING,StreamPeerTCP.STATUS_CONNECTED]: lost()
 
+# Plane also calls this after a home-flight toggle. Connection state owns the phone footer.
+func footer() -> void:
+	pass
+
+func present(update: Dictionary) -> void:
+	view.display_headline(update.text,update.get("points",[]))
+
 func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
 		return
-	if not headlines.is_empty() and view.headline_ready(): view.display_headline(headlines.pop_front())
+	if not headlines.is_empty() and view.headline_ready(): present(headlines.pop_front())
 	if socket == null:
 		discover(now)
 		return
@@ -270,8 +277,8 @@ func _process(_dt: float) -> void:
 			if item[2].text == "":
 				headlines.clear()
 				view.display_headline("")
-			elif view.headline_ready() and headlines.is_empty(): view.display_headline(item[2].text)
-			else: headlines.append(item[2].text)
+			elif view.headline_ready() and headlines.is_empty(): present(item[2])
+			else: headlines.append(item[2])
 		else:
 			view.act.receive(item[1],item[2])
 		print("Received ",item[1])

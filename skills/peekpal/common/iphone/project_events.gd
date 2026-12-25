@@ -13,6 +13,13 @@ static func counts(source, names: Array) -> Dictionary:
 static func tokens(source) -> Dictionary:
 	return counts(source, ["input","output","cacheRead","cacheWrite","thinking"])
 
+# Plane displays only the topic names. Keep evidence, details and context on the Mac.
+static func story(title: String, streams: Array) -> Dictionary:
+	var points := []
+	for stream in streams.slice(0,4):
+		points.append({"name":stream.name})
+	return {"text":title,"points":points}
+
 func project(event: String, data: Dictionary, mirror := false, words := false, labels := false) -> Dictionary:
 	if event == "git.changed":
 		var git := counts(data, ["commits"])

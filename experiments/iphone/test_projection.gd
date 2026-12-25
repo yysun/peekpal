@@ -32,5 +32,11 @@ func _init() -> void:
 	assert(filter.project("tool.finished",{}).is_empty())
 	var git := filter.project("git.changed",{"commits":1,"committed":{"files":2,"path":"private","added":"private"}})
 	assert(git.committed.files == 2 and not JSON.stringify(git).contains("private"))
+	var topics := []
+	for name in ["One","Two","Three","Four","private"]:
+		topics.append({"name":name,"changed":"private","open":"private","quote":"private"})
+	var snapshot := filter.story("Title",topics)
+	assert(snapshot.points.size() == 4 and snapshot.points[3] == {"name":"Four"})
+	assert(not JSON.stringify(snapshot).contains("private"))
 	print("Projection passed")
 	quit()

@@ -11,6 +11,7 @@ func _initialize() -> void:
 	root.add_child(viewer)
 	await process_frame
 	if desktop:
+		viewer.client.evidence_ready.disconnect(viewer.narrator.generate)
 		print("Initial ",viewer.iphone.text)
 	else:
 		viewer.cache = folder.path_join(OS.get_environment("TRIAL_ROLE")+".json")
@@ -33,6 +34,17 @@ func _process(_delta: float) -> bool:
 			flags = "stale"
 			print("Stale window stopped")
 		match command:
+			"story":
+				viewer.narrator.model = "fixture"
+				viewer.narrator.story.headline = "PeekPal is connected"
+				viewer.narrator.story.streams = []
+				for title in ["Pairing","Live updates","中文显示","Reconnect"]:
+					viewer.narrator.story.streams.append({"name":title,"changed":"private","open":"private"})
+				viewer.narrator.changed.emit()
+			"direct":
+				viewer.narrator.model = ""
+				viewer.narrator.reset()
+				viewer.narrator.changed.emit()
 			"on": viewer.settings.write("messages","on")
 			"off": viewer.settings.write("messages","off")
 			"cue": viewer.settings.write("messages","cue")
@@ -49,6 +61,10 @@ func _process(_delta: float) -> bool:
 		if command == "ok": viewer.confirm.pressed.emit()
 	if not desktop and viewer.state != "":
 		for h in viewer.view.live.heads:
+			if h.name == "PeekPal is connected" and not h.has("verified"):
+				assert(h.parts.get_child_count() == 8)
+				h.verified = true
+				print("Verified four points")
 			if h.name in ["正在检查机翼","Checking the engine"] and not h.has("verified"):
 				h.verified = true
 				print("Headline verified ",h.name)

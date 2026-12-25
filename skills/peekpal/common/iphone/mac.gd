@@ -39,6 +39,7 @@ func attach(reader: Node) -> void:
 	source = reader
 	reader_worker = reader.worker
 	reader.live_progress.connect(forward)
+	reader.narrator.changed.connect(sync_story)
 	reader.status.connect(status)
 	store = Pairing.new(reader.project,reader.store_home,reader.uid)
 	reader.activity.connect(forward)
@@ -248,6 +249,7 @@ func _process(_dt: float) -> void:
 			display_requested = true
 			mirror = packet == "mirror1"
 			sync_display()
+			if source.narrator.model != "": sync_story()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
 			print("Drawn ",item[0]," ",now - item[1]," ms")
@@ -269,10 +271,18 @@ func status(value: String, count: int) -> void:
 	if value == "mixed" and count > 0: state = "watching"
 	if paired and current(): socket.send_text(state)
 
+func sync_story() -> void:
+	if not paired or not mirror or state != "watching" or not current(): return
+	var story = source.narrator.story
+	send_event("progress",filter.story(story.headline,story.streams))
+
 func forward(event: String, data: Dictionary) -> void:
 	if not paired or state != "watching" or not current(): return
+	if event == "progress" and source.narrator.model != "": return
+	send_event(event,filter.project(event,data,mirror,source.words,source.labels))
+
+func send_event(event: String, clean: Dictionary) -> void:
 	var received := Time.get_ticks_msec()
-	var clean := filter.project(event,data,mirror,source.words,source.labels)
 	if clean.is_empty(): return
 	sequence += 1
 	var id := str(sequence)

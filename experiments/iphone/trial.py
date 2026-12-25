@@ -13,10 +13,10 @@ def spawn(name, args, **kwargs):
     children.append(proc)
     return proc
 
-def wait_for(name, text, timeout=12):
+def wait_for(name, text, timeout=12, count=1):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        if text in (run / name).read_text():
+        if (run / name).read_text().count(text) >= count:
             return
         time.sleep(.1)
     raise RuntimeError((run / name).read_text()[-1400:])
@@ -55,6 +55,7 @@ def main(home):
                    PEEKPAL_HOME=str(home),TRIAL_HOME=str(home),TRIAL_ROLE=role)
         args = ["godot","--resolution","960x540","--path",str(home/("mac" if role.startswith("mac") else "phone")),
                 "--script",str(Path("test_viewer.gd").resolve()),"--","--project="+str(workspace)]
+        if role == "other": args.insert(1,"--headless")
         return spawn(log,args,env=env)
     def press(cmd,role="mac"):
         path = home/(role+".cmd")
@@ -126,22 +127,33 @@ def main(home):
     assert log.count("Drawn tool.finished") == 2 and "Drawn model.replied" in log
     assert "private" not in log and "ERROR:" not in log
     assert max(map(int,re.findall(r" (\d+) ms",log))) < 1000
+    press("story")
+    wait_for("viewer.log","Verified four points",20)
     # Stop the viewer longer than heartbeat expiry. A second process must not take its place.
     viewer.send_signal(signal.SIGSTOP)
     try:
         wait_for("trial.log","iPhone disconnected",15)
         other = start("other","other.log")
-        wait_for("other.log","Disconnected")
+        wait_for("other.log","Disconnected",25)
         other.terminate()
         assert "Compare " not in (run/"other.log").read_text()
         assert "Source " not in (run/"other.log").read_text()
     finally:
         viewer.send_signal(signal.SIGCONT)
     wait_for("trial.log","iPhone resumed",20)
+    for _ in range(150):
+        if (run/"viewer.log").read_text().count("Verified four points")==2: break
+        time.sleep(.1)
+    else: raise AssertionError("Story did not return on reconnect")
     emit("task_started")
+    emit("item_completed",item=dict(type="AgentMessage",id="hidden",phase="commentary",content=[dict(type="output_text",text="Hidden while story is active")]))
     emit("turn_aborted")
     time.sleep(3)
     assert (run/"trial.log").read_text().count("Drawn turn.finished") == 2
+    assert (run/"viewer.log").read_text().count("Received progress")==3
+    clears = (run/"viewer.log").read_text().count("headline cleared")
+    press("direct")
+    wait_for("viewer.log","headline cleared",count=clears+1)
     def close(proc,role="mac"):
         press("quit",role)
         proc.wait(timeout=8)
@@ -205,10 +217,10 @@ def main(home):
     close(viewer,"phone")
     print("Two-sided confirmation, recovery, cold restarts, isolation, pause, revoke and host pin passed")
 
-try:
-    with tempfile.TemporaryDirectory() as folder:
+with tempfile.TemporaryDirectory() as folder:
+    try:
         main(Path(folder).resolve())
-finally:
-    for proc in children:
-        if proc.poll() is None: proc.terminate()
-        proc.wait()
+    finally:
+        for proc in children:
+            if proc.poll() is None: proc.terminate()
+            proc.wait()
