@@ -28,6 +28,8 @@ var sliders := {}
 var amounts := {}
 var mute := Button.new()
 var voice := {}
+var speakers := {}
+var no_kokoro: Label
 var yours := {}
 var yours_text: Label
 var labels := {}
@@ -149,12 +151,14 @@ func build_sound(page: Control) -> void:
 	slider(page, "main", "Main"); slider(page, "music", "Music"); slider(page, "effects", "Sound effects")
 	mute.toggle_mode = true; mute.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; mute.toggled.connect(func(on): host.settings.set_muted(on)); page.add_child(mute)
 
-# The tab shows only with Kokoro installed.
+# The tab shows only where something can read aloud.
 func build_voice(page: Control) -> void:
 	page.add_child(text("Reads new headlines aloud in every view, also in a replay.", 24, QUIET))
 	voice = choices(page, "Read headlines", [[true, "On"], [false, "Off"]], func(on): host.set_voice(on); sync())
+	speakers = choices(page, "Voice", [["kokoro", "Kokoro"], ["system", "System"]], func(value): host.settings.write("speaker", value); sync())
+	no_kokoro = text("Kokoro is not installed, so the system voice reads. Kokoro sounds more natural and needs a separate setup on macOS.", 22, AMBER); page.add_child(no_kokoro)
 	slider(page, "voice", "Volume")
-	page.add_child(text("On and Off hold for this project only, and V does the same. The volume holds for all projects. Mute and Main on the Sound page do not change the voice.", 22, QUIET))
+	page.add_child(text("On and Off hold for this project only, and V does the same. Voice and volume hold for all projects. The system voice takes a new volume from the next headline. Mute and Main on the Sound page do not change the voice.", 22, QUIET))
 
 func slider(page: Control, key: String, title: String) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); page.add_child(row)
@@ -174,7 +178,7 @@ func fill_keys() -> void:
 	var rows := []
 	if host.selected == "plane": rows += PLANE
 	if host.selected in ["plane", "voyage"]: rows += CAMERA
-	if host.speech.choice: rows += VOICE # Only with Kokoro installed.
+	if host.speech.choice: rows += VOICE
 	for row in rows + REPLAY:
 		var key := text(row[0], 26, AMBER); key.custom_minimum_size.x = 250; keys.add_child(key)
 		var does := text(row[1], 26, Color.WHITE); does.custom_minimum_size.x = 500; keys.add_child(does)
@@ -231,16 +235,21 @@ func sync() -> void:
 	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
 	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events"))
 	yours_text.text = YOURS[mine]; launched.visible = fixed
-	for b in yours.values() + labels.values(): # Still show which one is on.
-		b.disabled = fixed
-		b.add_theme_stylebox_override("disabled", cover.theme.get_stylebox("pressed" if b.button_pressed else "normal", "Button"))
-		b.add_theme_color_override("font_disabled_color", Color.WHITE if b.button_pressed else Color(QUIET, 0.45))
+	for b in yours.values() + labels.values(): lock(b, fixed)
 	picker.visible = home == "city"; now.text = home_text()
 	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
 	mute.set_pressed_no_signal(host.settings.read("muted")); mute.text = "Muted, press to unmute" if mute.button_pressed else "Mute music and effects"
 	tabs[PAGES.find("Voice")].visible = host.speech.choice != null; mark(voice, host.speech.enabled)
+	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro
+	lock(speakers.kokoro, not host.speech.kokoro); lock(speakers.system, not host.speech.system)
 	saved.text = "Could not save. These settings last until you close this window." if host.settings.failed else ""
 	reset.text = "Press again to reset everything" if sure > 0.0 else "Reset to defaults"
+
+# A disabled button still shows whether it is the chosen one.
+func lock(b: Button, on: bool) -> void:
+	b.disabled = on
+	b.add_theme_stylebox_override("disabled", cover.theme.get_stylebox("pressed" if b.button_pressed else "normal", "Button"))
+	b.add_theme_color_override("font_disabled_color", Color.WHITE if b.button_pressed else Color(QUIET, 0.45))
 
 func open() -> void:
 	if cover.visible: return

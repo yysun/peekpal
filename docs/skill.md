@@ -45,11 +45,13 @@ When you select a model, the skill restores the JSON story once. If it is missin
 
 A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine updates refresh the headline and leave the four topics unchanged. A failed request leaves the previous display in place. The headline has one source. While a model is on, it is always Ollama’s, and the footer shows **Ollama**. When an agent’s answer ends with a question to you, the headline is that question, word for word, until a later story replaces it. With **No Ollama** it is what your agents say, as they say it. With no saved story, the headline starts empty. In Living Type, [your message](#your-messages-on-screen) takes its place until the next headline arrives. The topics stay. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
 
-### Spoken headlines on macOS
+### Spoken headlines
 
-With Kokoro installed, press **V**, or use the Voice page of [Settings](#settings), to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use the American English voice `af_heart`. Each line is read when its headline appears, and interrupts the previous one. **M** and **Main** do not change the voice, which has its own volume. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
+Press **V**, or use the Voice page of [Settings](#settings), to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. **M** and **Main** do not change the voice, which has its own volume. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
 
-For the optional local setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.
+Two voices can read. **Kokoro** sounds more natural, runs on macOS and needs the setup below. **System** is the voice that comes with your computer and needs no setup. PeekPal uses Kokoro when it is installed and the system voice when it is not. The Voice page lets you pick the system voice anyway. Without a system voice for a language, its headlines stay silent. If neither can read, **V** and the Voice page are hidden.
+
+For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.
 
 ## Install
 
@@ -105,7 +107,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 | --- | --- |
 | Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
 | Sound | **Main**, **Music** and **Sound effects** (engine and wind), and mute. **M**, **−** and **+** change mute and Main. |
-| Voice | Only with Kokoro installed. **Read headlines** turns [spoken headlines](#spoken-headlines-on-macos) on or off for this project only. **Volume** sets how loud they are for all projects. |
+| Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro or the system voice, and **Volume** how loud it is, for all projects. |
 | Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
 | Controls | The keys and mouse actions of the current view and of replay. |
 

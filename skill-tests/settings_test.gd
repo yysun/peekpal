@@ -118,7 +118,7 @@ func run() -> void:
 		var eye = host.view.get("eye")
 		for i in screen.tabs.size(): screen.show_page(i); await process_frame
 		if root.gui_get_focus_owner() not in screen.tabs: return fail(2, view)
-		if screen.tabs[2].visible: return fail(25) # No Kokoro here, so no Voice tab.
+		if screen.tabs[2].visible: return fail(25) # No Kokoro here and a headless system has no voice, so no Voice tab.
 		for code in [KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
 		for at in [Vector2(30, 600), Vector2(960, 640)]: click(at)
 		var wheel := InputEventMouseButton.new()

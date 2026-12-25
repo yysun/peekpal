@@ -82,8 +82,8 @@ func _ready() -> void:
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
 	settings.changed.connect(func(key):
 		if key in ["messages", "labels", "events", ""]: choose_words()
-		if key in ["voice", ""]: speech.set_level(settings.read("voice") / 100.0))
-	speech.set_level(settings.read("voice") / 100.0)
+		if key in ["voice", "speaker", ""]: tune_voice())
+	tune_voice()
 	choose_words()
 	screen.host = self
 	add_child(screen)
@@ -182,6 +182,10 @@ func set_voice(on: bool) -> void:
 	speech.toggle()
 	if replay.playing and speech.enabled: replay.read_pending = true
 	footer()
+
+func tune_voice() -> void:
+	speech.set_level(settings.read("voice") / 100.0)
+	speech.set_wanted(settings.read("speaker"))
 
 func footer() -> void:
 	view.foot.offset_right = 438 if replay.playing or replay.waiting else 690 # The replay controls are shorter while live.
