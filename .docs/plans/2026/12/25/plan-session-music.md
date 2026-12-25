@@ -14,3 +14,5 @@ Jazz Airshow measured 128 BPM and 30 seconds, -22.2 LUFS against -22.1 LUFS. Che
 
 7c5f5bb added Jazz Airshow. First suite run exposed a low jazz peak (0.000143) after the orchestral test ended muted. Isolate each style's settings and measure music over a full beat to account for rests, retaining the same threshold and separate silence checks.
 4491284 implemented session selection. Both scores, the isolated resource checks and npm test passed.
+
+The session-long style lock is superseded by [rotation between matched sets](../../../../../docs/skill.md).

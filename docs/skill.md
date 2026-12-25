@@ -17,9 +17,17 @@ Without a view, PeekPal focuses the existing window, or starts in the view you l
 
 In live Plane view, click one plane for a solo stunt or press **Space** for all planes to perform the same stunt together. If a plane is mid-stunt, the group waits for it to finish. Both controls draw from the same 32 stunts in random order, including a figure eight, a hammerhead and a corkscrew. All 32 play before the list reshuffles. Tap during a stunt to queue one more. Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. Press **Q** again to cancel the remaining stunts without interrupting the current one. During replay, **Space** pauses or resumes playback.
 
-The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Each session randomly picks one score and keeps it even if you switch views. The orchestral score uses Idle, Working and Airshow. The jazz score alternates Window Seat and Side Street while idle, and Green Lights and Night Express while any agent works. Each jazz pair starts in random order and switches after one track duration of activity.
+The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Plane starts with a random orchestral or jazz score. When a track nears its end, the next set fades in. Each shuffle plays all three sets before repeating and avoids consecutive repeats.
 
-All eight tracks are matched to −26 LUFS before the volume controls. **Q** crossfades to the matching Airshow track over 1.875 seconds. Only the show is audible after the fade. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
+| Idle | Working | Airshow |
+|---|---|---|
+| Idle | Working | Airshow |
+| Window Seat | Green Lights | Jazz Airshow |
+| Side Street | Night Express | Jazz Airshow |
+
+When an agent starts or finishes, the music stays in the same row. Each activity counts down only while it plays. All eight tracks are matched to −26 LUFS before the volume controls. Crossfades last 1.875 seconds, shortened to 0.47 seconds when Side Street meets another rhythmic track.
+
+**Q** pauses the shuffle and crossfades to the matching Airshow track for all 32 stunts. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
 
 **M** mutes or unmutes both music and engine. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay is silent.
 

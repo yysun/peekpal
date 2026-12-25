@@ -5,3 +5,5 @@ Mixed orchestral and jazz tracks make a change of activity sound like a differen
 - [x] Airshow overrides activity and returns to the live mood. Retain fades, mute, silent replay and loose and imported playback.
 
 Supersedes the mixed rotation in adaptive-bgm requirements and plan. Update docs/skill.md. No style controls, saved preferences or device sync. No open questions.
+
+The session-long style lock is superseded by [rotation between matched sets](../../../../../docs/skill.md).
