@@ -23,6 +23,10 @@ func peak(seconds := 0.12) -> float:
 	for pair in capture.get_buffer(samples): result = maxf(result, absf(pair.x))
 	return result
 
+func level_matched(music, index: int) -> bool:
+	var db: float = music.tracks.get_sync_stream_volume(index)
+	return is_equal_approx(db + music.LOUDNESS[music.names[index]], -26.0) and db <= 0.0
+
 func check_rotation(music, working: bool, gain: float) -> bool:
 	var mood: int = music.WORKING if working else music.IDLE
 	var choices := [mood]
@@ -39,7 +43,7 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			var loop = music.tracks.get_sync_stream(index)
 			if not loop.loop or loop.get_length() < 29.99: return false
 			if choices.size() > 1 and not is_equal_approx(music.remaining[mood], loop.get_length() - music.BAR): return false
-			if not is_equal_approx(music.tracks.get_sync_stream_volume(index), -6.5 if index == 3 else 0.0): return false
+			if not level_matched(music, index): return false
 			if index == 0: music.seek(29.9)
 			if await peak(0.6) < 0.0005: return false
 			print("Rotation ", mood, " ", music.names[index])
@@ -82,7 +86,7 @@ func run() -> void:
 	music.follow(true, true, host.settings.gain("music"), music.BAR * 0.5)
 	if music.weights[idle_track] != 0.25 or music.weights[busy_track] != 0.25 or music.weights[2] != 0.5: quit(13); return
 	music.follow(false, true, host.settings.gain("music"), music.BAR)
-	if music.current != 2 or await peak(0.6) < 0.0005: quit(26); return
+	if music.current != 2 or not level_matched(music, 2) or await peak(0.6) < 0.0005: quit(26); return
 	music.follow(false, false, 0.0, music.BAR)
 	if music.current != idle_track or music.volume_linear != 0.0: quit(21); return
 	# The initial picks are still active. Restart only their countdowns.

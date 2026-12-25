@@ -10,8 +10,14 @@ const ORCHESTRAL := ["Idle", "Working", "Airshow"]
 const JAZZ := ["WindowSeat", "GreenLights", "JazzAirshow", "SideStreet", "NightExpress"]
 static var session_score: Array = [ORCHESTRAL, JAZZ].pick_random()
 var names := session_score
-# Match the original Side Street master (-19.5 LUFS) to Idle (-25.9 LUFS).
-const TRIM_DB := {"SideStreet": -6.5}
+# Integrated LUFS measured over each complete Ogg loop with FFmpeg ebur128.
+# Match the quietest track before the user's volume control, without boosting peaks.
+const TARGET_LUFS := -26.0
+const LOUDNESS := {
+	"Idle": -25.9, "Working": -24.4, "Airshow": -22.1,
+	"WindowSeat": -26.0, "GreenLights": -24.5, "JazzAirshow": -22.2,
+	"SideStreet": -19.5, "NightExpress": -24.4,
+}
 var tracks := AudioStreamSynchronized.new()
 var selected := [IDLE, WORKING, AIRSHOW]
 var remaining := [0.0, 0.0]
@@ -55,5 +61,6 @@ func follow(working: bool, show: bool, gain: float, delta: float) -> void:
 		var blend := 0.5 - 0.5 * cos(PI * elapsed / BAR)
 		for i in weights.size():
 			weights[i] = lerpf(previous[i], 1.0 if i == current else 0.0, blend)
-			tracks.set_sync_stream_volume(i, linear_to_db(maxf(0.0001, weights[i])) + TRIM_DB.get(names[i], 0.0))
+			var trim_db: float = TARGET_LUFS - LOUDNESS[names[i]]
+			tracks.set_sync_stream_volume(i, linear_to_db(maxf(0.0001, weights[i])) + trim_db)
 	volume_linear = gain

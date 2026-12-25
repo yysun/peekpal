@@ -19,7 +19,7 @@ In live Plane view, click one plane for a solo stunt or press **Space** for all 
 
 The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Each session randomly picks one score and keeps it even if you switch views. The orchestral score uses Idle, Working and Airshow. The jazz score alternates Window Seat and Side Street while idle, and Green Lights and Night Express while any agent works. Each jazz pair starts in random order and switches after one track duration of activity.
 
-**Q** crossfades to the matching Airshow track over 1.875 seconds. Only the show is audible after the fade. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
+All eight tracks are matched to −26 LUFS before the volume controls. **Q** crossfades to the matching Airshow track over 1.875 seconds. Only the show is audible after the fade. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
 
 **M** mutes or unmutes both music and engine. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay is silent.
 
