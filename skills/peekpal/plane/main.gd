@@ -185,15 +185,20 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			clicked = null
-			if e.double_click: return
 			pressed_at = e.position
 			var ray := eye.project_ray_normal(pressed_at)
+			if live.holds(eye.global_position, ray):
+				live.open()
+				return
 			var nearest := INF
 			for plane in planes:
 				var distance: float = plane.hit_distance(eye.global_position, ray)
 				if distance < nearest:
 					nearest = distance
 					clicked = plane
+			if e.double_click:
+				if clicked == null: sky_tapped.emit()
+				clicked = null
 		else:
 			if clicked != null and clicked.visible and not slipped(e):
 				clicked.requested = true
@@ -246,6 +251,7 @@ func now() -> Node2D: return past if past.visible else act
 
 # --- Who flies
 
+signal sky_tapped # Twice, beside the planes.
 signal stunt_answered(plane: Node3D, move: String)
 
 func hire(app: String) -> Node3D:

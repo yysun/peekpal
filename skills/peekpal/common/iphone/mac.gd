@@ -48,6 +48,8 @@ func attach(reader: Node) -> void:
 	reader.status.connect(status)
 	store = Pairing.new(reader.project,reader.store_home,reader.uid)
 	reader.invalidate.connect(reset)
+	reader.changes.connect(func(now):
+		if paired and mirror and state == "watching" and current(): socket.send_text("changes " + JSON.stringify(filter.changes(now))))
 	var saved := store.load_pair()
 	if saved.is_empty(): return
 	key = CryptoKey.new()
@@ -268,6 +270,7 @@ func _process(_dt: float) -> void:
 			sync_display()
 			sync_audio()
 			if not snapshot.is_empty(): sync_headline()
+		elif packet == "changes" and mirror: source.count_changes()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
 			print("Drawn ",item[0]," ",now - item[1]," ms")
@@ -338,6 +341,7 @@ func sync_audio() -> void:
 	if mix.read("phone_voice_muted"): levels.voice = 0
 	# The home you picked, for Fly home on the phone. A name from the list, never where this Mac is.
 	if mix.read("home") == "city" and mix.read("city") != "": levels.city = mix.read("city")
+	levels.changes = true # The phone may ask for them. An older Mac would hang up.
 	levels.enabled = false # For phones that wait for whole clips. Newer ones go by voice.start.
 	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()
 

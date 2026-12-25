@@ -1,9 +1,10 @@
-# Worker-only. Read local refs and counts, never messages, filenames or patch text.
+# Worker-only. Read local refs and counts. Messages, filenames and patch text never leave here.
 extends RefCounted
 const Shell := preload("res://common/shell.gd")
 
 var trees := {}
 var next_check := 0
+var ask := false # Someone wants to know what is not committed yet.
 
 func git(project: String, args: Array) -> String:
 	var output := []
@@ -60,6 +61,19 @@ func poll(project: String, events: Array) -> void:
 		exclude["^" + tip] = true
 		report(project,before,tip,count,events)
 
+# What is not committed yet, in the whole checkout. Only read when asked. Empty without a commit to compare with.
+func now(project: String) -> Dictionary:
+	if git(project, ["rev-parse", "--verify", "HEAD"]) == "": return {}
+	var stats := git(project, ["diff", "--shortstat", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "HEAD", "--"])
+	return {"uncommitted":counted(stats), "untracked":git(project, ["ls-files", "--others", "--exclude-standard", "--", ":/"]).split("\n",false).size()}
+
+static func counted(stats: String) -> Dictionary:
+	var result := {"files":0,"added":0,"deleted":0}
+	for field in stats.split(",",false):
+		var key := "files" if "file" in field else "added" if "insertion" in field else "deleted"
+		result[key] = field.strip_edges().get_slice(" ", 0).to_int()
+	return result
+
 func report(project: String, previous: String, tip: String, count: int, events: Array) -> void:
 	var args := ["diff", "--shortstat", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all"]
 	if previous.is_empty():
@@ -67,9 +81,6 @@ func report(project: String, previous: String, tip: String, count: int, events: 
 		args.append_array(["--root", "--no-commit-id", "-r"])
 	else: args.append(previous)
 	var stats := git(project, args + [tip, "--"])
-	var committed := {"files":0,"added":0,"deleted":0}
-	for field in stats.split(","):
-		var key := "files" if "file" in field else "added" if "insertion" in field else "deleted"
-		committed[key] = field.strip_edges().get_slice(" ", 0).to_int()
+	var committed := counted(stats)
 	events.append({"event":"git.changed","data":{"commits":count,"committed":committed,
 		"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}})

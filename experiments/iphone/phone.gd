@@ -20,6 +20,8 @@ var lost_way := 0 # Until then the bottom line says that no home was found.
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
+var last_edit := "" # The file, if the Mac shares tool labels.
+var can_count := false # The Mac answers "changes".
 var peek := 0 # Until then the buttons show while live, after a tap.
 var cache := ""
 var token := ""
@@ -46,6 +48,10 @@ func _ready() -> void:
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
+	view.sky_tapped.connect(func():
+		if state != "watching" or not can_count: return
+		view.live.offer()
+		socket.send_text("changes"))
 	view.stunt_answered.connect(func(plane, move): view.live.trick(plane, move))
 	add_child(view)
 	# iOS system fallback lacks glyph outlines for the 3D letters.
@@ -325,6 +331,11 @@ func _process(_dt: float) -> void:
 			deadline = now + 120000
 			continue
 		if packet == "pong": continue
+		if state != "" and packet.begins_with("changes "):
+			if not tell_changes(JSON.parse_string(packet.substr(8))):
+				lost()
+				return
+			continue
 		if state != "" and packet.begins_with("audio "):
 			if not apply_audio(JSON.parse_string(packet.substr(6))):
 				lost()
@@ -345,6 +356,7 @@ func _process(_dt: float) -> void:
 				return
 			Activity.signs = flags[0]
 			ToolLabel.on = flags[1]
+			if not ToolLabel.on: last_edit = ""
 			Activity.events = flags[2]
 			view.act.hush()
 			view.hush(flags[3])
@@ -376,9 +388,22 @@ func _process(_dt: float) -> void:
 				view.wear(item[2].app)
 		else:
 			view.act.receive(item[1],item[2])
+			if ToolLabel.on and item[2].get("kind") == "edit" and item[2].has("label"): last_edit = item[2].label
 			if item[1] == "turn.started": worked(item[2].app)
 		print("Received ",item[1])
 		acks.append(item[0])
+
+func tell_changes(now) -> bool:
+	if not now is Dictionary: return false
+	if now.is_empty():
+		view.live.fill("no Git here")
+		return true
+	var u = now.get("uncommitted")
+	if not u is Dictionary or not [u.get("files"),u.get("added"),u.get("deleted"),now.get("untracked")].all(func(n): return n is float and n >= 0): return false
+	var text: String = view.files({"uncommitted":u,"committed":u,"untracked":now.untracked})
+	if text != "" and last_edit != "": text += "\nlast edit " + last_edit
+	view.live.fill(text if text != "" else "all committed")
+	return true
 
 # The first plane has this agent's color next time.
 func worked(app: String) -> void:
@@ -397,6 +422,7 @@ func apply_audio(levels) -> bool:
 	if settings.valid_value("city",levels.get("city")): mix.merge({"home":"city","city":levels.city})
 	var moved: bool = mix.get("city") != settings.chosen.get("city")
 	settings.chosen = mix
+	can_count = levels.get("changes") == true
 	if moved: settings.changed.emit("city")
 	check_mix_at = Time.get_ticks_msec() + 2200
 	voice.set_level(settings.read("voice") / 100.0)
@@ -418,6 +444,8 @@ func clear_activity() -> void:
 	view.live.sweep()
 	for balloon in view.live.balloons: balloon.node.queue_free()
 	view.live.balloons.clear()
+	view.live.take_back()
+	last_edit = ""
 	view.earth.stops.clear()
 	acks.clear()
 

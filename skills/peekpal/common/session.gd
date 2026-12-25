@@ -6,6 +6,7 @@ signal snapshot(rows: Array, limited: bool)
 signal activity(event: String, data: Dictionary)
 signal narration(text: String)
 signal status(state: String, count: int)
+signal changes(counts: Dictionary) # The answer to count_changes().
 
 const WindowsLogs = preload("res://common/windows.gd")
 var windows := OS.get_name() == "Windows"
@@ -26,6 +27,7 @@ var headlines := {}
 var active := {}
 var visible_text := ""
 var speaker := "" # The agent that spoke last.
+var count_asked := false
 var saying := false # While an agent says something new. Else a message shown again is an old one.
 var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
 signal evidence_ready(evidence: Dictionary)
@@ -95,6 +97,7 @@ func _process(delta: float) -> void:
 			status.emit("unavailable", 0)
 			return
 		dispatch(batch)
+		if batch.has("changes"): changes.emit(batch.changes)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
 			for evidence in batch.get("requests", []): evidence_ready.emit(evidence)
@@ -117,7 +120,15 @@ func _process(delta: float) -> void:
 		if narrator != null and narrator.model != "":
 			epoch = narrator.revision
 			about = narrator.story.context.is_empty()
+		if count_asked:
+			count_asked = false
+			commits.ask = true
 		worker.start(scan.bind(epoch,about,epoch >= 0 and narrator.restore_pending))
+
+# What is not committed yet, with the next scan. Git must not start beside one.
+func count_changes() -> void:
+	count_asked = true
+	wait = 0.0
 
 func dispatch(batch: Dictionary) -> void:
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
@@ -311,6 +322,9 @@ func scan(epoch: int, about: bool, restore: bool) -> Dictionary:
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	if commits.ask:
+		commits.ask = false
+		batch.changes = commits.now(project)
 	# Codex joins a story with one verified owner only. Claude chats carry no account, and can make a story alone.
 	if epoch < 0 or withdrawn: return batch
 	var owners: Array = [] if paused else account

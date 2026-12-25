@@ -13,6 +13,11 @@ static func counts(source, names: Array) -> Dictionary:
 static func tokens(source) -> Dictionary:
 	return counts(source, ["input","output","cacheRead","cacheWrite","thinking"])
 
+# Only counts. No names of files.
+static func changes(now: Dictionary) -> Dictionary:
+	if now.is_empty(): return {}
+	return {"uncommitted":counts(now.get("uncommitted"), ["files","added","deleted"]), "untracked":counts(now, ["untracked"]).untracked}
+
 # Plane displays only the topic names, on a plane in the color of the agent. Keep evidence, details and context on the Mac.
 static func story(title: String, streams: Array, app := "") -> Dictionary:
 	var points := []

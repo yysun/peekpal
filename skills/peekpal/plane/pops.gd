@@ -20,6 +20,7 @@ var leader: Node3D
 var leader_s := 0.0
 var items: Array[Dictionary] = [] # Storm clouds that a plane still flies to.
 var balloons: Array[Dictionary] = []
+var gift := {} # The balloon that was asked for.
 
 func pop(n: Node3D, late: float, size := 1.0) -> void:
 	n.scale = Vector3.ONE * 0.001
@@ -225,10 +226,52 @@ func balloon(lines: float, plane: Node3D) -> void:
 	var root := Node3D.new(); add_child(root); var where: Vector3 = earth.beside(s, side * (12.0 + size * 2.5), -3.0 - size * 3.0); var dir := where.normalized(); root.basis = earth.frame(s)
 	root.position = dir * maxf(where.length(), earth.R + earth.height(dir) + 3.0 + size * 2.2) # Below the planes, but clear of the mountains.
 	var cloth: Array = CLOTH[balloons.size() % CLOTH.size()]; var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); for k in [["main", cloth[0]], ["other", cloth[1]], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
-	var bag := Node3D.new(); root.add_child(bag); earth.put(earth.ball(2.6), m, Vector3(0, 3.0, 0), bag, Vector3(1, 1.08, 1)); earth.put(earth.cone(0.75, 1.7, 24, 2.05), m, Vector3(0, 0.55, 0), bag); earth.put(earth.box(Vector3(1.0, 0.75, 1.0)), earth.paint(Color(0.55, 0.36, 0.20)), Vector3(0, -1.75, 0), bag)
-	for x in [-0.42, 0.42]: for z in [-0.42, 0.42]: earth.put(earth.box(Vector3(0.05, 1.4, 0.05)), earth.paint(Color(0.35, 0.25, 0.18)), Vector3(x, -0.8, z), bag)
+	var bag := basket(root, m)
 	pop(root, 0.0, size); balloons.append({"s": s, "node": root, "bag": bag, "size": size, "plane": plane}); if balloons.size() > 40: balloons.pop_front().node.queue_free(); earth.stops.pop_front()
 	earth.stops.append(root.position)
+
+func basket(root: Node3D, m: Material) -> Node3D:
+	var bag := Node3D.new(); root.add_child(bag); earth.put(earth.ball(2.6), m, Vector3(0, 3.0, 0), bag, Vector3(1, 1.08, 1)); earth.put(earth.cone(0.75, 1.7, 24, 2.05), m, Vector3(0, 0.55, 0), bag); earth.put(earth.box(Vector3(1.0, 0.75, 1.0)), earth.paint(Color(0.55, 0.36, 0.20)), Vector3(0, -1.75, 0), bag)
+	for x in [-0.42, 0.42]: for z in [-0.42, 0.42]: earth.put(earth.box(Vector3(0.05, 1.4, 0.05)), earth.paint(Color(0.35, 0.25, 0.18)), Vector3(x, -0.8, z), bag)
+	return bag
+
+# --- A balloon that was asked for. It flies along beside the plane, and a tap opens it to what it carries.
+
+func offer() -> void:
+	take_back()
+	var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); for k in [["main", GOLD], ["other", Color(1.0, 0.96, 0.86)], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
+	var root := Node3D.new(); add_child(root); var bag := basket(root, m); pop(bag, 0.0, 0.5)
+	gift = {"node": root, "bag": bag, "left": 12.0, "text": "counting…", "words": null}
+
+func take_back() -> void:
+	if not gift.is_empty(): gift.node.queue_free()
+	gift = {}
+
+# What it carries can come after it was opened.
+func fill(text: String) -> void:
+	if gift.is_empty(): return
+	gift.text = text
+	if gift.words != null: gift.words.text = text
+
+func holds(origin: Vector3, ray: Vector3) -> bool:
+	if gift.is_empty() or gift.words != null: return false
+	var size: float = gift.node.scale.x; var middle: Vector3 = gift.node.position + gift.node.basis.y.normalized() * 0.9 * size
+	return Geometry3D.segment_intersects_sphere(origin, origin + ray * 2000.0, middle, 2.3 * size).size() > 0
+
+func open() -> void:
+	burst(gift.node.position + gift.node.basis.y, GOLD, Color(1.0, 0.45, 0.80), 50, 6.0, paper())
+	gift.bag.queue_free(); gift.left = 7.0
+	var l := Solid.new(); l.font = bold; l.text = gift.text; l.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); l.fit(0.46)
+	gift.node.add_child(l); gift.words = l; pop(l, 0.0)
+
+func carry(d: float, clock: float, star: Node3D) -> void:
+	if gift.is_empty(): return
+	gift.left -= d
+	if gift.left <= 0.0: take_back(); return
+	var way: Basis = earth.frame(star.s); var size: float = star.scale.x
+	gift.node.basis = way.scaled(Vector3.ONE * size)
+	gift.node.position = star.position + (way.x * 5.2 + way.y * (1.0 + sin(clock * 1.4) * 0.25) - way.z * 3.0) * size
+	if gift.words != null: gift.words.alpha = clampf(gift.left / 0.5, 0.0, 1.0)
 
 # The planes flew on during a replay, so what was ahead of them is behind them now.
 func sweep() -> void:
@@ -247,4 +290,5 @@ func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
 		if Activity.events: tell(one.plane, "commit", GOLD)
 		one.plane = null
+	carry(d, clock, star)
 	float_heads(d, clock, star, eye, home, r)

@@ -148,6 +148,28 @@ test('a folder name is never run as a command', async t => {
     assert.doesNotMatch(readFileSync(join(app, 'common', file), 'utf8'), /OS\.execute/, file)
 })
 
+test('what is not committed yet is counted when asked, without names', async t => {
+  const home = storyHome(t), { chat, user, project } = home
+  chat(user('go'))
+  const git = (...args) => execFileSync('/usr/bin/git', ['-c', 'user.name=T', '-c', 'user.email=t@example.org', ...args], { cwd: project, env: home.env, stdio: 'pipe' })
+  const changes = async () => { const r = reader(t, home, '--count=on'); return [await r.until(name => name === 'changes', 'counts'), r] }
+  assert.deepEqual((await changes())[0], {}) // No Git here.
+  git('init', '-q')
+  writeFileSync(join(project, 'one.txt'), 'a\nb\n')
+  writeFileSync(join(project, 'two.txt'), 'a\n')
+  writeFileSync(join(project, '.gitignore'), 'ignored\n')
+  git('add', '.')
+  git('commit', '-q', '-m', 'first')
+  assert.deepEqual((await changes())[0], { uncommitted: { files: 0, added: 0, deleted: 0 }, untracked: 0 })
+  writeFileSync(join(project, 'one.txt'), 'a\nc\nd\n')
+  writeFileSync(join(project, 'two.txt'), 'a\nb\n')
+  git('add', 'two.txt') // Staged counts too.
+  for (const name of ['secret-name.txt', 'ignored']) writeFileSync(join(project, name), 'x\n')
+  const [now, r] = await changes()
+  assert.deepEqual(now, { uncommitted: { files: 2, added: 3, deleted: 1 }, untracked: 1 })
+  assert.doesNotMatch(r.out(), /secret-name|one\.txt/)
+})
+
 test('a Claude turn in a nested worktree belongs to that worktree', async t => {
   const home = storyHome(t), { project, claudeChat, claudeUser } = home
   mkdirSync(join(project, 'tree/deep'), { recursive: true })

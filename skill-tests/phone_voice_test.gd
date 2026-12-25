@@ -5,6 +5,9 @@ const Link := preload("res://common/iphone/link.gd")
 class Reader extends Node:
 	signal status(state, count)
 	signal invalidate
+	signal changes(counts)
+	var now := {}
+	func count_changes() -> void: changes.emit(now)
 	var project := "/test"
 	var store_home := OS.get_environment("HOME").path_join(".peekpal")
 	var uid := OS.get_environment("TEST_UID")
@@ -159,6 +162,40 @@ func run() -> void:
 	phone.peek = 0
 	await until(func(): return not phone.go_home.visible)
 	phone.view.city.zone = ""
+
+	# Two taps on the sky bring a balloon. A tap on it tells what is not committed yet, with the last file if tool labels show.
+	var tap := func(at: Vector2, twice := false):
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.double_click = twice and down; e.position = at; e.global_position = at
+			root.push_input(e, true)
+	var air = phone.view.live
+	var sky := Vector2(200, 300)
+	var ToolLabel = load("res://common/tool_label.gd")
+	reader.labels = true; ToolLabel.on = true
+	mac.forward("turn.started", {"app":"claude", "turn":"edits"})
+	mac.forward("tool.started", {"app":"claude", "turn":"edits", "tool":"e", "kind":"edit", "label":"wings.gd"})
+	await until(func(): return phone.last_edit == "wings.gd")
+	mac.forward("turn.finished", {"app":"claude", "turn":"edits", "outcome":"completed"})
+	await until(func(): return phone.view.act.turns.is_empty())
+	tap.call(sky)
+	assert(air.gift.is_empty())
+	for one in [[{"uncommitted":{"files":3,"added":120,"deleted":45},"untracked":2,"path":"private"}, "3 files +120 −45  ·  2 new\nlast edit wings.gd"],
+			[{"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}, "all committed"], [{}, "no Git here"]]:
+		reader.now = one[0]
+		tap.call(sky, true)
+		assert(not air.gift.is_empty() and air.gift.words == null)
+		await until(func(): return air.gift.text == one[1])
+		tap.call(phone.view.eye.unproject_position(air.gift.node.global_position + air.gift.node.global_basis.y * 0.8))
+		assert(air.gift.words != null and air.gift.words.text == one[1])
+	assert(phone.state == "watching" and mac.paired)
+	air.gift.left = 0.0
+	await until(func(): return air.gift.is_empty())
+	ToolLabel.on = false; reader.labels = false
+	# A Mac that cannot count is never asked. It would hang up.
+	phone.can_count = false
+	tap.call(sky, true)
+	assert(air.gift.is_empty())
 
 	# A tap names its stunt right above the plane, and so does one kept for after it. A stunt for work has no name.
 	var star = phone.view.star
