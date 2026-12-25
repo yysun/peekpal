@@ -27,18 +27,23 @@ test('every view opens, and the plane flies its stunts under a steady camera', {
   const { home, project, env } = storyHome(t), app = join(home, 'app')
   install(app)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
-  const run = (...args) => {
+  const runWith = (env, ...args) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, ...args], { env, encoding: 'utf8', timeout: 30000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return stdout
   }
+  const run = (...args) => runWith(env, ...args)
   for (const view of ['plane', 'voyage', 'kart', 'live-type'])
     assert.match(run('--quit-after', '5', '--', '--project=' + project, '--view=' + view), new RegExp(`^view ${view}$`, 'm'))
   assert.match(run('--script', join(import.meta.dirname, 'city_test.gd'), '--', '--project=' + project, '--view=plane'), /idle flight passed/)
   assert.match(run('--script', join(import.meta.dirname, 'home_test.gd'), '--', '--project=' + project, '--view=plane'), /flight home passed/)
   assert.match(run('--script', join(import.meta.dirname, 'headline_test.gd'), '--', '--project=' + project), /ordered headlines passed/)
-  assert.match(run('--script', join(import.meta.dirname, 'engine_test.gd'), '--', '--project=' + project, '--view=plane'), /Engine controls passed/)
+  // Each controls run ends muted. Give the next score a fresh settings file.
+  for (const style of ['--test-orchestra', '--test-jazz']) {
+    const fresh = storyHome(t)
+    assert.match(runWith(fresh.env, '--script', join(import.meta.dirname, 'engine_test.gd'), '--', '--project=' + fresh.project, '--view=plane', style), /Engine controls passed/)
+  }
   assert.match(run('--script', join(import.meta.dirname, 'motion_test.gd'), '--', '--project=' + project), /inside camera: true/)
 })
 

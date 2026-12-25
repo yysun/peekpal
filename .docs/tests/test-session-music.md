@@ -1,0 +1,2 @@
+# Session music
+Open fresh Plane sessions and observe both possible starts. Run the engine scene test for each style, cycle both moods twice and interrupt a fade with Airshow. Expect only that style, the correct show and a return to current activity. Switch to Voyage and back. Expect unchanged style, gain and mute. Check all eight tracks with imported resources and listen across the new loop seam.
