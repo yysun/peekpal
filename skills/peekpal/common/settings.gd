@@ -77,5 +77,10 @@ func set_muted(on: bool) -> void:
 	if not on and read("main") == 0: write("main", 10)
 	write("muted", on)
 
+# With Main at 0 the phone is silent too.
+func set_phone_muted(on: bool) -> void:
+	if not on and read("main") == 0: write("main", 10)
+	write("phone_muted", on)
+
 func gain(part: String) -> float:
 	return 0.0 if read("muted") else read("main") * read(part) / 10000.0

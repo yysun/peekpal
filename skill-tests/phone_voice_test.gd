@@ -16,9 +16,14 @@ class Reader extends Node:
 class Here extends "res://common/iphone/mac.gd":
 	func listen() -> void:
 		if address != "": return
-		assert(server.listen(PORT, "127.0.0.1") == OK)
+		assert(server.listen(Link.PORT, "127.0.0.1") == OK)
 		address = "127.0.0.1"
-	const PORT := 48731
+
+# The Mac is found at once. Connecting again after a loss is the phone's own work.
+class Phone extends "res://phone.gd":
+	func discover(now: int) -> void:
+		ip = "127.0.0.1"
+		connect_pinned(now)
 
 var reader := Reader.new()
 var mac := Here.new()
@@ -47,9 +52,7 @@ func connect_phone() -> void:
 	phone.lost()
 	phone.token = "a".repeat(64)
 	phone.pem = mac.pem
-	phone.ip = "127.0.0.1"
 	phone.retry = 0
-	phone.connect_pinned(Time.get_ticks_msec())
 	await until(func(): return mac.audio and phone.state == "watching")
 
 func run() -> void:
@@ -69,7 +72,8 @@ func run() -> void:
 	mac.bind_audio(settings, speech)
 	root.add_child(mac)
 	mac.status("watching", 1)
-	phone = load("res://phone.gd").new()
+	phone = Phone.new()
+	phone.retry = Time.get_ticks_msec() + 60000 # Not before it has the pairing.
 	root.add_child(phone)
 	await until(func(): return phone.is_processing() and mac.address != "")
 	await connect_phone()

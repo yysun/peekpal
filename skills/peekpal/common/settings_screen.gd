@@ -162,6 +162,7 @@ func play_row(page: Control, mac: String, phone: String) -> void:
 		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; row.add_child(b); plays[one[0]] = b
 		b.toggled.connect(func(on):
 			if one[0] == "muted": host.settings.set_muted(not on)
+			elif one[0] == "phone_muted": host.settings.set_phone_muted(not on)
 			else: host.settings.write(one[0], not on)
 			sync())
 
@@ -285,6 +286,7 @@ func sync() -> void:
 	picker.visible = home == "city"; now.text = home_text()
 	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
 	for key in plays: plays[key].set_pressed_no_signal(not host.settings.read(key))
+	if host.settings.read("main") == 0: plays.phone_muted.set_pressed_no_signal(false)
 	var phone: bool = host.iphone != null and host.iphone.share.verifier != ""
 	plays.phone_muted.visible = phone; plays.phone_voice_muted.visible = phone; lock(plays.phone_voice_muted, host.speech.engine() == "system")
 	var notes := []

@@ -184,6 +184,14 @@ func run() -> void:
 	if not host.settings.read("muted") or host.settings.read("main") != 80: return fail(40)
 	screen.plays.muted.button_pressed = true
 	screen.sliders.main.value = 60
+	# Main at 0 silences the phone too, and its button says so and brings it back.
+	screen.sliders.main.value = 0
+	screen.sync()
+	if screen.plays.phone_muted.button_pressed or host.settings.read("phone_muted"): return fail(43)
+	screen.plays.phone_muted.button_pressed = true
+	if host.settings.read("main") != 10 or not host.settings.read("muted") or not screen.plays.phone_muted.button_pressed: return fail(44)
+	screen.plays.muted.button_pressed = true
+	screen.sliders.main.value = 60
 	if screen.plays.phone_muted.visible or screen.plays.phone_voice_muted.visible: return fail(41)
 	for one in screen.plays:
 		screen.plays[one].button_pressed = false

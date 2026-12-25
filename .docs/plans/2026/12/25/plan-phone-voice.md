@@ -49,7 +49,7 @@ Rejected: complete clips as in 37411fc, which wait for the whole line; speech ma
 
 - [x] `settings.gd`, `settings_screen.gd`, `speech.gd`, `host.gd`, `engine.gd`, `mac.gd`. Tests: each combination, a line halfway on each device, a replay with the Mac muted and the phone listening, Main moved while the Mac is muted, old settings files.
 
-Milestones: `9f2e510` voices, `987a442` iPhone, `bd38e66` mutes, `39aac8d` "Play on" instead of "Mute", asked for by the user. `npm test` on `bd38e66`: 46 tests, 45 pass, 1 for Windows only.
+Milestones: `9f2e510` voices, `987a442` iPhone, `bd38e66` mutes, `39aac8d` "Play on" instead of "Mute", asked for by the user. `npm test` on `bd38e66`: 46 tests, 45 pass, 1 for Windows only. `8645bec` was merged into `main` at the user's request before CR had passed. The CR fixes follow on `main`.
 
 ### 4. Documents and the real phone
 

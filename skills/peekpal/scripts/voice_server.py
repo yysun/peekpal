@@ -298,7 +298,7 @@ def serve(make, path):
         try:
             for sound in voice.speak(job["text"], job["language"], job["voice"]):
                 signal.alarm(60)
-                if not hub.post(window, frame(job["id"], sound)):
+                if len(sound) and not hub.post(window, frame(job["id"], sound)):  # An empty one would end the line.
                     break
             else:
                 hub.post(window, frame(job["id"]))
