@@ -6,3 +6,5 @@ The phone currently repeats a staged flight. A developer wants to glance at real
 - [x] Real Codex activity reaches Plane within one second of desktop receipt. Exercise turn, model, tool success/failure and completion, plus a visible commit celebration. Sustain the 30 FPS target (at least 29.4 average over 60 seconds, as in the tested demo) at terrain 82.
 
 This is a reversible development experiment. Exclude discovery, background operation, automatic reconnect, replay, history, live prose, additional views and public distribution. No existing requirements, plans or living rules superseded. Add a trial guide to the docs index. No open product questions.
+
+Pairing and disconnect behavior superseded by [iPhone discovery](../../../../reqs/2026/12/25/req-iphone-discovery.md).
