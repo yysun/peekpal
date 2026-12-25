@@ -185,6 +185,7 @@ func receive(event: String, data: Dictionary) -> void:
 		if not client.words or selected == "kart": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
+	if iphone != null: iphone.share.forward(event,data)
 	if event == "user.words": ask(data.text)
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
@@ -210,7 +211,7 @@ func choose_words() -> void:
 	headlines.assign(headlines.filter(func(one): return not one.yours))
 	if not showing.get("yours", false): return
 	showing = {}
-	if not replay.playing: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
+	if not replay.playing: present_headline(live_text(), narrator.story.streams, narrator.story.context)
 
 func clear_delivery() -> void:
 	headlines.clear()
@@ -220,11 +221,16 @@ func enqueue_headline(text: String, yours := false) -> void:
 	headlines.append({"text":text, "points":narrator.story.streams.duplicate(true), "about":narrator.story.context, "yours":yours})
 	advance_delivery()
 
+# One live display decision. Replays and typed messages never become reconnect snapshots.
+func present_headline(text: String, points := [], about := "") -> void:
+	view.display_headline(text,points,about)
+	if iphone != null: iphone.share.headline(text,points)
+
 func present() -> void:
 	if showing.yours:
 		view.show_message(showing.text, showing.points, showing.about)
 	else:
-		view.display_headline(showing.text, showing.points, showing.about)
+		present_headline(showing.text, showing.points, showing.about)
 	footer()
 
 func advance_delivery() -> void:
@@ -280,8 +286,8 @@ func display_live() -> void:
 	if view.has_method("show_message"):
 		if stale(): view.show_message(asked, narrator.story.streams, narrator.story.context); footer(); return
 		if live_text() == "" and client.passing: return # The headline stays after its turn.
-	if live_text() == "": view.display_headline("")
-	else: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
+	if live_text() == "": present_headline("")
+	else: present_headline(live_text(), narrator.story.streams, narrator.story.context)
 	footer()
 
 func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:

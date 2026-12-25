@@ -76,6 +76,10 @@ def main(home):
         raise RuntimeError("Comparison timed out")
     mac = start("mac","trial.log")
     wait_for("trial.log","Initial Pair iPhone")
+    wait_for("trial.log","watching 1")
+    emit("task_started")
+    emit("item_completed",item=dict(type="AgentMessage",id="pre",phase="commentary",content=[dict(type="output_text",text="Already on screen")]))
+    wait_for("trial.log","floating headline")
     viewer = start("phone","viewer.log")
     press("open")
     original = compare(1)
@@ -92,6 +96,7 @@ def main(home):
     press("ok","phone")
     wait_for("viewer.log","Source watching")
     wait_for("viewer.log","Flags [true, false, true]")
+    wait_for("viewer.log","Headline verified Already on screen")
     press("off")
     wait_for("viewer.log","Flags [false, false, true]")
     press("labels")
@@ -100,17 +105,20 @@ def main(home):
     wait_for("viewer.log","Flags [true, true, true]")
     press("quiet")
     wait_for("viewer.log","Flags [true, true, false]")
-    emit("task_started")
     emit("user_message",message="Private question hidden by cue")
     emit("item_completed",item=dict(type="AgentMessage",id="wing",phase="commentary",content=[dict(type="output_text",text="正在检查机翼")]))
-    wait_for("viewer.log","Headline verified 正在检查机翼")
+    emit("item_completed",item=dict(type="AgentMessage",id="queue",phase="commentary",content=[dict(type="output_text",text="Queued update")]))
+    wait_for("viewer.log","Headline verified Queued update",25)
+    for name in ["viewer.log","trial.log"]:
+        assert re.findall(r"Headline verified (.+)",(run/name).read_text()) == ["Already on screen","正在检查机翼","Queued update"]
     assert "Received user.words" not in (run/"viewer.log").read_text()
     press("on")
     wait_for("trial.log","After on")
     emit("user_message",message="Please check the aircraft")
     wait_for("viewer.log","Preview verified")
     press("cue")
-    wait_for("trial.log","Drawn turn.started")
+    wait_for("trial.log","Drawn user.words")
+    assert "Drawn turn.started" not in (run/"trial.log").read_text()
     emit("token_count",info=dict(total_token_usage=dict(total_tokens=1200),
         last_token_usage=dict(input_tokens=800,output_tokens=400,reasoning_output_tokens=200)))
     for code in [1,0]:
@@ -150,7 +158,7 @@ def main(home):
     emit("turn_aborted")
     time.sleep(3)
     assert (run/"trial.log").read_text().count("Drawn turn.finished") == 2
-    assert (run/"viewer.log").read_text().count("Received progress")==3
+    assert (run/"viewer.log").read_text().count("Received progress")==5
     clears = (run/"viewer.log").read_text().count("headline cleared")
     press("direct")
     wait_for("viewer.log","headline cleared",count=clears+1)

@@ -25,6 +25,7 @@ var paired := false
 var display_requested := false
 var mirror := false
 var source: Node
+var snapshot := {}
 var enabled := false
 var problem := ""
 var ad := {}
@@ -38,11 +39,8 @@ var stale := false
 func attach(reader: Node) -> void:
 	source = reader
 	reader_worker = reader.worker
-	reader.live_progress.connect(forward)
-	reader.narrator.changed.connect(sync_story)
 	reader.status.connect(status)
 	store = Pairing.new(reader.project,reader.store_home,reader.uid)
-	reader.activity.connect(forward)
 	reader.invalidate.connect(reset)
 	var saved := store.load_pair()
 	if saved.is_empty(): return
@@ -249,7 +247,7 @@ func _process(_dt: float) -> void:
 			display_requested = true
 			mirror = packet == "mirror1"
 			sync_display()
-			if source.narrator.model != "": sync_story()
+			if not snapshot.is_empty(): sync_headline()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
 			print("Drawn ",item[0]," ",now - item[1]," ms")
@@ -261,6 +259,7 @@ func _process(_dt: float) -> void:
 		deadline = now + 8000
 
 func reset() -> void:
+	snapshot = {}
 	filter.turns.clear()
 	if paired and current(): socket.send_text("reset")
 
@@ -271,14 +270,18 @@ func status(value: String, count: int) -> void:
 	if value == "mixed" and count > 0: state = "watching"
 	if paired and current(): socket.send_text(state)
 
-func sync_story() -> void:
-	if not paired or not mirror or state != "watching" or not current(): return
-	var story = source.narrator.story
-	send_event("progress",filter.story(story.headline,story.streams))
+func headline(text: String, points: Array) -> void:
+	if text == "" and snapshot.is_empty(): return
+	snapshot = filter.story(text,points)
+	sync_headline()
+	if text == "": snapshot = {}
+
+func sync_headline() -> void:
+	if paired and mirror and state == "watching" and current():
+		send_event("progress",snapshot)
 
 func forward(event: String, data: Dictionary) -> void:
 	if not paired or state != "watching" or not current(): return
-	if event == "progress" and source.narrator.model != "": return
 	send_event(event,filter.project(event,data,mirror,source.words,source.labels))
 
 func send_event(event: String, clean: Dictionary) -> void:

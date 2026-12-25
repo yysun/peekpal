@@ -21,7 +21,7 @@ func _init() -> void:
 		d.app = app
 		assert(filter.project("turn.started",d).app == app)
 		assert(filter.project("progress",d).is_empty())
-		assert(filter.project("progress",d,true) == {"text":"private"})
+		assert(filter.project("progress",d,true).is_empty()) # Only the reader’s display signal sends headlines.
 		assert(filter.project("user.words",d,true,false,true).is_empty())
 		assert(filter.project("user.words",d,true,true,false).text == "private")
 		assert(filter.project("answer",d,true,true,true).is_empty())

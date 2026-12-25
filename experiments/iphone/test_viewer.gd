@@ -59,15 +59,16 @@ func _process(_delta: float) -> bool:
 	elif viewer.confirm.visible:
 		code = viewer.pairing.text.get_slice("\n",1)
 		if command == "ok": viewer.confirm.pressed.emit()
-	if not desktop and viewer.state != "":
+	if desktop or viewer.state != "":
 		for h in viewer.view.live.heads:
 			if h.name == "PeekPal is connected" and not h.has("verified"):
 				assert(h.parts.get_child_count() == 8)
 				h.verified = true
 				print("Verified four points")
-			if h.name in ["正在检查机翼","Checking the engine"] and not h.has("verified"):
+			if h.name in ["Already on screen","正在检查机翼","Queued update","Checking the engine"] and not h.has("verified"):
 				h.verified = true
 				print("Headline verified ",h.name)
+	if not desktop and viewer.state != "":
 		var current := str([viewer.Activity.signs,viewer.ToolLabel.on,viewer.Activity.events])
 		if current != flags:
 			print("Flags ",current)

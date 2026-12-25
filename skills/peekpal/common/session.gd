@@ -4,7 +4,6 @@ extends Node
 signal invalidate
 signal snapshot(rows: Array, limited: bool)
 signal activity(event: String, data: Dictionary)
-signal live_progress(event: String, data: Dictionary)
 signal narration(text: String)
 signal status(state: String, count: int)
 
@@ -149,8 +148,6 @@ func dispatch(batch: Dictionary) -> void:
 				active.erase(d.turn)
 				headlines.erase(d.turn)
 		if item.event != "progress": activity.emit(item.event, d)
-		# Announcement snapshots lack the timestamp carried by new log entries.
-		elif item.has("at"): live_progress.emit("progress",d)
 		if item.event in ["progress","turn.finished","turn.started"]:
 			if not headlines.is_empty():
 				var last = headlines.keys().back()

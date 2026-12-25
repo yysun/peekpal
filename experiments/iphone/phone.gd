@@ -28,7 +28,6 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var state := ""
-var headlines: Array[Dictionary] = []
 
 func _ready() -> void:
 	set_process(false)
@@ -73,7 +72,12 @@ func _ready() -> void:
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
 		restore()
 	RenderingServer.frame_post_draw.connect(drawn)
-	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	if DisplayServer.get_name() != "headless":
+		# Compile the 3D text shader during startup, before a restored headline arrives.
+		view.display_headline("PeekPal")
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		view.display_headline("")
 	set_process(true)
 
 # Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
@@ -195,16 +199,12 @@ func discover(now: int) -> void:
 func footer() -> void:
 	pass
 
-func present(update: Dictionary) -> void:
-	view.display_headline(update.text,update.get("points",[]))
-
 func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
 		return
-	if not headlines.is_empty() and view.headline_ready(): present(headlines.pop_front())
 	if socket == null:
 		discover(now)
 		return
@@ -274,18 +274,13 @@ func _process(_dt: float) -> void:
 			lost()
 			return
 		if item[1] == "progress":
-			if item[2].text == "":
-				headlines.clear()
-				view.display_headline("")
-			elif view.headline_ready() and headlines.is_empty(): present(item[2])
-			else: headlines.append(item[2])
+			view.display_headline(item[2].text,item[2].get("points",[]))
 		else:
 			view.act.receive(item[1],item[2])
 		print("Received ",item[1])
 		acks.append(item[0])
 
 func clear_activity() -> void:
-	headlines.clear()
 	view.display_headline("")
 	var previous := [Activity.signs,Activity.events,ToolLabel.on]
 	Activity.signs = false
