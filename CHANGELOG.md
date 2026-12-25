@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0 - 2026-12-24
+
+### Changed
+
+- All four views show live headlines in order, including repeats. Each view keeps its own animation. Switching views keeps your place, and live updates wait during replay.
+- Ollama generates a headline for each agent progress message and final answer. Your messages provide context and guide the language. Only meaningful changes update the four topics.
+- PeekPal restores the last saved story before contacting Ollama, even when the model is offline.
+- Plane shows up to two lines of your message by default and keeps the current headline visible until the next update. The four topic dots now line up vertically with left-aligned labels.
+- When location is available, the idle plane flies over your city.
+- `npm run dev:godot` accepts `--project` and defaults to the caller’s directory.
+
 ## 2.0.0 - 2026-12-24
 
 PeekPal is now one app. Open it from a terminal with `npx`, or from your agent with the skill. The separate server is gone.
