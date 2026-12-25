@@ -283,6 +283,14 @@ def serve(make, path):
     null = os.open(os.devnull, os.O_RDWR)
     for stream in range(3):
         os.dup2(null, stream)
+    # A program that the window runs at the same moment leaves its pipe here. The window would wait for its end for as
+    # long as this server stays, and show no sessions.
+    for inherited in os.listdir("/dev/fd"):
+        if int(inherited) > 2:
+            try:
+                os.close(int(inherited))
+            except OSError:  # The listing itself, already closed.
+                pass
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.umask(0o077)
     hub = Hub(path)  # Before loading, so that other windows wait here.

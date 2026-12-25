@@ -36,7 +36,7 @@ function place(t) {
   const root = mkdtempSync('/tmp/peekpal-test-') // A socket path must be short.
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const path = join(root, 'own', 'voice.sock'), notes = join(root, 'notes')
-  const start = () => { const child = spawn('python3', ['-c', stand, path, notes], { stdio: 'ignore' }); t.after(() => child.kill('SIGKILL')); return child }
+  const start = (stdio = 'ignore') => { const child = spawn('python3', ['-c', stand, path, notes], { stdio }); t.after(() => child.kill('SIGKILL')); return child }
   return { root, path, start, loads: () => readFileSync(notes, 'utf8') }
 }
 
@@ -130,6 +130,18 @@ test('a window that leaves before it is let in does no harm', { skip }, async t 
   const b = await window(path); await b.until(f => f.id === 0)
   const gone = once(child, 'exit'); a.link.destroy(); b.link.destroy()
   assert.equal((await gone)[0], 0)
+})
+
+test('a pipe of another program does not stay open in the server', { skip }, async t => {
+  const { path, start } = place(t)
+  const child = start(['ignore', 'ignore', 'ignore', 'ignore', 'pipe'])
+  let open = true
+  child.stdio[4].on('error', () => {}).on('close', () => { open = false }).resume()
+  const a = await window(path)
+  await a.until(f => f.id === 0)
+  assert.equal(open, false, 'whoever reads that pipe would wait for the server to leave')
+  a.say(1, 'fine'); await a.ended(1)
+  const gone = once(child, 'exit'); a.link.destroy(); await gone
 })
 
 test('a folder that others can enter is refused', { skip }, async t => {

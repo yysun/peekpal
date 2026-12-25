@@ -11,6 +11,7 @@
 
 ### Changed
 
+- Starting the voice no longer freezes a window on its old headline, without replay controls or iPhone sharing.
 - Voyage shows the start of your messages by default, as Plane does. Choose **Cue** for only "go!".
 
 ## 2.1.0 - 2026-12-24
