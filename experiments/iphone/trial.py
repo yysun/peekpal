@@ -201,10 +201,7 @@ def main(home):
     write_row("assistant",[dict(type="text",text="Checking the engine"),dict(type="tool_use",name="Read",id="read",input=dict(file_path="/private/aircraft.gd"))],id="engine",stop_reason="tool_use")
     wait_for("restart.log","Headline verified Checking the engine")
     wait_for("restart.log","Label verified")
-    wait_for("restart.log","PCM verified")
-    wait_for("reopen.log","iPhone playing voice")
     press("unmute")
-    press("silent")
     time.sleep(.3)
     press("silence","phone")
     wait_for("restart.log","Silence verified")
@@ -213,7 +210,6 @@ def main(home):
     assert (run/"restart.log").read_text().count("Received progress")==1
     saved = [home/"phone.json",next((home/"skills").glob("iphone-*.json"))]
     records = [path.read_bytes() for path in saved]
-    press("capture")
     wait_for("restart.log","Restored mix")
     press("open")
     for index,role in enumerate(["phone","mac"],2):
@@ -226,14 +222,10 @@ def main(home):
     assert "Compare " not in (run/"restart.log").read_text()
     press("silence","phone")
     wait_for("restart.log","Silence verified",count=2)
-    press("late")
-    time.sleep(.5)
-    press("nospeech","phone")
-    wait_for("restart.log","Late speech rejected")
     press("interrupt")
-    wait_for("reopen.log","Filtered and clear cancellation verified")
+    wait_for("reopen.log","Local cancellation verified")
+    assert "SCRIPT ERROR" not in (run/"restart.log").read_text()
     press("silent")
-    assert (run/"reopen.log").read_text().count("iPhone playing voice")==1
     press("cancel")
     second = start("mac2","duplicate.log")
     wait_for("duplicate.log","Initial iPhone waiting")
