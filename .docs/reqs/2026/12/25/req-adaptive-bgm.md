@@ -5,3 +5,5 @@ Long Plane sessions repeat a single 30-second loop per activity. Give listeners 
 - [x] Preserve original loops, mute, gain, silent replay and loose and imported resource loading.
 
 Change docs/skill.md. No superseded records, new settings, saved state, log changes or other views. No blocking questions.
+
+Mixed-style rotation superseded by [session music](../../../../reqs/2026/12/25/req-session-music.md).
