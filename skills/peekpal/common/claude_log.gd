@@ -170,10 +170,20 @@ func introduced(call: Dictionary, reply: String, out: Array) -> void:
 	chat.write("progress", intro, "assistant", "intro:" + call.id)
 	progress("intro:" + call.id, intro, out)
 
+# Claude Code files many of its longer updates between steps as thinking. Only the label inside the signature tells
+# them from private reasoning: "narration", after a tag and a length. It is not documented. Without it the text stays out.
+static var signed := RegEx.create_from_string("^[A-Za-z0-9+/]{64}")
+func spoken(part):
+	if not part is Dictionary or part.get("type") != "thinking" or not part.get("signature") is String: return part
+	var start := signed.search(part.signature)
+	if start == null or not Marshalls.base64_to_raw(start.get_string()).hex_encode().contains("4209" + "narration".to_utf8_buffer().hex_encode()): return part
+	return {"type":"text", "text":part.get("thinking")}
+
 func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	var id = message.get("id")
 	var parts: Array = message.content if message.get("content") is Array else []
 	var stop = message.get("stop_reason")
+	if stop == "tool_use": parts = parts.map(spoken)
 	# Before the turn is looked at: an answer can follow a row that already ended it.
 	for part in parts:
 		if part is Dictionary and part.get("type") == "text":

@@ -6,7 +6,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
-import { storyHome } from './story-home.js'
+import { signature, storyHome } from './story-home.js'
 import { godot, install, source } from './skill.js'
 
 let built, app
@@ -184,9 +184,12 @@ test('Claude Code chats show their work, words and cost, and nothing private', a
   near((await r.until(name => name === 'turn.started', 'turn')).total.elapsedMs, 600_000)
   await r.until((name, d) => name === 'headline' && d === 'Checking the wings', 'commentary')
 
-  c.append(result('a', 'private output', true) + reply('m2', [{ type: 'thinking', thinking: 'private thought' }, text('private output'),
+  c.append(result('a', 'private output', true) + reply('m2', [{ type: 'thinking', thinking: 'private thought' },
+    ...[signature('thinking'), 'narration', '', undefined, 7].map(signature => ({ type: 'thinking', thinking: 'private reasoning', signature })),
+    { type: 'thinking', thinking: 'The left wing is loose, so the tail comes next.\n\n', signature: signature('narration') }, text('private output'),
     text('Fixing the tail'), call('b', 'Edit', { file_path: 'x' }), call('c', 'mcp__docs__read')]) + 'not json\n' +
     claudeRow('assistant', [call('s', 'Bash')], { isSidechain: true }) + result('b', 'ok') + result('c', 'ok'))
+  await r.until((name, d) => name === 'headline' && d === 'The left wing is loose, so the tail comes next.', 'narration')
   await r.until((name, d) => name === 'headline' && d === 'Fixing the tail', 'second commentary')
   c.append(reply('m3', [text('private answer')], 'end_turn') + reply('m3', [text('private rest')], 'end_turn'))
   const { total } = await r.until(name => name === 'turn.finished', 'end')
@@ -223,7 +226,8 @@ test('Claude Code chats show their work, words and cost, and nothing private', a
 test('messages and tool labels can stay in the reader, and messages never go into replay', async t => {
   const home = storyHome(t), { project, chat, event, user, claudeChat, claudeRow, claudeUser } = home
   const folder = project.replace(/[^a-zA-Z0-9]/g, '-')
-  const codex = chat(event('task_complete')), claude = claudeChat(claudeUser('before the launch'), folder)
+  const codex = chat(event('task_complete')), claude = claudeChat(claudeUser('before the launch') +
+    claudeRow('assistant', [{ type: 'thinking', thinking: 'The paint needs a stir first.', signature: signature('narration') }], {}, { id: 'first', stop_reason: 'tool_use' }), folder)
   const quiet = reader(t, home, '--messages=off'), usual = reader(t, home), r = reader(t, home, '--messages=on', '--replay=1'), flip = reader(t, home, '--messages=on', '--flip=1')
   for (const one of [quiet, usual, r, flip]) await one.until(status('watching', 2), 'chats')
   const item = (id, text) => event('item_completed', { item: { type: 'UserMessage', id, content: [{ type: 'Text', text }] } })
@@ -252,6 +256,7 @@ test('messages and tool labels can stay in the reader, and messages never go int
   await flip.until((name, d) => name === 'tool.started' && !d.label && flip.seen().filter(([n]) => n === 'tool.started').length > 1, 'no label')
   assert.match(r.out(), /Polish the propeller/)
   assert.doesNotMatch(flip.out(), /Polish|Rub the/)
+  assert.ok(r.seen().filter(([name]) => name === 'replay').some(([, rows]) => rows.some(row => row.event === 'progress' && row.data.text === 'The paint needs a stir first.')))
   assert.ok(!r.seen().filter(([name]) => name === 'replay').some(([, rows]) => rows.some(row => row.event === 'user.words')))
 })
 

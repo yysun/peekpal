@@ -51,3 +51,6 @@ export function storyHome(t) {
   }
   return { home, root, project, env, chat, user, agent, event, claudeHome, claudeChat, claudeRow, claudeUser, claudeSays }
 }
+
+// The start of a signature as Claude Code writes it, with its label.
+export const signature = label => Buffer.concat([Buffer.from([8, 4, 18, 189, 6, 10, 16, 8, 36, 24, 2, 56, 1, 66, label.length]), Buffer.from(label), Buffer.alloc(60, 7)]).toString('base64')

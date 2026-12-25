@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { storyHome } from './story-home.js'
+import { signature, storyHome } from './story-home.js'
 import { godot, install } from './skill.js'
 import { requests as recorded } from './expected.js'
 
@@ -63,7 +63,7 @@ test('an answer after a thinking row, and work without a new message, belong to 
   const bash = (id, tool) => row(id, { type: 'tool_use', id: tool, name: 'Bash', input: { command: 'Private input' } }, 'tool_use') +
     claudeRow('user', [{ type: 'tool_result', tool_use_id: tool, content: 'Private output' }])
   const { file } = claudeChat(claudeUser('Keep the wings steady.') + text('m1', 'Checking the wings.', 'tool_use') + bash('m1', 'a'), project.replace(/[^a-zA-Z0-9]/g, '-'))
-  const later = [[think('m2') + text('m2', 'The wings are steady.')], [claudeUser('Now the tail.') + bash('m3', 'b'), think('m4'), text('m4', 'The tail is steady.')], [text('m5', 'Checking the tail once more.', 'tool_use') + bash('m5', 'c')]]
+  const later = [[think('m2') + text('m2', 'The wings are steady.')], [claudeUser('Now the tail.') + bash('m3', 'b'), think('m4'), text('m4', 'The tail is steady.')], [row('m5', { type: 'thinking', thinking: 'Private reasoning', signature: signature('thinking') }, 'tool_use') + row('m5', { type: 'thinking', thinking: 'Checking the tail once more.', signature: signature('narration') }, 'tool_use') + bash('m5', 'c')]]
   const replies = ['Wings under review', 'Wings stay steady', 'Tail stays steady', 'Tail gets another look'].map(headline => ({ meaningful: true, headline,
     context: 'A second screen for coding projects.', workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
   const oracle = join(home, 'oracle.json')

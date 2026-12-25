@@ -9,6 +9,7 @@
 
 ### Fixed
 
+- Many longer progress messages from Claude Code never became headlines, because it stores them among its thinking. They now show in all views and replay, and reach Ollama. Claude's private reasoning still stays out.
 - Tapping a plane on the iPhone for a solo stunt now works when your finger moves a little.
 - The iPhone shows the estimated cost of a turn. It always said "cost unavailable" before.
 
