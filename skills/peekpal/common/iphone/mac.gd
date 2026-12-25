@@ -80,6 +80,11 @@ func toggle() -> void:
 			next_check = 0
 	changed.emit()
 
+func reconnect() -> void:
+	if not enabled or candidate != "" or not current(): return
+	shutdown()
+	next_check = 0
+
 func forget() -> void:
 	if not broken and not current(): return
 	enabled = false

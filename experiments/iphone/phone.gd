@@ -12,6 +12,8 @@ var sent := false
 var pairing := Label.new()
 var confirm := Button.new()
 var forget := Button.new()
+var reconnect := Button.new()
+var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
 var cache := ""
@@ -44,7 +46,7 @@ func _ready() -> void:
 	view.foot.add_theme_font_size_override("font_size",32)
 	view.foot.offset_left = 160
 	view.foot.offset_top = -90
-	view.foot.text = "Looking for PeekPal on Wi-Fi…"
+	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -67,7 +69,27 @@ func _ready() -> void:
 	confirm.text = "Codes match"
 	confirm.pressed.connect(approve)
 	forget.text = "Forget Mac"
-	forget.pressed.connect(forget_mac)
+	layer.add_child(warning)
+	warning.title = "Forget Mac?"
+	warning.dialog_text = "This removes the saved pairing. To reconnect without a new code, cancel and tap Reconnect."
+	warning.dialog_autowrap = true
+	warning.min_size = Vector2i(980,350)
+	warning.get_label().add_theme_font_size_override("font_size",38)
+	warning.ok_button_text = "Forget Mac"
+	for button in [warning.get_ok_button(),warning.get_cancel_button()]:
+		button.add_theme_font_size_override("font_size",38)
+		button.custom_minimum_size = Vector2(320,112)
+	forget.pressed.connect(func(): warning.popup_centered())
+	warning.confirmed.connect(forget_mac)
+	layer.add_child(reconnect)
+	reconnect.text = "Connect"
+	reconnect.add_theme_font_size_override("font_size",38)
+	reconnect.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	reconnect.offset_left = -500
+	reconnect.offset_right = -160
+	reconnect.offset_top = -170
+	reconnect.offset_bottom = -48
+	reconnect.pressed.connect(retry_now)
 	if OS.get_name() == "iOS":
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
 		restore()
@@ -95,6 +117,7 @@ func restore() -> void:
 			pem = saved.pem
 			view.foot.text = "Reconnecting to paired Mac…"
 			forget.show()
+			reconnect.text = "Reconnect"
 
 func save_pair() -> bool:
 	if cache == "": return OS.get_name() != "iOS"
@@ -114,7 +137,15 @@ func approve() -> void:
 	pairing.text = "Confirm on your Mac"
 	socket.send_text("confirmed")
 
+func retry_now() -> void:
+	if candidate != "": return
+	lost()
+	ip = ""
+	retry = 0
+	view.foot.text = "Searching Wi-Fi… Open Pair iPhone on the Mac." if token == "" else "Reconnecting… Check sharing on the Mac."
+
 func forget_mac() -> void:
+	if state != "" or token == "": return
 	if cache != "" and FileAccess.file_exists(cache) and DirAccess.remove_absolute(cache) != OK:
 		view.foot.text = "Cannot forget Mac. Check storage."
 		return
@@ -138,6 +169,8 @@ func lost() -> void:
 	approved = false
 	confirm.hide()
 	forget.visible = token != ""
+	reconnect.text = "Connect" if token == "" else "Reconnect"
+	reconnect.show()
 	sent = false
 	deadline = 0
 	started = 0
@@ -149,7 +182,7 @@ func lost() -> void:
 	if token.is_empty():
 		pem = ""
 		ip = ""
-		view.foot.text = "Looking for PeekPal on Wi-Fi…"
+		view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
 	else:
 		view.foot.text = "Disconnected · Reconnecting to paired Mac…"
 	print("Disconnected")
@@ -242,6 +275,7 @@ func _process(_dt: float) -> void:
 			var code := Link.code(pem,candidate)
 			pairing.text = "Check the code on your Mac\n%s   %s   %s" % [code.left(4),code.substr(4,4),code.right(4)]
 			view.foot.text = "Confirm on both devices only if the codes match."
+			reconnect.hide()
 			confirm.show()
 			deadline = now + 120000
 			continue
@@ -261,7 +295,10 @@ func _process(_dt: float) -> void:
 			clear_activity()
 			continue
 		if packet in ["watching","mixed","unavailable","waiting"]:
+			warning.hide()
 			forget.hide()
+			reconnect.text = "Reconnect"
+			reconnect.show()
 			if state == "": socket.send_text("mirror1")
 			state = packet
 			if state != "watching": clear_activity()

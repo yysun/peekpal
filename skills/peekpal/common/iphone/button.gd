@@ -4,6 +4,7 @@ const Mac := preload("res://common/iphone/mac.gd")
 var share := Mac.new()
 var dialog := ConfirmationDialog.new()
 var forget: Button
+var reconnect: Button
 
 func attach(reader: Node) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -22,7 +23,13 @@ func attach(reader: Node) -> void:
 	dialog.get_label().add_theme_font_size_override("font_size",25)
 	dialog.get_label().horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	forget = dialog.add_button("Forget iPhone",true,"forget")
-	dialog.custom_action.connect(func(_action): share.forget(); dialog.hide())
+	reconnect = dialog.add_button("Reconnect",true,"reconnect")
+	dialog.custom_action.connect(func(action):
+		if action == "reconnect":
+			share.reconnect()
+		elif action == "forget":
+			share.forget()
+			dialog.hide())
 	dialog.confirmed.connect(accept)
 	dialog.canceled.connect(cancel)
 	pressed.connect(open)
@@ -53,13 +60,14 @@ func refresh() -> void:
 	if share.stale: text = "Reopen PeekPal"
 	tooltip_text = "Share live activity for this workspace" if not share.enabled else "Manage sharing for this workspace"
 	forget.visible = known or share.broken
+	reconnect.visible = share.enabled and not comparing
 	dialog.get_cancel_button().text = "Close" if known or share.broken else "Cancel"
 	dialog.get_ok_button().visible = known or (comparing and not share.mac_ok)
 	dialog.ok_button_text = ("Stop sharing" if share.enabled else "Resume sharing") if known else "Codes match"
 	if share.problem != "": dialog.dialog_text = share.problem
 	elif known:
 		var status := "Connected" if share.paired else "Waiting for your iPhone" if share.enabled else "Sharing stopped"
-		dialog.dialog_text = status + "\n\nStop sharing keeps this pairing. Forget iPhone removes access for this workspace."
+		dialog.dialog_text = status + "\n\nReconnect retries with the saved pairing. Stop sharing keeps it. Forget iPhone removes access for this workspace."
 	elif comparing:
 		var code := share.Link.code(share.pem,share.candidate)
 		var prompt := "Confirm on your iPhone." if share.mac_ok else "Check that your iPhone shows this same code."

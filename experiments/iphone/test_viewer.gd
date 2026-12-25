@@ -53,9 +53,22 @@ func _process(_delta: float) -> bool:
 			"open": button.pressed.emit()
 			"cancel": button.dialog.canceled.emit(); button.dialog.hide()
 			"ok": button.dialog.confirmed.emit()
+			"retry":
+				assert(button.reconnect.visible)
+				button.dialog.custom_action.emit("reconnect")
+				assert(button.share.address == "" and button.share.next_check == 0)
 			"forget": button.dialog.custom_action.emit("forget")
 		if button.share.candidate != "": code = button.dialog.dialog_text.get_slice("\n",2)
 		if command != "": print("After ",command," ",button.text)
+	elif command == "retry":
+		assert(viewer.reconnect.visible)
+		viewer.reconnect.pressed.emit()
+		assert(viewer.retry == 0 and viewer.socket == null and viewer.query == -1)
+		print("Discovery reset")
+	elif command == "forget":
+		viewer.forget.pressed.emit()
+		assert(viewer.warning.visible and FileAccess.file_exists(viewer.cache))
+		viewer.warning.confirmed.emit()
 	elif viewer.confirm.visible:
 		code = viewer.pairing.text.get_slice("\n",1)
 		if command == "ok": viewer.confirm.pressed.emit()
