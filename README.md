@@ -12,7 +12,7 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 *Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit.*
 
-**Try the two-story demo.** From a checkout with Godot 4.8, Node.js and Git installed, run `npm run demo`. Watch “Agents at work · 看得见” turn into “Follow it at a glance” as a test fails, passes on retry and the change lands. The demo uses a temporary project and sample chats. Close the window to finish.
+**Try the two-story demo.** From a checkout with Godot 4.8, Node.js and Git installed, run `npm run demo`. Watch “Agents at work · 看得见” turn into “It works. Committed! · 成功啦！” as a test fails, passes on retry and the change lands. The demo uses a temporary project and sample chats. The plane celebrates the commit with a vertical loop. The demo closes after 20 seconds.
 
 ## Quick start
 

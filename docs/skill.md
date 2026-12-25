@@ -122,7 +122,7 @@ Very short messages, pasted blocks and messages that look like they hold a passw
 
 On Windows run `node --test skill-tests/windows.test.mjs` to launch a real window using disposable homes. `npm run dev:godot` and `npm run demo` are meant to work there too, but have not been tried. The other commands below target macOS. All of them find or download Godot as the launcher does. Set `GODOT` to use another copy.
 
-Run `npm run demo` to watch the two-story Plane demo. It uses sample chats and a temporary Git project. Close the window to stop.
+Run `npm run demo` to watch the two-story Plane demo. It uses sample chats and a temporary Git project. The plane performs a vertical loop with the commit confetti. The demo closes after 20 seconds.
 
 Run `npm run test:e2e` to check Plane, Voyage, Kart and Living Type headlessly. Each view gets a fresh project and session. The test checks a failed command, a successful retry, a one-line commit and turn completion. It exits automatically and reports failures by view. Neither command needs a model.
 

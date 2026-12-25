@@ -12,7 +12,7 @@
 
 *Plane 视图，画面使用示例数据。橙色代表 Claude Code，蓝色代表 Codex，热气球代表一次 Git 提交。*
 
-**体验双故事演示。** 安装 Godot 4.8、Node.js 和 Git 后，在仓库根目录运行 `npm run demo`。从测试失败、重试成功到提交改动，标题会从“Agents at work · 看得见”切换到“Follow it at a glance”。演示使用临时项目和示例对话，关闭窗口即可结束。
+**体验双故事演示。** 安装 Godot 4.8、Node.js 和 Git 后，在仓库根目录运行 `npm run demo`。从测试失败、重试成功到提交改动，标题会从“Agents at work · 看得见”切换到“It works. Committed! · 成功啦！”。演示使用临时项目和示例对话。提交后，飞机用垂直筋斗庆祝。演示在 20 秒后自动结束。
 
 ## 快速上手
 

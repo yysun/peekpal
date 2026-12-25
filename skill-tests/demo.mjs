@@ -17,23 +17,33 @@ function sampleStories({ project, claudeChat, claudeUser, claudeRow, claudeSays 
     ['Bash', 0, true], ['Edit', 2310], ['Bash'], ['Agent']
   ]
   return async until => {
-    await wait(4500)
+    await until(/^Demo start$/m)
     session.append(claudeUser('Finish colours and replay'))
-    await until(/^active 1$/m)
+
     for (const [i, [name, thinking = 0, failed = false]] of steps.entries()) {
       const id = 'tool-' + i
-      await wait(1000)
+      await wait(210)
       session.append(claudeRow('assistant', [{ type: 'tool_use', id, name, input: {} }], {}, {
         id: 'reply-' + i, model: 'claude-opus-5-6', stop_reason: 'tool_use',
         usage: { input_tokens: 40, cache_read_input_tokens: 95000, output_tokens: thinking + 300,
           output_tokens_details: { thinking_tokens: thinking } }
       }))
-      await wait(name === 'Bash' ? 2000 : 1000)
+      await wait(name === 'Bash' ? 500 : 200)
       session.append(claudeRow('user', [{ type: 'tool_result', tool_use_id: id, is_error: failed, content: 'sample' }]))
+      if (failed) await wait(700)
     }
-    await until(/tool.finished failed[\s\S]*tool.finished/)
-    await wait(1000)
+    await wait(250)
     session.append(claudeSays('Colours and replay are ready.'))
+  }
+}
+
+// Give the viewer a real Git diff for the sample replay and colour changes.
+function writeReplays(project, updated) {
+  const colours = ['orange', 'blue', 'mint', 'pink', 'gold', 'violet']
+  for (const [i, colour] of colours.entries()) {
+    const frames = Array.from({ length: updated ? 18 + i : 5 + i }, (_, tick) =>
+      JSON.stringify({ tick, colour: updated ? colour : 'grey' }))
+    writeFileSync(join(project, `replay-${i}.jsonl`), frames.join('\n') + '\n')
   }
 }
 
@@ -55,7 +65,9 @@ async function run() {
     for (const name of ['CODEX_HOME', 'CLAUDE_CONFIG_DIR']) env[name] = slashes(env[name])
     execFileSync(godot, ['--headless', '--path', app, '--import'], { env, timeout: 60000 })
     git('init', '-q')
-    git('commit', '--allow-empty', '-qm', 'Start')
+    writeReplays(project, false)
+    git('add', 'replay-*.jsonl')
+    git('commit', '-qm', 'Start')
     const play = sampleStories(fixture)
     viewer = spawn(godot, ['--path', app, '--log-file', log,
       '--', '--project=' + slashes(project), '--view=plane'], { env })
@@ -72,13 +84,16 @@ async function run() {
     }
     await until(/Agents at work · 看得见[\s\S]*floating headline/)
     await play(until)
-    await until(/turn.finished[\s\S]*Follow it at a glance[\s\S]*floating headline/)
-    writeFileSync(join(project, 'replay.js'), '// Colours and replay are ready.\n')
-    git('add', 'replay.js')
-    git('commit', '-qm', 'Replay')
-    await until(/^git.changed$/m)
+    writeReplays(project, true)
+    git('commit', '-qm', 'Colour the replay frames', '--', 'replay-*.jsonl')
+    const [code] = await closed
+    assert.equal(code, 0, output())
+    if (!output().includes('Demo end')) return // Window closed early.
+    assert.match(output(), /tool\.finished failed[\s\S]*tool\.finished/)
+    assert.match(output(), /turn.finished[\s\S]*It works\. Committed! · 成功啦！[\s\S]*floating headline/)
+    assert.match(output(), /git\.changed[\s\S]*It works\. Committed! · 成功啦！/)
+    assert.match(output(), /git\.changed[\s\S]*Commit celebration[\s\S]*completed loop/)
     assert.equal(output().match(/^tool\.finished/gm)?.length, 8)
-    await closed
     assert.doesNotMatch(output(), /SCRIPT ERROR|ERROR:/)
   } catch (error) {
     // Closing the demo's window or pressing Ctrl+C early is not a failure.
