@@ -1,5 +1,11 @@
-# Single-device LAN trial. Keep the key in memory and give only the paired phone a ticket.
+# Authorize one phone per timed flight, retaining trust only while this host runs.
 extends Node
+const Link := preload("res://link.gd")
+var certificates := TCPServer.new()
+var approval := ""
+var expected := ""
+var pem := ""
+var crypto := Crypto.new()
 var reader := preload("res://common/session.gd").new()
 var filter := preload("res://project_events.gd").new()
 var pending := {}
@@ -17,23 +23,18 @@ var expires := 0
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 3 or not args[0].is_valid_ip_address() or not private_ip(args[0]) or not args[2].is_absolute_path():
+	if args.size() != 3 or not Link.local_ip(args[0]) or not args[2].is_absolute_path():
 		get_tree().quit(1)
 		return
 	var ip := args[0]
-	var crypto := Crypto.new()
+	approval = args[1]
 	key = crypto.generate_rsa(2048)
 	cert = crypto.generate_self_signed_certificate(key,"CN=peekpal.local,O=PeekPal,C=CA")
-	token = crypto.generate_random_bytes(32).hex_encode()
-	if server.listen(0,ip) != OK:
+	pem = cert.save_to_string()
+	if server.listen(Link.PORT,ip) != OK or certificates.listen(Link.CERT_PORT,ip) != OK:
+		push_error("Cannot bind PeekPal ports on selected interface")
 		get_tree().quit(1)
 		return
-	var ticket := FileAccess.open(args[1],FileAccess.WRITE)
-	if ticket == null:
-		server.stop()
-		get_tree().quit(1)
-		return
-	ticket.store_string(JSON.stringify({"url":"wss://%s:%d" % [ip,server.get_local_port()],"cert":cert.save_to_string(),"token":token}))
 	expires = Time.get_ticks_msec() + 1800000
 	add_child(reader)
 	reader.messages = "off"
@@ -44,17 +45,42 @@ func _ready() -> void:
 	print("Listening")
 
 func drop() -> void:
+	if paired: print("Disconnected")
+	paired = false
+	expected = ""
+	filter.turns.clear()
+	pending.clear()
 	socket = null
 	tls = null
-	if paired:
-		paired = false
-		get_tree().quit()
+
+func accept_phone() -> void:
+	paired = true
+	expected = ""
+	print("Paired")
+	socket.send_text(state)
+
+func approve(now: int) -> void:
+	if not FileAccess.file_exists(approval): return
+	var input := FileAccess.get_file_as_string(approval).to_upper()
+	DirAccess.remove_absolute(approval)
+	if expected == "" or input != expected:
+		print("Code rejected")
+		if expected != "": drop()
+		return
+	token = crypto.generate_random_bytes(32).hex_encode()
+	socket.send_text("key " + token)
+	deadline = now + 8000
+	accept_phone()
 
 func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if now >= expires:
 		get_tree().quit()
 		return
+	if certificates.is_connection_available():
+		var peer := certificates.take_connection()
+		peer.put_partial_data(pem.to_ascii_buffer())
+	if expected == "" and FileAccess.file_exists(approval): DirAccess.remove_absolute(approval)
 	if tls == null:
 		if not server.is_connection_available(): return
 		tls = StreamPeerTLS.new()
@@ -80,16 +106,24 @@ func _process(_dt: float) -> void:
 	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		drop()
 		return
+	if expected != "":
+		approve(now)
+		return
 	while socket.get_available_packet_count():
 		var packet := socket.get_packet().get_string_from_utf8()
 		if not paired:
-			if packet != token:
+			if token == "" and packet == "pair":
+				var challenge := crypto.generate_random_bytes(32).hex_encode()
+				expected = Link.code(pem,challenge)
+				deadline = now + 120000
+				socket.send_text("compare " + challenge)
+				print("Run ./pair.sh in another terminal with the phone code")
+				return
+			if token == "" or packet != token:
 				drop()
 				return
-			paired = true
-			server.stop()
-			print("Paired")
-			socket.send_text(state)
+			print("Resumed")
+			accept_phone()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
 			print("Drawn ",item[0]," ",now - item[1]," ms")
@@ -99,9 +133,6 @@ func _process(_dt: float) -> void:
 			return
 		else: socket.send_text("pong")
 		deadline = now + 8000
-
-func private_ip(ip: String) -> bool:
-	return ip.count(".") == 3 and (ip == "127.0.0.1" or ip.begins_with("10.") or ip.begins_with("192.168.") or (ip.begins_with("172.") and int(ip.get_slice(".",1)) in range(16,32)))
 
 func reset() -> void:
 	filter.turns.clear()

@@ -1,6 +1,15 @@
-# Trust the certificate transferred over the paired device channel.
+# Resolve one Bonjour name, confirm the first connection and pin it for the session.
 extends Node
-var socket := WebSocketPeer.new()
+const Link := preload("res://link.gd")
+var query := -1
+var ip := ""
+var probe: StreamPeerTCP
+var pem := ""
+var socket: WebSocketPeer
+var retry := 0
+var suspended := false
+var sent := false
+var pairing := Label.new()
 var token := ""
 var ping := 0
 var deadline := 0
@@ -23,48 +32,130 @@ func _ready() -> void:
 	view.foot.add_theme_font_size_override("font_size",32)
 	view.foot.offset_left = 160
 	view.foot.offset_top = -90
-	view.foot.text = "Connecting to Mac…"
+	view.foot.text = "Looking for PeekPal on Wi-Fi…"
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	layer.add_child(pairing)
+	pairing.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pairing.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pairing.grow_vertical = Control.GROW_DIRECTION_BOTH
+	pairing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pairing.add_theme_font_size_override("font_size",64)
+	pairing.add_theme_constant_override("outline_size",14)
+	pairing.add_theme_color_override("font_outline_color",Color("#102442"))
 	RenderingServer.frame_post_draw.connect(drawn)
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
-	var args := OS.get_cmdline_user_args()
-	var path := args[0] if args.size() else "user://ticket.json"
-	if not FileAccess.file_exists(path):
-		stop()
-		return
-	var ticket = JSON.parse_string(FileAccess.get_file_as_string(path))
-	var cert := X509Certificate.new()
-	if not ticket is Dictionary or not ticket.get("token") is String or not ticket.get("url") is String or not ticket.url.begins_with("wss://") or not ticket.get("cert") is String or cert.load_from_string(ticket.cert) != OK:
-		stop()
-		return
-	token = ticket.token
-	deadline = Time.get_ticks_msec() + 30000
 	set_process(true)
-	if socket.connect_to_url(ticket.url,TLSOptions.client(cert,"peekpal.local")) != OK: stop()
 
-func stop() -> void:
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		suspended = true
+		if is_node_ready(): lost()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		suspended = false
+		retry = 0
+
+func lost() -> void:
+	if query >= 0: IP.erase_resolve_item(query)
+	query = -1
+	probe = null
+	socket = null
+	sent = false
+	deadline = 0
+	started = 0
+	frames = 0
+	state = ""
+	retry = Time.get_ticks_msec() + 1500
+	pairing.text = ""
 	clear_activity()
-	view.foot.text = "Disconnected · Pair again on Mac"
+	if token.is_empty():
+		pem = ""
+		ip = ""
+		view.foot.text = "Looking for PeekPal on Wi-Fi…"
+	else:
+		view.foot.text = "Disconnected · Reconnecting to paired Mac…"
 	print("Disconnected")
-	socket.close()
-	set_process(false)
+
+func connect_pinned(now: int) -> void:
+	var cert := X509Certificate.new()
+	if cert.load_from_string(pem) != OK or cert.save_to_string() != pem:
+		lost()
+		return
+	socket = WebSocketPeer.new()
+	deadline = now + 6000
+	if socket.connect_to_url("wss://%s:%d" % [ip,Link.PORT],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+
+func discover(now: int) -> void:
+	if not token.is_empty():
+		connect_pinned(now)
+		return
+	if probe == null:
+		if query < 0:
+			IP.clear_cache(Link.NAME)
+			query = IP.resolve_hostname_queue_item(Link.NAME,IP.TYPE_IPV4)
+			deadline = now + 7000
+			return
+		if IP.get_resolve_item_status(query) == IP.RESOLVER_STATUS_WAITING: return
+		if IP.get_resolve_item_status(query) == IP.RESOLVER_STATUS_DONE:
+			ip = IP.get_resolve_item_address(query)
+		IP.erase_resolve_item(query)
+		query = -1
+		if not Link.local_ip(ip):
+			lost()
+			return
+		probe = StreamPeerTCP.new()
+		deadline = now + 4000
+		if probe.connect_to_host(ip,Link.CERT_PORT) != OK: lost()
+		return
+	probe.poll()
+	var count := probe.get_available_bytes()
+	if count > 0 and count + pem.length() <= 2048:
+		pem += probe.get_string(count)
+		if pem.ends_with("-----END CERTIFICATE-----\n"):
+			probe = null
+			connect_pinned(now)
+			return
+	if probe.get_status() not in [StreamPeerTCP.STATUS_CONNECTING,StreamPeerTCP.STATUS_CONNECTED]: lost()
 
 func _process(_dt: float) -> void:
-	socket.poll()
 	var now := Time.get_ticks_msec()
-	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED or now > deadline:
-		stop()
+	if suspended or now < retry: return
+	if deadline > 0 and now > deadline:
+		lost()
+		return
+	if socket == null:
+		discover(now)
+		return
+	socket.poll()
+	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+		lost()
 		return
 	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
-	if token != "":
-		socket.send_text(token)
-		token = ""
+	if not sent:
+		socket.send_text("pair" if token == "" else token)
+		sent = true
 		ping = now + 2000
-	if now >= ping:
+	if state != "" and now >= ping:
 		socket.send_text("ping")
 		ping = now + 2000
 	while socket.get_available_packet_count():
 		var packet := socket.get_packet().get_string_from_utf8()
 		deadline = now + 8000
+		if token == "" and packet.begins_with("compare "):
+			var code := Link.code(pem,packet.substr(8))
+			pairing.text = "Enter this code on your Mac\n%s  %s  %s" % [code.left(4),code.substr(4,4),code.right(4)]
+			view.foot.text = "Mac found · Waiting for approval"
+			if OS.get_name() == "macOS": print("Compare ",code)
+			deadline = now + 120000
+			continue
+		if token == "" and packet.begins_with("key ") and pairing.text != "":
+			token = packet.substr(4)
+			pairing.text = ""
+			continue
+		if token == "":
+			lost()
+			return
 		if packet == "pong": continue
 		if packet == "reset":
 			clear_activity()
@@ -78,7 +169,7 @@ func _process(_dt: float) -> void:
 			continue
 		var item = JSON.parse_string(packet)
 		if state != "watching" or not item is Array or item.size() != 3:
-			stop()
+			lost()
 			return
 		view.act.receive(item[1],item[2])
 		print("Received ",item[1])
@@ -93,7 +184,7 @@ func clear_activity() -> void:
 	acks.clear()
 
 func drawn() -> void:
-	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
 	for id in acks: socket.send_text(id)
 	acks.clear()
 	if started <= 0: return

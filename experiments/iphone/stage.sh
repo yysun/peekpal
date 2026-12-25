@@ -8,7 +8,7 @@ for role in mac phone; do
   dir=".run/$role"
   mkdir -p "$dir"
   cp -R ../../skills/peekpal/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
-  cp "$role.gd" "$dir/"
+  cp link.gd "$role.gd" "$dir/"
   if [[ $role = mac ]]; then cp project_events.gd test_projection.gd "$dir/"; fi
   sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
   if [[ $role = phone ]]; then

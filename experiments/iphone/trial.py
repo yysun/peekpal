@@ -1,11 +1,10 @@
 """Exercise real Godot endpoints on a disposable Codex-format log and Git repo. Python is test-only."""
-import datetime, json, os, re, subprocess as sp, sys, tempfile, time, uuid
+import datetime, json, os, re, signal, subprocess as sp, tempfile, time, uuid
 from pathlib import Path
 
 os.chdir(Path(__file__).resolve().parent)
 os.umask(0o077)
 run = Path(".run").resolve()
-device = "--phone" in sys.argv
 children = []
 
 def spawn(name, args, **kwargs):
@@ -39,32 +38,25 @@ def main(home):
         with chat.open("a") as f:
             stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
             print(json.dumps(dict(type="event_msg",timestamp=stamp,payload=dict(type=kind,turn_id="private",**values))),file=f)
-    ip = sp.check_output(["ipconfig","getifaddr","en0"],text=True).strip() if device else "127.0.0.1"
-    ticket = run / "trial.json"
-    def endpoint(path):
-        return ["godot","--headless","--path",str(run / path),"--"]
-    mac = spawn("trial.log",endpoint("mac")+[ip,str(ticket),str(project)],env=dict(os.environ,CODEX_HOME=str(home)))
+    viewer = spawn("viewer.log",["godot","--resolution","960x540","--path",str(run/"phone")])
+    wait_for("viewer.log","Disconnected",25)
+    env = dict(os.environ,CODEX_HOME=str(home))
+    mac = spawn("trial.log",["./host.sh",str(project)],env=env)
     wait_for("trial.log","Source watching")
-    if device:
-        sp.run(["./pair.sh",str(ticket)],check=True)
-    else:
-        for field in ["token","cert"]:
-            bad = json.loads(ticket.read_text())
-            if field == "token":
-                bad[field] = "wrong"
-            else:
-                other = spawn("other.log",endpoint("mac")+[ip,str(home/"other"),str(project)],env=dict(os.environ,CODEX_HOME=str(home)))
-                wait_for("other.log","Listening")
-                bad[field] = json.loads((home/"other").read_text())[field]
-                other.terminate()
-            (home/"bad").write_text(json.dumps(bad))
-            rejected = spawn("bad.log",endpoint("phone")+[str(home/"bad")])
-            wait_for("bad.log","Disconnected")
-            rejected.terminate()
-            assert "Paired" not in (run/"trial.log").read_text()
-            assert "Source watching" not in (run/"bad.log").read_text()
-        spawn("viewer.log",["godot","--resolution","960x540","--path",str(run/"phone"),"--"]+[str(ticket)])
-    wait_for("trial.log","Paired",40)
+    wait_for("viewer.log","Compare ",25)
+    def code():
+        return re.findall(r"Compare ([A-F0-9]{12})",(run/"viewer.log").read_text())[-1]
+    def approve(value):
+        sp.run(["./pair.sh"],input=value+"\n",text=True,check=True)
+    original = code()
+    approve("0"*12 if original != "0"*12 else "F"*12)
+    wait_for("trial.log","Code rejected")
+    end = time.monotonic()+20
+    while code() == original and time.monotonic()<end:
+        time.sleep(.1)
+    assert code() != original and "Source " not in (run/"viewer.log").read_text()
+    approve(code())
+    wait_for("trial.log","Paired")
     emit("task_started")
     emit("user_message",message="private")
     wait_for("trial.log","Drawn turn.started")
@@ -84,12 +76,31 @@ def main(home):
     assert log.count("Drawn tool.finished") == 2 and "Drawn model.replied" in log
     assert "private" not in log and "ERROR:" not in log
     assert max(map(int,re.findall(r" (\d+) ms",log))) < 1000
-    if device:
-        time.sleep(64)
+    # Stop the viewer longer than heartbeat expiry. A second process must not take its place.
+    viewer.send_signal(signal.SIGSTOP)
+    try:
+        wait_for("trial.log","Disconnected",15)
+        other = spawn("other.log",["godot","--headless","--path",str(run/"phone")])
+        wait_for("other.log","Disconnected")
+        other.terminate()
+        assert "Compare " not in (run/"other.log").read_text()
+        assert "Source " not in (run/"other.log").read_text()
+    finally:
+        viewer.send_signal(signal.SIGCONT)
+    wait_for("trial.log","Resumed",20)
+    emit("task_started")
+    emit("turn_aborted")
+    time.sleep(3)
+    assert (run/"trial.log").read_text().count("Drawn turn.finished") == 2
     mac.terminate()
-    if not device:
-        wait_for("viewer.log","Disconnected")
-        assert "SCRIPT ERROR" not in (run/"viewer.log").read_text()
+    mac.wait(timeout=8)
+    # Same address, different host key. No automatic fallback to pairing.
+    replacement = spawn("replacement.log",["./host.sh",str(project)],env=env)
+    wait_for("replacement.log","Listening")
+    wait_for("viewer.log","TLS handshake error",20)
+    assert "Paired" not in (run/"replacement.log").read_text()
+    assert "SCRIPT ERROR" not in (run/"viewer.log").read_text()
+    print("Rejection, recovery and host pin passed")
 
 try:
     with tempfile.TemporaryDirectory() as folder:

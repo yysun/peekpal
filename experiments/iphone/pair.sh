@@ -1,6 +1,11 @@
 #!/bin/bash
-# Provision the already installed app through the trusted device channel.
+# Local approval only. Never take a pairing code from the network.
 set -eu
+umask 077
 cd "$(dirname "$0")/.run"
-xcrun devicectl device copy to --device "$PHONE" --domain-type appDataContainer --domain-identifier com.yysun.peekpal.demo --source "${1:-$PWD/ticket.json}" --destination Documents/ticket.json
-xcrun devicectl device process launch --device "$PHONE" --terminate-existing com.yysun.peekpal.demo
+read -rp "Code shown on your iPhone: " code
+code=${code//-/}
+code=${code// /}
+[[ $code =~ ^[[:xdigit:]]{12}$ ]] || { echo "Expected 12 hex digits"; exit 1; }
+printf '%s' "$code" >approval.tmp
+mv -f approval.tmp approval
