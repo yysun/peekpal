@@ -92,6 +92,9 @@ func run() -> void:
 	print("start ", values())
 	match host.arg("step"):
 		"read": return quit()
+		"language":
+			print("language ", host.narrator.language)
+			return quit()
 		"fixed":
 			host.settings.write("messages", "off")
 			host.settings.write("labels", host.client.messages == "off")
@@ -248,11 +251,18 @@ func run() -> void:
 	host.settings.write("city", "Montreal, Canada")
 	host.view._process(0.03)
 	if not await messages(): return
+	# The language of headlines reaches the narrator at once and outlives a model change.
+	screen.show_page(screen.PAGES.find("Headlines"))
+	if host.narrator.language != "auto" or not screen.languages.auto.button_pressed: return fail(45)
+	click_choice(screen.languages, "zh")
+	host.narrator.reset()
+	if host.narrator.story.language != "zh" or not screen.languages.zh.button_pressed or screen.languages.auto.button_pressed: return fail(46)
 	if host.arg("step") == "reset":
 		screen.open()
 		screen.reset.pressed.emit()
 		if host.settings.read("main") != 60: return fail(23)
 		screen.reset.pressed.emit()
+		if host.narrator.story.language != "auto" or not screen.languages.auto.button_pressed: return fail(47)
 	print("end ", values())
 	host.queue_free() # Leaving saves at once.
 	await process_frame

@@ -2,10 +2,15 @@
 extends RefCounted
 const Win := preload("res://common/windows.gd")
 const Shell := preload("res://common/shell.gd")
+# A picked language, and the line that ends each request.
+const PICKED := {
+	"en":["English","Now answer in English. The headline, context, name, changed and open must all be in English. Translate anything else. Only quote stays verbatim."],
+	"zh":["Simplified Chinese","现在用简体中文回答。标题（headline）、项目简介（context）、名称（name）、进展（changed）和待办（open）都必须是中文，英文内容要翻译。只有引用（quote）保留原文。"]}
 const PROMPT := "res://common/local-update.md"
 var headline := ""
 var context := ""
 var streams := []
+var language := "auto" # Or "en" or "zh", picked in the settings.
 var unsafe: RegEx
 
 static func overview(project: String) -> Dictionary:
@@ -33,6 +38,17 @@ static func overview(project: String) -> Dictionary:
 		if text.to_utf8_buffer() == data.slice(0,end): result.readme = text
 		break
 	return result
+
+# The instructions follow the language of your messages. With a picked language they name that one in every place,
+# as a small model that reads both copies English sentences.
+func instructions() -> String:
+	var text := FileAccess.get_file_as_string(PROMPT)
+	if not PICKED.has(language): return text
+	var name: String = PICKED[language][0]
+	for change in [[" and choose the language",""], ["in the user’s language","in " + name], [" If there is no user message, match the message reporting the change.",""],
+			["in the language of the latest user request. Ignore the language of the agent, README and previous story.","in " + name + ", whatever language the chats, README and previous story use. Translate, never copy."]]:
+		text = text.replace(change[0],change[1])
+	return "The reader understands only " + name + ".\n\n" + text
 
 # Sessions are newest first, messages within a session oldest first.
 static func language_hint(sessions: Array) -> String:
@@ -69,14 +85,14 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 		for key in overview_data: overview_data[key] = redact(overview_data[key],evidence.get("owners",[]))
 		content += JSON.stringify(overview_data,"",false)
 		fields.context = text
-	var hint := language_hint(evidence.sessions)
+	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions)
 	if hint != "": content += "\n\n" + hint
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}
 	fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
 	return {"model":model,"stream":false,"think":false,"keep_alive":"1m",
 		"format":{"type":"object","properties":fields,"required":fields.keys()},
 		"options":{"temperature":0,"num_ctx":16384,"num_predict":900},
-		"messages":[{"role":"system","content":FileAccess.get_file_as_string(PROMPT)},{"role":"user","content":content}]}
+		"messages":[{"role":"system","content":instructions()},{"role":"user","content":content}]}
 
 func tidy(text: String) -> String: return RegEx.create_from_string(r"[\p{Cc}\p{Cf}\s]+").sub(text," ",true).replace("**","").lstrip("# ").strip_edges()
 

@@ -6,6 +6,12 @@ const API := "http://127.0.0.1:11434/api/"
 const DEFAULT := "gemma4:e4b"
 const Story := preload("res://common/story.gd")
 var story := Story.new()
+var language := "auto":
+	set(value):
+		if language == value: return
+		language = value
+		story.language = value # From the next request on. The headline and topics stay.
+		story.context = "" # Written only once, so ask for it again.
 var queue: Array[Dictionary] = []
 var models: Array[String] = []
 var discovering := false
@@ -101,6 +107,7 @@ func reset() -> void:
 		pending = null
 	story = Story.new()
 	story.unsafe = unsafe
+	story.language = language
 	queue.clear()
 
 func generate(evidence: Dictionary) -> void:

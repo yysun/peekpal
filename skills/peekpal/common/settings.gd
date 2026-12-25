@@ -4,8 +4,9 @@ extends "res://common/story_cache.gd"
 signal changed(key: String)
 const Cities := preload("res://plane/cities.gd")
 const Voices := preload("res://common/voices.gd")
-const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "phone_muted":false, "voice_muted":false, "phone_voice_muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true}
+const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "phone_muted":false, "voice_muted":false, "phone_voice_muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true, "headline_language":"auto"}
 const SPEAKERS := ["kokoro", "system", "qwen"]
+const LANGUAGES := ["auto", "en", "zh"]
 const HOMES := ["auto", "zone", "city"]
 var chosen := {} # Also names this version does not know, for a newer one that shares the file.
 var unsaved := false
@@ -32,6 +33,7 @@ func valid_value(key: String, value) -> bool:
 		"voice_en", "voice_zh": return value is String and value.length() < 300
 		"kokoro_en", "kokoro_zh", "qwen_en", "qwen_zh": return value is String and Voices.of(key).has(value)
 		"speaker": return value is String and value in SPEAKERS
+		"headline_language": return value is String and value in LANGUAGES
 		"home": return value is String and value in HOMES
 		"city": return value is String and Cities.CITIES.has(value)
 	return false

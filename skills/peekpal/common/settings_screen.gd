@@ -4,7 +4,7 @@ extends CanvasLayer
 const City := preload("res://plane/city.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
-const PAGES := ["Home", "Sound", "Voice", "Messages", "Controls"]
+const PAGES := ["Home", "Sound", "Voice", "Headlines", "Messages", "Controls"]
 const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
@@ -38,6 +38,7 @@ var yours := {}
 var yours_text: Label
 var labels := {}
 var events := {}
+var languages := {}
 var launched: Label
 var keys := GridContainer.new()
 var reset := Button.new()
@@ -85,8 +86,8 @@ func _ready() -> void:
 		tab.pressed.connect(show_page.bind(i)); side.add_child(tab); tabs.append(tab)
 		var page := VBoxContainer.new(); page.add_theme_constant_override("separation", 18); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(page); pages.append(page)
-	build_home(pages[0]); build_sound(pages[1]); build_voice(pages[2]); build_messages(pages[3])
-	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[4].add_child(keys)
+	build_home(pages[0]); build_sound(pages[1]); build_voice(pages[2]); build_headlines(pages[3]); build_messages(pages[4])
+	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[5].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
 	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
 	reset.pressed.connect(ask_reset); low.add_child(reset)
@@ -149,6 +150,12 @@ func choices(page: Control, title: String, options: Array, chosen: Callable) -> 
 	for one in options:
 		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; b.pressed.connect(func(): chosen.call(one[0])); row.add_child(b); made[one[0]] = b
 	return made
+
+func build_headlines(page: Control) -> void:
+	page.add_child(text("Headlines and topics that Ollama writes, in every project.", 24, QUIET))
+	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], func(value): host.settings.write("headline_language", value); sync())
+	page.add_child(text("Automatic follows the language of your messages. A change starts with the next update. An agent’s question stays as it was asked.", 22, QUIET))
+	page.add_child(text("With No Ollama, headlines are the agents’ own words and stay in their language. Pick a model in the menu beside the view menu.", 22, QUIET))
 
 func build_messages(page: Control) -> void:
 	var switch := [[true, "On"], [false, "Off"]]
@@ -294,7 +301,7 @@ func sync() -> void:
 	mark(homes, home)
 	var fixed: bool = host.fixed()
 	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
-	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events"))
+	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events")); mark(languages, host.settings.read("headline_language"))
 	yours_text.text = YOURS[mine]; launched.visible = fixed
 	for b in yours.values() + labels.values(): lock(b, fixed)
 	picker.visible = home == "city"; now.text = home_text()

@@ -16,22 +16,24 @@ test('settings work in every view, last for all projects and survive a damaged f
       '--project=' + workspace, '--view=plane', '--step=' + step, ...more], { env, encoding: 'utf8', timeout: 30000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
-    return stdout.match(/^(start|end|not saved|fixed).*$/gm).join(' · ')
+    return stdout.match(/^(start|end|not saved|fixed|language).*$/gm).join(' · ')
   }
   const fresh = 'start 40 100 100 false auto ', changed = '60 80 90 false city Montreal, Canada'
   assert.equal(launch('read'), fresh)
   assert.throws(() => readdirSync(folder), 'nothing is saved without a change')
   assert.equal(launch('use'), fresh + ' · end ' + changed)
-  assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, main: 60, music: 80, effects: 90, muted: false, phone_muted: false, voice_muted: false, phone_voice_muted: false, home: 'city', city: 'Montreal, Canada', messages: 'on', labels: false, events: true })
+  assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, main: 60, music: 80, effects: 90, muted: false, phone_muted: false, voice_muted: false, phone_voice_muted: false, home: 'city', city: 'Montreal, Canada', messages: 'on', labels: false, events: true, headline_language: 'zh' })
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
   const other = join(home, 'elsewhere')
   mkdirSync(other)
   assert.equal(launch('read', other), 'start ' + changed)
+  assert.match(launch('language', other), /language zh$/)
   // What the launch asks for wins, and the screen shows that.
   assert.match(launch('fixed', project, '--messages=on'), /fixed true true true true true false$/)
   assert.match(launch('fixed', project, '--messages=off'), /fixed false false true true false false$/)
   // Each bad value falls back alone.
-  writeFileSync(file, '{"version":1,"main":"loud","music":30,"effects":900,"muted":3,"home":"city","city":"Atlantis","later":true}')
+  writeFileSync(file, '{"version":1,"main":"loud","music":30,"effects":900,"muted":3,"home":"city","city":"Atlantis","headline_language":"klingon","later":true}')
+  assert.match(launch('language'), /language auto$/)
   assert.equal(launch('read'), 'start 40 30 100 false city ')
   writeFileSync(file, '{broken')
   assert.equal(launch('read'), fresh)

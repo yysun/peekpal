@@ -22,6 +22,39 @@ func append(path: String, data: String) -> void:
 	f.seek_end()
 	f.store_string(data)
 
+# A picked language wins over that of the chats. Ollama still gets the story on screen as it is, and no topic is lost.
+func languages(stub) -> bool:
+	var bad := func(code: int) -> bool: quit(code); return false
+	var four := []
+	for name in ["Login","Search","Export","Build"]: four.append({"name":name,"changed":name+" works.","open":""})
+	stub.reset()
+	stub.story.headline = "Build works"
+	stub.story.context = "Clips edits videos."
+	stub.story.streams = four.duplicate(true)
+	var sent := func(words: String) -> Array:
+		return stub.story.request("m",{"sessions":[{"messages":[{"kind":"user","text":words}]}],"overview":{"name":"clips"}}).messages.map(func(m): return m.content)
+	var automatic: Array = sent.call("Fix the login")
+	var calls: int = stub.calls.size()
+	for case in [["zh","Fix the login","简体中文","in English"],["en","修复登录","in English","中文"]]:
+		stub.language = case[0]
+		if stub.story.streams != four or stub.story.headline != "Build works" or stub.calls.size() != calls: return bad.call(57)
+		var both: Array = sent.call(case[1])
+		if not both[1].contains(case[2]) or both[1].contains(case[3]): return bad.call(58)
+		if both[0].contains("latest user request.") or both[0].contains("user’s language") or both[0].contains("choose the language") or both[0].contains("match the message") or not both[0].contains("whatever language the chats"): return bad.call(59) # Nothing speaks against it.
+		if not both[1].contains(JSON.stringify({"headline":"Build works","workstreams":four},"",false)): return bad.call(60)
+		if not both[1].contains("About the project"): return bad.call(61) # The project line is asked for again.
+	stub.language = "zh"
+	var reply := {"meaningful":true,"headline":"登录完成","context":"剪辑视频。","workstreams":[{"name":"Login","changed":"登录已经可以使用。","open":""}]}
+	if not stub.story.merge(reply) or stub.story.streams.size() != 4 or stub.story.streams[0].changed != "登录已经可以使用。" or stub.story.streams.slice(1) != four.slice(1) or stub.story.context != "剪辑视频。": return bad.call(62)
+	stub.reset()
+	if stub.story.language != "zh": return bad.call(63)
+	stub.language = "auto"
+	stub.story.headline = "Build works"
+	stub.story.context = "Clips edits videos."
+	stub.story.streams = four.duplicate(true)
+	if sent.call("Fix the login") != automatic: return bad.call(64)
+	return true
+
 func run() -> void:
 	# Words older than a day are dropped, and never stored when an old log is read.
 	var chat = load("res://common/story_chat.gd").new()
@@ -122,6 +155,7 @@ func run() -> void:
 	stub.generate(evidence)
 	if stub.calls.size() != before+1 or stub.calls[-1][0] != "show": return quit(8)
 	stub.remote = false
+	if not languages(stub): return
 	stub.reset()
 	for update in oracle.updates: stub.story.merge(update)
 	if stub.story.streams != oracle.expected.streams or stub.story.context != oracle.expected.context or stub.story.headline != oracle.expected.headline: return quit(9)

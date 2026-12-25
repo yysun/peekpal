@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Pick the language of Ollama's headlines**, on the new Headlines page in settings: Automatic, English or Chinese. Automatic follows your messages, as before.
 - The iPhone shows the name of the music track it is playing, next to the connection status.
 
 ### Fixed

@@ -85,7 +85,9 @@ func _ready() -> void:
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
 	settings.changed.connect(func(key):
 		if key in ["messages", "labels", "events", ""]: choose_words()
+		if key in ["headline_language", ""]: narrator.language = settings.read("headline_language")
 		if key in ["voice", "voice_muted", "speaker", ""] or speech.picked.has(key): tune_voice())
+	narrator.language = settings.read("headline_language")
 	tune_voice()
 	choose_words()
 	screen.host = self
