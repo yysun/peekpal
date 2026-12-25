@@ -12,13 +12,17 @@ for role in mac phone; do
     cp -R ../../skills/peekpal/. "$dir/"
   else
     cp -R ../../skills/peekpal/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
-    cp phone.gd phone_view.gd "$dir/"
+    cp -R fonts "$dir/"
+    cp phone.gd "$dir/"
     sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
+    # Leave UI resolution and terrain intact. Reduce the phone's 3D fill cost.
+    sed -i '' 's|anti_aliasing/quality/msaa_3d=2|anti_aliasing/quality/msaa_3d=1|' "$dir/project.godot"
     cp ../../docs/plane.jpg "$dir/"
     sed -i '' '/^\[application\]/a\
 config/icon="res://plane.jpg"
 ' "$dir/project.godot"
     sed -i '' '/^\[rendering\]/a\
+scaling_3d/scale=0.85\
 textures/vram_compression/import_etc2_astc=true\
 renderer/rendering_method="mobile"
 ' "$dir/project.godot"

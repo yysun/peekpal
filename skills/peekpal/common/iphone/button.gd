@@ -18,7 +18,7 @@ func attach(reader: Node) -> void:
 	dialog.title = "Pair iPhone"
 	dialog.dialog_autowrap = true
 	dialog.dialog_hide_on_ok = false
-	dialog.min_size = Vector2i(680,260)
+	dialog.min_size = Vector2i(760,330)
 	dialog.get_label().add_theme_font_size_override("font_size",25)
 	dialog.get_label().horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	forget = dialog.add_button("Forget iPhone",true,"forget")
@@ -63,6 +63,6 @@ func refresh() -> void:
 	elif comparing:
 		var code := share.Link.code(share.pem,share.candidate)
 		var prompt := "Confirm on your iPhone." if share.mac_ok else "Check that your iPhone shows this same code."
-		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nShare Codex activity and Git counts whenever you open this workspace." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
+		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nShare Codex and Claude Code headlines, visible previews, tool labels and Git counts when this workspace opens." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
 	else:
-		dialog.dialog_text = "Open PeekPal on your iPhone on the same Wi-Fi.\n\nOnly activity and Git counts are shared. Messages, commands and file names stay on your Mac."
+		dialog.dialog_text = "Open PeekPal on your iPhone on the same Wi-Fi.\n\nThis includes progress headlines. Visible messages and tool labels may reveal project details. Review Settings → Messages first."

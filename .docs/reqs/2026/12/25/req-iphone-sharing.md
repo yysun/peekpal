@@ -2,7 +2,7 @@
 A developer currently starts two terminals, compares two values and loses trust whenever the Mac process exits. Make a phone a usable second screen for the same workspace across restarts.
 
 - [ ] Sharing is off by default. The normal macOS PeekPal viewer offers one Pair iPhone button, alongside main’s Settings screen, shows pairing/connection state and supports stopping, resuming and revoking access for that workspace. No Terminal, IP entry or Xcode for routine use.
-- [ ] Both devices show one matching code and require explicit confirmation before sharing. A wrong host or second viewer cannot inherit the connection. Preserve encrypted metadata-only streaming, live-only events and Git celebration with the existing reader. Retire temporary pairing without importing it.
+- [ ] Both devices show one matching code and require explicit confirmation before sharing. A wrong host or second viewer cannot inherit the connection. Preserve encrypted streaming of approved display fields, live-only events and Git celebration with the existing reader. Retire temporary pairing without importing it.
 - [ ] After both apps restart, including reopening PeekPal for the same workspace after Mac startup, recover without a code and rediscover the address. Retain phone lock recovery. Stopping survives restart and another workspace stays private.
 - [ ] Test on the actual iPhone with real activity. Preserve the sub-second receipt-to-draw acknowledgement and 29.4+ average FPS over a foreground minute at N=82. Test cold host process relaunch without rebooting the user's computer.
 - [ ] Publish a beginner-to-operation Markdown guide in docs with architecture, pairing and reconnect diagrams, troubleshooting and installation boundaries.
@@ -10,5 +10,9 @@ A developer currently starts two terminals, compares two values and loses trust 
 One active workspace and one phone on trusted Wi-Fi. No cloud, history sync, extra models, Windows hosting or app-store distribution. No background monitoring outside PeekPal. No login item. Replace Phase 2 terminal pairing, temporary trust and 30-minute limit. Supersede its REQ/plan on those points and replace .docs/iphone-live-plane.md with docs/iphone.md. Update the docs index, skill guide, README files and skill privacy notes.
 
 
-## Messages after the first device trial
-- [ ] User selected “Show activity labels only, keep messages private”. Reuse main's effective Your messages (On and Cue both show go!, Off hides it), Tool labels (generic categories only) and Event messages. Sync these booleans on connect and changes. Derive labels locally on the phone. No prompts, progress, final answers, paths or tool text cross the network. No new setting, no renewed pairing. Test switches, reconnection and the updated phone. This supersedes the proposed text previews.
+The initial labels-only decision was superseded by the user's request for the same messages and headlines as the Mac.
+
+## Mirror Mac display
+- [ ] The user saw only command and explicitly requested that the iPhone match the Mac settings and mirror the Mac app. User explicitly included Claude Code after asking about scope. For this Plane trial send new, already filtered Codex and Claude Code progress from the existing desktop reader as headlines. Follow effective Your messages (On preview, Cue go!, Off neither), Tool labels (filtered labels including file or command excerpts only when on) and Event messages independently. Use the same Plane rendering and remove phone-only generic results. Clear hidden words on change, clear headlines on disconnect. When Codex is paused for mixed accounts, keep eligible Claude Code activity live. No final answers, raw session dictionaries, tool outputs, model requests or playback. Gate new fields on a versioned request by the updated authenticated iPhone, leaving old builds metadata-only for both sources. Existing paired trial user explicitly chose this update. Warn at first pairing and document. Exercise combinations, privacy and visible text on the phone.
+
+- [ ] Apply one shared display policy to both sources after translation. Retain reader ownership checks. Record the rule in AGENTS.md.

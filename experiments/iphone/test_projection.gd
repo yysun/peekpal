@@ -17,7 +17,17 @@ func _init() -> void:
 	d.kind = "command"
 	assert(not filter.project("tool.finished",d).has("label"))
 	assert(filter.project("plan.changed",d).is_empty())
-	d.app = "claude"
+	for app in ["codex","claude"]:
+		d.app = app
+		assert(filter.project("turn.started",d).app == app)
+		assert(filter.project("progress",d).is_empty())
+		assert(filter.project("progress",d,true) == {"text":"private"})
+		assert(filter.project("user.words",d,true,false,true).is_empty())
+		assert(filter.project("user.words",d,true,true,false).text == "private")
+		assert(filter.project("answer",d,true,true,true).is_empty())
+		assert(not filter.project("tool.finished",d,true,true,false).has("label"))
+		assert(filter.project("tool.finished",d,true,false,true).label == "private")
+	d.app = "other"
 	assert(filter.project("turn.started",d).is_empty())
 	assert(filter.project("tool.finished",{}).is_empty())
 	var git := filter.project("git.changed",{"commits":1,"committed":{"files":2,"path":"private","added":"private"}})

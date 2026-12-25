@@ -15,6 +15,9 @@ func _initialize() -> void:
 	else:
 		viewer.cache = folder.path_join(OS.get_environment("TRIAL_ROLE")+".json")
 		viewer.restore()
+		viewer.view.act.happened.connect(func(kind,d):
+			if kind == "user.words" and d.text == "Please check the aircraft": print("Preview verified")
+			if d.get("label") == "aircraft.gd": print("Label verified"))
 
 func _process(_delta: float) -> bool:
 	var action := folder.path_join(OS.get_environment("TRIAL_ROLE")+".cmd")
@@ -30,6 +33,7 @@ func _process(_delta: float) -> bool:
 			flags = "stale"
 			print("Stale window stopped")
 		match command:
+			"on": viewer.settings.write("messages","on")
 			"off": viewer.settings.write("messages","off")
 			"cue": viewer.settings.write("messages","cue")
 			"labels": viewer.settings.write("labels",true)
@@ -44,6 +48,10 @@ func _process(_delta: float) -> bool:
 		code = viewer.pairing.text.get_slice("\n",1)
 		if command == "ok": viewer.confirm.pressed.emit()
 	if not desktop and viewer.state != "":
+		for h in viewer.view.live.heads:
+			if h.name in ["正在检查机翼","Checking the engine"] and not h.has("verified"):
+				h.verified = true
+				print("Headline verified ",h.name)
 		var current := str([viewer.Activity.signs,viewer.ToolLabel.on,viewer.Activity.events])
 		if current != flags:
 			print("Flags ",current)

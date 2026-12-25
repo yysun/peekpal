@@ -23,6 +23,8 @@ var mac_ok := false
 var phone_ok := false
 var paired := false
 var display_requested := false
+var mirror := false
+var source: Node
 var enabled := false
 var problem := ""
 var ad := {}
@@ -34,11 +36,13 @@ var next_validation := 0
 var stale := false
 
 func attach(reader: Node) -> void:
+	source = reader
 	reader_worker = reader.worker
+	reader.live_progress.connect(forward)
+	reader.status.connect(status)
 	store = Pairing.new(reader.project,reader.store_home,reader.uid)
 	reader.activity.connect(forward)
 	reader.invalidate.connect(reset)
-	reader.codex_status.connect(status)
 	var saved := store.load_pair()
 	if saved.is_empty(): return
 	key = CryptoKey.new()
@@ -96,6 +100,7 @@ func drop() -> void:
 	if paired: print("iPhone disconnected")
 	paired = false
 	display_requested = false
+	mirror = false
 	candidate = ""
 	mac_ok = false
 	phone_ok = false
@@ -169,10 +174,12 @@ func accept_phone() -> void:
 	print("iPhone connected")
 	changed.emit()
 
-# Send effective switches only. All labels are composed by the phone.
+# A legacy viewer receives only activity categories. New viewers request the filtered desktop display.
 func sync_display() -> void:
-	if paired and display_requested:
-		socket.send_text("display " + JSON.stringify([Activity.signs,ToolLabel.on,Activity.events]))
+	if paired and display_requested and current():
+		var flags := [Activity.signs,ToolLabel.on,Activity.events]
+		if mirror: flags.append(source.words)
+		socket.send_text("display " + JSON.stringify(flags))
 
 const Activity := preload("res://common/activity.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
@@ -237,8 +244,9 @@ func _process(_dt: float) -> void:
 			if not current(): return
 			print("iPhone resumed")
 			accept_phone()
-		elif packet == "display" and not display_requested:
+		elif packet in ["display","mirror1"] and not display_requested:
 			display_requested = true
+			mirror = packet == "mirror1"
 			sync_display()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
@@ -252,16 +260,19 @@ func _process(_dt: float) -> void:
 
 func reset() -> void:
 	filter.turns.clear()
-	if paired: socket.send_text("reset")
+	if paired and current(): socket.send_text("reset")
 
 func status(value: String, count: int) -> void:
-	state = "waiting" if value == "watching" and count == 0 else value
-	if paired: socket.send_text(state)
+	state = value
+	if value == "watching" and count == 0: state = "waiting"
+	# The desktop reader already excludes unavailable sessions.
+	if value == "mixed" and count > 0: state = "watching"
+	if paired and current(): socket.send_text(state)
 
 func forward(event: String, data: Dictionary) -> void:
 	if not paired or state != "watching" or not current(): return
 	var received := Time.get_ticks_msec()
-	var clean := filter.project(event,data)
+	var clean := filter.project(event,data,mirror,source.words,source.labels)
 	if clean.is_empty(): return
 	sequence += 1
 	var id := str(sequence)

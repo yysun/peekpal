@@ -28,12 +28,17 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var state := ""
+var headlines: Array[String] = []
 
 func _ready() -> void:
 	set_process(false)
 	add_child(replay)
-	view = preload("res://phone_view.gd").new()
+	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
+	view = preload("res://plane_view.gd").new()
 	add_child(view)
+	# iOS system fallback lacks glyph outlines for the 3D letters.
+	view.bold.fallbacks = [preload("res://fonts/NotoSansSC.ttf")]
+	view.thin.fallbacks = view.bold.fallbacks
 	view.controls.hide()
 	view.controls.set_process(false)
 	view.awake_to = 1.0
@@ -192,6 +197,7 @@ func _process(_dt: float) -> void:
 	if deadline > 0 and now > deadline:
 		lost()
 		return
+	if not headlines.is_empty() and view.headline_ready(): view.display_headline(headlines.pop_front())
 	if socket == null:
 		discover(now)
 		return
@@ -235,24 +241,24 @@ func _process(_dt: float) -> void:
 		if packet == "pong": continue
 		if packet.begins_with("display ") and state != "":
 			var flags = JSON.parse_string(packet.substr(8))
-			if not flags is Array or flags.size() != 3 or not flags.all(func(flag): return flag is bool):
+			if not flags is Array or flags.size() != 4 or not flags.all(func(flag): return flag is bool):
 				lost()
 				return
 			Activity.signs = flags[0]
 			ToolLabel.on = flags[1]
 			Activity.events = flags[2]
 			view.act.hush()
-			view.hush(false)
+			view.hush(flags[3])
 			continue
 		if packet == "reset":
 			clear_activity()
 			continue
 		if packet in ["watching","mixed","unavailable","waiting"]:
 			forget.hide()
-			if state == "": socket.send_text("display")
+			if state == "": socket.send_text("mirror1")
 			state = packet
 			if state != "watching": clear_activity()
-			view.foot.text = {"watching":"Live · Codex","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for Codex"}[state]
+			view.foot.text = {"watching":"Live · Workspace","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}[state]
 			print("Source ",state)
 			if started == 0: started = now
 			continue
@@ -260,13 +266,20 @@ func _process(_dt: float) -> void:
 		if state != "watching" or not item is Array or item.size() != 3:
 			lost()
 			return
-		if item[1] in ["tool.started","tool.finished"] and ToolLabel.on:
-			item[2].label = {"read":"file","edit":"file","search":"project","command":"command","web":"web","agent":"helper"}.get(item[2].kind,"tool")
-		view.act.receive(item[1],item[2])
+		if item[1] == "progress":
+			if item[2].text == "":
+				headlines.clear()
+				view.display_headline("")
+			elif view.headline_ready() and headlines.is_empty(): view.display_headline(item[2].text)
+			else: headlines.append(item[2].text)
+		else:
+			view.act.receive(item[1],item[2])
 		print("Received ",item[1])
 		acks.append(item[0])
 
 func clear_activity() -> void:
+	headlines.clear()
+	view.display_headline("")
 	var previous := [Activity.signs,Activity.events,ToolLabel.on]
 	Activity.signs = false
 	Activity.events = false

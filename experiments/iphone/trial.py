@@ -1,5 +1,5 @@
 """Exercise real Godot endpoints on a disposable Codex-format log and Git repo. Python is test-only."""
-import datetime, json, os, re, signal, subprocess as sp, tempfile, time, uuid
+import datetime, json, os, re, shutil, signal, subprocess as sp, tempfile, time, uuid
 from pathlib import Path
 
 os.chdir(Path(__file__).resolve().parent)
@@ -26,6 +26,14 @@ def main(home):
                     "--script",str(Path("test_unconfirmed.gd").resolve())],check=True,
                    capture_output=True,text=True,timeout=20)
     assert "Unconfirmed host refused" in check.stdout and "SCRIPT ERROR" not in check.stderr
+    # A paired phone can keep probing a disposable host. Give the fixture its own Bonjour name and ports.
+    alias = "peekpal-test-" + uuid.uuid4().hex[:10] + ".local"
+    for project_name in ("mac","phone"):
+        copy = home / project_name
+        shutil.copytree(run/project_name,copy)
+        link = copy/"common/iphone/link.gd"
+        link.write_text(link.read_text().replace("peekpal-plane.local",alias)
+                        .replace("47630","48630").replace("47631","48631"))
     project = home / "trial"
     project.mkdir()
     def git(*args):
@@ -45,7 +53,7 @@ def main(home):
     def start(role, log, workspace=project):
         env = dict(os.environ,CODEX_HOME=str(home),CLAUDE_CONFIG_DIR=str(home/"empty"),
                    PEEKPAL_HOME=str(home),TRIAL_HOME=str(home),TRIAL_ROLE=role)
-        args = ["godot","--resolution","960x540","--path",str(run/("mac" if role.startswith("mac") else "phone")),
+        args = ["godot","--resolution","960x540","--path",str(home/("mac" if role.startswith("mac") else "phone")),
                 "--script",str(Path("test_viewer.gd").resolve()),"--","--project="+str(workspace)]
         return spawn(log,args,env=env)
     def press(cmd,role="mac"):
@@ -92,7 +100,15 @@ def main(home):
     press("quiet")
     wait_for("viewer.log","Flags [true, true, false]")
     emit("task_started")
-    emit("user_message",message="private")
+    emit("user_message",message="Private question hidden by cue")
+    emit("item_completed",item=dict(type="AgentMessage",id="wing",phase="commentary",content=[dict(type="output_text",text="正在检查机翼")]))
+    wait_for("viewer.log","Headline verified 正在检查机翼")
+    assert "Received user.words" not in (run/"viewer.log").read_text()
+    press("on")
+    wait_for("trial.log","After on")
+    emit("user_message",message="Please check the aircraft")
+    wait_for("viewer.log","Preview verified")
+    press("cue")
     wait_for("trial.log","Drawn turn.started")
     emit("token_count",info=dict(total_token_usage=dict(total_tokens=1200),
         last_token_usage=dict(input_tokens=800,output_tokens=400,reasoning_output_tokens=200)))
@@ -139,6 +155,25 @@ def main(home):
     wait_for("reopen.log","iPhone resumed",25)
     wait_for("restart.log","Source watching")
     wait_for("restart.log","Flags [true, true, false]")
+    # A second recent Codex account pauses that source in the reader. Other workspace activity continues.
+    folder2 = home/"empty"/"projects"/re.sub("[^a-zA-Z0-9]","-",str(project))
+    folder2.mkdir(parents=True,exist_ok=True)
+    fixture = folder2/"plane.jsonl"
+    def write_row(role,content,**extra):
+        with fixture.open("a") as f:
+            print(json.dumps(dict(type=role,uuid=str(uuid.uuid4()),cwd=str(project),
+                timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                message=dict(role=role,content=content,**extra))),file=f)
+    write_row("user","Look at the engine")
+    new_id = str(uuid.uuid4())
+    (folder/("rollout-test-"+new_id+".jsonl")).write_text(chat.read_text().splitlines()[0].replace(identifier,new_id).replace('"account"','"different"')+"\n")
+    wait_for("reopen.log","mixed 1")
+    write_row("assistant",[dict(type="text",text="Checking the engine"),dict(type="tool_use",name="Read",id="read",input=dict(file_path="/private/aircraft.gd"))],id="engine",stop_reason="tool_use")
+    wait_for("restart.log","Headline verified Checking the engine")
+    wait_for("restart.log","Label verified")
+    write_row("assistant",[dict(type="text",text="private final answer")],id="end",stop_reason="end_turn")
+    wait_for("reopen.log","Drawn turn.finished")
+    assert (run/"restart.log").read_text().count("Received progress")==1
     second = start("mac2","duplicate.log")
     wait_for("duplicate.log","Initial iPhone waiting")
     press("open")

@@ -1,4 +1,4 @@
-# Rebuild each event from trusted categories and numbers. Never forward session dictionaries.
+# Send only display fields from the existing filtered reader. Never forward session dictionaries.
 extends RefCounted
 var turns := {}
 var serial := 0
@@ -13,7 +13,7 @@ static func counts(source, names: Array) -> Dictionary:
 static func tokens(source) -> Dictionary:
 	return counts(source, ["input","output","cacheRead","cacheWrite","thinking"])
 
-func project(event: String, data: Dictionary) -> Dictionary:
+func project(event: String, data: Dictionary, mirror := false, words := false, labels := false) -> Dictionary:
 	if event == "git.changed":
 		var git := counts(data, ["commits"])
 		if git.commits == 0: return {}
@@ -21,16 +21,23 @@ func project(event: String, data: Dictionary) -> Dictionary:
 		git.uncommitted = {"files":0,"added":0,"deleted":0}
 		git.untracked = 0
 		return git
-	if event not in ["turn.started","turn.finished","tool.started","tool.finished","model.replied"]: return {}
-	if data.get("app") != "codex" or not data.get("turn") is String: return {}
+	var app = data.get("app")
+	if app not in ["codex","claude"]: return {}
+	if not data.get("turn") is String: return {}
+	if mirror and event == "progress" and data.get("text") is String:
+		return {"text":data.text.left(300)}
+	var preview := mirror and words and event == "user.words" and data.get("text") is String
+	if not preview and not (mirror and event == "user.followup") and event not in ["turn.started","turn.finished","tool.started","tool.finished","model.replied"]: return {}
 	var id: String = data.turn
 	if not turns.has(id):
 		serial += 1
 		turns[id] = {"handle":str(serial),"tools":{}}
 	var turn: Dictionary = turns[id]
-	var out := {"app":"codex","turn":turn.handle}
+	var out := {"app":app,"turn":turn.handle}
+	if preview: out.text = data.text.left(160)
 	if event.begins_with("tool."):
 		if not data.get("tool") is String: return {}
+		if mirror and labels and data.get("label") is String: out.label = data.label.left(60)
 		var kind = data.get("kind")
 		out.kind = kind if kind in ["command","read","edit","search","web","agent"] else "tool"
 		if not turn.tools.has(data.tool):
