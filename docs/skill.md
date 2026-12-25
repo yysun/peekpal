@@ -17,6 +17,10 @@ Without a view, PeekPal focuses the existing window, or starts in the view you l
 
 In live Plane view, click one plane for a solo stunt or press **Space** for all planes to perform the same stunt together. If a plane is mid-stunt, the group waits for it to finish. Both controls draw from the same 32 stunts in random order, including a figure eight, a hammerhead and a corkscrew. All 32 play before the list reshuffles. Tap during a stunt to queue one more. Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. Press **Q** again to cancel the remaining stunts without interrupting the current one. During replay, **Space** pauses or resumes playback.
 
+The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. The music blends between Idle and Working over one bar (1.875 seconds). **Q** switches to Airshow. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
+
+**M** mutes or unmutes both music and engine. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40% and remembers your changes across view switches until you close it. Replay is silent.
+
 Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.

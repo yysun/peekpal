@@ -340,6 +340,7 @@ func manual_moves(host) -> bool:
 	for i in total:
 		scene._process(0.01)
 		var move: String = plane.stunt
+		if scene.music.target != scene.music.WORKING: return false
 		print("Manual ", i, " ", move)
 		if not scene.show_moves.DURATION.has(move) or seen.has(move): return false
 		seen.append(move)
@@ -366,6 +367,7 @@ func manual_moves(host) -> bool:
 	seen.clear()
 	for i in total:
 		scene._process(0.01)
+		if scene.music.target != scene.music.AIRSHOW: return false
 		if scene.queued_stunts != total - i - 1 or plane.stunt in seen: return false
 		if plane.stunt != other.stunt or not scene.show_moves.DURATION.has(plane.stunt): return false
 		seen.append(plane.stunt)
@@ -374,11 +376,13 @@ func manual_moves(host) -> bool:
 			if plane.stunt != other.stunt: return false
 			if plane.stunt == "": break
 		if plane.stunt != "": return false
+	if scene.music.target != scene.music.WORKING: return false
 	root.push_input(queue, true)
 	scene._process(0.01)
 	var active: String = plane.stunt
 	root.push_input(queue, true)
 	scene._process(0.01)
+	if scene.music.target != scene.music.WORKING: return false
 	if scene.queued_stunts != 0 or active == "" or plane.stunt != active: return false
 	root.push_input(queue, true)
 	var was_up: bool = host.client.up

@@ -10,6 +10,7 @@
   "scripts": {
     "dev:godot": "node skill-tests/dev.mjs",
     "show:godot": "node skill-tests/show.mjs",
+    "record:stunts": "node skill-tests/record-stunts.mjs",
     "test": "node --test skill-tests/*.test.mjs"
   }
 }

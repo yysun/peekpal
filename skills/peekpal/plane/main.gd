@@ -157,6 +157,7 @@ func display_headline(text: String, points := [], _about := "") -> void:
 
 var show_moves := preload("res://plane/stunts.gd").new()
 var queued_stunts := 0
+var airshow := false
 var clicked: Node3D
 var pressed_at: Vector2
 
@@ -166,7 +167,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.keycode == KEY_SPACE:
 			queued_stunts = maxi(1, queued_stunts)
 		elif e.keycode == KEY_Q and e.get_modifiers_mask() == 0:
-			queued_stunts = 0 if queued_stunts > 0 else show_moves.DURATION.size()
+			airshow = not airshow
+			queued_stunts = show_moves.DURATION.size() if airshow else 0
 		else:
 			return
 		idle = 0.0
@@ -204,6 +206,7 @@ func formation_stunt() -> void:
 	queued_stunts -= 1
 
 func switch_view(back: bool) -> void:
+	airshow = false
 	queued_stunts = 0
 	clicked = null
 	if pops != live: pops.queue_free()
@@ -340,6 +343,8 @@ func _process(d: float) -> void:
 	if queued_stunts > 0: formation_stunt()
 	star.step(d, awake, pops.unmet(star), null, queued_stunts > 0)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, queued_stunts > 0)
+	# The last move is still flying after the queue empties.
+	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)
 	marker.visible = point != Vector3.ZERO and away > 0.7 and point.dot(eye.position.normalized()) > 0.35
 	if marker.visible: marker.position = point * (earth.R + maxf(earth.height(point), 0.0) + 5.0)

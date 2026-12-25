@@ -11,3 +11,32 @@ func make_replay() -> Node:
 
 func connect_stream() -> void:
 	client = get_parent().client
+
+var music := preload("res://plane/music.gd").new()
+var engine := preload("res://plane/engine.gd").new()
+
+func _ready() -> void:
+	super()
+	add_child(engine)
+	add_child(music)
+	var label := engine.notice
+	foot.get_parent().add_child(label)
+	label.add_theme_font_override("font", bold)
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_color_override("font_outline_color", Color(0.04, 0.08, 0.16))
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.offset_top = -108
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and engine.control(e):
+		get_viewport().set_input_as_handled()
+	else:
+		super(e)
+
+func _process(d: float) -> void:
+	super(d)
+	engine.fly(star, away if not past.visible else 1.0, d)
+	music.follow(planes.any(func(p): return p.turn != null), airshow, 0.0 if past.visible else engine.master_gain(), d)

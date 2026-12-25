@@ -19,6 +19,12 @@ All four views, replay, commit effects and narration are included, but **PeekPal
 
 See also the [Windows setup](skill.md#windows-x64).
 
+## Record the Plane stunts
+
+From the repository root, run `npm run record:stunts` with Godot 4.8, FFmpeg and FFprobe installed. Leave the recording window open until the command finishes. The script renders a single plane performing every manual stunt in catalog order, with a floating name and an MP4 chapter for each move. It uses a temporary copy of the scene with simulated activity and never opens session logs.
+
+The command replaces `recordings/peekpal-stunts.mp4` after verifying the new recording. The video is silent, 1920 × 1080 at 30 fps.
+
 ## Early design prototype
 
 Open [PeekPal Monitor](../design/PeekPal-Monitor.html) in a browser. Press **Space** to pause or resume and **F** for full screen where supported. The demo replays a scripted example offline. It reads no sessions and makes no model calls.

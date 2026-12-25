@@ -28,6 +28,8 @@ The first time, press **y** to let `npx` install it. PeekPal opens in **Plane**.
 
 In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop.
 
+The music follows your work. **Q** brings in the airshow score. **M** mutes or unmutes music and engine together. Use **−** and **+** to adjust both.
+
 **3. Replay what you missed.** Press **1**, **2** or **3** for the last hour, day or week. **Space** pauses or resumes. **Esc** returns to live activity.
 
 Close the window to stop watching.
