@@ -46,6 +46,10 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 Tap a plane to make it fly a random solo stunt. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. If it is already mid-stunt, one more tap is kept and flown next. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
 
+## Fly home
+
+While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. The planes fly to your city and circle it until you tap the screen and **Fly on**. If you picked a city as your home in the Mac's [settings](skill.md#settings), the Mac sends its name to the phone. Otherwise the planes fly to the main city of the phone's time zone. The Mac never sends its location, and the phone does not ask for yours.
+
 ## Mirror the Mac’s messages
 
 Press **Escape** in the Mac live view or click the gear at the bottom right, then choose **Messages**. The same controls govern the phone. Settings apply across projects using the same preferences. Pairing is separate for each workspace.
@@ -64,7 +68,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 
 Both sources use the same Mac reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the Mac. The companion keeps its own layout and stays live during Mac replay.
 
-**Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, which agent they came from, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals. The reader filters some sensitive content. Progress, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
+**Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, which agent they came from, the city you picked as your home, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals. The reader filters some sensitive content. Progress, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
 
 The updated phone requests the display stream on each authenticated connection. Earlier activity-only builds do not request text. If both devices retain their pairing files, the updated phone starts mirroring display text on reconnect without another code.
 
@@ -135,7 +139,7 @@ sequenceDiagram
 
 Use either device if the display looks stuck, even when it says **Live**. You only need one of these actions.
 
-- **iPhone** — While **Live**, tap the screen to show **Reconnect** for five seconds. Tap it at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
+- **iPhone** — While **Live**, tap the screen to show **Fly home** and **Reconnect** for five seconds. Tap **Reconnect** at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
 - **Mac** — Click **iPhone connected** or **iPhone waiting** at the top, then **Reconnect**. This restarts the Wi-Fi listener and advertises the workspace again. Leave the phone open. If sharing is paused, resume it first.
 
 Both actions keep your saved pairing. Look for **Live · Workspace** and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the Mac and **Forget Mac** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.

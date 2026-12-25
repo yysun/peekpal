@@ -175,8 +175,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			airshow = not airshow
 			queued_stunts = show_moves.DURATION.size() if airshow else 0
 		elif e.keycode == KEY_H and e.get_modifiers_mask() == 0 and awake_to > 0.0:
-			homing = not homing
-			if homing: city.retry()
+			fly_home()
 		else:
 			return
 		idle = 0.0
@@ -200,6 +199,12 @@ func _unhandled_input(e: InputEvent) -> void:
 				clicked.requested = true
 				idle = 0.0
 			clicked = null
+
+# There, or on again.
+func fly_home() -> void:
+	homing = not homing
+	if homing: city.retry()
+	idle = 0.0
 
 # Wait for ongoing moves to finish, then start everyone on the same frame.
 func formation_stunt() -> void:

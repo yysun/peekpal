@@ -15,10 +15,12 @@ var pairing := Label.new()
 var confirm := Button.new()
 var forget := Button.new()
 var reconnect := Button.new()
+var go_home := Button.new()
+var lost_way := 0 # Until then the bottom line says that no home was found.
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
-var peek := 0 # Until then Reconnect shows while live, after a tap.
+var peek := 0 # Until then the buttons show while live, after a tap.
 var cache := ""
 var token := ""
 var ping := 0
@@ -93,11 +95,18 @@ func _ready() -> void:
 	layer.add_child(reconnect)
 	reconnect.text = "Connect"
 	reconnect.add_theme_font_size_override("font_size",38)
-	reconnect.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	reconnect.offset_left = -500
-	reconnect.offset_right = -160
-	reconnect.offset_top = -170
-	reconnect.offset_bottom = -48
+	layer.add_child(go_home)
+	go_home.add_theme_font_size_override("font_size",38)
+	go_home.hide()
+	for one in [[reconnect,-500],[go_home,-880]]:
+		one[0].set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		one[0].offset_left = one[1]
+		one[0].offset_right = one[1] + 340
+		one[0].offset_top = -170
+		one[0].offset_bottom = -48
+	go_home.pressed.connect(func():
+		view.fly_home()
+		lost_way = -1 if view.homing else 0)
 	reconnect.pressed.connect(retry_now)
 	if OS.get_name() == "iOS":
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
@@ -243,19 +252,24 @@ func discover(now: int) -> void:
 func footer() -> void:
 	pass
 
-# The button appears in the next frame, so this tap cannot press it.
+# The buttons appear in the next frame, so this tap cannot press them.
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: peek = Time.get_ticks_msec() + 5000
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status() -> void:
 	var song: String = "   ·   ♪ " + view.music.NAMES[view.music.current].capitalize() if settings.gain("music") > 0.0 else ""
-	view.foot.text = STATUS[state] + song
+	var flight: String = view.flight_note()
+	if lost_way < 0 and not view.homing: lost_way = Time.get_ticks_msec() + 5000
+	if lost_way > Time.get_ticks_msec(): flight = "cannot find your city"
+	view.foot.text = STATUS[state] + ("   ·   " + flight if flight != "" else "") + song
 
 func _process(_dt: float) -> void:
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
+	go_home.visible = state != "" and now < peek
+	go_home.text = "Fly on" if view.homing else "Fly home"
 	if state != "": show_status()
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:
@@ -379,7 +393,11 @@ func apply_audio(levels) -> bool:
 	for key in ["main","music","effects","muted","voice"]:
 		if not settings.valid_value(key,levels.get(key)): return false
 		mix[key] = levels[key]
+	# An older Mac sends no city. Then home is the main city of the phone's time zone.
+	if settings.valid_value("city",levels.get("city")): mix.merge({"home":"city","city":levels.city})
+	var moved: bool = mix.get("city") != settings.chosen.get("city")
 	settings.chosen = mix
+	if moved: settings.changed.emit("city")
 	check_mix_at = Time.get_ticks_msec() + 2200
 	voice.set_level(settings.read("voice") / 100.0)
 	return true

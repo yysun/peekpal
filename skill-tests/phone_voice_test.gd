@@ -137,6 +137,29 @@ func run() -> void:
 	await until(func(): return phone.view.act.turns.is_empty())
 	mac.headline("", [])
 
+	# Fly home is there after a tap. It goes to the city picked on the Mac, or that of the time zone, and on again.
+	assert(not phone.go_home.visible)
+	settings.write("city", "Montreal, Canada")
+	settings.write("home", "city")
+	phone.peek = Time.get_ticks_msec() + 5000
+	await until(func(): return phone.go_home.visible and phone.go_home.text == "Fly home" and phone.settings.read("city") == "Montreal, Canada")
+	phone.go_home.pressed.emit()
+	await until(func(): return phone.view.city.label == "Montreal" and phone.view.foot.text.contains("flying home to Montreal"))
+	assert(phone.go_home.text == "Fly on" and phone.view.city.target != Vector3.ZERO)
+	phone.view.city.zone = "Asia/Tokyo"
+	settings.write("home", "auto")
+	await until(func(): return phone.view.city.label == "Tokyo" and phone.view.homing)
+	phone.go_home.pressed.emit()
+	await until(func(): return not phone.view.homing and not phone.view.foot.text.contains("home"))
+	phone.view.city.zone = "UTC"
+	phone.view.city.reset()
+	await process_frame
+	phone.go_home.pressed.emit()
+	await until(func(): return not phone.view.homing and phone.view.foot.text.contains("cannot find your city"))
+	phone.peek = 0
+	await until(func(): return not phone.go_home.visible)
+	phone.view.city.zone = ""
+
 	# A tap names its stunt right above the plane, and so does one kept for after it. A stunt for work has no name.
 	var star = phone.view.star
 	var named = func(): return star.get_children().filter(func(n): return n.has_meta("cue") and not n.is_queued_for_deletion()).map(func(n): return n.text)

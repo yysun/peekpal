@@ -328,7 +328,7 @@ func bind_audio(settings, reader: Node) -> void:
 		line_open = false)
 	speech.line_stopped.connect(stop_voice)
 	mix.changed.connect(func(key):
-		if key in ["main","music","effects","phone_muted","voice","phone_voice_muted",""]: sync_audio())
+		if key in ["main","music","effects","phone_muted","voice","phone_voice_muted","home","city",""]: sync_audio())
 
 func sync_audio() -> void:
 	if not audio or not current(): return
@@ -336,6 +336,8 @@ func sync_audio() -> void:
 	for key in ["main","music","effects","voice"]: levels[key] = mix.read(key)
 	levels.muted = mix.read("phone_muted")
 	if mix.read("phone_voice_muted"): levels.voice = 0
+	# The home you picked, for Fly home on the phone. A name from the list, never where this Mac is.
+	if mix.read("home") == "city" and mix.read("city") != "": levels.city = mix.read("city")
 	levels.enabled = false # For phones that wait for whole clips. Newer ones go by voice.start.
 	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()
 

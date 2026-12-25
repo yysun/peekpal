@@ -7,6 +7,7 @@
 - **Pick the language of Ollama's headlines**, on the new Headlines page in settings: Automatic, English or Chinese. Automatic follows your messages, as before.
 - Plane shows which of Ollama's topics just changed: light crosses them, a new one has a larger star, and the others are dimmer.
 - The iPhone shows the name of the music track it is playing, next to the connection status.
+- **Fly home on the iPhone.** Tap the screen for the button, next to **Reconnect**. The planes fly to the city you picked on the Mac, or to the main city of the phone's time zone.
 - Tap a plane on the iPhone and the name of its stunt floats above it, such as "figure eight!".
 
 ### Fixed
