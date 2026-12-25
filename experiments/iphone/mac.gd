@@ -4,6 +4,7 @@ const Link := preload("res://link.gd")
 var certificates := TCPServer.new()
 var approval := ""
 var expected := ""
+var candidate := ""
 var pem := ""
 var crypto := Crypto.new()
 var reader := preload("res://common/session.gd").new()
@@ -47,6 +48,7 @@ func _ready() -> void:
 func drop() -> void:
 	if paired: print("Disconnected")
 	paired = false
+	candidate = ""
 	expected = ""
 	filter.turns.clear()
 	pending.clear()
@@ -67,10 +69,11 @@ func approve(now: int) -> void:
 		print("Code rejected")
 		if expected != "": drop()
 		return
-	token = crypto.generate_random_bytes(32).hex_encode()
-	socket.send_text("key " + token)
-	deadline = now + 8000
-	accept_phone()
+	expected = ""
+	candidate = crypto.generate_random_bytes(32).hex_encode()
+	socket.send_text("key " + candidate)
+	print("Confirm on the phone only if it shows ",Link.code(pem,candidate))
+	deadline = now + 120000
 
 func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
@@ -112,6 +115,15 @@ func _process(_dt: float) -> void:
 	while socket.get_available_packet_count():
 		var packet := socket.get_packet().get_string_from_utf8()
 		if not paired:
+			if candidate != "":
+				if packet != "confirmed":
+					drop()
+					return
+				token = candidate
+				candidate = ""
+				accept_phone()
+				deadline = now + 8000
+				continue
 			if token == "" and packet == "pair":
 				var challenge := crypto.generate_random_bytes(32).hex_encode()
 				expected = Link.code(pem,challenge)

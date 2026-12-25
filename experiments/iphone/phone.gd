@@ -10,6 +10,11 @@ var retry := 0
 var suspended := false
 var sent := false
 var pairing := Label.new()
+var confirm := Button.new()
+var forget := Button.new()
+var candidate := ""
+var until := 0.0
+var cache := ""
 var token := ""
 var ping := 0
 var deadline := 0
@@ -44,9 +49,60 @@ func _ready() -> void:
 	pairing.add_theme_font_size_override("font_size",64)
 	pairing.add_theme_constant_override("outline_size",14)
 	pairing.add_theme_color_override("font_outline_color",Color("#102442"))
+	for button in [confirm,forget]:
+		layer.add_child(button)
+		button.hide()
+		button.custom_minimum_size = Vector2(450,126)
+		button.add_theme_font_size_override("font_size",48)
+		button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		button.position.y += 160
+	confirm.text = "Codes match"
+	confirm.pressed.connect(approve)
+	forget.text = "Forget Mac"
+	forget.pressed.connect(forget_mac)
+	if OS.get_name() == "iOS":
+		cache = OS.get_user_data_dir().path_join("../tmp/peekpal-flight.json").simplify_path()
+		restore()
 	RenderingServer.frame_post_draw.connect(drawn)
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	set_process(true)
+
+# iOS can recreate the viewer during a lock. Never put the bearer token in Documents.
+func restore() -> void:
+	if not FileAccess.file_exists(cache): return
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(cache))
+	var now := Time.get_unix_time_from_system()
+	if saved is Dictionary and saved.get("expires") is float and saved.expires > now and saved.expires <= now + 1800 and saved.get("ip") is String and Link.local_ip(saved.ip) and saved.get("pem") is String and saved.get("key") is String and saved.key.length() == 64 and saved.key.is_valid_hex_number():
+		var cert := X509Certificate.new()
+		if cert.load_from_string(saved.pem) == OK and cert.save_to_string() == saved.pem:
+			token = saved.key
+			pem = saved.pem
+			ip = saved.ip
+			until = saved.expires
+			view.foot.text = "Reconnecting to paired Mac…"
+			forget.show()
+			return
+	DirAccess.remove_absolute(cache)
+
+func approve() -> void:
+	if candidate == "" or socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+	token = candidate
+	candidate = ""
+	until = Time.get_unix_time_from_system() + 1800
+	confirm.hide()
+	pairing.text = ""
+	socket.send_text("confirmed")
+	deadline = Time.get_ticks_msec() + 8000
+	if cache != "":
+		var file := FileAccess.open(cache,FileAccess.WRITE)
+		if file: file.store_string(JSON.stringify({"ip":ip,"pem":pem,"key":token,"expires":until}))
+		else: view.foot.text = "Session cache unavailable"
+
+func forget_mac() -> void:
+	token = ""
+	if cache != "" and FileAccess.file_exists(cache): DirAccess.remove_absolute(cache)
+	lost()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
@@ -61,6 +117,9 @@ func lost() -> void:
 	query = -1
 	probe = null
 	socket = null
+	candidate = ""
+	confirm.hide()
+	forget.visible = token != ""
 	sent = false
 	deadline = 0
 	started = 0
@@ -121,6 +180,9 @@ func discover(now: int) -> void:
 func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if suspended or now < retry: return
+	if token != "" and Time.get_unix_time_from_system() >= until:
+		forget_mac()
+		return
 	if deadline > 0 and now > deadline:
 		lost()
 		return
@@ -142,7 +204,10 @@ func _process(_dt: float) -> void:
 	while socket.get_available_packet_count():
 		var packet := socket.get_packet().get_string_from_utf8()
 		deadline = now + 8000
-		if token == "" and packet.begins_with("compare "):
+		if candidate != "":
+			lost()
+			return
+		if token == "" and pairing.text == "" and packet.begins_with("compare "):
 			var code := Link.code(pem,packet.substr(8))
 			pairing.text = "Enter this code on your Mac\n%s  %s  %s" % [code.left(4),code.substr(4,4),code.right(4)]
 			view.foot.text = "Mac found · Waiting for approval"
@@ -150,8 +215,13 @@ func _process(_dt: float) -> void:
 			deadline = now + 120000
 			continue
 		if token == "" and packet.begins_with("key ") and pairing.text != "":
-			token = packet.substr(4)
-			pairing.text = ""
+			candidate = packet.substr(4)
+			if candidate.length() != 64 or not candidate.is_valid_hex_number():
+				lost()
+				return
+			pairing.text = "Check the code on your Mac\n" + Link.code(pem,candidate)
+			confirm.show()
+			deadline = now + 120000
 			continue
 		if token == "":
 			lost()
@@ -161,6 +231,7 @@ func _process(_dt: float) -> void:
 			clear_activity()
 			continue
 		if packet in ["watching","mixed","unavailable","waiting"]:
+			forget.hide()
 			state = packet
 			if state != "watching": clear_activity()
 			view.foot.text = {"watching":"Live · Codex","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for Codex"}[state]

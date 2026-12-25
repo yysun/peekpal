@@ -22,6 +22,10 @@ def wait_for(name, text, timeout=12):
     raise RuntimeError((run / name).read_text()[-1400:])
 
 def main(home):
+    check = sp.run(["godot","--headless","--path",str(run/"phone"),"--quit-after","150",
+                    "--script",str(Path("test_unconfirmed.gd").resolve())],check=True,
+                   capture_output=True,text=True,timeout=20)
+    assert "Unconfirmed host refused" in check.stdout and "SCRIPT ERROR" not in check.stderr
     project = home / "trial"
     project.mkdir()
     def git(*args):
@@ -38,7 +42,7 @@ def main(home):
         with chat.open("a") as f:
             stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
             print(json.dumps(dict(type="event_msg",timestamp=stamp,payload=dict(type=kind,turn_id="private",**values))),file=f)
-    viewer = spawn("viewer.log",["godot","--resolution","960x540","--path",str(run/"phone")])
+    viewer = spawn("viewer.log",["godot","--resolution","960x540","--path",str(run/"phone"),"--script",str(Path("test_viewer.gd").resolve()),"--",str(run/"trial.log")])
     wait_for("viewer.log","Disconnected",25)
     env = dict(os.environ,CODEX_HOME=str(home))
     mac = spawn("trial.log",["./host.sh",str(project)],env=env)
