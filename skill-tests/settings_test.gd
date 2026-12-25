@@ -116,8 +116,9 @@ func run() -> void:
 		# Nothing reaches the view: no stunt, homing, mute, camera move or replay.
 		var before := values()
 		var eye = host.view.get("eye")
-		for i in 4: screen.show_page(i); await process_frame
+		for i in screen.tabs.size(): screen.show_page(i); await process_frame
 		if root.gui_get_focus_owner() not in screen.tabs: return fail(2, view)
+		if screen.tabs[2].visible: return fail(25) # No Kokoro here and a headless system has no voice, so no Voice tab.
 		for code in [KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
 		for at in [Vector2(30, 600), Vector2(960, 640)]: click(at)
 		var wheel := InputEventMouseButton.new()
@@ -137,7 +138,7 @@ func run() -> void:
 		var rows: int = screen.keys.get_child_count() / 2
 		if rows != {"plane":12, "voyage":6, "kart":3, "live-type":3}[view]: return fail(7, rows)
 		var window := Rect2(Vector2.ZERO, screen.cover.size)
-		for i in 4:
+		for i in screen.tabs.size():
 			screen.show_page(i); await process_frame; await process_frame
 			if screen.tabs.filter(func(tab): return tab.button_pressed) != [screen.tabs[i]]: return fail(24, i)
 			if not window.encloses(screen.cover.get_child(0).get_child(0).get_global_rect()): return fail(8, "%d %s %s" % [i, window, screen.cover.get_child(0).get_child(0).get_global_rect()])

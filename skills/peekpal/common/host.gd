@@ -6,6 +6,7 @@ const ToolLabel := preload("res://common/tool_label.gd")
 const Choice := preload("res://common/choice.gd")
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
+var speech := preload("res://common/speech.gd").new()
 var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
 var picker := OptionButton.new()
@@ -52,6 +53,7 @@ func _ready() -> void:
 	narrator.changed.connect(func():
 		if narrator.story.headline.is_empty():
 			clear_delivery()
+			if not replay.playing: speech.cancel()
 			if view != null: select_view(selected,true)
 		elif narrator.asked_at == 0:
 			if not replay.playing: display_live() # Restore is a snapshot, not a new message.
@@ -65,6 +67,7 @@ func _ready() -> void:
 		elif not client.passing and text == "":
 			clear_delivery()
 			if not replay.playing: display_live())
+	replay.speech = speech
 	replay.bind_session(client)
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
@@ -78,7 +81,10 @@ func _ready() -> void:
 		footer())
 	client.follow_project(arg)
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
-	settings.changed.connect(func(key): if key in ["messages", "labels", "events", ""]: choose_words())
+	settings.changed.connect(func(key):
+		if key in ["messages", "labels", "events", ""]: choose_words()
+		if key in ["voice", "speaker", ""]: tune_voice())
+	tune_voice()
 	choose_words()
 	screen.host = self
 	add_child(screen)
@@ -86,6 +92,8 @@ func _ready() -> void:
 		iphone = preload("res://common/iphone/button.gd").new()
 		ui.add_child(iphone)
 		iphone.attach(client)
+	add_child(speech)
+	speech.configure(client)
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
@@ -143,6 +151,7 @@ func select_view(key: String, force := false) -> void:
 
 func reset_scene() -> void:
 	clear_delivery()
+	speech.cancel()
 	stale_since = 0
 	narrator.reset()
 	replay.go_live()
@@ -168,6 +177,21 @@ func status(state: String, count: int) -> void:
 	footer()
 	print(state, " ", count)
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and not event.echo and event.keycode == KEY_V and not event.is_command_or_control_pressed():
+		set_voice(not speech.enabled)
+
+# The V key and the Sound page both come here.
+func set_voice(on: bool) -> void:
+	if on == speech.enabled: return
+	speech.toggle()
+	if replay.playing and speech.enabled: replay.read_pending = true
+	footer()
+
+func tune_voice() -> void:
+	speech.set_level(settings.read("voice") / 100.0)
+	speech.set_wanted(settings.read("speaker"))
+
 func footer() -> void:
 	view.foot.offset_right = 438 if replay.playing or replay.waiting else 690 # The replay controls are shorter while live.
 	var count := "%d session%s" % [session_count,"" if session_count == 1 else "s"]
@@ -179,6 +203,9 @@ func footer() -> void:
 	if message == "" and not replay.playing and narrator.model != "" and live_text() != "":
 		view.foot.text += "   ·   Ollama"
 	if view.has_method("flight_note") and view.flight_note() != "": view.foot.text += "   ·   " + view.flight_note()
+
+	if message == "" and not replay.playing and speech.enabled:
+		view.foot.text += "   ·   V to mute voice"
 
 func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words":
@@ -242,6 +269,8 @@ func advance_delivery() -> void:
 		if item.yours and not view.has_method("show_message"): continue
 		showing = item
 		present()
+		# Speak once, as the headline appears. Showing it again after a view switch stays silent.
+		if not item.yours and not client.pattern.search(item.text): speech.speak(item.text)
 		return
 
 func resume_delivery() -> void:

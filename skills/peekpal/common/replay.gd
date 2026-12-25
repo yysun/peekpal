@@ -7,6 +7,8 @@ signal switch_view(back: bool)
 const BACK := {KEY_1:["last hour",3600], KEY_2:["last day",86400], KEY_3:["last week",604800]}
 var client: Node
 var past: Node
+var speech: Node
+var read_pending := false
 var playing := false
 var paused := false
 var waiting := false
@@ -32,7 +34,9 @@ func key(code: int) -> void:
 		window = BACK[code][0]
 		note.emit("Loading " + window)
 		client.since = Time.get_unix_time_from_system() - BACK[code][1]
-	elif code == KEY_SPACE and playing: paused = not paused
+	elif code == KEY_SPACE and playing:
+		paused = not paused
+		if speech: speech.hold(paused)
 	elif code == KEY_ESCAPE: go_live()
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -50,6 +54,8 @@ func go_live() -> void:
 	paused = false
 	if playing:
 		playing = false
+		if speech: speech.cancel()
+		read_pending = false
 		past.clear()
 		switch_view.emit(false)
 		headline.emit(client.visible_text)
@@ -84,6 +90,7 @@ func load_rows(rows: Array, limited: bool) -> void:
 
 func seek(to: float) -> void:
 	if not playing: return
+	if speech: speech.cancel()
 	spot = clampf(to,0,length)
 	next = 0
 	captions.clear()
@@ -94,9 +101,18 @@ func seek(to: float) -> void:
 
 func _process(delta: float) -> void:
 	if not playing or paused: return
+	if read_pending:
+		read_pending = false
+		if speech and speech.enabled and not current.is_empty() and not client.pattern.search(current):
+			speech.speak(current)
+	# Let the clock run during narration, but wait at the next event boundary.
+	if speech and speech.busy():
+		var boundary: float = queue[next][0] if next < queue.size() else length
+		spot = minf(spot + delta, boundary)
+		return
 	spot += delta
 	advance(false)
-	if spot >= length: go_live()
+	if spot >= length and not read_pending: go_live()
 
 func advance(seeking: bool) -> void:
 	var before := current
@@ -118,4 +134,6 @@ func advance(seeking: bool) -> void:
 			past.quiet = seeking and next < queue.size() and queue[next][0] <= spot
 			past.receive(row.event,d)
 	past.quiet = false
-	if seeking or before != current: headline.emit(current)
+	if seeking or before != current:
+		read_pending = speech != null and speech.enabled and not current.is_empty()
+		headline.emit(current)
