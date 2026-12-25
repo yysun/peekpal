@@ -31,13 +31,13 @@ static func bottom_row(item: Control, anchor: Control.LayoutPreset, left: float,
 
 func _ready() -> void:
 	z_index = 5; alignment = BoxContainer.ALIGNMENT_CENTER; add_theme_constant_override("separation", 12)
-	bottom_row(self, Control.PRESET_CENTER_BOTTOM, -500, 500)
+	bottom_row(self, Control.PRESET_CENTER_BOTTOM, -485, 485)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	title = Label.new(); title.text = "Replay"; title.add_theme_font_override("font", font); title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", QUIET); add_child(title)
 	for code in replay.BACK: back.append(button(replay.BACK[code][0], "Replay the %s (%s)" % [replay.BACK[code][0], OS.get_keycode_string(code)], replay.key.bind(code)))
 	play = button("Pause", "Pause or play (Space)", replay.key.bind(KEY_SPACE)); play.custom_minimum_size.x = 96
-	line = HSlider.new(); line.custom_minimum_size = Vector2(300, 0); line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line = HSlider.new(); line.custom_minimum_size = Vector2(220, 0); line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.step = 0.0; line.focus_mode = Control.FOCUS_NONE; line.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for part in [["slider", QUIET, 0.3], ["grabber_area", AMBER, 0.9], ["grabber_area_highlight", AMBER, 1.0]]:
 		var bar := StyleBoxFlat.new(); bar.bg_color = Color(part[1], part[2]); bar.set_corner_radius_all(3)

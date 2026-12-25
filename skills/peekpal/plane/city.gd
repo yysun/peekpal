@@ -5,6 +5,7 @@ var request := {}
 var target := Vector3.ZERO
 var label := HERE
 var zone := "" # Set by tests. Empty reads that of the system.
+var settings: RefCounted # What the user picked as home. None in a view on its own.
 var tried := false # The time zone is read once per flight.
 const HERE := "Your city"
 const Shell := preload("res://common/shell.gd")
@@ -26,7 +27,11 @@ func update(resting: bool) -> Vector3:
 		tried = false
 		if not idle:
 			cancel()
-		elif DisplayServer.get_name() != "headless":
+		elif choice() == "city":
+			var pick: String = settings.read("city")
+			label = pick.get_slice(",", 0)
+			target = Earth.spot(settings.Cities.CITIES[pick][0], settings.Cities.CITIES[pick][1])
+		elif choice() == "auto" and DisplayServer.get_name() != "headless":
 			var name := "city.exe" if OS.get_name() == "Windows" else "PeekPal.app/Contents/MacOS/PeekPal"
 			var path := ProjectSettings.globalize_path("res://location/" + name)
 			if FileAccess.file_exists(path): request = Shell.start(path)
@@ -38,6 +43,17 @@ func update(resting: bool) -> Vector3:
 		tried = true
 		use_zone(system_zone() if zone == "" else zone)
 	return target
+
+# A city that was never picked, or is gone from the list, counts as automatic.
+func choice() -> String:
+	if settings == null: return "auto"
+	var home: String = settings.read("home")
+	return "auto" if home == "city" and settings.read("city") == "" else home
+
+# Another home was chosen. The next update looks again, also during a flight.
+func reset() -> void:
+	cancel()
+	idle = false
 
 # Without a fix, the main city of the system's time zone. It needs no permission and no network.
 func use_zone(from: String) -> void:

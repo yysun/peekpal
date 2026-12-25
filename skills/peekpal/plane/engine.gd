@@ -3,8 +3,7 @@
 extends AudioStreamPlayer
 
 const RATE := 16000
-static var level := 4
-static var muted := false
+var settings: RefCounted
 var wind := AudioStreamPlayer.new()
 var notice := Label.new()
 var fade: Tween
@@ -51,25 +50,19 @@ func control(e: InputEventKey) -> bool:
 	match e.keycode:
 		KEY_M:
 			if e.echo: return true
-			muted = not muted
-			if not muted and level == 0: level = 1
+			settings.set_muted(not settings.read("muted"))
 		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
-			level = mini(10, level + 1)
-			muted = false
+			settings.set_main(settings.read("main") + 10)
 		KEY_MINUS, KEY_KP_SUBTRACT:
-			level = maxi(0, level - 1)
-			if level == 0: muted = true
+			settings.set_main(settings.read("main") - 10)
 		_: return false
-	notice.text = "Sound muted" if muted else "Volume  %d%%" % (level * 10)
+	notice.text = "Sound muted" if settings.read("muted") else "Volume  %d%%" % settings.read("main")
 	notice.modulate.a = 1.0
 	if fade: fade.kill()
 	fade = create_tween()
 	fade.tween_interval(1.1)
 	fade.tween_property(notice, "modulate:a", 0.0, 0.3)
 	return true
-
-func master_gain() -> float:
-	return 0.0 if muted else level * 0.1
 
 func fly(plane: Node3D, away: float, delta: float) -> void:
 	var speed := clampf(plane.speed / (plane.GLIDE + plane.WORK), 0.0, 1.0)
@@ -83,6 +76,6 @@ func fly(plane: Node3D, away: float, delta: float) -> void:
 	throttle = lerpf(throttle, speed + 0.6 * boost - 0.35 * stumble, 1.0 - exp(-delta * 9))
 	pitch_scale = 0.65 + 0.52 * throttle
 	wind.pitch_scale = 0.8 + 0.3 * speed + 0.4 * rush
-	var gain := master_gain() * 0.56 * (1.0 - smoothstep(0.0, 0.8, away))
+	var gain: float = settings.gain("effects") * 0.56 * (1.0 - smoothstep(0.0, 0.8, away))
 	volume_linear = gain * (0.13 + 0.27 * speed + 0.13 * boost) * (1.0 - 0.8 * stumble)
 	wind.volume_linear = gain * (0.035 * speed + 0.32 * rush)

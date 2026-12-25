@@ -36,15 +36,15 @@ func run() -> void:
 	for i in 3:
 		var loop = music.tracks.get_sync_stream(i)
 		if not loop.loop or absf(loop.get_length() - 30.0) > 0.01: quit(10); return
-	music.follow(false, false, sound.master_gain(), music.BAR)
+	music.follow(false, false, host.settings.gain("music"), music.BAR)
 	var score: float = await peak()
 	print("Idle music peak ", score)
 	if score < 0.0005: quit(11); return
 	music.seek(29.9)
 	if await peak() < 0.0005: quit(15); return
-	music.follow(true, false, sound.master_gain(), music.BAR * 0.5)
+	music.follow(true, false, host.settings.gain("music"), music.BAR * 0.5)
 	if not music.weights.is_equal_approx(Vector3(0.5,0.5,0)): quit(12); return
-	music.follow(true, true, sound.master_gain(), music.BAR * 0.5)
+	music.follow(true, true, host.settings.gain("music"), music.BAR * 0.5)
 	if not music.weights.is_equal_approx(Vector3(0.25,0.25,0.5)): quit(13); return
 	plane.speed = plane.GLIDE
 	sound.fly(plane, 0.0, 1.0)
@@ -66,16 +66,26 @@ func run() -> void:
 	press(KEY_M)
 	view._process(0.1)
 	if music.volume_linear < 0.39: quit(14); return
+	# Music and effects have their own volume. One at zero leaves the other as it was.
+	var engine_was: float = sound.volume_linear
+	host.settings.write("music", 0)
+	view._process(0.0)
+	if music.volume_linear != 0.0 or absf(sound.volume_linear - engine_was) > 0.01 or engine_was < 0.01: quit(19); return
+	host.settings.write("music", 100)
+	host.settings.write("effects", 0)
+	view._process(0.0)
+	if music.volume_linear < 0.39 or sound.volume_linear != 0.0 or sound.wind.volume_linear != 0.0: quit(20); return
+	host.settings.write("effects", 100)
 	press(KEY_EQUAL)
-	if sound.level != 5 or sound.muted: quit(3); return
+	if host.settings.read("main") != 50 or host.settings.read("muted"): quit(3); return
 	press(KEY_MINUS)
-	if sound.level != 4: quit(4); return
+	if host.settings.read("main") != 40: quit(4); return
 	for i in 12: press(KEY_KP_ADD)
-	if sound.level != 10: quit(5); return
+	if host.settings.read("main") != 100: quit(5); return
 	for i in 12: press(KEY_KP_SUBTRACT)
-	if sound.level != 0 or not sound.muted: quit(6); return
+	if host.settings.read("main") != 0 or not host.settings.read("muted"): quit(6); return
 	press(KEY_M)
-	if sound.level != 1 or sound.muted: quit(9); return
+	if host.settings.read("main") != 10 or host.settings.read("muted"): quit(9); return
 	press(KEY_MINUS)
 	press(KEY_PLUS)
 	sound.fly(plane, 1.0, 0.1)
@@ -93,7 +103,7 @@ func run() -> void:
 	press(KEY_M)
 	host.select_view("voyage")
 	host.select_view("plane")
-	if not host.view.engine.muted or host.view.engine.level != 1: quit(8); return
+	if not host.settings.read("muted") or host.settings.read("main") != 10: quit(8); return
 	host.queue_free()
 	# Give the audio thread time to release the stopped playbacks.
 	await create_timer(0.25).timeout

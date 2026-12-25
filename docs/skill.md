@@ -19,7 +19,7 @@ In live Plane view, click one plane for a solo stunt or press **Space** for all 
 
 The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. The music blends between Idle and Working over one bar (1.875 seconds). **Q** switches to Airshow. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
 
-**M** mutes or unmutes both music and engine. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40% and remembers your changes across view switches until you close it. Replay is silent.
+**M** mutes or unmutes both music and engine. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay is silent.
 
 Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
 
@@ -91,13 +91,25 @@ Every progress message of an agent becomes a headline as soon as it is in the lo
 
 When Claude’s app keeps a plan, every view shows the current step under the activity line, such as “step 2 of 6”. Codex logs no plan. Labels and steps follow the same rule for held-back text. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory, and the unfiltered messages of the last day so that a story can start at any time. They leave memory only when you select a model. It writes diagnostic counts and event types to its cache.
 
+## Settings
+
+Press **Escape** in live view, or click the gear at the bottom right. Changes apply at once and hold for all your projects. **Escape** closes the screen. During a replay, **Escape** returns to live first.
+
+| Page | What it has |
+| --- | --- |
+| Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
+| Sound | **Main**, **Music** and **Sound effects** (engine and wind), and mute. **M**, **−** and **+** change mute and Main. |
+| Controls | The keys and mouse actions of the current view and of replay. |
+
+PeekPal saves what you changed in `~/.peekpal/skills/settings.json`, including the name of a city you picked. It never saves your device's location. **Reset to defaults** clears it all.
+
 ## Fly home
 
-Press **H** in live Plane to fly home. The planes turn toward your approximate location, speed up on the way and circle **Your city**. The far side of the globe takes about 40 seconds. They stay there while work goes on, until you press **H** again or start a replay. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
+Press **H** in live Plane to fly home. Unless you chose another home in [Settings](#settings), the planes turn toward your approximate location, speed up on the way and circle **Your city**. The far side of the globe takes about 40 seconds. They stay there while work goes on, until you press **H** again or start a replay. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
 
 ## Idle flight
 
-After 90 quiet seconds in live Plane, the camera pulls back. PeekPal requests a single approximate device location for that idle period. With permission, the plane appears over **Your city** as the globe comes into view, then circles the marker until activity resumes. If the location arrives later, the plane moves there as soon as it is available. Replay never requests a location.
+After 90 quiet seconds in live Plane, the camera pulls back. With the home set to **Automatic**, PeekPal requests a single approximate device location for that idle period. With permission, the plane appears over **Your city** as the globe comes into view, then circles the marker until activity resumes. If the location arrives later, the plane moves there as soon as it is available. Replay never requests a location.
 
 The location helper rounds latitude and longitude to one decimal place. PeekPal keeps the destination in memory for the idle flight and does no city-name or IP lookup. If permission is denied, the fix is stale or inaccurate, or the helper is unavailable, the plane goes to the main city of your system’s time zone, as with **H**. If the zone has no city, it continues its usual flight. Building the optional helper on macOS requires Xcode or its Command Line Tools.
 

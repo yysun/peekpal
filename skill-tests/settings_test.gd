@@ -1,0 +1,172 @@
+# The settings screen in the real window, by key and by mouse, in every view. `--step` says which launch this is.
+extends SceneTree
+var host
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func press(code: Key, unicode := 0) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code; e.physical_keycode = code; e.unicode = unicode; e.pressed = down
+		root.push_input(e, true)
+
+func click(at: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.position = at; e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		root.push_input(e, true)
+
+func fail(code: int, about = "") -> void:
+	print("failed ", code, " ", about); quit(code)
+
+func values() -> String:
+	var s = host.settings
+	return "%d %d %d %s %s %s" % [s.read("main"), s.read("music"), s.read("effects"), s.read("muted"), s.read("home"), s.read("city")]
+
+func run() -> void:
+	host = load("res://main.tscn").instantiate()
+	root.add_child(host)
+	for i in 3: await process_frame
+	var screen = host.screen
+	print("start ", values())
+	match host.arg("step"):
+		"read": return quit()
+		"unsaved":
+			screen.open()
+			host.settings.set_main(70)
+			host.settings.flush()
+			await process_frame
+			if host.settings.read("main") != 70 or not screen.saved.text.begins_with("Could not save"): return fail(30)
+			print("not saved")
+			return quit()
+	for view in host.VIEWS:
+		host.select_view(view)
+		await process_frame
+		press(KEY_ESCAPE)
+		await process_frame
+		if not screen.cover.visible: return fail(1, view)
+		# Nothing reaches the view: no stunt, homing, mute, camera move or replay.
+		var before := values()
+		var eye = host.view.get("eye")
+		for i in 3: screen.show_page(i); await process_frame
+		if root.gui_get_focus_owner() not in screen.tabs: return fail(2, view)
+		for code in [KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
+		for at in [Vector2(30, 600), Vector2(960, 640)]: click(at)
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP; wheel.pressed = true; wheel.position = Vector2(30, 600); root.push_input(wheel, true)
+		var drag := InputEventMouseMotion.new()
+		drag.button_mask = MOUSE_BUTTON_MASK_LEFT; drag.position = Vector2(40, 600); drag.relative = Vector2(40, 0); root.push_input(drag, true)
+		var pan := InputEventPanGesture.new()
+		pan.position = Vector2(30, 600); pan.delta = Vector2(0, 5); root.push_input(pan, true)
+		if values() != before or host.replay.waiting or host.replay.playing: return fail(3, view)
+		if eye != null and "moved" in eye and eye.moved: return fail(4, view)
+		if view == "plane" and (host.view.homing or host.view.queued_stunts > 0 or host.view.star.requested): return fail(5)
+		# Tab goes round inside the screen, and what has the focus can be seen.
+		for i in 30:
+			press(KEY_TAB)
+			var at := root.gui_get_focus_owner()
+			if at == null or not screen.cover.is_ancestor_of(at) or not at.is_visible_in_tree(): return fail(6, at)
+		var rows: int = screen.keys.get_child_count() / 2
+		if rows != {"plane":12, "voyage":6, "kart":3, "live-type":3}[view]: return fail(7, rows)
+		var window := Rect2(Vector2.ZERO, screen.cover.size)
+		for i in 3:
+			screen.show_page(i); await process_frame; await process_frame
+			if screen.tabs.filter(func(tab): return tab.button_pressed) != [screen.tabs[i]]: return fail(24, i)
+			if not window.encloses(screen.cover.get_child(0).get_child(0).get_global_rect()): return fail(8, "%d %s %s" % [i, window, screen.cover.get_child(0).get_child(0).get_global_rect()])
+		press(KEY_ESCAPE)
+		if screen.cover.visible: return fail(9)
+		await process_frame
+		click(screen.gear.get_global_rect().get_center())
+		if not screen.cover.visible: return fail(10, view)
+		await process_frame
+		screen.close()
+	# The longest bottom row, that of a replay, leaves room for the menus and the gear.
+	host.select_view("plane")
+	host.replay.playing = true
+	host.replay.paused = true
+	for i in 3: await process_frame
+	var row = [host.view.controls.live, host.models, host.picker, screen.gear].map(func(c): return c.get_global_rect())
+	for i in 3: if row[i].end.x > row[i + 1].position.x: return fail(26, row)
+	host.replay.playing = false
+	# While a replay loads or runs, Escape is its own.
+	host.replay.waiting = true
+	press(KEY_ESCAPE)
+	if screen.cover.visible or host.replay.waiting: return fail(11)
+	host.select_view("plane")
+	await process_frame
+	# Keys and sliders agree. The focused slider moves by arrow key.
+	press(KEY_EQUAL)
+	press(KEY_ESCAPE)
+	screen.show_page(1)
+	await process_frame
+	if screen.sliders.main.value != 50: return fail(12)
+	screen.sliders.music.grab_focus()
+	press(KEY_LEFT); press(KEY_LEFT)
+	screen.sliders.effects.grab_focus()
+	press(KEY_LEFT)
+	if values() != "50 80 90 false auto ": return fail(13, values())
+	screen.sliders.main.value = 0
+	if not host.settings.read("muted") or not screen.mute.button_pressed: return fail(14)
+	screen.sliders.main.value = 60
+	if host.settings.read("muted") or screen.mute.button_pressed: return fail(15)
+	# Home: the time zone, then a city found by typing.
+	var city = host.view.city
+	city.zone = "Tokyo Standard Time"
+	screen.show_page(0)
+	screen.homes.zone.pressed.emit()
+	if host.settings.read("home") != "zone" or not screen.now.text.contains("never requested"): return fail(16)
+	city.update(true)
+	if city.label != "Tokyo" or not city.request.is_empty(): return fail(17)
+	screen.homes.city.pressed.emit()
+	if host.settings.read("home") != "zone": return fail(18)
+	if screen.homes.zone.button_pressed or not screen.homes.city.button_pressed: return fail(25)
+	await process_frame
+	for letter in "montre": press(OS.find_keycode_from_string(letter.to_upper()), letter.unicode_at(0))
+	await process_frame
+	screen.regions.Asia.pressed.emit()
+	if screen.list.item_count != 0: return fail(27, "Montreal in Asia")
+	screen.search.text = ""
+	var total := 0
+	for name in screen.REGIONS:
+		screen.regions[name].pressed.emit()
+		if screen.list.item_count == 0 or screen.regions.values().filter(func(b): return b.button_pressed) != [screen.regions[name]]: return fail(28, name)
+		if name != "All": total += screen.list.item_count
+	if total != host.settings.Cities.CITIES.size(): return fail(29, total)
+	if screen.regions.values().any(func(b): return b.position.y != 0.0): return fail(31, "filters wrap")
+	screen.regions["North America"].pressed.emit()
+	screen.search.text = "montre"
+	screen.fill_list()
+	screen.search.grab_focus(); screen.search.edit()
+	if screen.list.item_count != 1: return fail(19, screen.list.item_count)
+	press(KEY_ENTER)
+	if host.settings.read("city") != "Montreal, Canada" or not screen.now.text.contains("Montreal"): return fail(20, values())
+	# The change reaches a flight that already began.
+	city.update(true)
+	if city.label != "Montreal" or not city.target.is_equal_approx(host.view.earth.spot(45.5, -73.6)): return fail(21, city.label)
+	press(KEY_ESCAPE)
+	host.view.awake_to = 1.0
+	city.idle = false
+	press(KEY_H)
+	host.view._process(0.03)
+	host.receive("turn.started", {"turn":"one", "app":"codex"})
+	if not host.view.homing or host.view.marker.text != "●  Montreal" or not host.view.foot.text.ends_with("flying home to Montreal"): return fail(22, host.view.foot.text)
+	await process_frame
+	if host.view.foot.get_global_rect().end.x > host.view.controls.title.get_global_rect().position.x or host.view.foot.get_line_count() != 1: return fail(33, host.view.foot.get_line_count())
+	# Another city during the flight changes the words too.
+	host.settings.write("city", "Osaka, Japan")
+	host.view._process(0.03)
+	if not host.view.foot.text.ends_with("flying home to Osaka"): return fail(32, host.view.foot.text)
+	host.settings.write("city", "Montreal, Canada")
+	host.view._process(0.03)
+	if host.arg("step") == "reset":
+		screen.open()
+		screen.reset.pressed.emit()
+		if host.settings.read("main") != 60: return fail(23)
+		screen.reset.pressed.emit()
+	print("end ", values())
+	host.queue_free() # Leaving saves at once.
+	await process_frame
+	await create_timer(0.2).timeout
+	quit()

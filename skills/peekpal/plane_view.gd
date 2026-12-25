@@ -11,6 +11,9 @@ func make_replay() -> Node:
 
 func connect_stream() -> void:
 	client = get_parent().client
+	city.settings = get_parent().settings
+	engine.settings = city.settings
+	city.settings.changed.connect(func(key): if key in ["home", "city", ""]: city.reset())
 
 # The host writes the bottom line. It asks for this at its end.
 func update_count() -> void:
@@ -46,4 +49,4 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(d: float) -> void:
 	super(d)
 	engine.fly(star, away if not past.visible else 1.0, d)
-	music.follow(planes.any(func(p): return p.turn != null), airshow, 0.0 if past.visible else engine.master_gain(), d)
+	music.follow(planes.any(func(p): return p.turn != null), airshow, 0.0 if past.visible else engine.settings.gain("music"), d)

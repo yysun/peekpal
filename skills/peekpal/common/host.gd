@@ -10,6 +10,8 @@ var picker := OptionButton.new()
 var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
 var view
+var settings: RefCounted
+var screen := preload("res://common/settings_screen.gd").new()
 var selected := ""
 var session_count := 0
 var codex_paused := false
@@ -39,8 +41,8 @@ func _ready() -> void:
 	narrator.unsafe = client.pattern
 	add_child(narrator)
 	models.narrator = narrator
-	style_picker(ui, picker, -204, -28)
-	style_picker(ui, models, -430, -216)
+	style_picker(ui, picker, -244, -68) # The gear is right of it.
+	style_picker(ui, models, -470, -256)
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
 	client.evidence_ready.connect(narrator.generate)
@@ -72,6 +74,9 @@ func _ready() -> void:
 		message = text
 		footer())
 	client.follow_project(arg)
+	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
+	screen.host = self
+	add_child(screen)
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
@@ -111,6 +116,8 @@ func select_view(key: String, force := false) -> void:
 				button.add_theme_color_override(state,Color.WHITE)
 		view = script.new()
 		add_child(view)
+		move_child(screen, -1) # The last child gets input first.
+		screen.fill_keys()
 		view.foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		view.foot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		view.foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -208,7 +215,11 @@ func resume_delivery() -> void:
 	elif not headlines.is_empty(): advance_delivery()
 	else: display_live()
 
+func _exit_tree() -> void:
+	settings.flush()
+
 func _process(d: float) -> void:
+	settings.step(d)
 	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
 	interval -= d
 	if interval > 0 or request.is_empty(): return

@@ -36,7 +36,10 @@ func key(code: int) -> void:
 	elif code == KEY_ESCAPE: go_live()
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if e.pressed and not e.echo: key(e.keycode)
+	if not e.pressed or e.echo: return
+	var mine: bool = e.keycode == KEY_ESCAPE and (playing or waiting) # Otherwise Escape opens the settings.
+	key(e.keycode)
+	if mine: get_viewport().set_input_as_handled()
 
 func go_live() -> void:
 	waiting = false
