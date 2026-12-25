@@ -57,7 +57,7 @@ The top line shows who’s working and what they’re doing.
 
 ## Optional AI narration
 
-By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project.
+By default, PeekPal shows progress directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project. With a model selected, PeekPal restores the saved story on startup without contacting Ollama. Automatic updates wait for new chat messages.
 
 - **The headline** tells you what just changed.
 - **Up to four labels** beside it show what you’ve been working on lately. Topics carry over across updates, so some may already be finished.

@@ -27,21 +27,20 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   assert.equal(launch(['--has=' + both]), 'started other:1b')
   // An explicit --ollama asks for the default, for that window only.
   assert.equal(launch(['--has=' + both, '--ollama=on']), 'started gemma4:e4b')
-  // Ollama can be stopped, or the model gone or no longer local. The choice waits.
-  assert.equal(launch(['--has=']), 'started none')
-  assert.equal(launch(['--has=gemma4:e4b']), 'started none')
-  // The next message looks again.
-  assert.equal(launch(['--has=', '--later=' + both]), 'started none · message other:1b')
-  assert.equal(launch(['--has=', '--later=gemma4:e4b']), 'started none · message none')
-  assert.equal(launch(['--has=' + both, '--remote=on']), 'started none')
+  // The choice is available offline. Only new chat text triggers validation.
+  assert.equal(launch(['--has=']), 'started other:1b')
+  assert.equal(launch(['--has=gemma4:e4b']), 'started other:1b')
+  assert.equal(launch(['--has=', '--later=' + both]), 'started other:1b · message sent')
+  assert.equal(launch(['--has=', '--later=gemma4:e4b']), 'started other:1b · message skipped')
+  assert.equal(launch(['--later=' + both, '--remote=on']), 'started other:1b · message skipped')
   const other = join(home, 'elsewhere')
   mkdirSync(other)
   assert.equal(launch(['--has=' + both], other), 'started none')
   assert.equal(launch(['--has=' + both]), 'started other:1b')
-  // Turning it off is a choice too, even while the launch still looks for the model.
+  // Turning it off is a choice too, before any model check.
   assert.equal(launch(['--has=' + both, '--early=off']), 'started none')
   assert.equal(launch(['--has=' + both]), 'started none')
-  assert.equal(launch(['--has=', '--later=' + both]), 'started none · message none')
+  assert.equal(launch(['--has=', '--later=' + both]), 'started none · message skipped')
   writeFileSync(join(folder, file), '{broken')
   assert.equal(launch(['--has=' + both]), 'started none')
 })

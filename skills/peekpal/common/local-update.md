@@ -9,10 +9,10 @@ When it is meaningful, write:
 - "headline": the most important new development, as one plain sentence of at most 8 words. Say what is different now. No project name and no full stop.
 - "workstreams": only the one or two goals that the new messages changed. A workstream is an outcome someone wants, not a chat or a file.
   - "quote": first copy, word for word, the one or two sentences from a new message that show the change. Prefer the newest answer.
-  - "name": 1 to 3 words for the specific goal, such as "Login timeout" or "Faster search". Never a generic label such as "Core functionality", "Development" or "Updates". If a workstream already on screen covers the same goal, copy its name exactly.
+  - "name": 1 to 3 words for the specific goal, such as "Login timeout" or "Faster search". Never a generic label such as "Core functionality", "Development" or "Updates". If a workstream already on screen covers the same goal, reuse its name in the user’s language.
   - "changed": one sentence, at most 18 words. Say what the quote says and nothing more. Keep every "not", "still" and "only".
-  - "open": one sentence, at most 12 words. The decision, check or work that remains. Write "Complete." only if the chat says nothing is left.
+  - "open": one sentence, at most 12 words. The decision, check or work that remains. Write the equivalent of "Complete." in the user’s language only if the chat says nothing is left.
 
 Stay with the evidence. Something requested is not done. Something planned is not done. A test result counts only if a message reports it. If the newest message is a request, say that it was asked for or is under way. Later messages correct earlier ones.
 
-Use everyday words. Leave out file paths, code, commit hashes, passwords and private details. Write in the language the person uses.
+Use everyday words. Leave out file paths, code, commit hashes, passwords and private details. Write the headline, context and every workstream name, change and remaining task in the language of the latest user request. Ignore the language of the agent, README and previous story. Keep quotes verbatim. If there is no user message, match the message reporting the change.

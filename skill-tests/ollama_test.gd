@@ -100,6 +100,14 @@ func run() -> void:
 	await create_timer(1.6).timeout
 	var mixed = JSON.parse_string(stub.calls.back()[1].messages[1].content.split("\n\n")[1]).sessions
 	if mixed.size() != 2 or not mixed.any(func(s): return s.commands.passed == 1 and s.messages.all(func(m): return not m.appended)): return quit(24)
+	# The latest user request sets the display language, even on a later answer.
+	var user_msg := {"kind":"user","text":"用 Godot 恢复时间轴。","appended":false}
+	var turn := [{"messages":[{"kind":"user","text":"Earlier request"},user_msg,{"kind":"answer","text":"Timeline restored.","appended":true}]}]
+	var hint = stub.story.language_hint(turn)
+	if not hint.contains("中文") or not hint.contains("headline") or not hint.contains("name"): return quit(51)
+	user_msg.text = "Restore the 时间轴 in the video."
+	turn[0].messages.back().text = "时间轴已恢复。"
+	if not stub.story.language_hint(turn).contains("Latin alphabet"): return quit(52)
 	var evidence := {"sessions":[{}],"overview":{}}
 	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"meaningful":false})}},{"message":{"content":JSON.stringify({"meaningful":true,"headline":"password=private","workstreams":oracle.replies[0].workstreams})}}]:
 		stub.reply = bad

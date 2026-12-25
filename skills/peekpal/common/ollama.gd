@@ -10,7 +10,6 @@ var next_start := 0
 var models: Array[String] = []
 var discovering := false
 var model := ""
-var wanted := "" # To choose once found at launch. A pick in the menu cancels it.
 var revision := 0
 var restore_pending := false
 var asked_at := 0 # When the story was asked for.
@@ -42,26 +41,36 @@ func local(entry: Dictionary) -> bool:
 func eligible(info: Dictionary) -> bool:
 	return local(info) and info.get("capabilities") is Array and "completion" in info.capabilities and info.get("model_info") is Dictionary and not info.model_info.is_empty()
 
-func discover(start := "") -> void:
-	if discovering: return
-	wanted = start
-	discovering = true
-	var tags := await fetch("tags", {}, HTTPRequest.new())
-	var found: Array[String] = []
+func valid_model(name: String) -> bool:
+	return valid_name.search(name) != null and not name.to_lower().contains("cloud")
+
+func resume_model(name: String) -> void:
+	if not valid_model(name):
+		print("narrator off")
+		return
+	model = name
+	restore_pending = true
+	print("narrator ", model)
+
+func local_names(tags: Dictionary) -> Array[String]:
+	var names: Array[String] = []
 	if tags.get("models") is Array:
 		for entry in tags.models:
 			if not entry is Dictionary or not local(entry): continue
 			var name = entry.get("name")
-			if not name is String or not valid_name.search(name) or name.to_lower().contains("cloud"): continue
-			if start != "" and name != start: continue
-			var info := await fetch("show", {"model":name}, HTTPRequest.new())
-			if eligible(info):
-				found.append(name)
+			if name is String and valid_model(name): names.append(name)
+	return names
+
+func discover() -> void:
+	if discovering: return
+	discovering = true
+	var tags := await fetch("tags", {}, HTTPRequest.new())
+	var found: Array[String] = []
+	for name in local_names(tags):
+		var info := await fetch("show", {"model":name}, HTTPRequest.new())
+		if eligible(info): found.append(name)
 	models = found
 	discovering = false
-	if wanted != "" and wanted in models: choose(wanted)
-	elif model != "" and model not in models: choose("")
-	if start != "" and model.is_empty(): print("narrator off")
 	discovered.emit()
 
 func choose(name: String) -> void:
@@ -99,11 +108,19 @@ func generate(evidence: Dictionary) -> void:
 	var version := revision
 	var asked := Time.get_ticks_msec()
 	next_start = asked + 20000
+	# A remembered name has not yet passed local model discovery.
+	if model not in models:
+		pending = HTTPRequest.new()
+		var tags := await fetch("tags", {}, pending)
+		if version != revision: return
+		pending = null
+		if model not in local_names(tags): return
 	pending = HTTPRequest.new()
 	var info := await fetch("show", {"model":model}, pending)
 	if version != revision: return
 	pending = null
 	if not eligible(info): return
+	if model not in models: models.append(model)
 	var payload := story.request(model,evidence)
 	print("story input ", evidence.sessions.size(), " sessions")
 	if payload.messages[0].content.is_empty(): return

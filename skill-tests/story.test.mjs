@@ -66,12 +66,16 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const body = readFileSync(cache,'utf8')
   assert.doesNotMatch(body,/Private|account|user|Checking the layout|quote|messages/)
   assert.equal(JSON.parse(body).headline,replies[1].headline)
-  function restart(title,points,workspace=project) {
-    const result = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--expected='+title,'--points='+points],{...options,timeout:12000})
+  function restart(title,points,workspace=project,probe="") {
+    const result = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:12000})
     assert.equal(result.status,0,result.stdout+result.stderr)
     assert.match(result.stdout,/cache restart passed/)
   }
-  restart(replies[1].headline,2)
+  // An unfinished turn is history too, even if the cache predates it.
+  const active = chat(user('Check playback after restart.'))
+  const probe = join(home,'probe.json')
+  writeFileSync(probe,JSON.stringify({file:active.file,tool:event('item_completed',{item:{id:'probe',type:'CommandExecution',status:'completed',exit_code:0}}),answer:agent('Playback works after restart.','final_answer')}))
+  restart(replies[1].headline,2,project,probe)
   restart('',0,join(project,'nested'))
   const changeOwner = (from,to) => {
     for (const name of readdirSync(join(file,'..'))) {

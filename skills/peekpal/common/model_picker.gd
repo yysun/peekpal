@@ -15,7 +15,6 @@ func _ready() -> void:
 		position_popup.call_deferred())
 	item_selected.connect(func(index):
 		var name: String = get_item_metadata(index)
-		narrator.wanted = ""
 		narrator.choose(name)
 		if narrator.model == name: picked.emit(name))
 	refresh()
@@ -34,6 +33,9 @@ func refresh() -> void:
 		add_item(name)
 		set_item_metadata(item_count - 1, name)
 		set_item_disabled(item_count - 1, narrator.discovering)
+	if narrator.model != "" and narrator.model not in narrator.models:
+		add_item(narrator.model)
+		set_item_metadata(item_count - 1, narrator.model)
 	if narrator.discovering or narrator.models.is_empty():
 		add_item("Checking models…" if narrator.discovering else "No local chat models")
 		set_item_disabled(item_count - 1,true)

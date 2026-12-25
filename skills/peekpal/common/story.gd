@@ -34,6 +34,25 @@ static func overview(project: String) -> Dictionary:
 		break
 	return result
 
+# Sessions are newest first, messages within a session oldest first.
+static func language_hint(sessions: Array) -> String:
+	for session in sessions:
+		var messages: Array = session.get("messages", [])
+		for i in range(messages.size() - 1, -1, -1):
+			if messages[i].kind != "user": continue
+			# Count Latin words, not letters, so a product name like Godot
+			# does not outweigh a Chinese request. Leave other scripts to Ollama.
+			var text: String = messages[i].text
+			if RegEx.create_from_string(r"(?=[\p{L}])[^\p{Han}\p{Latin}]").search(text): return ""
+			var han := RegEx.create_from_string(r"\p{Han}").search_all(text).size()
+			var latin := RegEx.create_from_string(r"\p{Latin}+").search_all(text).size()
+			if han > latin:
+				return "请用中文写标题（headline）、项目简介（context）和每一项的名称（name）、进展（changed）、待办（open）。引用（quote）保留原文。"
+			if latin > han:
+				return "Write the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
+			return ""
+	return ""
+
 func request(model: String, evidence: Dictionary) -> Dictionary:
 	var content := "## Chats\n\n" + JSON.stringify({"sessions":evidence.sessions},"",false)
 	if not streams.is_empty():
@@ -50,6 +69,8 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 		for key in overview_data: overview_data[key] = redact(overview_data[key],evidence.get("owners",[]))
 		content += JSON.stringify(overview_data,"",false)
 		fields.context = text
+	var hint := language_hint(evidence.sessions)
+	if hint != "": content += "\n\n" + hint
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}
 	fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
 	return {"model":model,"stream":false,"think":false,"keep_alive":"1m",

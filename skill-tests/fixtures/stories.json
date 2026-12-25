@@ -64,7 +64,7 @@
     },
     {
      "role": "user",
-     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":0,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":3,\"appended\":true,\"kind\":\"progress\",\"text\":\"Checking the layout.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The replay controls and view picker now stay aligned in all four views.\"}]}]}\n\n## About the project\n\nAlso write \"context\": one plain sentence of at most 16 words on what this project helps people do.\n\n{\"name\":\"project\",\"readme\":\"A second screen for coding projects.\\n\"}"
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":0,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":3,\"appended\":true,\"kind\":\"progress\",\"text\":\"Checking the layout.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The replay controls and view picker now stay aligned in all four views.\"}]}]}\n\n## About the project\n\nAlso write \"context\": one plain sentence of at most 16 words on what this project helps people do.\n\n{\"name\":\"project\",\"readme\":\"A second screen for coding projects.\\n\"}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
    ]
   },
@@ -128,7 +128,7 @@
     },
     {
      "role": "user",
-     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":5,\"appended\":true,\"kind\":\"answer\",\"text\":\"The new model selector lists two local chat models.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Replay stays aligned\",\"workstreams\":[{\"name\":\"Replay\",\"changed\":\"The replay controls and view picker now stay aligned in all four views.\",\"open\":\"Complete.\"}]}"
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":5,\"appended\":true,\"kind\":\"answer\",\"text\":\"The new model selector lists two local chat models.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Replay stays aligned\",\"workstreams\":[{\"name\":\"Replay\",\"changed\":\"The replay controls and view picker now stay aligned in all four views.\",\"open\":\"Complete.\"}]}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
    ]
   }
@@ -198,7 +198,7 @@
     },
     {
      "role": "user",
-     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":1,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":3,\"appended\":true,\"kind\":\"progress\",\"text\":\"I will check every view.\"}]}]}\n\n## About the project\n\nAlso write \"context\": one plain sentence of at most 16 words on what this project helps people do.\n\n{\"name\":\"project\",\"readme\":\"A second screen for coding projects.\\n\"}"
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":1,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":3,\"appended\":true,\"kind\":\"progress\",\"text\":\"I will check every view.\"}]}]}\n\n## About the project\n\nAlso write \"context\": one plain sentence of at most 16 words on what this project helps people do.\n\n{\"name\":\"project\",\"readme\":\"A second screen for coding projects.\\n\"}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
    ]
   },
@@ -262,7 +262,7 @@
     },
     {
      "role": "user",
-     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The wings stay steady in every view.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Wings under review\",\"workstreams\":[{\"name\":\"Wings\",\"changed\":\"Wings under review.\",\"open\":\"Complete.\"}]}"
+     "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The wings stay steady in every view.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Wings under review\",\"workstreams\":[{\"name\":\"Wings\",\"changed\":\"Wings under review.\",\"open\":\"Complete.\"}]}\n\nWrite the headline, context, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
    ]
   }

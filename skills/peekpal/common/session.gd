@@ -281,7 +281,7 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
 			reader.messages = messages != "off"
 			reader.names = messages == "on"
-			readers[id] = {"reader":reader, "inode":info.inode, "epoch":-1 if known else epoch, "cursor":0, "words":0, "began":false}
+			readers[id] = {"reader":reader, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
 		# Preserve the last observed byte boundary when enabling a model.
 		# A whole short turn can arrive before the first enabled scan.
@@ -294,7 +294,12 @@ func scan(epoch: int, ready: bool, about: bool, restore: bool) -> Dictionary:
 			# Moved or replaced since it was listed. Check it afresh in the next scan.
 			cache.erase(info.path)
 			continue
+		# The reader stops at the initial file size even if new rows arrive
+		# during startup. Only mark history once that boundary is reached.
+		var history: bool = log_reader.initial_end > 0
 		log_reader.read_chunk(source, events)
+		if history and not log_reader.initial_end:
+			told(readers[id])
 		readers[id].began = true
 		if log_reader.offset < info.size: more = true
 	if withdrawn or found.is_empty(): commits.reset()

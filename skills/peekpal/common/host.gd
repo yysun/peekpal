@@ -18,7 +18,6 @@ var request := ""
 var interval := 0.0
 var asked := "" # Your last message.
 var stale_since := 0 # When that made the headline old.
-var remembered := "" # The model to start with, until it runs or something is picked in the menu.
 
 func arg(key: String, fallback := "") -> String:
 	var prefix := "--" + key + "="
@@ -76,13 +75,11 @@ func _ready() -> void:
 	if client.uid == "": status("unavailable", 0)
 	var choice := Choice.new("model", client.project, client.store_home, client.uid)
 	models.picked.connect(func(name):
-		remembered = ""
 		if not choice.remember(name): push_warning("Could not save the model choice."))
-	remembered = narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
-	if remembered != "":
-		print("narrator checking")
-		narrator.discover(remembered)
-	else: print("narrator off")
+	# A saved selection is enough to read the story. Validate it before sending anything.
+	var selected_model := narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
+	narrator.resume_model(selected_model)
+	models.refresh()
 
 func select_view(key: String, force := false) -> void:
 	if not VIEWS.has(key): return
@@ -159,16 +156,10 @@ func receive(event: String, data: Dictionary) -> void:
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if event == "user.words": ask(data.text)
-	if event in ["turn.started","user.followup"]: check_model()
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
 		footer()
 		print("active ", view.act.turns.size())
-
-# Ollama may not have been ready when the window opened. A message is a good time to look again.
-func check_model() -> void:
-	if narrator.model != "": remembered = ""
-	if remembered != "" and not models.get_popup().visible: narrator.discover(remembered)
 
 func _process(d: float) -> void:
 	interval -= d
