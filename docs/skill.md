@@ -99,6 +99,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 | --- | --- |
 | Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
 | Sound | **Main**, **Music** and **Sound effects** (engine and wind), and mute. **M**, **−** and **+** change mute and Main. |
+| Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
 | Controls | The keys and mouse actions of the current view and of replay. |
 
 PeekPal saves what you changed in `~/.peekpal/skills/settings.json`, including the name of a city you picked. It never saves your device's location. **Reset to defaults** clears it all.
@@ -119,20 +120,22 @@ Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. *
 
 ## Your messages on screen
 
-In Living Type each message you send is the headline, in the same large letters but gold, until the next headline arrives. It stays long enough to be read, even when the answer comes at once. A long one is cut to two lines. Plane shows the start of your message in gold above the plane. Voyage and Kart show **go!** above the ship or car. No view shows the names of tools and files at work. The activity line still says what kind of work it is, such as "Claude is editing".
+In Living Type each message you send is the headline, in the same large letters but gold, until the next headline arrives. It stays long enough to be read, even when the answer comes at once. A long one is cut to two lines. Plane and Voyage show the start of your message in gold above the plane or ship. Kart shows **go!** above the car. Unless you turn on tool labels, no view shows the names of tools and files at work. The activity line still says what kind of work it is, such as "Claude is editing".
 
-**Keep this in mind when you share your screen.** To change it, close the window and launch with one of these. An open window keeps the setting it started with.
+**Keep this in mind when you share your screen.** Open [Settings](#settings) and choose **Messages**. Each control works on its own. A change applies at once and also takes away what is already on screen. The agents' own headlines always show.
 
-| Setting | Your messages | Tool and file labels |
+| Control | Choices | At first |
 | --- | --- | --- |
-| none | Plane and Living Type | none |
-| `PEEKPAL_SHOW_MESSAGES=0` | none | none |
-| `PEEKPAL_SHOW_MESSAGES=1` | every view but Kart | every view but Kart |
+| **Your messages** | **On** shows your words. **Cue** shows only "go!". **Off** shows neither. | On |
+| **Tool labels** | **On** shows the current step or file, in every view but Kart. | Off |
+| **Event messages** | **On** shows words such as "edit", "command failed" and "3 files +40 −12". **Off** hides the words and keeps the trails, clouds, cubes and balloons. Voyage has no such words. | On |
+
+To decide before the window opens, launch with `PEEKPAL_SHOW_MESSAGES=0` for Cue without tool labels, or `=1` for your messages and tool labels both on. It wins over the first two controls in that window. Event messages keep their setting.
 
 - **Your message** takes the place of "go!", cut to about 160 letters. It is gold. In Plane and Voyage it shows for 5 to 8 seconds in small solid letters that bank with the wings and turn and scale as you look around. Kart keeps "go!".
 - **A tool** shows a short label when its log has one, up to 60 letters: Claude Code’s description of the step, a file name or a search, and for Codex the file name or the first line of the command. Plane has it under the plane, Voyage under the ship and Living Type below the headline. Connector tools have no label.
 
-Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. "go!" stays instead, as it does for a turn that an agent started by itself. Living Type has no "go!": its headline stays. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
+Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. "go!" stays instead, as it does for a turn that an agent started by itself. Living Type has no "go!": its headline stays. With **Off** there is no "go!" either. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
 
 ## Development
 

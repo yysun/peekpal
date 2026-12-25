@@ -37,9 +37,11 @@ func shatter(where: Vector3, c: Color, count: int, push: Vector3) -> void:
 func count(one: Dictionary, text: String) -> void:
 	if text != "": one.words[text] = one.words.get(text, 0) + 1
 
+const Activity := preload("res://common/activity.gd")
+
 # What a smashed cube stood for, if that is worth reading.
 func say(one: Dictionary) -> void:
-	if one.words.is_empty(): return
+	if one.words.is_empty() or not Activity.events: return
 	var words: Array = one.words.keys().map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
 	var bad: bool = one.kind == "failed"
 	tell(one.car, "  ·  ".join(words), one.color if bad else TINT.edit.lerp(Color.WHITE, 0.55), Color(1.0, 0.95, 0.92) if bad else INK, 6.0 if one.kind == "files" else 1.8)
@@ -168,7 +170,8 @@ func step(d: float, clock: float, star: Node3D, working: bool, eye: Vector3, gaz
 		if one.car != null and one.car.parked: one.car = null
 		if one.car == null or gap(one.s, one.car.s) > 8.0: continue
 		burst(one.node.position + Vector3.UP * 3.0 * one.size, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0); burst(one.car.position + Vector3.UP * 2.0 + one.car.basis.z * 7.0, GOLD, Color(1.0, 0.45, 0.80), 60, 9.0)
-		tell(one.car, "commit", GOLD); one.car = null
+		if Activity.events: tell(one.car, "commit", GOLD)
+		one.car = null
 	for i in heads.size():
 		var h := heads[i]; var now := i == heads.size() - 1; var root: Node3D = h.root; var fresh: bool = h.age == 0.0; h.age += d
 		if now and star.parked: h.s = -1.0; h.age = maxf(h.age, 0.01) # With nothing running, it floats over the lawn by the pits.

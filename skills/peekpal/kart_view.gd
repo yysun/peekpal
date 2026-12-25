@@ -6,6 +6,12 @@ func connect_stream() -> void:
 	replay = get_parent().replay
 	controls.replay = replay
 
+# A setting changed. Take away what should no longer show.
+func hush(_words: bool) -> void:
+	for k in karts:
+		for l in k.get_children():
+			if l is Label3D and not (act.signs if l.text == act.GO else act.events): l.queue_free()
+
 func headline_ready() -> bool:
 	return pops.heads.is_empty() or pops.heads[-1].age >= pops.READ
 

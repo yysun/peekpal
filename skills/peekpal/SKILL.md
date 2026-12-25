@@ -7,7 +7,7 @@ metadata:
 
 # Watch a project with PeekPal
 
-Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, may appear on screen. Plane and Living Type also show the start of the user’s own messages. If the user does not want that, close the window and launch with `PEEKPAL_SHOW_MESSAGES=0` set. Set it to `1` only on request to enable messages in Voyage and tool labels in all views except Kart. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
+Launch only on request. Mention that progress from eligible sessions, with any file names and commands in it, may appear on screen. Plane, Voyage and Living Type also show the start of the user’s own messages. The user can change that, tool labels and event messages under **Messages** in settings (**Escape** or the gear). To hide their words from the start, close the window and launch with `PEEKPAL_SHOW_MESSAGES=0` set. Set it to `1` only on request to show their messages and tool labels in all views except Kart. Run in the exact selected workspace. Ask which one only if the target is ambiguous. Never substitute the checkout root, a sibling worktree or the skill folder.
 
 The launcher is `scripts/live.mjs`, relative to this SKILL.md. It watches the folder it is run from, so stay in the selected workspace and give the launcher's full path. Never change into the skill folder to run it. Use normal desktop permissions:
 

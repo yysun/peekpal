@@ -1,6 +1,8 @@
 # One project observer and one timeline outlive the selected scene.
 extends Node
 const Controls := preload("res://common/controls.gd")
+const Activity := preload("res://common/activity.gd")
+const ToolLabel := preload("res://common/tool_label.gd")
 const Choice := preload("res://common/choice.gd")
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
@@ -75,6 +77,8 @@ func _ready() -> void:
 		footer())
 	client.follow_project(arg)
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
+	settings.changed.connect(func(key): if key in ["messages", "labels", "events", ""]: choose_words())
+	choose_words()
 	screen.host = self
 	add_child(screen)
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
@@ -173,8 +177,7 @@ func footer() -> void:
 
 func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words":
-		if client.messages == "off" or selected == "kart": return
-		if selected not in ["plane", "live-type"] and client.messages != "on": return
+		if not client.words or selected == "kart": return
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if event == "user.words": ask(data.text)
@@ -182,6 +185,26 @@ func receive(event: String, data: Dictionary) -> void:
 		if not replay.playing and not replay.waiting: message = ""
 		footer()
 		print("active ", view.act.turns.size())
+
+# What was asked for at launch wins for this window.
+func fixed() -> bool: return client.messages in ["on", "off"]
+
+func choose_words() -> void:
+	client.words = client.messages == "on" if fixed() else settings.read("messages") == "on"
+	client.labels = client.messages == "on" if fixed() else settings.read("labels")
+	Activity.signs = fixed() or settings.read("messages") != "off"
+	Activity.events = settings.read("events")
+	ToolLabel.on = client.labels
+	if view == null: return
+	for a in [view.act, view.past]: a.hush()
+	if view.has_method("hush"): view.hush(client.words)
+	if client.words or asked == "": return
+	# Your message may be Living Type's headline, or wait to be.
+	asked = ""; stale_since = 0
+	headlines.assign(headlines.filter(func(one): return not one.yours))
+	if not showing.get("yours", false): return
+	showing = {}
+	if not replay.playing: view.display_headline(live_text(), narrator.story.streams, narrator.story.context)
 
 func clear_delivery() -> void:
 	headlines.clear()

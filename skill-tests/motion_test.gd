@@ -21,10 +21,11 @@ func run() -> void:
 	if opening.size() != 1 or followup.size() != 1 or opening[0] == followup[0]:
 		quit(2)
 		return
-	host.client.messages = "off"
+	host.settings.write("labels", true)
+	host.settings.write("messages", "cue")
 	host.receive("user.words", {"turn":"test","app":"codex","text":"Hidden words"})
 	if labels.call().size() != 1: quit(3); return
-	host.client.messages = "auto"
+	host.settings.write("messages", "on")
 	host.receive("user.words", {"turn":"test","app":"codex","text":"Show my words"})
 	var cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
 	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
@@ -215,9 +216,10 @@ func ship(host) -> bool:
 	var view = host.view
 	host.receive("user.followup", {"turn":"one","app":"claude"})
 	view._process(0.1)
-	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"}) # Voyage requires opt-in.
+	host.settings.write("messages", "cue")
+	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
 	if view.above.text != "go!" or not view.above.visible or view.below.text != "": quit(40); return false
-	host.client.messages = "on"
+	host.settings.write("messages", "on")
 	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
 	host.receive("tool.started", {"turn":"one","app":"claude","kind":"edit","tool":"a","label":"wings.md"})
 	view._process(0.1)
@@ -262,7 +264,6 @@ func looks(view, sign) -> bool:
 # In Living Type your message is the headline, until something newer is said.
 func fades(host) -> bool:
 	host.select_view("live-type")
-	host.client.messages = ""
 	var tell := func(event: String, session: int, turn: String, more := {}):
 		var d := {"turn":turn,"session":session,"app":"claude"}; d.merge(more)
 		host.client.dispatch({"state":"watching","count":2,"events":[{"event":event,"data":d}]})

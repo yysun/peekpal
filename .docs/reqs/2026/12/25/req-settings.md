@@ -50,17 +50,20 @@ The user opens settings from any view, changes something, sees or hears it at on
 
 ### Graphics
 
-*Left for later: the user chose a first part without Graphics and Messages on 25 December 2026.*
+*Left for later: the user chose a first part without Graphics on 25 December 2026.*
 
 - [ ] **Full screen** on or off.
 - [ ] **Quality** has three steps. The middle one is the default and looks as today. The low one measurably reduces GPU load in Plane on the same scene, and the high one is visibly smoother or sharper.
 
 ### Messages
 
-*Left for later, as above.*
-
-- [ ] The three existing choices for messages on screen (default, everything, none) can be changed while PeekPal runs. Choosing none hides what is on screen at once.
-- [ ] `PEEKPAL_SHOW_MESSAGES`, when set, still wins for that window, and the screen says so.
+- [x] **Your messages** can be on (your words), cue (only "go!") or off (neither). On is the default, now in Voyage too. Kart has no room for words and shows "go!" for on. Living Type has no "go!" and keeps its headline.
+- [x] **Tool labels**, such as "Run the tests" or a file name, can be on or off. Off is the default.
+- [x] **Event messages**, such as "edit", "command failed" and "3 files +40 −12", can be on or off. On is the default. Off hides only the words: trails, clouds, cubes, stars and balloons stay.
+- [x] Each one works alone, while PeekPal runs, in live view and in replay. Turning one off removes what is on screen at once, also a message that is Living Type's headline.
+- [x] With your messages not on, or tool labels off, their text does not leave the log reader, as before.
+- [x] `PEEKPAL_SHOW_MESSAGES`, when set, still wins for that window over your messages and tool labels: 0 means cue without labels, 1 means both on. The screen says so.
+- [x] The screen says that agents' headlines still show.
 
 ### Saving
 
@@ -88,6 +91,7 @@ The user opens settings from any view, changes something, sees or hears it at on
 - **Controls lists the keys and does not change them.** The user's choice on 25 December 2026. Changing them can follow once someone needs a different key.
 - **A picked city is saved, the device's location never is.** Proposed to the user the same day, without an objection. The docs promise that PeekPal never saves the location, so their wording changes to say this.
 - **Main, Music and Sound effects have their own volumes.** Asked for by the user the same day, in place of the single volume first proposed.
+- **Three separate controls for messages.** Chosen by the user the same day, in place of one setting with three steps. Agents' headlines get no switch for now.
 
 ## Documents
 

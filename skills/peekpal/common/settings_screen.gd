@@ -4,7 +4,8 @@ extends CanvasLayer
 const City := preload("res://plane/city.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
-const PAGES := ["Home", "Sound", "Controls"]
+const PAGES := ["Home", "Sound", "Messages", "Controls"]
+const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
 const PLANE := [["Click a plane", "Solo stunt"], ["Space", "Group stunt"], ["Q", "Airshow, again to stop"], ["H", "Fly home, again to move on"], ["M", "Mute"], ["−  +", "Main volume"]]
@@ -25,6 +26,11 @@ var regions := {}
 var sliders := {}
 var amounts := {}
 var mute := Button.new()
+var yours := {}
+var yours_text: Label
+var labels := {}
+var events := {}
+var launched: Label
 var keys := GridContainer.new()
 var reset := Button.new()
 var sure := 0.0 # Seconds left to confirm the reset.
@@ -59,8 +65,8 @@ func _ready() -> void:
 		tab.pressed.connect(show_page.bind(i)); side.add_child(tab); tabs.append(tab)
 		var page := VBoxContainer.new(); page.add_theme_constant_override("separation", 18); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(page); pages.append(page)
-	build_home(pages[0]); build_sound(pages[1])
-	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[2].add_child(keys)
+	build_home(pages[0]); build_sound(pages[1]); build_messages(pages[2])
+	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[3].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
 	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
 	reset.pressed.connect(ask_reset); low.add_child(reset)
@@ -101,10 +107,7 @@ func draw_gear() -> void:
 
 func build_home(page: Control) -> void:
 	page.add_child(text("Where H and the idle flight in Plane go.", 24, QUIET))
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
-	var group := ButtonGroup.new()
-	for one in [["auto", "Automatic"], ["zone", "Time zone"], ["city", "A city"]]:
-		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; b.button_group = group; b.pressed.connect(choose_home.bind(one[0])); row.add_child(b); homes[one[0]] = b
+	homes = choices(page, "", [["auto", "Automatic"], ["zone", "Time zone"], ["city", "A city"]], choose_home)
 	now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; now.custom_minimum_size.y = 80; page.add_child(now)
 	picker.size_flags_vertical = Control.SIZE_EXPAND_FILL; picker.add_theme_constant_override("separation", 12); page.add_child(picker)
 	search.placeholder_text = "Search for a city or country"; search.text_changed.connect(func(_t): fill_list()); picker.add_child(search)
@@ -117,6 +120,27 @@ func build_home(page: Control) -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]: # Narrow, so that all fit in one row.
 			var box: StyleBox = cover.theme.get_stylebox(state, "Button").duplicate(); box.content_margin_left = 12; box.content_margin_right = 12; b.add_theme_stylebox_override(state, box)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL; list.item_selected.connect(pick); picker.add_child(list)
+
+# A row of buttons, one of which is chosen. Returns them by value.
+func choices(page: Control, title: String, options: Array, chosen: Callable) -> Dictionary:
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
+	if title != "": var l := text(title, 26, Color.WHITE); l.custom_minimum_size.x = 260; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(l)
+	var made := {}
+	for one in options:
+		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; b.pressed.connect(func(): chosen.call(one[0])); row.add_child(b); made[one[0]] = b
+	return made
+
+func build_messages(page: Control) -> void:
+	var switch := [[true, "On"], [false, "Off"]]
+	var pick_it := func(key: String) -> Callable: return func(value): host.settings.write(key, value); sync()
+	yours = choices(page, "Your messages", [["on", "On"], ["cue", "Cue"], ["off", "Off"]], pick_it.call("messages"))
+	yours_text = text("", 22, QUIET); yours_text.custom_minimum_size.y = 62; page.add_child(yours_text)
+	labels = choices(page, "Tool labels", switch, pick_it.call("labels"))
+	page.add_child(text("What a tool does, such as “Run the tests” or a file name. Not in Kart.", 22, QUIET))
+	events = choices(page, "Event messages", switch, pick_it.call("events"))
+	page.add_child(text("Words such as “edit”, “command failed” or “3 files +40 −12”. Trails, clouds, stars and balloons stay. Voyage has no such words.", 22, QUIET))
+	launched = text("PEEKPAL_SHOW_MESSAGES decides your messages and tool labels in this window.", 22, AMBER); page.add_child(launched)
+	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
 
 func build_sound(page: Control) -> void:
 	page.add_child(text("Sound plays in the live Plane view.", 24, QUIET))
@@ -153,16 +177,15 @@ func choose_home(what: String) -> void:
 	if what != "city" or host.settings.read("city") != "": host.settings.write("home", what)
 	sync()
 	if what == "city":
-		mark_home("city"); picker.show(); search.grab_focus(); search.edit()
+		mark(homes, "city"); picker.show(); search.grab_focus(); search.edit()
 		if host.settings.read("city") == "": now.text = "Pick a city below."
 
-# Setting one silently does not release the others of its group.
-func mark_home(what: String) -> void:
-	for one in homes: homes[one].set_pressed_no_signal(one == what)
+func mark(row: Dictionary, what) -> void:
+	for one in row: row[one].set_pressed_no_signal(one == what)
 
 func choose_region(name: String) -> void:
 	region = name
-	for one in regions: regions[one].set_pressed_no_signal(one == name)
+	mark(regions, name)
 	fill_list()
 
 # The region and the search narrow the list together.
@@ -192,7 +215,15 @@ func home_text() -> String:
 func sync() -> void:
 	var home: String = host.settings.read("home")
 	if home == "city" and host.settings.read("city") == "": home = "auto"
-	mark_home(home)
+	mark(homes, home)
+	var fixed: bool = host.fixed()
+	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
+	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events"))
+	yours_text.text = YOURS[mine]; launched.visible = fixed
+	for b in yours.values() + labels.values(): # Still show which one is on.
+		b.disabled = fixed
+		b.add_theme_stylebox_override("disabled", cover.theme.get_stylebox("pressed" if b.button_pressed else "normal", "Button"))
+		b.add_theme_color_override("font_disabled_color", Color.WHITE if b.button_pressed else Color(QUIET, 0.45))
 	picker.visible = home == "city"; now.text = home_text()
 	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
 	mute.set_pressed_no_signal(host.settings.read("muted")); mute.text = "Muted, press to unmute" if mute.button_pressed else "Mute everything"

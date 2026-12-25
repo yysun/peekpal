@@ -4,7 +4,7 @@ Requirements: [req-settings](../../../../reqs/2026/12/25/req-settings.md). Git b
 
 ## Scope
 
-The user chose a first part on 25 December 2026: the screen, saved Main, Music and Sound effects volumes, the home choice and the key list. **Graphics and Messages stay open** in the requirements and get no empty place on the screen.
+The user chose a first part on 25 December 2026: the screen, saved Main, Music and Sound effects volumes, the home choice and the key list. Messages followed the same day, as phase 4. **Graphics stays open** in the requirements and gets no empty place on the screen.
 
 ## Decisions
 
@@ -37,6 +37,15 @@ Main risk: keys or clicks reach the view behind the screen. The test sends them 
 - [x] `skill-tests/settings_test.gd`, `settings.test.mjs`: real key and mouse events in all four views, restart, damaged file, unwritable folder.
 - [x] Look at each page as rendered.
 - [x] `docs/skill.md`, both READMEs, `SKILL.md`, `CHANGELOG.md`.
+
+### 4. Messages
+
+Two guards: the log reader keeps the words of messages and labels to itself unless they are on, as before, and one shared switch per kind decides what is drawn, in live view and replay. A replay can hold labels from before they were turned off, so the reader alone is not enough.
+
+- [x] `common/settings.gd`, `common/settings_screen.gd`: three settings and their page.
+- [x] `common/session.gd`, `common/host.gd`: the environment variable or the settings decide, also for chats already being read.
+- [x] `common/activity.gd`, `common/tool_label.gd`, `plane/pops.gd`, `kart/`, the views: hide each kind, and what is already on screen.
+- [x] Tests in all four views, a rendered look, and docs.
 
 ## Evidence, 25 December 2026
 

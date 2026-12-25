@@ -30,7 +30,7 @@ The first time, press **y** to let `npx` install it. PeekPal opens in **Plane**.
 
 In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop. Press **H** to fly home to your city, and again to move on. The first time, your system may ask for location permission. Without it, they fly to the main city of your time zone.
 
-The music follows your work. **Q** brings in the airshow score. **M** mutes or unmutes music and engine together. Use **−** and **+** to adjust both. Press **Esc** or click the gear for settings: your home city, separate music and effects volumes, and all keys.
+The music follows your work. **Q** brings in the airshow score. **M** mutes or unmutes music and engine together. Use **−** and **+** to adjust both. Press **Esc** or click the gear for settings: your home city, separate music and effects volumes, which messages show, and all keys.
 
 **3. Replay what you missed.** Press **1**, **2** or **3** for the last hour, day or week. **Space** pauses or resumes. **Esc** returns to live activity.
 
@@ -71,7 +71,7 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 ## Privacy and requirements
 
-PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane and Living Type also show the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off. Git commit effects include other worktrees of the same repository.
+PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane, Voyage and Living Type also show the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off in settings. Git commit effects include other worktrees of the same repository.
 
 With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`.
 

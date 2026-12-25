@@ -25,6 +25,65 @@ func values() -> String:
 	var s = host.settings
 	return "%d %d %d %s %s %s" % [s.read("main"), s.read("music"), s.read("effects"), s.read("muted"), s.read("home"), s.read("city")]
 
+func click_choice(row: Dictionary, value) -> void: row[value].pressed.emit()
+
+# Every kind of words on its own, in every view: shown, hidden, and taken away while it shows.
+func messages() -> bool:
+	var screen = host.screen
+	var tell := func(event: String, more := {}):
+		var d := {"turn":"m","session":9,"app":"claude"}; d.merge(more)
+		host.receive(event, d)
+	for view in host.VIEWS:
+		host.select_view(view)
+		await process_frame
+		var on = host.view
+		var words := func() -> Array:
+			await process_frame
+			on._process(0.03); on.act._process(0.03)
+			var found := []
+			if view in ["plane", "kart"]:
+				for one in (on.planes if view == "plane" else on.karts):
+					for l in one.get_children():
+						if "text" in l and not l.is_queued_for_deletion(): found.append(l.text)
+				if view == "plane": for p in on.planes: if p.tool_text.text != "": found.append(p.tool_text.text)
+			elif view == "voyage":
+				if on.above_left > 0.0: found.append(on.above.text)
+				if on.below.text != "": found.append(on.below.text)
+			else:
+				found = on.act.words.map(func(w): return w.text) + [on.act.tool.text]
+				if on.live_story.contains("Dry the old paint"): found.append("Dry the old paint")
+			return found.filter(func(w): return w != "")
+		var play := func():
+			tell.call("turn.started")
+			tell.call("user.words", {"text":"Dry the old paint"})
+			tell.call("tool.started", {"kind":"edit","tool":"a","label":"wings.md"})
+			if view == "kart": on.pops.say({"words":{"edit":1},"kind":"edit","car":on.star,"color":Color.WHITE})
+			tell.call("tool.finished", {"kind":"edit","tool":"b","ok":true})
+		var has := func(list: Array, what: String) -> bool: return list.any(func(w): return w.replace("\n", " ").contains(what))
+		# Which words each view can show at all.
+		var can := {"plane":["Dry","go!","wings","edit"], "voyage":["Dry","go!","wings"], "kart":["go!","edit"], "live-type":["Dry","wings","edit"]}[view] as Array
+		for setup in [["on", true, true], ["cue", false, true], ["off", true, false], ["on", false, false], ["off", false, false]]:
+			click_choice(screen.yours, "off"); click_choice(screen.labels, false); click_choice(screen.events, false)
+			on.act.clear()
+			var left: Array = await words.call()
+			if not left.is_empty(): print(left); quit(40); return false
+			click_choice(screen.yours, setup[0]); click_choice(screen.labels, setup[1]); click_choice(screen.events, setup[2])
+			play.call()
+			var seen: Array = await words.call()
+			var want := {"Dry": setup[0] == "on", "go!": setup[0] == "cue" or (setup[0] == "on" and view == "kart"), "wings": setup[1], "edit": setup[2]}
+			for what in want:
+				var shows: bool = seen.any(func(w): return w == "edit") if what == "edit" else has.call(seen, what)
+				if shows != (want[what] and what in can): print(view, " ", setup, " ", what, " ", seen); quit(41); return false
+		# Off during a turn also hides labels that a replay brings from before.
+		on.past.receive("tool.started", {"turn":"p","app":"claude","kind":"edit","tool":"z","label":"old.md"})
+		on.past._process(0.03)
+		if on.past.doing != "": quit(42); return false
+		on.past.clear()
+	click_choice(screen.yours, "on"); click_choice(screen.labels, false); click_choice(screen.events, true)
+	host.receive("turn.finished", {"turn":"m","app":"claude","outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}})
+	host.select_view("plane")
+	return true
+
 func run() -> void:
 	host = load("res://main.tscn").instantiate()
 	root.add_child(host)
@@ -33,6 +92,13 @@ func run() -> void:
 	print("start ", values())
 	match host.arg("step"):
 		"read": return quit()
+		"fixed":
+			host.settings.write("messages", "off")
+			host.settings.write("labels", host.client.messages == "off")
+			screen.open()
+			print("fixed ", host.client.words, " ", host.client.labels, " ", screen.launched.visible, " ", screen.yours.on.disabled, " ", screen.yours.on.button_pressed, " ", screen.events[true].disabled)
+			host.settings.reset()
+			return quit()
 		"unsaved":
 			screen.open()
 			host.settings.set_main(70)
@@ -50,7 +116,7 @@ func run() -> void:
 		# Nothing reaches the view: no stunt, homing, mute, camera move or replay.
 		var before := values()
 		var eye = host.view.get("eye")
-		for i in 3: screen.show_page(i); await process_frame
+		for i in 4: screen.show_page(i); await process_frame
 		if root.gui_get_focus_owner() not in screen.tabs: return fail(2, view)
 		for code in [KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
 		for at in [Vector2(30, 600), Vector2(960, 640)]: click(at)
@@ -71,7 +137,7 @@ func run() -> void:
 		var rows: int = screen.keys.get_child_count() / 2
 		if rows != {"plane":12, "voyage":6, "kart":3, "live-type":3}[view]: return fail(7, rows)
 		var window := Rect2(Vector2.ZERO, screen.cover.size)
-		for i in 3:
+		for i in 4:
 			screen.show_page(i); await process_frame; await process_frame
 			if screen.tabs.filter(func(tab): return tab.button_pressed) != [screen.tabs[i]]: return fail(24, i)
 			if not window.encloses(screen.cover.get_child(0).get_child(0).get_global_rect()): return fail(8, "%d %s %s" % [i, window, screen.cover.get_child(0).get_child(0).get_global_rect()])
@@ -160,6 +226,7 @@ func run() -> void:
 	if not host.view.foot.text.ends_with("flying home to Osaka"): return fail(32, host.view.foot.text)
 	host.settings.write("city", "Montreal, Canada")
 	host.view._process(0.03)
+	if not await messages(): return
 	if host.arg("step") == "reset":
 		screen.open()
 		screen.reset.pressed.emit()

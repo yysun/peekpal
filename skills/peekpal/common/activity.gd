@@ -28,6 +28,8 @@ var under := 150.0 # Where that view has room for the tool: below its headline.
 const NEXT := 0.6 # What is higher on the screen starts this much sooner.
 var wait := 0.0 # How long the headline above the tool still needs before that starts.
 const GO := "go!" # Stands for a message, unless its words are to show. They come right after it.
+static var signs := true # Whether "go!" shows.
+static var events := true # Whether what happened is told in words.
 const YOU := Color(1.0, 0.94, 0.42) # Your messages look the same in every view.
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
@@ -66,7 +68,7 @@ func span(seconds: float) -> String:
 
 # Repeats of the newest word become a count, so a burst of quick tools stays readable.
 func flow_in(text: String, c: Color, countable := true) -> void:
-	if quiet: return
+	if quiet or not events: return
 	if countable and not words.is_empty():
 		var last: Dictionary = words[-1]
 		if last.text == text and last.label.position.x > RIGHT - 480.0:
@@ -90,6 +92,12 @@ static func stay(text: String) -> float: return 2.8 if text == GO else 5.0 if te
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
 	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new()}
 	return turns[d.turn]
+
+# A setting changed. Take away what should no longer show.
+func hush() -> void:
+	if events: return
+	for w in words: w.label.queue_free()
+	words.clear()
 
 func reset() -> void:
 	turns.clear(); rest = ""

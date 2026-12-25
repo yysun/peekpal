@@ -22,6 +22,17 @@ func update_count() -> void:
 func flight_note() -> String:
 	return "" if not homing else "finding your city" if city.waiting() else "flying home to " + ("your city" if city.label == city.HERE else city.label)
 
+const Activity := preload("res://common/activity.gd")
+
+# A setting changed. Take away what should no longer show. The labels over a plane are its only direct solid words.
+func hush(words: bool) -> void:
+	for p in planes:
+		for l in p.get_children():
+			if not l is Solid: continue
+			var kept: bool = Activity.signs and (words or l.text == Activity.GO) if l.has_meta("cue") else Activity.events
+			if not kept: l.queue_free()
+
+const Solid := preload("res://common/solid_text.gd")
 var music := preload("res://plane/music.gd").new()
 var engine := preload("res://plane/engine.gd").new()
 
