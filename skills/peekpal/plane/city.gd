@@ -6,6 +6,7 @@ var target := Vector3.ZERO
 var label := HERE
 var zone := "" # Set by tests. Empty reads that of the system.
 var settings: RefCounted # What the user picked as home. None in a view on its own.
+var given := [] # On the iPhone: the home that the Mac sent, as name, latitude and longitude.
 var tried := false # The time zone is read once per flight.
 const HERE := "Your city"
 const Shell := preload("res://common/shell.gd")
@@ -27,6 +28,9 @@ func update(resting: bool) -> Vector3:
 		tried = false
 		if not idle:
 			cancel()
+		elif not given.is_empty():
+			label = given[0]
+			target = Earth.spot(given[1], given[2])
 		elif choice() == "city":
 			var pick: String = settings.read("city")
 			label = pick.get_slice(",", 0)
@@ -54,6 +58,16 @@ func choice() -> String:
 func reset() -> void:
 	cancel()
 	idle = false
+
+# The home to tell the iPhone, which cannot read its own time zone: the city that was picked, or that of the time zone.
+# Never where this computer is.
+static func to_tell(from: RefCounted) -> Array:
+	var pick: String = from.read("city")
+	if from.read("home") == "city" and pick != "": return [pick.get_slice(",", 0), from.Cities.CITIES[pick][0], from.Cities.CITIES[pick][1]]
+	return zone_city(system_zone())
+
+static func valid(home) -> bool:
+	return home is Array and home.size() == 3 and home[0] is String and home[0].length() in range(1,60) and (home[1] is float or home[1] is int) and absf(home[1]) <= 90 and (home[2] is float or home[2] is int) and absf(home[2]) <= 180
 
 # Without a fix, the main city of the system's time zone. It needs no permission and no network.
 func use_zone(from: String) -> void:

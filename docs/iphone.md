@@ -54,7 +54,7 @@ The two taps also turn the camera back behind the plane.
 
 ## Fly home
 
-While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. The planes fly to your city and circle it until you tap the screen and **Fly on**. If you picked a city as your home in the Mac's [settings](skill.md#settings), the Mac sends its name to the phone. Otherwise the planes fly to the main city of the phone's time zone. The Mac never sends its location, and the phone does not ask for yours.
+While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. The planes fly to your city and circle it until you tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](skill.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac never sends its location, and the phone does not ask for yours. So with **Home** on automatic, the Mac can fly to a place closer to you than the phone does.
 
 ## Mirror the Mac’s messages
 
@@ -74,7 +74,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 
 Both sources use the same Mac reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the Mac. The companion keeps its own layout and stays live during Mac replay.
 
-**Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, which agent they came from, the city you picked as your home, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals, including what is not committed yet when you ask for it. The reader filters some sensitive content. Progress, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
+**Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, which agent they came from, your home city or that of your time zone, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals, including what is not committed yet when you ask for it. The reader filters some sensitive content. Progress, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
 
 The updated phone requests the display stream on each authenticated connection. Earlier activity-only builds do not request text. If both devices retain their pairing files, the updated phone starts mirroring display text on reconnect without another code.
 

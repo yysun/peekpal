@@ -199,6 +199,7 @@ func sync_display() -> void:
 		if mirror: flags.append(source.words)
 		socket.send_text("display " + JSON.stringify(flags))
 
+const City := preload("res://plane/city.gd")
 const Activity := preload("res://common/activity.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
 
@@ -339,8 +340,7 @@ func sync_audio() -> void:
 	for key in ["main","music","effects","voice"]: levels[key] = mix.read(key)
 	levels.muted = mix.read("phone_muted")
 	if mix.read("phone_voice_muted"): levels.voice = 0
-	# The home you picked, for Fly home on the phone. A name from the list, never where this Mac is.
-	if mix.read("home") == "city" and mix.read("city") != "": levels.city = mix.read("city")
+	levels.home = City.to_tell(mix) # For Fly home on the phone.
 	levels.changes = true # The phone may ask for them. An older Mac would hang up.
 	levels.enabled = false # For phones that wait for whole clips. Newer ones go by voice.start.
 	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()

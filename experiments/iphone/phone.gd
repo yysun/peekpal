@@ -418,12 +418,13 @@ func apply_audio(levels) -> bool:
 	for key in ["main","music","effects","muted","voice"]:
 		if not settings.valid_value(key,levels.get(key)): return false
 		mix[key] = levels[key]
-	# An older Mac sends no city. Then home is the main city of the phone's time zone.
-	if settings.valid_value("city",levels.get("city")): mix.merge({"home":"city","city":levels.city})
-	var moved: bool = mix.get("city") != settings.chosen.get("city")
+	# iOS does not tell the time zone, so home comes from the Mac. An older one sends none.
+	var home: Array = levels.home if view.city.valid(levels.get("home")) else []
+	var moved: bool = home != view.city.given
+	view.city.given = home
 	settings.chosen = mix
 	can_count = levels.get("changes") == true
-	if moved: settings.changed.emit("city")
+	if moved: view.city.reset()
 	check_mix_at = Time.get_ticks_msec() + 2200
 	voice.set_level(settings.read("voice") / 100.0)
 	return true

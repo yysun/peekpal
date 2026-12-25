@@ -140,20 +140,26 @@ func run() -> void:
 	await until(func(): return phone.view.act.turns.is_empty())
 	mac.headline("", [])
 
-	# Fly home is there after a tap. It goes to the city picked on the Mac, or that of the time zone, and on again.
+	# Fly home is there after a tap. It goes to the city picked on the Mac, or that of its time zone, and on again.
 	assert(not phone.go_home.visible)
 	settings.write("city", "Montreal, Canada")
 	settings.write("home", "city")
 	phone.peek = Time.get_ticks_msec() + 5000
-	await until(func(): return phone.go_home.visible and phone.go_home.text == "Fly home" and phone.settings.read("city") == "Montreal, Canada")
+	await until(func(): return phone.go_home.visible and phone.go_home.text == "Fly home" and phone.view.city.given == ["Montreal", 45.5, -73.6])
 	phone.go_home.pressed.emit()
 	await until(func(): return phone.view.city.label == "Montreal" and phone.view.foot.text.contains("flying home to Montreal"))
 	assert(phone.go_home.text == "Fly on" and phone.view.city.target != Vector3.ZERO)
-	phone.view.city.zone = "Asia/Tokyo"
+	var City = load("res://plane/city.gd")
+	var near: Array = City.zone_city(City.system_zone())
 	settings.write("home", "auto")
-	await until(func(): return phone.view.city.label == "Tokyo" and phone.view.homing)
-	phone.go_home.pressed.emit()
+	# The numbers lose their last digits on the way.
+	await until(func(): return phone.view.city.given.slice(0, 1) == near.slice(0, 1))
+	for i in range(1, near.size()): assert(absf(phone.view.city.given[i] - near[i]) < 0.001)
+	if not near.is_empty(): await until(func(): return phone.view.city.label == near[0] and phone.view.homing)
+	for bad in [null, "Rome", ["Rome", 95.0, 0.0], ["", 1.0, 1.0], ["Rome", "x", 1.0]]: assert(not City.valid(bad))
+	if phone.view.homing: phone.go_home.pressed.emit()
 	await until(func(): return not phone.view.homing and not phone.view.foot.text.contains("home"))
+	phone.view.city.given = []
 	phone.view.city.zone = "UTC"
 	phone.view.city.reset()
 	await process_frame
