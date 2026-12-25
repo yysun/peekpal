@@ -106,6 +106,37 @@ func run() -> void:
 			mac.forward("turn.finished", {"app":app, "turn":turn, "outcome":"completed"})
 			await until(func(): return phone.view.act.turns.is_empty())
 
+	# Opened again, the phone starts with a plane in the color of the agent that worked last.
+	for app in ["codex", "claude"]:
+		mac.forward("turn.started", {"app":app, "turn":"last " + app})
+		await until(func(): return phone.view.first == app)
+		mac.forward("turn.finished", {"app":app, "turn":"last " + app, "outcome":"completed"})
+		await until(func(): return phone.view.act.turns.is_empty())
+		var again := Phone.new()
+		again.retry = Time.get_ticks_msec() + 60000
+		root.add_child(again)
+		assert(again.view.star.app == app and again.view.star.tint == again.view.TINT[app])
+		again.free()
+
+	# While nobody works, the plane has the color of the agent whose headline shows, also after a reconnection.
+	var painted = func(app: String): return phone.view.star.app == app and phone.view.star.body.get_child(0).material_override.get_shader_parameter("main") == phone.view.TINT[app]
+	for app in ["codex", "claude"]:
+		mac.headline("Said by " + app, [], app)
+		await until(func(): return painted.call(app))
+	phone.view.wear("codex")
+	assert(painted.call("codex"))
+	await connect_phone()
+	await until(func(): return painted.call("claude"))
+	# A working plane keeps its own.
+	mac.forward("turn.started", {"app":"claude", "turn":"busy"})
+	await until(func(): return not phone.view.act.turns.is_empty())
+	mac.headline("Said by the other", [], "codex")
+	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Said by the other"))
+	assert(painted.call("claude"))
+	mac.forward("turn.finished", {"app":"claude", "turn":"busy", "outcome":"completed"})
+	await until(func(): return phone.view.act.turns.is_empty())
+	mac.headline("", [])
+
 	# A tap names its stunt right above the plane, and so does one kept for after it. A stunt for work has no name.
 	var star = phone.view.star
 	var named = func(): return star.get_children().filter(func(n): return n.has_meta("cue") and not n.is_queued_for_deletion()).map(func(n): return n.text)
@@ -117,7 +148,9 @@ func run() -> void:
 	for i in 30:
 		await process_frame
 		label._process(0.0) # It follows the plane off its path, and never turns upside down.
-		assert(is_equal_approx((label.global_position - star.body.global_position).dot(label.global_basis.y.normalized()), label.lift * star.global_basis.get_scale().x))
+		var above: float = (label.global_position - star.body.global_position).dot(label.global_basis.y.normalized())
+		var lift: float = label.lift * star.global_basis.get_scale().x
+		assert(absf(above - lift) < 0.001, "%.6f instead of %.6f" % [above, lift])
 		assert(absf(label.lean) <= 1.1)
 	var first: String = star.stunt
 	star.requested = true

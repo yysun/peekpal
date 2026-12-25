@@ -4,6 +4,8 @@ const Controls := preload("res://common/controls.gd")
 const Activity := preload("res://common/activity.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
 const Choice := preload("res://common/choice.gd")
+var agent: Choice
+var worked := "" # The agent that started a turn or spoke last.
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
 var music := preload("res://plane/music.gd").new()
@@ -101,6 +103,8 @@ func _ready() -> void:
 	if iphone != null:
 		iphone.share.bind_audio(settings, speech)
 		iphone.share.changed.connect(func(): if screen.cover.visible: screen.sync())
+	agent = Choice.new("agent", client.project, client.store_home, client.uid)
+	worked = agent.recall()
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
@@ -139,7 +143,9 @@ func select_view(key: String, force := false) -> void:
 			for state in ["font_color","font_hover_color","font_pressed_color"]:
 				button.add_theme_color_override(state,Color.WHITE)
 		view = script.new()
-		if key == "plane": view.music = music
+		if key == "plane":
+			view.music = music
+			view.first = worked
 		add_child(view)
 		move_child(screen, -1) # The last child gets input first.
 		screen.fill_keys()
@@ -224,11 +230,17 @@ func receive(event: String, data: Dictionary) -> void:
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if iphone != null: iphone.share.forward(event,data)
+	if event == "turn.started": note_agent(data.app)
 	if event == "user.words": ask(data.text)
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
 		footer()
 		print("active ", view.act.turns.size())
+
+func note_agent(app: String) -> void:
+	if app == "" or app == worked: return
+	worked = app
+	agent.remember(app)
 
 # What was asked for at launch wins for this window.
 func fixed() -> bool: return client.messages in ["on", "off"]
@@ -256,21 +268,23 @@ func clear_delivery() -> void:
 	showing = {}
 
 func enqueue_headline(text: String, yours := false) -> void:
-	headlines.append({"text":text, "points":narrator.story.points(), "about":narrator.story.context, "yours":yours})
+	if not yours: note_agent(client.speaker)
+	headlines.append({"text":text, "points":narrator.story.points(), "about":narrator.story.context, "yours":yours, "app":worked})
 	advance_delivery()
 
 # One live display decision. Replays and typed messages never become reconnect snapshots.
-func present_headline(text: String, points := [], about := "") -> void:
+func present_headline(text: String, points := [], about := "", app := worked) -> void:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	view.display_headline(text,points,about)
-	if iphone != null: iphone.share.headline(text,points)
+	if text != "" and view.has_method("wear"): view.wear(app)
+	if iphone != null: iphone.share.headline(text,points,app)
 
 func present() -> void:
 	if showing.yours:
 		view.show_message(showing.text, showing.points, showing.about)
 	else:
-		present_headline(showing.text, showing.points, showing.about)
+		present_headline(showing.text, showing.points, showing.about, showing.app)
 	footer()
 
 func advance_delivery() -> void:

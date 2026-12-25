@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- The first plane starts in the color of the agent that worked last: orange for Claude Code, blue for Codex. It was always blue before. While nobody works, it takes the color of the agent whose headline shows.
 - Ollama's topics no longer fill up with several names for the same goal. A topic that continues changes in its place, and a new one replaces the topic that has not changed for longest, so Living Type rewrites less.
 - Many longer progress messages from Claude Code never became headlines, because it stores them among its thinking. They now show in all views and replay, and reach Ollama. Claude's private reasoning still stays out.
 - Tapping a plane on the iPhone for a solo stunt now works when your finger moves a little.

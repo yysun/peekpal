@@ -46,5 +46,6 @@ func _init() -> void:
 	var snapshot := filter.story("Title",topics)
 	assert(snapshot.points.size() == 4 and snapshot.points[3] == {"name":"Four"})
 	assert(not JSON.stringify(snapshot).contains("private"))
+	assert(not snapshot.has("app") and not filter.story("Title",[],"private").has("app") and filter.story("Title",[],"claude").app == "claude")
 	print("Projection passed")
 	quit()

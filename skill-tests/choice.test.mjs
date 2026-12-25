@@ -71,3 +71,30 @@ test('the view last picked in the menu opens after a restart', { timeout: 60000 
   writeFileSync(join(folder, file), '{"version":1,"view":"gone"}')
   assert.equal(launch([]), 'plane')
 })
+
+test('the first plane has the color of the agent that worked last', { timeout: 60000 }, t => {
+  const { home, project, env } = storyHome(t), app = join(home, 'app')
+  install(app)
+  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const launch = (args, workspace = project) => {
+    const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
+      '--project=' + workspace, '--view=plane', ...args], { env, encoding: 'utf8', timeout: 15000 })
+    assert.equal(status, 0, stdout + stderr)
+    assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
+    return [...stdout.matchAll(/^(?:first|wears) (.*)$/gm)].map(([, agent]) => agent).join(' ')
+  }
+  assert.equal(launch(['--works=claude']), 'codex')
+  assert.equal(launch([]), 'claude')
+  assert.equal(launch(['--works=codex']), 'claude')
+  assert.equal(launch([]), 'codex')
+  assert.equal(launch(['--says=claude']), 'codex claude')
+  assert.equal(launch(['--works=claude', '--says=codex']), 'claude claude')
+  launch(['--works=claude'])
+  // Another project has its own.
+  const other = join(home, 'elsewhere')
+  mkdirSync(other)
+  assert.equal(launch([], other), 'codex')
+  const folder = join(home, '.peekpal/skills')
+  for (const file of readdirSync(folder)) if (file.startsWith('agent-')) writeFileSync(join(folder, file), '{"version":1,"agent":"gone"}')
+  assert.equal(launch([]), 'codex')
+})

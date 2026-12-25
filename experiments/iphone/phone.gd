@@ -2,6 +2,7 @@
 extends Node
 const Link := preload("res://common/iphone/link.gd")
 const STATUS := {"watching":"Live · Workspace","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
+const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var query := -1
 var ip := ""
 var probe: StreamPeerTCP
@@ -42,6 +43,7 @@ func _ready() -> void:
 	add_child(replay)
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
+	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
 	view.stunt_answered.connect(func(plane, move): view.live.trick(plane, move))
 	add_child(view)
 	# iOS system fallback lacks glyph outlines for the 3D letters.
@@ -355,10 +357,21 @@ func _process(_dt: float) -> void:
 			return
 		if item[1] == "progress":
 			view.display_headline(item[2].text,item[2].get("points",[]))
+			if view.TINT.has(item[2].get("app")):
+				worked(item[2].app)
+				view.wear(item[2].app)
 		else:
 			view.act.receive(item[1],item[2])
+			if item[1] == "turn.started": worked(item[2].app)
 		print("Received ",item[1])
 		acks.append(item[0])
+
+# The first plane has this agent's color next time.
+func worked(app: String) -> void:
+	if app == view.first: return
+	view.first = app
+	var file := FileAccess.open(AGENT,FileAccess.WRITE)
+	if file: file.store_string(app)
 
 func apply_audio(levels) -> bool:
 	if not levels is Dictionary or not levels.get("enabled") is bool: return false

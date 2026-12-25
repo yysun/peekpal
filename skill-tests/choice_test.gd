@@ -25,6 +25,13 @@ func run() -> void:
 	host.client.evidence_ready.disconnect(n.generate)
 	if host.arg("show") != "": host.picker.item_selected.emit(host.VIEWS.keys().find(host.arg("show")))
 	if host.arg("early") == "off": host.models.item_selected.emit(0)
+	if host.selected == "plane": print("first ", host.view.star.app)
+	if host.arg("works") != "": host.receive("turn.started", {"turn":"1-b","session":1,"app":host.arg("works")})
+	# A headline of the other agent recolors the idle plane, and never one that works.
+	if host.arg("says") != "":
+		host.client.speaker = host.arg("says")
+		host.enqueue_headline("A headline")
+		print("wears ", host.view.star.app)
 	while n.discovering: await process_frame
 	await process_frame
 	if not n.calls.is_empty() or (n.model != "" and host.models.text != n.model): return quit(8)

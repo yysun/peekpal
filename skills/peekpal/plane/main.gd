@@ -25,6 +25,7 @@ var star: Node3D # The plane the camera follows.
 var pops: Node3D # What is in the air now: the live one, or that of a replay.
 var live: Node3D
 var foot := Label.new()
+var first := "" # The agent that worked last. The first plane has its color, before anyone works.
 var bold := SystemFont.new()
 var thin := SystemFont.new()
 var eye: Camera3D = load("res://plane/view.gd").new()
@@ -48,7 +49,7 @@ func arg(k: String, d: String) -> String:
 func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
 	earth = load("res://plane/earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
-	star = hire("codex"); star.join(null, star, true); star.speed = star.GLIDE
+	star = hire(first if TINT.has(first) else "codex"); star.join(null, star, true); star.speed = star.GLIDE
 	marker.font = bold
 	marker.font_size = 38
 	marker.outline_size = 12
@@ -244,6 +245,11 @@ signal stunt_answered(plane: Node3D, move: String)
 
 func hire(app: String) -> Node3D:
 	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves; p.answered.connect(func(move): stunt_answered.emit(p, move)); p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
+
+# While nobody works, the plane has the color of the agent whose headline shows.
+func wear(app: String) -> void:
+	if star.app == app or not TINT.has(app) or star.spin > 0.0 or planes.any(func(p): return p.turn != null): return
+	star.recolor(app, TINT[app])
 
 func pilot(id) -> Node3D:
 	for p in planes: if p.turn == id: return p

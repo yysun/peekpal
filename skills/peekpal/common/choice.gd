@@ -1,4 +1,4 @@
-# What was last picked in a menu, the "model" or the "view", kept per project. A model picked here must not get another
+# What was last picked in a menu, the "model" or the "view", or the "agent" that last started work, kept per project. A model picked here must not get another
 # project's chats.
 extends "res://common/story_cache.gd"
 var kind := ""

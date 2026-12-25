@@ -13,12 +13,14 @@ static func counts(source, names: Array) -> Dictionary:
 static func tokens(source) -> Dictionary:
 	return counts(source, ["input","output","cacheRead","cacheWrite","thinking"])
 
-# Plane displays only the topic names. Keep evidence, details and context on the Mac.
-static func story(title: String, streams: Array) -> Dictionary:
+# Plane displays only the topic names, on a plane in the color of the agent. Keep evidence, details and context on the Mac.
+static func story(title: String, streams: Array, app := "") -> Dictionary:
 	var points := []
 	for stream in streams.slice(0,4):
 		points.append({"name":stream.name})
-	return {"text":title,"points":points}
+	var out := {"text":title,"points":points}
+	if app in ["codex","claude"]: out.app = app
+	return out
 
 func project(event: String, data: Dictionary, mirror := false, words := false, labels := false) -> Dictionary:
 	if event == "git.changed":

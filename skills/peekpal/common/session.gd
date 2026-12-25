@@ -25,6 +25,7 @@ var last_status := ""
 var headlines := {}
 var active := {}
 var visible_text := ""
+var speaker := "" # The agent that spoke last.
 var saying := false # While an agent says something new. Else a message shown again is an old one.
 var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
 signal evidence_ready(evidence: Dictionary)
@@ -136,6 +137,7 @@ func dispatch(batch: Dictionary) -> void:
 		var d: Dictionary = item.data
 		var said: bool = item.event == "progress" and d.text != ""
 		saying = said
+		if said: speaker = d.app
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
 		match item.event:
 			"turn.started":
