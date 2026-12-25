@@ -31,10 +31,10 @@ func run() -> void:
 	for i in count:
 		if i > 0:
 			n.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
+			if i != 1: n.next_start = 0 # The first completion must bypass the throttle itself.
 			for part in oracle.later[i-1]: # Each part is read in a scan of its own.
 				append(oracle.file,part)
 				await create_timer(1.6 if oracle.later[i-1].size() > 1 else 0.0).timeout
-			n.next_start = 0
 		for tick in 60:
 			if n.calls.size() == i+1: break
 			await create_timer(0.1).timeout

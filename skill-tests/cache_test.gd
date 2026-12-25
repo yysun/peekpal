@@ -4,7 +4,7 @@ extends SceneTree
 class Stub extends "res://common/ollama.gd":
 	var calls := []
 	var prompt := ""
-	var reply := {"meaningful":false}
+	var reply := {"meaningful":false,"headline":"Checking playback","workstreams":[]}
 	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
 		http.queue_free()
 		calls.append(route)
@@ -39,6 +39,9 @@ func run() -> void:
 		host.select_view("plane")
 		if not host.view.pops.heads.is_empty(): return quit(10)
 		var probe = JSON.parse_string(FileAccess.get_file_as_string(host.arg("probe")))
+		append(probe.file,probe.followup)
+		await create_timer(1.6).timeout
+		if not n.calls.is_empty() or host.live_text() != "": return quit(15)
 		append(probe.file,probe.tool)
 		await create_timer(1.6).timeout
 		if not n.calls.is_empty(): return quit(5)
@@ -47,15 +50,16 @@ func run() -> void:
 			if not n.calls.is_empty(): break
 			await create_timer(0.1).timeout
 		if n.calls != ["tags","show","chat"]: return quit(6)
-		if not n.prompt.contains(host.arg("expected")): return quit(7)
-		if host.live_text() != "" or not host.view.pops.heads.is_empty(): return quit(11)
+		if not n.prompt.contains(host.arg("expected")) or not n.prompt.contains("Check the replay controls too."): return quit(7)
+		if host.live_text() != "Checking playback" or host.view.pops.heads.size() != 1: return quit(11)
+		if n.story.streams.size() != host.arg("points").to_int(): return quit(14)
 		# The first meaningful update must pass the same filter as a model selected from the menu.
 		n.reply = {"meaningful":true,"headline":"Playback verified","workstreams":[
 			{"name":"Playback","changed":"Playback works","open":""},
 			{"name":"Controls","changed":"Controls stay aligned","open":""}]}
 		n.next_start = 0
-		await n.generate({"sessions":[{"messages":[{"kind":"user","text":"Check playback"}]}]})
-		if host.live_text() != "Playback verified" or host.view.pops.heads.size() != 1: return quit(12)
+		await n.generate({"sessions":[{"messages":[{"kind":"answer","text":"Playback verified","appended":true}]}]})
+		if host.live_text() != "Playback verified" or host.view.pops.heads[-1].name != "Playback verified": return quit(12)
 		if n.story.streams.size() != 4 or host.view.pops.heads[-1].parts.get_child_count() != 8: return quit(13)
 	print("cache restart passed")
 	quit()

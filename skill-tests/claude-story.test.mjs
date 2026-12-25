@@ -62,10 +62,9 @@ test('an answer after a thinking row, and work without a new message, belong to 
   const text = (id, value, stop = 'end_turn') => row(id, { type: 'text', text: value }, stop)
   const bash = (id, tool) => row(id, { type: 'tool_use', id: tool, name: 'Bash', input: { command: 'Private input' } }, 'tool_use') +
     claudeRow('user', [{ type: 'tool_result', tool_use_id: tool, content: 'Private output' }])
-  const { file } = claudeChat(claudeUser('Keep the wings steady.') + bash('m1', 'a'), project.replace(/[^a-zA-Z0-9]/g, '-'))
-  const later = [[think('m2') + text('m2', 'The wings are steady.')], [claudeUser('Now the tail.') + bash('m3', 'b')],
-    [think('m4'), text('m4', 'The tail is steady.')], [text('m5', 'Checking the tail once more.', 'tool_use') + bash('m5', 'c')]]
-  const replies = ['Wings under review', 'Wings stay steady', 'Tail comes next', 'Tail stays steady', 'Tail gets another look'].map(headline => ({ meaningful: true, headline,
+  const { file } = claudeChat(claudeUser('Keep the wings steady.') + text('m1', 'Checking the wings.', 'tool_use') + bash('m1', 'a'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const later = [[think('m2') + text('m2', 'The wings are steady.')], [claudeUser('Now the tail.') + bash('m3', 'b'), think('m4'), text('m4', 'The tail is steady.')], [text('m5', 'Checking the tail once more.', 'tool_use') + bash('m5', 'c')]]
+  const replies = ['Wings under review', 'Wings stay steady', 'Tail stays steady', 'Tail gets another look'].map(headline => ({ meaningful: true, headline,
     context: 'A second screen for coding projects.', workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later, tool: bash('m5', 'd') }))
@@ -76,7 +75,8 @@ test('an answer after a thinking row, and work without a new message, belong to 
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
   const told = [...stdout.matchAll(/^request (.*)$/gm)].map(([, json]) => JSON.parse(JSON.parse(json).messages[1].content.split('\n\n')[1]).sessions[0])
   const fresh = told.map(session => session.messages.filter(message => message.appended).map(message => message.text))
-  assert.deepEqual(fresh, [['Keep the wings steady.'], ['The wings are steady.'], ['Now the tail.'], ['The tail is steady.'], ['Checking the tail once more.']])
-  assert.deepEqual(told.map(session => session.commands.passed), [1, 1, 1, 1, 2]) // The same turn goes on after its answer.
+  assert.deepEqual(fresh, [['Keep the wings steady.', 'Checking the wings.'], ['The wings are steady.'], ['The tail is steady.'], ['Checking the tail once more.']])
+  assert.ok(told[2].messages.some(m => m.kind === 'user' && m.text === 'Now the tail.' && !m.appended))
+  assert.deepEqual(told.map(session => session.commands.passed), [1, 1, 1, 2]) // The same turn goes on after its answer.
   assert.doesNotMatch(stdout, /Private/)
 })

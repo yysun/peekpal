@@ -48,6 +48,7 @@ func run() -> void:
 	stub.discover()
 	if stub.models != ["gemma4:e4b"]: return quit(2)
 	stub.choose("gemma4:e4b")
+	var first_start := 0
 	for i in 2:
 		stub.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
 		if i == 1:
@@ -55,11 +56,21 @@ func run() -> void:
 			await create_timer(1.0).timeout
 			if stub.calls.size() != 6: return quit(3)
 			append(oracle.file,oracle.later.substr(27))
-			stub.next_start = 0
+			# Keep Ollama busy until the reader has seen the completion.
+			stub.pending = HTTPRequest.new()
+			for tick in 30:
+				if host.client.finish_refresh: break
+				await create_timer(0.1).timeout
+			if not host.client.finish_refresh or stub.calls.size() != 6: return quit(56)
+			stub.pending.free()
+			stub.pending = null
 		for tick in 60:
 			if stub.story.streams.size() == i+1: break
 			await create_timer(0.1).timeout
 		if stub.story.streams.size() != i+1: return quit(4)
+		if stub.next_start - stub.asked_at != 5000: return quit(57)
+		if i == 0: first_start = stub.asked_at
+		elif stub.asked_at - first_start >= 5000: return quit(58)
 		var req = JSON.parse_string(JSON.stringify(stub.calls[-1][1]))
 		if req != oracle.requests[i]:
 			# All evidence is synthetic. Emit only mismatched keys.
@@ -123,6 +134,9 @@ func run() -> void:
 	stub.reset()
 	for update in oracle.updates: stub.story.merge(update)
 	if stub.story.streams != oracle.expected.streams or stub.story.context != oracle.expected.context or stub.story.headline != oracle.expected.headline: return quit(9)
+	# A routine update can replace a plan with a result without changing any of the four dots.
+	var routine := {"meaningful":false,"headline":"Four commits pushed","workstreams":oracle.replies[0].workstreams}
+	if not stub.story.merge(routine) or stub.story.headline != "Four commits pushed" or stub.story.streams != oracle.expected.streams: return quit(55)
 	var private_evidence := {"sessions":[],"owners":["owner-18"],"overview":{"name":"owner-18","readme":"owner-18"}}
 	stub.story.headline = "owner-18"
 	stub.story.streams[0].changed = "owner-18"
@@ -165,6 +179,8 @@ func run() -> void:
 	# A question to the user stays that question, whatever the model makes of it.
 	var asked = n.Story.new()
 	asked.unsafe = n.unsafe
+	if not asked.merge({"meaningful":false,"headline":"Checking the remote","workstreams":[]}) or asked.headline != "Checking the remote" or not asked.streams.is_empty(): return quit(53)
+	if asked.merge({"meaningful":false,"headline":"password=private"}): return quit(54)
 	var said := {"meaningful":true,"headline":"The build fails","context":"","workstreams":[{"name":"Build","changed":"It fails.","open":""}]}
 	if not asked.merge(said, "Is it fine to drop Node 18?") or asked.headline != "Is it fine to drop Node 18?": return quit(41)
 	if not asked.merge(said) or asked.headline != "The build fails": return quit(42)

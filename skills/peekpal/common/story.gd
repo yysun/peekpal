@@ -87,21 +87,20 @@ func clean(value, sentence := false) -> String:
 	if sentence and RegEx.create_from_string(r"[\p{L}\p{N}]$").search(text): text += "."
 	return text
 
-# A question that waits for an answer is the headline, word for word, also when
-# the reply holds nothing new or cannot be used.
-# It is the agent's own text and was checked as such, so the stricter rule for a model's words does not apply.
+# A checked agent question takes precedence over the generated headline.
+# Routine progress can change the headline even before the first topic exists.
 func merge(reply: Dictionary, asks := "") -> bool:
-	asks = tidy(asks).replace("`","")
-	if update(reply, asks): return true
-	if asks == "" or asks == headline or streams.is_empty(): return false
-	headline = asks
-	return true
+	var title := tidy(asks).replace("`","")
+	if title.is_empty(): title = clean(reply.get("headline")).trim_suffix(".")
+	if title.is_empty(): return false
+	var changed := title != headline
+	headline = title
+	if reply.get("meaningful") == true and reply.get("workstreams") is Array:
+		changed = update_topics(reply) or changed
+	return changed
 
-func update(reply: Dictionary, asks: String) -> bool:
-	if reply.get("meaningful") != true or not reply.get("workstreams") is Array: return false
-	var title := clean(reply.get("headline")).trim_suffix(".")
-	if asks != "": title = asks
-	if title.is_empty() or reply.workstreams.is_empty() or reply.workstreams.size() > 2: return false
+func update_topics(reply: Dictionary) -> bool:
+	if reply.workstreams.is_empty() or reply.workstreams.size() > 2: return false
 	var next := streams.duplicate(true)
 	var touched := []
 	for item in reply.workstreams:
@@ -119,8 +118,7 @@ func update(reply: Dictionary, asks: String) -> bool:
 		touched.append(entry.name)
 	while next.size() > 4:
 		next.remove_at(next.find_custom(func(old): return not old.name in touched))
-	if title == headline and streams == next and context != "": return false
-	headline = title
+	if streams == next and context != "": return false
 	streams = next
 	if context.is_empty(): context = clean(reply.get("context"),true)
 	return true

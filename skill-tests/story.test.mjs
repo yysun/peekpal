@@ -74,7 +74,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   // An unfinished turn is history too, even if the cache predates it.
   const active = chat(user('Check playback after restart.'))
   const probe = join(home,'probe.json')
-  writeFileSync(probe,JSON.stringify({file:active.file,tool:event('item_completed',{item:{id:'probe',type:'CommandExecution',status:'completed',exit_code:0}}),answer:agent('Playback works after restart.','final_answer')}))
+  writeFileSync(probe,JSON.stringify({file:active.file,followup:user('Check the replay controls too.'),tool:event('item_completed',{item:{id:'probe',type:'CommandExecution',status:'completed',exit_code:0}}),answer:agent('Playback works after restart.','final_answer')}))
   restart(replies[1].headline,2,project,probe)
   restart('',0,join(project,'nested'))
   const changeOwner = (from,to) => {

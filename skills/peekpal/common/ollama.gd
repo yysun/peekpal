@@ -112,7 +112,7 @@ func generate(evidence: Dictionary) -> void:
 	var version := revision
 	discard_pending = false
 	var asked := Time.get_ticks_msec()
-	next_start = asked + 20000
+	next_start = asked + 5000
 	# A remembered name has not yet passed local model discovery.
 	if model not in models:
 		pending = HTTPRequest.new()
@@ -141,7 +141,7 @@ func generate(evidence: Dictionary) -> void:
 	var open: Array = evidence.sessions.filter(func(s): return s.has("asks"))
 	if story.merge(reply, "" if open.is_empty() else open[0].asks):
 		asked_at = asked
-		if evidence.has("cache"):
+		if evidence.has("cache") and reply.get("meaningful") == true and not story.streams.is_empty():
 			var points := story.streams.duplicate(true)
 			for point in points:
 				for key in point: point[key] = Story.redact(point[key],evidence.owners)

@@ -22,6 +22,7 @@ var claude_home := ""
 var claude_root := "" # Claude files a chat under the folder it started in.
 var worker := Thread.new()
 var wait := 0.0
+var finish_refresh := false
 var last_status := ""
 var headlines := {}
 var active := {}
@@ -91,6 +92,9 @@ func _process(delta: float) -> void:
 			status.emit("unavailable", 0)
 			return
 		dispatch(batch)
+		# A completion in a throttled scan needs a fresh read. Never overlap requests.
+		if up and narrator != null and narrator.model != "" and not batch.has("evidence") and batch.events.any(func(e): return e.event == "turn.finished"):
+			finish_refresh = true
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
 			if batch.has("evidence"): evidence_ready.emit(batch.evidence)
@@ -106,6 +110,10 @@ func _process(delta: float) -> void:
 			since = 0.0
 			snapshot.emit(rows, limited)
 		wait = 0.02 if batch.more else 0.65
+	if finish_refresh and narrator.pending == null:
+		finish_refresh = false
+		narrator.next_start = 0
+		wait = 0.0
 	wait -= delta
 	if wait <= 0:
 		var epoch := -1
@@ -368,4 +376,8 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			remaining = result.remaining
 		if remaining <= 0: break
 	sessions.sort_custom(func(a,b): return a.updatedAt > b.updatedAt)
-	return sessions if sessions.any(func(s): return s.messages.any(func(m): return m.appended)) else []
+	# Requests stay in the digest for context and language, even when they arrive with a reply.
+	for session in sessions:
+		if session.messages.any(func(m): return m.appended and m.kind in ["progress", "answer"]):
+			return sessions
+	return []
