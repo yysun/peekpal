@@ -1,6 +1,6 @@
 # Kart checks
 
-> **Commands superseded on 24 December 2026.** `clients/e2e.mjs` is gone. `npm run show:godot -- kart` shows the skill's view. Scenarios 1 and 2 describe the earlier check of the server's viewer, which no longer exists.
+> **Updated 25 December 2026.** Run `npm run test:e2e` to check all four views headlessly. The numbered scenarios below refer to the retired server viewer.
 
 Kart uses the same check as Living Type and Voyage, `clients/e2e.mjs`: scenarios 1, 2 and 6. Scenarios 3 to 5 were run once by hand while building it, on temporary stand-in streams that are not kept.
 

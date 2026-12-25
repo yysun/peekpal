@@ -1,6 +1,6 @@
 # Plane checks
 
-> **Commands superseded on 24 December 2026.** `clients/e2e.mjs` is gone. `npm run show:godot -- plane` shows the skill's view. Scenarios 1 and 2 describe the earlier check of the server's viewer, which no longer exists.
+> **Updated 25 December 2026.** Run `npm run test:e2e` to check all four views headlessly. The numbered scenarios below refer to the retired server viewer.
 
 Scenarios 1 and 2 use the shared check, `clients/e2e.mjs`. Scenarios 3 to 8 were run by hand while building it, on a temporary stand-in stream that is not kept.
 

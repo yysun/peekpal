@@ -8,8 +8,9 @@
   "bin": { "peekpal": "./skills/peekpal/scripts/live.mjs" },
   "files": ["skills/peekpal"],
   "scripts": {
+    "demo": "node skill-tests/demo.mjs",
     "dev:godot": "node skill-tests/dev.mjs",
-    "show:godot": "node skill-tests/show.mjs",
+    "test:e2e": "node --test skill-tests/e2e.mjs",
     "record:stunts": "node skill-tests/record-stunts.mjs",
     "test": "node --test skill-tests/*.test.mjs"
   }

@@ -120,9 +120,11 @@ Very short messages, pasted blocks and messages that look like they hold a passw
 
 ## Development
 
-On Windows run `node --test skill-tests/windows.test.mjs` to launch a real window using disposable homes. `npm run dev:godot` and `show:godot` are meant to work there too, but have not been tried. The other commands below target macOS. All of them find or download Godot as the launcher does. Set `GODOT` to use another copy.
+On Windows run `node --test skill-tests/windows.test.mjs` to launch a real window using disposable homes. `npm run dev:godot` and `npm run demo` are meant to work there too, but have not been tried. The other commands below target macOS. All of them find or download Godot as the launcher does. Set `GODOT` to use another copy.
 
-Run `npm run show:godot -- plane` to watch a failed command, retry and commit in a temporary copy of the skill. Choose `plane` (default), `voyage`, `kart` or `live-type`. Close the window to stop. It uses disposable Codex logs and Git history, and needs Node.js and Git, with no model. It ends with an error if a step does not reach the view.
+Run `npm run demo` to watch the two-story Plane demo. It uses sample chats and a temporary Git project. Close the window to stop.
+
+Run `npm run test:e2e` to check Plane, Voyage, Kart and Living Type headlessly. Each view gets a fresh project and session. The test checks a failed command, a successful retry, a one-line commit and turn completion. It exits automatically and reports failures by view. Neither command needs a model.
 
 Edit [skills/peekpal](../skills/peekpal) directly. It is the source and the release, with no build step.
 
@@ -134,6 +136,7 @@ Run the checks with:
 
 ```sh
 npm test
+npm run test:e2e
 ```
 
 They install a copy of the folder on disposable homes and open no window. The story tests compare each request with `skill-tests/fixtures/stories.json`. Edit that file after an intended change to what Ollama receives. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.

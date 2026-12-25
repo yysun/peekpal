@@ -12,6 +12,8 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 *Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit.*
 
+**Try the two-story demo.** From a checkout with Godot 4.8, Node.js and Git installed, run `npm run demo`. Watch “Agents at work · 看得见” turn into “Follow it at a glance” as a test fails, passes on retry and the change lands. The demo uses a temporary project and sample chats. Close the window to finish.
+
 ## Quick start
 
 You need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/).
