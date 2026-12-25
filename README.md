@@ -71,6 +71,8 @@ By default, PeekPal shows progress directly from both agents. For summaries, ope
 
 ## Privacy and requirements
 
+On macOS, [Pair iPhone](docs/iphone.md) shares new Codex activity and Git counts with one native Plane viewer on trusted Wi-Fi. Off by default. Reopening that workspace resumes sharing until you stop it. Chat text stays on the Mac.
+
 PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane and Living Type also show the [start of your messages](docs/skill.md#your-messages-on-screen), which you can turn off. Git commit effects include other worktrees of the same repository.
 
 With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`.

@@ -2,7 +2,7 @@
 extends SceneTree
 
 func _init() -> void:
-	var filter := preload("res://project_events.gd").new()
+	var filter := preload("res://common/iphone/project_events.gd").new()
 	var d := {"app":"codex","turn":"private","tool":"private","kind":"private","ok":true,
 		"text":"private","label":"private","tokens":{"input":321,"output":"private"},
 		"total":{"tools":{"finished":2},"elapsedMs":"private","tokens":{"cacheRead":4,"thinking":"private"}}}

@@ -24,7 +24,7 @@ var phone_ok := false
 var paired := false
 var enabled := false
 var problem := ""
-var ad := -1
+var ad := {}
 var address := ""
 var next_check := 0
 var broken := false
@@ -93,8 +93,7 @@ func shutdown() -> void:
 	drop()
 	server.stop()
 	certificates.stop()
-	if ad > 0 and OS.is_process_running(ad): OS.kill(ad)
-	ad = -1
+	ad.clear()
 	address = ""
 
 func _exit_tree() -> void:
@@ -106,7 +105,7 @@ func listen() -> void:
 		if nic.name != "en0": continue
 		for value in nic.addresses:
 			if Link.local_ip(value): ip = value
-	if address == ip and ad > 0 and OS.is_process_running(ad): return
+	if address == ip and not ad.is_empty() and OS.is_process_running(ad.pid): return
 	shutdown()
 	if ip == "":
 		problem = "Waiting for Wi-Fi on this Mac."
@@ -119,9 +118,11 @@ func listen() -> void:
 			cert = crypto.generate_self_signed_certificate(key,"CN=peekpal.local,O=PeekPal,C=CA")
 			pem = cert.save_to_string()
 		address = ip
-		ad = OS.create_process("/usr/bin/dns-sd",["-P","PeekPal","_peekpal._tcp","local",str(Link.PORT),Link.NAME,ip])
+		# EOF also arrives on abrupt viewer termination. Never leave a stale Bonjour alias.
+		var advertise := '/usr/bin/dns-sd -P PeekPal _peekpal._tcp local "$1" "$2" "$3" >/dev/null 2>&1 & child=$!; read -r line; kill "$child"'
+		ad = OS.execute_with_pipe("/bin/sh",["-c",advertise,"peekpal",str(Link.PORT),Link.NAME,ip],false)
 		problem = ""
-		if ad <= 0:
+		if ad.is_empty():
 			shutdown()
 			problem = "Could not advertise PeekPal with Bonjour."
 	changed.emit()

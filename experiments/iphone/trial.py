@@ -42,25 +42,46 @@ def main(home):
         with chat.open("a") as f:
             stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
             print(json.dumps(dict(type="event_msg",timestamp=stamp,payload=dict(type=kind,turn_id="private",**values))),file=f)
-    viewer = spawn("viewer.log",["godot","--resolution","960x540","--path",str(run/"phone"),"--script",str(Path("test_viewer.gd").resolve()),"--",str(run/"trial.log")])
-    wait_for("viewer.log","Disconnected",25)
-    env = dict(os.environ,CODEX_HOME=str(home))
-    mac = spawn("trial.log",["./host.sh",str(project)],env=env)
-    wait_for("trial.log","Source watching")
-    wait_for("viewer.log","Compare ",25)
-    def code():
-        return re.findall(r"Compare ([A-F0-9]{12})",(run/"viewer.log").read_text())[-1]
-    def approve(value):
-        sp.run(["./pair.sh"],input=value+"\n",text=True,check=True)
-    original = code()
-    approve("0"*12 if original != "0"*12 else "F"*12)
-    wait_for("trial.log","Code rejected")
-    end = time.monotonic()+20
-    while code() == original and time.monotonic()<end:
-        time.sleep(.1)
-    assert code() != original and "Source " not in (run/"viewer.log").read_text()
-    approve(code())
-    wait_for("trial.log","Paired")
+    def start(role, log, workspace=project):
+        env = dict(os.environ,CODEX_HOME=str(home),CLAUDE_CONFIG_DIR=str(home/"empty"),
+                   PEEKPAL_HOME=str(home),TRIAL_HOME=str(home),TRIAL_ROLE=role)
+        args = ["godot","--resolution","960x540","--path",str(run/("mac" if role=="mac" else "phone")),
+                "--script",str(Path("test_viewer.gd").resolve()),"--","--project="+str(workspace)]
+        return spawn(log,args,env=env)
+    def press(cmd,role="mac"):
+        path = home/(role+".cmd")
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(cmd)
+        tmp.replace(path)
+        for _ in range(100):
+            if not path.exists(): return
+            time.sleep(.05)
+        raise RuntimeError(cmd)
+    def compare(count):
+        for _ in range(250):
+            codes = [re.findall(r"Compare ([A-F0-9]{12})",(run/name).read_text()) for name in ("viewer.log","trial.log")]
+            if all(len(values)>=count for values in codes):
+                assert codes[0][-1]==codes[1][-1]
+                return codes[0][-1]
+            time.sleep(.1)
+        raise RuntimeError("Comparison timed out")
+    mac = start("mac","trial.log")
+    wait_for("trial.log","Initial Pair iPhone")
+    viewer = start("phone","viewer.log")
+    press("open")
+    original = compare(1)
+    press("ok","phone")
+    time.sleep(.5)
+    assert "Source " not in (run/"viewer.log").read_text()
+    press("cancel")
+    wait_for("viewer.log","Disconnected")
+    press("open")
+    assert compare(2) != original
+    press("ok")
+    time.sleep(.5)
+    assert "Source " not in (run/"viewer.log").read_text()
+    press("ok","phone")
+    wait_for("viewer.log","Source watching")
     emit("task_started")
     emit("user_message",message="private")
     wait_for("trial.log","Drawn turn.started")
@@ -83,28 +104,51 @@ def main(home):
     # Stop the viewer longer than heartbeat expiry. A second process must not take its place.
     viewer.send_signal(signal.SIGSTOP)
     try:
-        wait_for("trial.log","Disconnected",15)
-        other = spawn("other.log",["godot","--headless","--path",str(run/"phone")])
+        wait_for("trial.log","iPhone disconnected",15)
+        other = start("other","other.log")
         wait_for("other.log","Disconnected")
         other.terminate()
         assert "Compare " not in (run/"other.log").read_text()
         assert "Source " not in (run/"other.log").read_text()
     finally:
         viewer.send_signal(signal.SIGCONT)
-    wait_for("trial.log","Resumed",20)
+    wait_for("trial.log","iPhone resumed",20)
     emit("task_started")
     emit("turn_aborted")
     time.sleep(3)
     assert (run/"trial.log").read_text().count("Drawn turn.finished") == 2
-    mac.terminate()
-    mac.wait(timeout=8)
-    # Same address, different host key. No automatic fallback to pairing.
-    replacement = spawn("replacement.log",["./host.sh",str(project)],env=env)
-    wait_for("replacement.log","Listening")
-    wait_for("viewer.log","TLS handshake error",20)
-    assert "Paired" not in (run/"replacement.log").read_text()
-    assert "SCRIPT ERROR" not in (run/"viewer.log").read_text()
-    print("Rejection, recovery and host pin passed")
+    def close(proc,role="mac"):
+        press("quit",role)
+        proc.wait(timeout=8)
+    close(mac)
+    close(viewer,"phone")
+    another = start("mac","another.log",home)
+    wait_for("another.log","Initial Pair iPhone")
+    close(another)
+    mac = start("mac","reopen.log")
+    viewer = start("phone","restart.log")
+    wait_for("reopen.log","iPhone resumed",25)
+    wait_for("restart.log","Source watching")
+    press("open")
+    press("ok")
+    wait_for("reopen.log","After ok Resume iPhone")
+    close(mac)
+    mac = start("mac","paused.log")
+    wait_for("paused.log","Initial Resume iPhone")
+    press("open")
+    press("ok")
+    wait_for("paused.log","iPhone resumed",25)
+    press("open")
+    press("forget")
+    wait_for("paused.log","After forget Pair iPhone")
+    assert not list((home/"skills").glob("iphone-*.json"))
+    press("open")
+    wait_for("restart.log","TLS handshake error",25)
+    assert (run/"paused.log").read_text().count("iPhone connected")==1
+    assert "SCRIPT ERROR" not in (run/"restart.log").read_text()
+    close(mac)
+    close(viewer,"phone")
+    print("Two-sided confirmation, recovery, cold restarts, isolation, pause, revoke and host pin passed")
 
 try:
     with tempfile.TemporaryDirectory() as folder:

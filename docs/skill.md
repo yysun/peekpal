@@ -168,3 +168,7 @@ They install a copy of the folder on disposable homes and open no window. The st
 Kart includes the [Kenney Car Kit license](../skills/peekpal/kart/kit/License.txt).
 
 To add an agent, write one translator in `common/` that extends `agent_log.gd`, as `claude_log.gd` does, and find its files in `session.gd`. The translator reports facts only: `begin` and `finish` a turn, `work` and `tool` for a tool that starts and ends, with a label if there is one, `plan`, `progress`, `cue` for a typed message, and `chat.write` for a story. The views, the text rule and Ollama need no change.
+
+## iPhone
+
+On a Mac, use [Pair iPhone](iphone.md) in the viewer to share Codex activity and Git counts over trusted Wi-Fi. Pairing is optional and specific to this workspace. It resumes when reopened. Use the same button to stop or forget the phone.

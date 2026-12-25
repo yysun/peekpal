@@ -25,9 +25,8 @@ func run() -> void:
 		if accepted:
 			peer.poll()
 			if peer.get_available_packet_count():
-				assert(peer.get_packet().get_string_from_utf8() == "pair")
-				peer.send_text("compare unverified")
-				peer.send_text("key " + "a".repeat(64))
+				assert(peer.get_packet().get_string_from_utf8() == "pair3")
+				peer.send_text("compare " + "a".repeat(64))
 			if viewer.confirm.visible and not injected:
 				assert(viewer.token == "" and viewer.state == "")
 				peer.send_text("watching")
@@ -38,24 +37,16 @@ func run() -> void:
 	viewer.cache = OS.get_user_data_dir().path_join("trial-%d.json" % OS.get_process_id())
 	var crypto := Crypto.new()
 	var pem := crypto.generate_self_signed_certificate(crypto.generate_rsa(2048)).save_to_string()
-	var now := Time.get_unix_time_from_system()
-	var valid := {"expires":now + 500,"ip":"127.0.0.1","pem":pem,"key":"b".repeat(64)}
-	for expiry in [now - 1,now + 4000,"invalid"]:
-		var bad := valid.duplicate()
-		bad.expires = expiry
+	var valid := {"version":1,"pem":pem,"key":"b".repeat(64)}
+	for bad in [{"expires":Time.get_unix_time_from_system()+500,"ip":"127.0.0.1","pem":pem,"key":valid.key},
+			{"version":1,"pem":pem,"key":"bad"},{"version":2,"pem":pem,"key":valid.key}]:
 		save(viewer.cache,bad)
 		viewer.restore()
-		assert(viewer.token == "" and not FileAccess.file_exists(viewer.cache))
+		assert(viewer.token == "")
 	save(viewer.cache,valid)
 	viewer.restore()
 	assert(viewer.token == valid.key and viewer.pem == pem and viewer.forget.visible)
 	viewer.forget.pressed.emit()
-	assert(viewer.token == "" and not FileAccess.file_exists(viewer.cache))
-	save(viewer.cache,valid)
-	viewer.restore()
-	viewer.until = now - 1
-	viewer.retry = 0
-	viewer._process(0.033)
 	assert(viewer.token == "" and not FileAccess.file_exists(viewer.cache))
 	print("Unconfirmed host refused")
 	quit()
