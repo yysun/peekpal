@@ -30,12 +30,17 @@ func places(stub) -> bool:
 		return stub.story.streams.map(func(p): return p.name)
 	stub.reset()
 	for name in ["Login","Search","Export","Build"]: tell.call(name,0)
+	if stub.story.news != {3:"new"}: return bad.call(71)
 	var before: Array = stub.story.streams.duplicate(true)
 	if tell.call("登录",1,"登录可以使用。") != ["登录","Search","Export","Build"]: return bad.call(65) # A translated name.
 	if tell.call("search",2,"Search is faster.") != ["登录","Search","Export","Build"] or stub.story.streams[1].changed != "Search is faster.": return bad.call(66)
 	if stub.story.streams.slice(2) != before.slice(2): return bad.call(67)
+	# Views get the mark. The story that is saved and sent to Ollama does not.
+	if stub.story.points().map(func(p): return p.get("news","")) != ["","updated","",""] or stub.story.streams.any(func(p): return p.has("news")): return bad.call(72)
+	tell.call("search",2,"Search is faster.")
+	if stub.story.news != {}: return bad.call(73) # Nothing changed.
 	# Another name in the same language is another goal, whatever the number says. It replaces the point unchanged for longest.
-	if tell.call("Startup",4) != ["登录","Search","Startup","Build"]: return bad.call(68)
+	if tell.call("Startup",4) != ["登录","Search","Startup","Build"] or stub.story.news != {2:"new"}: return bad.call(68)
 	if tell.call("Sound",0) != ["登录","Search","Startup","Sound"]: return bad.call(69)
 	for number in [9,-1,"2",null]:
 		if tell.call("Sound",number,"Sound %s." % str(number)) != ["登录","Search","Startup","Sound"]: return bad.call(70)

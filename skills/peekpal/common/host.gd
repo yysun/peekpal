@@ -249,14 +249,14 @@ func choose_words() -> void:
 	headlines.assign(headlines.filter(func(one): return not one.yours))
 	if not showing.get("yours", false): return
 	showing = {}
-	if not replay.playing: present_headline(live_text(), narrator.story.streams, narrator.story.context)
+	if not replay.playing: present_headline(live_text(), narrator.story.points(), narrator.story.context)
 
 func clear_delivery() -> void:
 	headlines.clear()
 	showing = {}
 
 func enqueue_headline(text: String, yours := false) -> void:
-	headlines.append({"text":text, "points":narrator.story.streams.duplicate(true), "about":narrator.story.context, "yours":yours})
+	headlines.append({"text":text, "points":narrator.story.points(), "about":narrator.story.context, "yours":yours})
 	advance_delivery()
 
 # One live display decision. Replays and typed messages never become reconnect snapshots.
@@ -330,10 +330,10 @@ func stale() -> bool:
 func display_live() -> void:
 	if selected == "plane" and client.passing and live_text() == "": return
 	if view.has_method("show_message"):
-		if stale(): view.show_message(asked, narrator.story.streams, narrator.story.context); footer(); return
+		if stale(): view.show_message(asked, narrator.story.points(), narrator.story.context); footer(); return
 		if live_text() == "" and client.passing: return # The headline stays after its turn.
 	if live_text() == "": present_headline("")
-	else: present_headline(live_text(), narrator.story.streams, narrator.story.context)
+	else: present_headline(live_text(), narrator.story.points(), narrator.story.context)
 	footer()
 
 func style_picker(ui: CanvasLayer, button: OptionButton, left: int, right: int) -> void:

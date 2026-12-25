@@ -85,10 +85,10 @@ func trick(plane: Node3D, move: String) -> void:
 
 # --- Stories
 
-func solid(text: String, f: Font, tall: float, face: Color, to: Node3D, where: Vector3, late: float) -> void:
+func solid(text: String, f: Font, tall: float, face: Color, to: Node3D, where: Vector3, late: float) -> MeshInstance3D:
 	var m := TextMesh.new(); m.font = f; m.text = text; m.font_size = 64; m.pixel_size = tall / 64.0; m.depth = tall * 0.3; m.curve_step = 2.0; m.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; m.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var s := ShaderMaterial.new(); s.shader = load("res://plane/letters.gdshader"); s.set_shader_parameter("face", Vector3(face.r, face.g, face.b))
-	pop(earth.put(m, s, where, to), late)
+	var n: MeshInstance3D = earth.put(m, s, where, to); pop(n, late); return n
 
 func fold(text: String, tall: float, wide: float) -> PackedStringArray:
 	var p := TextParagraph.new(); p.width = wide / tall * 64.0; p.add_string(text, bold, 64); var out := PackedStringArray()
@@ -125,16 +125,22 @@ func shine(h: Dictionary, d: float) -> void:
 	for word in h.words.get_children(): word.material_override.set_shader_parameter("beam", lerpf(-8.0, h.wide + 8.0, h.beam / SWEEP) - word.position.x)
 
 # Each part of the story is a small star beside the headline, with its name. Together they are centred.
+# After an update the parts it left alone are dim, and light crosses the others. A new part has a larger star.
 func names(h: Dictionary, p: Dictionary, late: float) -> void:
 	if h.parts != null: h.parts.queue_free()
 	var g := Node3D.new(); h.root.add_child(g); h.parts = g; var row: Array = p.streams.slice(0, 5); var tall := 1.9; var side := 0.0
 	const DOT_X := 1.2
 	const LABEL_X := DOT_X + 1.5
+	var told := row.any(func(one): return one.has("news"))
 	for i in row.size():
-		var text: String = row[i].name; var y := (row.size() / 2.0 - 0.5 - i) * 3.5; var c: Color = PALETTE[i % PALETTE.size()]
+		var text: String = row[i].name; var news: String = row[i].get("news", ""); var y := (row.size() / 2.0 - 0.5 - i) * 3.5; var c: Color = PALETTE[i % PALETTE.size()]
 		while text.length() > 4 and thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0 > 24.0: text = text.trim_suffix("…").left(-1).rstrip(" ") + "…"
-		pop(earth.put(earth.ball(0.5), earth.glow(c.lerp(Color.WHITE, 0.3)), Vector3(DOT_X, y, 0), g), late + i * 0.3); solid(text, thin, tall, c, g, Vector3(LABEL_X, y - tall * 0.42, 0), late + i * 0.3)
-		side = maxf(side, LABEL_X + thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0)
+		if told and news == "": c = c.darkened(0.25)
+		var long := thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
+		pop(earth.put(earth.ball(0.9 if news == "new" else 0.5), earth.glow(c.lerp(Color.WHITE, 0.0 if told and news == "" else 0.3)), Vector3(DOT_X, y, 0), g), late + i * 0.3)
+		var label := solid(text, thin, tall, c, g, Vector3(LABEL_X, y - tall * 0.42, 0), late + i * 0.3)
+		if news != "": label.create_tween().tween_method(func(x): label.material_override.set_shader_parameter("beam", x), -8.0, long + 8.0, SWEEP).set_delay(late + i * 0.3 + 0.5)
+		side = maxf(side, LABEL_X + long)
 	var all: float = h.wide + (5.0 + side if side > 0.0 else 0.0); h.words.position.x = -all / 2; h.half.x = all / 2; g.position.x = -all / 2 + h.wide + 5.0
 
 # The newest headline floats ahead in the world, so the planes move below it and it does not shake with the camera.

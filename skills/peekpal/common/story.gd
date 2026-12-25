@@ -12,6 +12,7 @@ var context := ""
 var streams := []
 var ages := {} # When each point last changed, by its place. A restored story has none yet.
 var age := 0
+var news := {} # What the last reply did to a point, by its place: "new" or "updated". Never saved.
 var language := "auto" # Or "en" or "zh", picked in the settings.
 var unsafe: RegEx
 
@@ -115,9 +116,16 @@ func merge(reply: Dictionary, asks := "") -> bool:
 	if title.is_empty(): title = clean(reply.get("headline")).trim_suffix(".")
 	if title.is_empty(): return false
 	headline = title
+	news = {}
 	if reply.get("meaningful") == true and reply.get("workstreams") is Array:
 		update_topics(reply)
 	return true # A repeated headline still represents a new agent message.
+
+# The points for a view, each with what just happened to it. No mark when nothing did.
+func points() -> Array:
+	var all := streams.duplicate(true)
+	for at in news: if at < all.size(): all[at].news = news[at]
+	return all
 
 func chinese(text: String) -> bool: return RegEx.create_from_string(r"\p{Han}").search(text) != null
 
@@ -126,6 +134,7 @@ func update_topics(reply: Dictionary) -> bool:
 	var next := streams.duplicate(true)
 	var touched := []
 	var stamps := ages.duplicate()
+	var marks := {}
 	for item in reply.workstreams:
 		if not item is Dictionary: return false
 		var name := clean(item.get("name"))
@@ -140,6 +149,7 @@ func update_topics(reply: Dictionary) -> bool:
 		if at == -1 or next[at].name in touched or chinese(next[at].name) == chinese(name):
 			at = next.find_custom(func(old): return old.name.to_lower() == name.to_lower())
 			if at != -1: entry.name = next[at].name
+		var fresh := at == -1
 		if at == -1 and next.size() < 4:
 			next.append(entry)
 			at = next.size() - 1
@@ -147,12 +157,15 @@ func update_topics(reply: Dictionary) -> bool:
 			# The new point takes the place of the one unchanged for longest. The others stay where they are, so Living Type leaves them alone.
 			for i in next.size():
 				if not next[i].name in touched and (at == -1 or stamps.get(i,0) < stamps.get(at,0)): at = i
+		if fresh: marks[at] = "new"
+		elif next[at] != entry: marks[at] = "updated"
 		next[at] = entry
 		stamps[at] = age + 1
 		touched.append(entry.name)
 	if streams == next and context != "": return false
 	streams = next
 	ages = stamps
+	news = marks
 	age += 1
 	if context.is_empty(): context = clean(reply.get("context"),true)
 	return true

@@ -5,6 +5,7 @@
 ### Added
 
 - **Pick the language of Ollama's headlines**, on the new Headlines page in settings: Automatic, English or Chinese. Automatic follows your messages, as before.
+- Plane shows which of Ollama's topics just changed: light crosses them, a new one has a larger star, and the others are dimmer.
 - The iPhone shows the name of the music track it is playing, next to the connection status.
 - Tap a plane on the iPhone and the name of its stunt floats above it, such as "figure eight!".
 

@@ -69,6 +69,19 @@ func run() -> void:
 		var label = parts.get_child(i + 1)
 		if dot.position.x != parts.get_child(0).position.x: return quit(14)
 		if label.position.x != parts.get_child(1).position.x or label.mesh.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT: return quit(15)
+	# After an update the untouched points are dim, and a new one has a larger star. Without marks all look the same.
+	var look := func() -> Array:
+		var all: Node3D = host.view.pops.heads[-1].parts
+		return range(0, all.get_child_count(), 2).map(func(i): return [all.get_child(i).mesh.radius, all.get_child(i + 1).material_override.get_shader_parameter("face").length()])
+	var plain: Array = look.call()
+	n.story.news = {1:"updated", 3:"new"}
+	host.display_live()
+	var marked: Array = look.call()
+	for i in 4:
+		if (marked[i][0] > plain[i][0]) != (i == 3) or (marked[i][1] < plain[i][1]) != (i in [0,2]): return quit(16)
+	n.story.news = {}
+	host.display_live()
+	if look.call() != plain: return quit(17)
 	for text in burst:
 		n.story.headline = text
 		n.changed.emit()
