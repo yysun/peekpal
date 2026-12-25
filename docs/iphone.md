@@ -4,7 +4,7 @@ After setup, double-click **PeekPal.app** on the Mac and open **PeekPal** on you
 
 ## First flight
 
-1. Use the Phase 3 builds on both devices. If you already have the Finder shortcut and the signed iPhone app, skip the [developer setup](#developer-setup). An older desktop installation can still open a window without a Pair button.
+1. Use the Phase 4 builds on both devices. If you already have the Finder shortcut and the signed iPhone app, skip the [developer setup](#developer-setup). An older desktop installation can still open a window without a Pair button.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
 3. Open the Mac shortcut for the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Another worktree has its own pairing.
 4. Click **Pair iPhone** at the top of the viewer. Open PeekPal on the phone in landscape. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
@@ -56,11 +56,27 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 
 **The four points beside the headline** are the Mac story’s topic names. When a story is active, the phone shows its headline and up to four names together, in the same order. Some topics can carry over from earlier updates. Reconnecting restores the current story. A story with two topics shows two. Direct progress has no topic list. The phone does not generate its own summary. Quotes, background context, detail and open-task fields stay on the Mac.
 
-Both sources use the same Mac reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the Mac. The companion does not reproduce the desktop UI, replay or sound settings.
+Both sources use the same Mac reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the Mac. The companion keeps its own layout and stays live during Mac replay.
 
 **Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, timing and Git totals. The reader filters some sensitive content. Progress, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
 
 The updated phone requests the display stream on each authenticated connection. Earlier activity-only builds do not request text. If both devices retain their pairing files, the updated phone starts mirroring display text on reconnect without another code.
+
+## Listen on the phone
+
+In the Mac window, open **Settings → Sound**. **Main**, **Music**, **Effects** and **Mute** apply to the paired phone on connection and as you change them. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
+
+Both speakers stay active by default. The Mac Sound controls apply to both devices. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. The Mac’s Voice page affects the Mac alone. Voice streaming is on hold until the headline voice server is ready.
+
+```mermaid
+sequenceDiagram
+    participant M as Mac viewer
+    participant P as Paired iPhone
+    M->>P: Current sound levels over encrypted Wi-Fi
+    P->>P: Mix local music, engine and wind
+    M->>P: Changed levels or mute
+    P->>P: Apply the new mix
+```
 
 ## What the code protects
 
@@ -125,6 +141,7 @@ Both actions keep your saved pairing. Look for **Live · Workspace** and the cur
 
 | Symptom | Check |
 | --- | --- |
+| No music or engine | Check **Settings → Sound** on the paired Mac, including Mute and Main. Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap **Connect** at bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If another window has no button, open the generated Finder shortcut. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
 | Waiting for activity | Open a Codex Desktop or Claude Code chat in that exact folder. A nested folder is a separate workspace. |
 | Multiple accounts | The Mac reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the Mac. |
@@ -165,3 +182,13 @@ python3 trial.py
 ```
 
 A Mac **Drawn** line measures from accepting an event at the sharing code through the phone's post-draw acknowledgement and back. It excludes the delay before the session reader sees an event. The Mac controls headline timing. The phone draws each headline when the Mac presents it, with no second queue. The phone's Documents/live-fps.json records frame count and elapsed milliseconds for the first complete connected minute. Check the timestamp to avoid reading a prior run.
+
+
+### Check audio in a signed build
+
+Test the packaged tracks directly because the loose project can still play raw Ogg files when an export would fail. In the trial build, Documents/live-mix.json records the most recent mixer check after levels settle. It contains player states, gains and output peak, with no audio samples. An active mixer does not establish that sound reached the speaker.
+
+```sh
+cd experiments/iphone
+godot --headless --main-pack "$PWD/.run/device/Build/Products/Release-iphoneos/PeekPalDemo.app/PeekPalDemo.pck" --script "$PWD/test_export_audio.gd" --quit-after 120
+```

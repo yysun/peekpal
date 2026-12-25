@@ -49,6 +49,8 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 Press **V**, or use the Voice page of [Settings](#settings), to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. **M** and **Main** do not change the voice, which has its own volume. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
 
+With [iPhone sharing](iphone.md#listen-on-the-phone), the phone follows the Mac Sound controls. Voice plays only on the Mac.
+
 Two voices can read. **Kokoro** sounds more natural, runs on macOS and needs the setup below. **System** is the voice that comes with your computer and needs no setup. PeekPal uses Kokoro when it is installed and the system voice when it is not. The Voice page lets you pick the system voice anyway. Without a system voice for a language, its headlines stay silent. If neither can read, **V** and the Voice page are hidden.
 
 For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.

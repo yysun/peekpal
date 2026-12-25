@@ -24,7 +24,7 @@ PeekPal is one Godot app with a Node launcher, in `skills/peekpal/`. It runs as 
 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
-| iPhone | Native Wi-Fi trial · `experiments/iphone/` | [Pair iPhone and reconnect](../docs/iphone.md) | current |
+| iPhone | Native Wi-Fi trial · `experiments/iphone/` | [Pair iPhone, reconnect and control audio](../docs/iphone.md) | current |
 
 ## Older paths
 
