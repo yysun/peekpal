@@ -16,7 +16,9 @@ func _ready() -> void:
 	tracks.stream_count = 3
 	var names := ["Idle", "Working", "Airshow"]
 	for i in names.size():
-		var loop: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file("res://plane/%s.ogg" % names[i])
+		# Loose skill installs have raw files. Exports remap them to imported resources.
+		var path := "res://plane/%s.ogg" % names[i]
+		var loop: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(path) if FileAccess.file_exists(path) else load(path)
 		loop.loop = true
 		tracks.set_sync_stream(i, loop)
 		tracks.set_sync_stream_volume(i, -80.0)

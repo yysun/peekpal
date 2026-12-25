@@ -24,6 +24,10 @@ var phone_ok := false
 var paired := false
 var display_requested := false
 var mirror := false
+var audio := false
+var mix
+var speech
+var generation := 0
 var source: Node
 var snapshot := {}
 var enabled := false
@@ -105,6 +109,8 @@ func drop() -> void:
 	paired = false
 	display_requested = false
 	mirror = false
+	audio = false
+	generation += 1
 	candidate = ""
 	mac_ok = false
 	phone_ok = false
@@ -221,6 +227,7 @@ func _process(_dt: float) -> void:
 			return
 		socket = WebSocketPeer.new()
 		socket.inbound_buffer_size = 4096
+		socket.outbound_buffer_size = Link.BUFFER
 		if socket.accept_stream(tls) != OK:
 			drop()
 			return
@@ -251,8 +258,12 @@ func _process(_dt: float) -> void:
 		elif packet in ["display","mirror1"] and not display_requested:
 			display_requested = true
 			mirror = packet == "mirror1"
+			audio = mirror and mix != null and socket.get_requested_url().ends_with(Link.AUDIO_PATH)
 			sync_display()
+			sync_audio()
 			if not snapshot.is_empty(): sync_headline()
+		elif audio and packet == "voice.playing":
+			print("iPhone playing voice")
 		elif pending.has(packet):
 			var item: Array = pending[packet]
 			print("Drawn ",item[0]," ",now - item[1]," ms")
@@ -264,6 +275,7 @@ func _process(_dt: float) -> void:
 		deadline = now + 8000
 
 func reset() -> void:
+	generation += 1
 	snapshot = {}
 	filter.turns.clear()
 	if paired and current(): socket.send_text("reset")
@@ -273,6 +285,7 @@ func status(value: String, count: int) -> void:
 	if value == "watching" and count == 0: state = "waiting"
 	# The desktop reader already excludes unavailable sessions.
 	if value == "mixed" and count > 0: state = "watching"
+	if state != "watching": generation += 1
 	if paired and current(): socket.send_text(state)
 
 func headline(text: String, points: Array) -> void:
@@ -297,3 +310,29 @@ func send_event(event: String, clean: Dictionary) -> void:
 	pending[id] = [event,received]
 	if pending.size() > 128 or socket.send_text(JSON.stringify([id,event,clean])) != OK:
 		drop()
+
+func bind_audio(settings, player) -> void:
+	mix = settings
+	speech = player
+	mix.changed.connect(func(key):
+		if key in ["main","music","effects","muted","voice",""]: sync_audio())
+	speech.cancelled.connect(func():
+		if audio and current(): socket.send_text("voice.stop"))
+
+func sync_audio() -> void:
+	if not audio or not current(): return
+	var levels := {}
+	for key in ["main","music","effects","muted","voice"]: levels[key] = mix.read(key)
+	levels.enabled = speech.enabled
+	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()
+
+func voice_sink() -> Callable:
+	if not audio or state != "watching": return Callable()
+	return send_voice.bind(generation)
+
+# A synthesis started on a previous connection must never cross into the next.
+func send_voice(bytes: PackedByteArray, started_on: int) -> void:
+	if generation != started_on or not audio or state != "watching" or not current(): return
+	if not speech.enabled or not Link.valid_voice(bytes): return
+	if socket.get_current_outbound_buffered_amount() > 65536: return
+	if socket.send(bytes) != OK: drop()

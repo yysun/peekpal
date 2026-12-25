@@ -1,6 +1,9 @@
 # Reads headlines with an optional local Kokoro installation, or with the voice of the system.
 # Keep headlines out of process arguments and logs.
 extends AudioStreamPlayer
+signal cancelled
+var deliver := Callable()
+var rendering_system := false
 const Choice := preload("res://common/choice.gd")
 var python := OS.get_environment("HOME").path_join(".local/share/peekpal/kokoro/venv/bin/python")
 var kokoro := false
@@ -67,6 +70,8 @@ func hold(value: bool) -> void:
 		else: tts.tts_resume()
 
 func cancel() -> void:
+	deliver = Callable()
+	cancelled.emit()
 	held = false
 	if stream_paused: finish_playback()
 	last = ""
@@ -88,11 +93,25 @@ func finish_playback() -> void:
 	stop()
 	stream = null
 
-func speak(text: String) -> void:
+func speak(text: String, send := Callable()) -> void:
 	if not enabled or text.is_empty() or text == last: return
 	cancel()
 	var language := "zh" if han.search(text) else "en"
-	if engine() == "system": speak_system(text, language)
+	if engine() == "system" and not send.is_valid():
+		speak_system(text, language)
+		return
+	deliver = send
+	rendering_system = engine() == "system"
+	if rendering_system:
+		var helper := ProjectSettings.globalize_path("res://scripts/system_voice.swift")
+		worker = preload("res://common/shell.gd").start("/usr/bin/swift", [helper, "zh-CN" if language == "zh" else "en-US"])
+		if worker.is_empty():
+			deliver = Callable()
+			speak_system(text, language)
+			return
+		last = text
+		started = Time.get_ticks_msec()
+		worker.stdio.store_line(text)
 	else: speak_kokoro(text, language)
 
 func speak_system(text: String, language: String) -> void:
@@ -132,19 +151,25 @@ func _process(delta: float) -> void:
 	if running:
 		if Time.get_ticks_msec() - started > 30000:
 			cancel()
-			push_warning("Kokoro timed out.")
+			push_warning("Speech synthesis timed out.")
 		return
 	var success := OS.get_process_exit_code(worker.pid) == 0
 	worker.clear()
 	if not success or pcm.size() < 6 or pcm.size() % 2 != 0:
 		pcm.clear()
+		var failed := last
 		last = ""
-		push_warning("Kokoro could not read the headline.")
+		deliver = Callable()
+		if rendering_system:
+			speak_system(failed, "zh" if han.search(failed) else "en")
+		push_warning("Could not render headline audio.")
 		return
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	clip.mix_rate = pcm.decode_u32(0)
 	clip.data = pcm.slice(4)
+	if deliver.is_valid(): deliver.call(pcm)
+	deliver = Callable()
 	pcm.clear()
 	if fade: fade.kill()
 	volume_linear = level

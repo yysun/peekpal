@@ -9,3 +9,13 @@ static func local_ip(ip: String) -> bool:
 
 static func code(pem: String, challenge: String) -> String:
 	return (pem + challenge).sha256_text().left(12).to_upper()
+
+# An old Mac accepts this path and simply serves mirror1. No new client commands.
+const AUDIO_PATH := "/audio1"
+const MAX_CLIP := 1024 * 1024
+const BUFFER := 2 * MAX_CLIP
+
+static func valid_voice(bytes: PackedByteArray) -> bool:
+	if bytes.size() < 6 or bytes.size() > MAX_CLIP or bytes.size() % 2 != 0: return false
+	var rate := bytes.decode_u32(0)
+	return rate >= 8000 and rate <= 48000

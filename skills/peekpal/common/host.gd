@@ -94,6 +94,8 @@ func _ready() -> void:
 		iphone.attach(client)
 	add_child(speech)
 	speech.configure(client)
+	if iphone != null:
+		iphone.share.bind_audio(settings,speech)
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
@@ -185,6 +187,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func set_voice(on: bool) -> void:
 	if on == speech.enabled: return
 	speech.toggle()
+	if iphone != null: iphone.share.sync_audio()
 	if replay.playing and speech.enabled: replay.read_pending = true
 	footer()
 
@@ -250,6 +253,8 @@ func enqueue_headline(text: String, yours := false) -> void:
 
 # One live display decision. Replays and typed messages never become reconnect snapshots.
 func present_headline(text: String, points := [], about := "") -> void:
+	# A filtered replacement or a clear will never call speak() to interrupt the old line.
+	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	view.display_headline(text,points,about)
 	if iphone != null: iphone.share.headline(text,points)
 
@@ -270,7 +275,8 @@ func advance_delivery() -> void:
 		showing = item
 		present()
 		# Speak once, as the headline appears. Showing it again after a view switch stays silent.
-		if not item.yours and not client.pattern.search(item.text): speech.speak(item.text)
+		if not item.yours and not client.pattern.search(item.text):
+			speech.speak(item.text, iphone.share.voice_sink() if iphone != null else Callable())
 		return
 
 func resume_delivery() -> void:

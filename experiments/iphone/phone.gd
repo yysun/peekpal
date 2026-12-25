@@ -30,9 +30,15 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var state := ""
+var voice := AudioStreamPlayer.new()
+var voice_enabled := false
+var report_voice := false
+var check_mix_at := 0
 
 func _ready() -> void:
 	set_process(false)
+	add_child(voice)
+	settings.chosen.muted = true
 	add_child(replay)
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
@@ -176,6 +182,8 @@ func lost() -> void:
 	started = 0
 	frames = 0
 	state = ""
+	voice_enabled = false
+	settings.chosen.muted = true
 	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
 	clear_activity()
@@ -193,8 +201,9 @@ func connect_pinned(now: int) -> void:
 		lost()
 		return
 	socket = WebSocketPeer.new()
+	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d" % [ip,Link.PORT],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.AUDIO_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
 	if probe == null:
@@ -254,7 +263,14 @@ func _process(_dt: float) -> void:
 		socket.send_text("ping")
 		ping = now + 2000
 	while socket.get_available_packet_count():
-		var packet := socket.get_packet().get_string_from_utf8()
+		var bytes := socket.get_packet()
+		if not socket.was_string_packet():
+			if state != "watching" or not voice_enabled or not Link.valid_voice(bytes):
+				lost()
+				return
+			play_voice(bytes)
+			continue
+		var packet := bytes.get_string_from_utf8()
 		deadline = now + 8000
 		if candidate != "":
 			if not approved or packet != "accepted":
@@ -280,6 +296,14 @@ func _process(_dt: float) -> void:
 			deadline = now + 120000
 			continue
 		if packet == "pong": continue
+		if state != "" and packet.begins_with("audio "):
+			if not apply_audio(JSON.parse_string(packet.substr(6))):
+				lost()
+				return
+			continue
+		if state != "" and packet == "voice.stop":
+			stop_voice()
+			continue
 		if packet.begins_with("display ") and state != "":
 			var flags = JSON.parse_string(packet.substr(8))
 			if not flags is Array or flags.size() != 4 or not flags.all(func(flag): return flag is bool):
@@ -317,7 +341,35 @@ func _process(_dt: float) -> void:
 		print("Received ",item[1])
 		acks.append(item[0])
 
+func apply_audio(levels) -> bool:
+	if not levels is Dictionary or not levels.get("enabled") is bool: return false
+	var mix := {}
+	for key in ["main","music","effects","muted","voice"]:
+		if not settings.valid_value(key,levels.get(key)): return false
+		mix[key] = levels[key]
+	settings.chosen = mix
+	check_mix_at = Time.get_ticks_msec() + 2200
+	voice_enabled = levels.enabled
+	voice.volume_linear = settings.read("voice") / 100.0
+	if not voice_enabled: stop_voice()
+	return true
+
+func play_voice(bytes: PackedByteArray) -> void:
+	var clip := AudioStreamWAV.new()
+	clip.format = AudioStreamWAV.FORMAT_16_BITS
+	clip.mix_rate = bytes.decode_u32(0)
+	clip.data = bytes.slice(4)
+	voice.stream = clip
+	voice.play()
+	report_voice = true
+
+func stop_voice() -> void:
+	report_voice = false
+	voice.stop()
+	voice.stream = null
+
 func clear_activity() -> void:
+	stop_voice()
 	view.display_headline("")
 	var previous := [Activity.signs,Activity.events,ToolLabel.on]
 	Activity.signs = false
@@ -337,6 +389,19 @@ func clear_activity() -> void:
 
 func drawn() -> void:
 	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+	# Record mixer state only, never samples or message text. Debounce slider changes.
+	if check_mix_at > 0 and Time.get_ticks_msec() >= check_mix_at and state != "":
+		check_mix_at = 0
+		var report := FileAccess.open("user://live-mix.json",FileAccess.WRITE)
+		if report:
+			report.store_string(JSON.stringify({
+				"music":view.music.playing,"engine":view.engine.playing,
+				"music_gain":view.music.volume_linear,"engine_gain":view.engine.volume_linear,
+				"peak_db":AudioServer.get_bus_peak_volume_left_db(0,0),
+				"driver":AudioServer.get_driver_name(),"muted":settings.read("muted")}))
+	if report_voice and voice.playing and voice.get_playback_position() > 0:
+		report_voice = false
+		socket.send_text("voice.playing")
 	for id in acks: socket.send_text(id)
 	acks.clear()
 	if started <= 0: return

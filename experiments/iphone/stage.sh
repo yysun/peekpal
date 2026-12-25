@@ -15,6 +15,12 @@ for role in mac phone; do
     cp -R fonts "$dir/"
     cp phone.gd "$dir/"
     sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
+    # Playback with mixing leaves other apps playing and follows iOS media volume.
+    cat >>"$dir/project.godot" <<'EOF'
+[audio]
+general/ios/session_category=3
+general/ios/mix_with_others=true
+EOF
     # Leave UI resolution and terrain intact. Reduce the phone's 3D fill cost.
     sed -i '' 's|anti_aliasing/quality/msaa_3d=2|anti_aliasing/quality/msaa_3d=1|' "$dir/project.godot"
     cp ../../docs/plane.jpg "$dir/"
