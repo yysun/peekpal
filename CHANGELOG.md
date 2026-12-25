@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- In live Plane, press **H** to fly home to your city and circle it. Press **H** again to move on.
+
 ## 2.1.0 - 2026-12-24
 
 ### Changed

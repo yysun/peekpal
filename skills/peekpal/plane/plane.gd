@@ -147,8 +147,9 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, wait_for_group := f
 	clock += d; busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; return
-	var want := maxf(GLIDE + WORK * busy, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0)) * awake
-	if lead != null: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
+	var want := maxf(GLIDE + WORK * busy, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
+	if lead == null: want = earth.pace(want, s) * awake
+	else: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s += speed * d
 	# It wanders gently, so that it never flies like on a rail.
 	var to := offset_at(s)

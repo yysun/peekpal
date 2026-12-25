@@ -111,6 +111,7 @@ var controls: HBoxContainer
 func update_count() -> void:
 	if replay.playing or replay.waiting: return
 	foot.text = "LIVE   ·   %d sessions   ·   %d active" % [session_count, act.turns.size()]
+	if homing: foot.text += "   ·   finding your city" if city.waiting() else "   ·   flying home"
 	if act.turns.size() > MOST: foot.text += "   ·   %d waiting for a plane" % (act.turns.size() - MOST)
 
 func connect_stream() -> void:
@@ -158,6 +159,7 @@ func display_headline(text: String, points := [], _about := "") -> void:
 var show_moves := preload("res://plane/stunts.gd").new()
 var queued_stunts := 0
 var airshow := false
+var homing := false # H: fly to the user's city and circle it until H again.
 var clicked: Node3D
 var pressed_at: Vector2
 
@@ -169,6 +171,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_Q and e.get_modifiers_mask() == 0:
 			airshow = not airshow
 			queued_stunts = show_moves.DURATION.size() if airshow else 0
+		elif e.keycode == KEY_H and e.get_modifiers_mask() == 0 and awake_to > 0.0:
+			homing = not homing
+			if homing: city.retry()
 		else:
 			return
 		idle = 0.0
@@ -206,6 +211,7 @@ func formation_stunt() -> void:
 	queued_stunts -= 1
 
 func switch_view(back: bool) -> void:
+	homing = false
 	airshow = false
 	queued_stunts = 0
 	clicked = null
@@ -328,17 +334,32 @@ func film(d: float) -> void:
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r * r) # A toy plane that can be seen from space. It grows no faster than the camera leaves, so zooming out never enlarges it.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
 
+var was_homing := false
+
+# How far along the way planes, storm clouds and new balloons already are.
+func settled() -> float:
+	var far: float = star.s + 6.0
+	for p in planes: if p.visible: far = maxf(far, p.s + 6.0)
+	for one in pops.items + pops.balloons: if one.plane != null: far = maxf(far, one.s + 3.0)
+	return far
+
 func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
-	var point := city.update(quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
+	var searching := homing and city.waiting()
+	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
+	if homing and point == Vector3.ZERO and not city.waiting():
+		homing = false
+		foot.text = "Cannot find your city · check location permission"
+	elif homing != was_homing or searching != (homing and city.waiting()): update_count()
+	was_homing = homing
 	# Wait for the globe before relocating. A late fix can arrive after zooming out.
-	if away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO
-	if point != Vector3.ZERO and point != earth.city:
+	if not homing and away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO
+	if not homing and point != Vector3.ZERO and point != earth.city:
 		for p in planes:
 			for line in p.tips: line.clear()
-	earth.set_city(point, star.s)
+	if point != earth.city: earth.set_city(point, star.s, settled(), not homing)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	if queued_stunts > 0: formation_stunt()
 	star.step(d, awake, pops.unmet(star), null, queued_stunts > 0)
@@ -346,7 +367,7 @@ func _process(d: float) -> void:
 	# The last move is still flying after the queue empties.
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)
-	marker.visible = point != Vector3.ZERO and away > 0.7 and point.dot(eye.position.normalized()) > 0.35
+	marker.visible = point != Vector3.ZERO and (away > 0.7 or homing) and point.dot(eye.position.normalized()) > 0.35
 	if marker.visible: marker.position = point * (earth.R + maxf(earth.height(point), 0.0) + 5.0)
 	earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
 	if check_headline and not pops.heads.is_empty():

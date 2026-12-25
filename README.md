@@ -28,7 +28,7 @@ The first time, press **y** to let `npx` install it. PeekPal opens in **Plane**.
 
 **2. Give your agent a task,** such as running a test, and watch it work.
 
-In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop.
+In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop. Press **H** to fly home to your city, and again to move on. The first time, your system may ask for location permission.
 
 The music follows your work. **Q** brings in the airshow score. **M** mutes or unmutes music and engine together. Use **−** and **+** to adjust both.
 

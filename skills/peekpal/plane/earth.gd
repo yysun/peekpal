@@ -32,17 +32,27 @@ func begin() -> void:
 	var dir: Vector3 = goals.pick_random(); var side := dir.cross(Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1))).normalized()
 	way = [{"dir": dir, "head": side, "curve": 0.0, "far": R + HIGH + 4.0, "climb": 0.0}]; aim = dir
 
-func set_city(point: Vector3, distance: float) -> void:
+# `clear` is how far along the way stays as it is, for the planes and clouds ahead. Without `jump` the planes fly to the city.
+func set_city(point: Vector3, distance: float, clear: float, jump := true) -> void:
 	if point == city: return
 	city = point
 	# Move the route as a unit so the formation and camera keep their heading.
-	if city != Vector3.ZERO:
+	if city != Vector3.ZERO and jump:
 		var rotation_to_city := Basis(Quaternion(at(distance).normalized(), city))
 		for sample in way:
 			sample.dir = rotation_to_city * sample.dir
 			sample.head = rotation_to_city * sample.head
 		veer = 0.0
-	bend(0.0, distance + 6.0)
+	bend(0.0, clear)
+
+# The speed on the way to a city: gentle while turning, fast once it is ahead. Around it a slow one, or the tight circle would keep the planes on their side.
+func pace(want: float, s: float) -> float:
+	if city == Vector3.ZERO: return want
+	var dir := at(s).normalized()
+	var distance := dir.angle_to(city) * (R + HIGH)
+	if distance < ORBIT + 25.0: return minf(want, 2.5)
+	var facing := ahead(s).dot((city - dir * city.dot(dir)).normalized())
+	return maxf(want, minf((distance - ORBIT - 10.0) * 0.2, lerpf(8.0, 28.0, smoothstep(0.75, 0.98, facing))))
 
 # Far away, steer towards the city. Near it, turn onto a clockwise tangent.
 func home_curve(dir: Vector3, head: Vector3, right: Vector3) -> float:
@@ -50,7 +60,8 @@ func home_curve(dir: Vector3, head: Vector3, right: Vector3) -> float:
 	var bearing := atan2(city.dot(right), city.dot(head))
 	var tangent := atan2(16.0, distance - ORBIT)
 	var circle := smoothstep(50.0, 25.0, distance) / ORBIT
-	return clampf(angle_difference(tangent, bearing) * 0.12 + circle, -0.05, 0.07)
+	var most := lerpf(0.07, 0.03, smoothstep(50.0, 120.0, distance)) # A wide turn at speed.
+	return clampf(angle_difference(tangent, bearing) * 0.12 + circle, -minf(most, 0.05), most)
 
 # One unit further. The bend and the climb change slowly, as a sharp bend would throw the headline out of the picture.
 func grow() -> void:

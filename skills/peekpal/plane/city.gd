@@ -1,4 +1,4 @@
-# One permission-controlled fix per idle period. Never put coordinates in arguments or logs.
+# One permission-controlled fix per idle period or flight home. Never put coordinates in arguments or logs.
 extends RefCounted
 var idle := false
 var request := {}
@@ -28,6 +28,12 @@ func update(resting: bool) -> Vector3:
 			target = destination(request.stdio.get_line())
 		request.clear()
 	return target
+
+func waiting() -> bool: return target == Vector3.ZERO and not request.is_empty()
+
+# The last fix failed. Let the next update ask again.
+func retry() -> void:
+	if target == Vector3.ZERO and request.is_empty(): idle = false
 
 func cancel() -> void:
 	if not request.is_empty() and OS.is_process_running(request.pid): OS.kill(request.pid)
