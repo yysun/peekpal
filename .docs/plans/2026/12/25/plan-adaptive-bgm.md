@@ -8,7 +8,7 @@ Keep the existing synchronized player, original indexes and 1.875 s fade. Random
 - [x] Prepare level-matched Ogg tracks and check seams.
 ### 2. Rotate the score
 - [x] Implement in plane/music.gd, extend engine and export checks, and update docs/skill.md.
-- [ ] Run npm test and the adaptive BGM spec.
+- [x] Run npm test and the adaptive BGM spec.
 
 AR risk: low — localized reversible mix, no persistent changes.
 AR review round: 1; reviewer: not applicable
@@ -18,3 +18,5 @@ Godot 4.8 headless at 29.9 s yielded peaks 0.045 and 0.186 after crossing 30 s o
 Asset milestone 7413ec6. Loop and level checks passed.
 
 The user asked to keep the existing music and Side Street. Preserve all four source files unchanged. Apply Side Street’s 6.5 dB level correction during playback so the original recording stays intact. AR round 2, low risk, local review. AR passed: no blocking architecture flaws
+
+Playback milestone 39d1f91. Godot 4.8 engine, motion, imported tracks and suite passed. See done note for capture reruns.
