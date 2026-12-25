@@ -5,6 +5,7 @@
 ### Added
 
 - In live Plane, press **H** to fly home to your city and circle it. Press **H** again to move on.
+- Without a location, **H** and idle flight use the main city of your time zone.
 
 ## 2.1.0 - 2026-12-24
 

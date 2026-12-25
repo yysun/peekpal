@@ -3,6 +3,11 @@ extends RefCounted
 var idle := false
 var request := {}
 var target := Vector3.ZERO
+var label := HERE
+var zone := "" # Set by tests. Empty reads that of the system.
+var tried := false # The time zone is read once per flight.
+const HERE := "Your city"
+const Shell := preload("res://common/shell.gd")
 const Earth := preload("res://plane/earth.gd")
 
 static func destination(text: String) -> Vector3:
@@ -17,17 +22,66 @@ func update(resting: bool) -> Vector3:
 	if resting != idle:
 		idle = resting
 		target = Vector3.ZERO
+		label = HERE
+		tried = false
 		if not idle:
 			cancel()
 		elif DisplayServer.get_name() != "headless":
 			var name := "city.exe" if OS.get_name() == "Windows" else "PeekPal.app/Contents/MacOS/PeekPal"
 			var path := ProjectSettings.globalize_path("res://location/" + name)
-			if FileAccess.file_exists(path): request = preload("res://common/shell.gd").start(path)
+			if FileAccess.file_exists(path): request = Shell.start(path)
 	if not request.is_empty() and not OS.is_process_running(request.pid):
 		if OS.get_process_exit_code(request.pid) == 0:
 			target = destination(request.stdio.get_line())
 		request.clear()
+	if idle and target == Vector3.ZERO and request.is_empty() and not tried:
+		tried = true
+		use_zone(system_zone() if zone == "" else zone)
 	return target
+
+# Without a fix, the main city of the system's time zone. It needs no permission and no network.
+func use_zone(from: String) -> void:
+	var found := zone_city(from)
+	if found.is_empty(): return
+	label = found[0]
+	target = Earth.spot(found[1], found[2])
+
+static func system_zone() -> String:
+	if OS.get_name() == "Windows":
+		var output := []
+		if Shell.run(OS.get_environment("SystemRoot").path_join("System32/tzutil.exe"), ["/g"], output) != 0: return ""
+		return output[0].strip_edges().trim_suffix("_dstoff")
+	var folder := DirAccess.open("/etc")
+	return folder.read_link("localtime").get_slice("zoneinfo/", 1) if folder != null else ""
+
+# Name, latitude and longitude. Empty for a zone without a city, such as UTC.
+static func zone_city(zone: String) -> Array:
+	var windows: Dictionary = preload("res://plane/zones.gd").CITIES
+	if windows.has(zone): return windows[zone]
+	var found := table_city(zone)
+	if not found.is_empty(): return found
+	# An older name, such as Asia/Calcutta, links to the current one.
+	for line in read("tzdata.zi"):
+		if line.begins_with("L ") and line.ends_with(" " + zone): return table_city(line.get_slice(" ", 1))
+	return []
+
+# The system's own list has lines such as "CA +4339-07923 America/Toronto", with tabs between.
+static func table_city(zone: String) -> Array:
+	for line in read("zone.tab"):
+		var fields := line.split("\t")
+		if line.begins_with("#") or fields.size() < 3 or fields[2] != zone: continue
+		var split := maxi(fields[1].rfind("+"), fields[1].rfind("-"))
+		return [zone.get_file().replace("_", " "), degrees(fields[1].left(split), 2), degrees(fields[1].substr(split), 3)]
+	return []
+
+static func read(name: String) -> PackedStringArray:
+	var path := "/usr/share/zoneinfo/" + name
+	return FileAccess.get_file_as_string(path).split("\n") if FileAccess.file_exists(path) else PackedStringArray()
+
+# Degrees and minutes after a sign. Seconds do not matter here.
+static func degrees(text: String, digits: int) -> float:
+	var size := text.substr(1, digits).to_float() + text.substr(1 + digits, 2).to_float() / 60.0
+	return -size if text.begins_with("-") else size
 
 func waiting() -> bool: return target == Vector3.ZERO and not request.is_empty()
 

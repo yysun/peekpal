@@ -11,6 +11,7 @@ func run() -> void:
 	var scene = host.view
 	var earth = scene.earth
 	var plane = scene.star
+	scene.city.zone = "UTC" # No city, so only a location counts.
 	scene.awake = 1.0
 	scene.awake_to = 1.0
 	for bad in ["", "denied", "91 0", "0 -181", "bad 1"]:
@@ -41,6 +42,13 @@ func run() -> void:
 	var start: float = plane.s
 	for i in 80: scene._process(0.1)
 	if scene.away < 0.95 or plane.s <= start or scene.marker.visible or earth.city != Vector3.ZERO: quit(11); return
+	# Without a fix, the time zone gives idle flight its city.
+	scene.display_headline("Work resumed")
+	scene._process(0.1)
+	scene.city.zone = "Tokyo Standard Time"
+	scene.idle = 91
+	for i in 80: scene._process(0.1)
+	if earth.city != earth.spot(35.6, 139.7) or scene.marker.text != "●  Tokyo" or not scene.marker.visible: quit(12); return
 	scene.switch_view(true)
 	scene.idle = 100
 	scene._process(0.1)

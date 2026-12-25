@@ -1,5 +1,7 @@
 # H flies the planes to the user's city without a jump, circles it while work goes on, and H again lets them go.
 extends SceneTree
+const STEP := 1.0 / 15.0
+const City := preload("res://plane/city.gd")
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -18,10 +20,30 @@ func run() -> void:
 	var earth = scene.earth
 	scene.awake = 1.0
 	scene.awake_to = 1.0
-	# No location: say so and keep flying.
+	# No location: the time zone names a city. Without one of those, H says so and the planes fly on.
+	for bad in ["", "UTC", "Etc/UTC", "Nowhere/Else"]: if not City.zone_city(bad).is_empty(): quit(9); return
+	var windows := City.zone_city("Tokyo Standard Time")
+	if windows != ["Tokyo", 35.6, 139.7]: print(windows); quit(10); return
+	for known in load("res://plane/zones.gd").CITIES.values():
+		if known.size() != 3 or absf(known[1]) > 90 or absf(known[2]) > 180: quit(11); return
+	if OS.get_name() != "Windows":
+		for one in [["America/Toronto", "Toronto", 43.65, -79.38], ["America/Argentina/Buenos_Aires", "Buenos Aires", -34.6, -58.45], ["Asia/Calcutta", "Kolkata", 22.53, 88.37]]:
+			var found := City.zone_city(one[0])
+			if found.is_empty() or found[0] != one[1] or absf(found[1] - one[2]) > 0.02 or absf(found[2] - one[3]) > 0.02: print(found); quit(12); return
+	scene.city.zone = "UTC"
 	press()
 	scene._process(0.03)
 	if scene.homing or earth.city != Vector3.ZERO or not scene.foot.text.begins_with("Cannot find your city"): quit(1); return
+	scene.city.zone = ""
+	var here_zone := City.zone_city(City.system_zone())
+	print("system zone city ", here_zone)
+	press()
+	scene._process(0.03)
+	if not here_zone.is_empty():
+		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.marker.text != "●  " + here_zone[0]: quit(13); return
+		press()
+		scene._process(0.03)
+		if scene.city.label != City.HERE or earth.city != Vector3.ZERO: quit(14); return
 	for id in ["one", "two", "three"]: scene.act.receive("turn.started", {"turn": id, "app": "codex"})
 	for i in 200: scene._process(0.03)
 	for toward in [0.02, 0.5, 1.5, 3.1]:
@@ -38,25 +60,25 @@ func run() -> void:
 		var most := 0.0
 		while seconds < 90.0:
 			var before: Array = scene.planes.map(func(p): return p.position)
-			scene._process(1.0 / 30.0)
-			seconds += 1.0 / 30.0
+			scene._process(STEP)
+			seconds += STEP
 			top = maxf(top, plane.speed)
 			for i in before.size(): if scene.planes[i].visible: most = maxf(most, scene.planes[i].position.distance_to(before[i]))
 			if absf(earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH) - earth.ORBIT) < 4.0 and plane.speed < 8.0: break
 		print("home from ", toward, " in ", snappedf(seconds, 0.1), " s, top speed ", snappedf(top, 0.1), ", largest step ", snappedf(most, 0.01))
 		if seconds >= 90.0: quit(3); return
-		if most > 2.0: quit(4); return
+		if most > 3.0: quit(4); return
 		# News and work do not call it away.
 		scene.display_headline("Work goes on")
-		for i in 900: scene._process(1.0 / 30.0)
+		for i in 500: scene._process(STEP)
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
 		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return
 		press()
 		var last: Vector3 = plane.position
-		scene._process(1.0 / 30.0)
+		scene._process(STEP)
 		if scene.homing or earth.city != Vector3.ZERO or scene.marker.visible or scene.foot.text.contains("home") or plane.position.distance_to(last) > 1.0: quit(6); return
-		for i in 300: scene._process(1.0 / 30.0)
+		for i in 100: scene._process(STEP)
 	# A replay ends the flight, and H does nothing there.
 	scene.city.idle = true
 	scene.city.target = Vector3.UP

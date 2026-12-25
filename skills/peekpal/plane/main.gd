@@ -49,7 +49,6 @@ func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
 	earth = load("res://plane/earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
 	star = hire("codex"); star.join(null, star, true); star.speed = star.GLIDE
-	marker.text = "●  Your city"
 	marker.font = bold
 	marker.font_size = 38
 	marker.outline_size = 12
@@ -351,7 +350,7 @@ func _process(d: float) -> void:
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
 	if homing and point == Vector3.ZERO and not city.waiting():
 		homing = false
-		foot.text = "Cannot find your city · check location permission"
+		foot.text = "Cannot find your city by location or time zone"
 	elif homing != was_homing or searching != (homing and city.waiting()): update_count()
 	was_homing = homing
 	# Wait for the globe before relocating. A late fix can arrive after zooming out.
@@ -368,6 +367,7 @@ func _process(d: float) -> void:
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)
 	marker.visible = point != Vector3.ZERO and (away > 0.7 or homing) and point.dot(eye.position.normalized()) > 0.35
+	marker.text = "●  " + city.label
 	if marker.visible: marker.position = point * (earth.R + maxf(earth.height(point), 0.0) + 5.0)
 	earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
 	if check_headline and not pops.heads.is_empty():

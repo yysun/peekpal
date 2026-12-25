@@ -93,13 +93,13 @@ When Claude’s app keeps a plan, every view shows the current step under the ac
 
 ## Fly home
 
-Press **H** in live Plane to fly home. The planes turn toward your approximate location, speed up on the way and circle **Your city**. The far side of the globe takes about 40 seconds. They stay there while work goes on, until you press **H** again or start a replay. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, the bottom line says so and the planes keep to their route.
+Press **H** in live Plane to fly home. The planes turn toward your approximate location, speed up on the way and circle **Your city**. The far side of the globe takes about 40 seconds. They stay there while work goes on, until you press **H** again or start a replay. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
 
 ## Idle flight
 
 After 90 quiet seconds in live Plane, the camera pulls back. PeekPal requests a single approximate device location for that idle period. With permission, the plane appears over **Your city** as the globe comes into view, then circles the marker until activity resumes. If the location arrives later, the plane moves there as soon as it is available. Replay never requests a location.
 
-The location helper rounds latitude and longitude to one decimal place. PeekPal keeps the destination in memory for the idle flight and does no city-name or IP lookup. If permission is denied, the fix is stale or inaccurate, or the helper is unavailable, the plane continues its usual flight. Building the optional helper on macOS requires Xcode or its Command Line Tools.
+The location helper rounds latitude and longitude to one decimal place. PeekPal keeps the destination in memory for the idle flight and does no city-name or IP lookup. If permission is denied, the fix is stale or inaccurate, or the helper is unavailable, the plane goes to the main city of your system’s time zone, as with **H**. If the zone has no city, it continues its usual flight. Building the optional helper on macOS requires Xcode or its Command Line Tools.
 
 ## Replay
 
