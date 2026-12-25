@@ -108,7 +108,7 @@ func run():
 	assert(is_equal_approx(k.volume_linear, 0.4))
 	host.settings.write("voice", 70)
 	assert(is_equal_approx(k.volume_linear, 0.7))
-	assert(k.sound.size() == 96000)
+	await until(func(): return k.sound.size() == 96000)
 	host._unhandled_key_input(key)
 	assert(k.playing and k.fade.is_running())
 	assert(not host.speech.enabled)
@@ -248,7 +248,7 @@ func run():
 	q.available = true
 	host.settings.write("speaker", "qwen")
 	s.speak("Endless.")
-	await until(func(): return q.playing)
+	await until(func(): return q.sound.size() == 96000)
 	q.spent = 91.0
 	await until(func(): return not q.available)
 	assert(not s.busy() and s.engine() == "system")
