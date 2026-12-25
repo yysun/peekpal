@@ -45,6 +45,12 @@ When you select a model, the skill restores the JSON story once. If it is missin
 
 A meaningful update changes up to two workstreams. Four stay on screen across turns. Living Type shows what changed and what remains open. Other views show the short topic labels. The **Ollama** footer marks generated content, which can be inaccurate. Routine updates refresh the headline and leave the four topics unchanged. A failed request leaves the previous display in place. The headline has one source. While a model is on, it is always Ollama’s, and the footer shows **Ollama**. When an agent’s answer ends with a question to you, the headline is that question, word for word, until a later story replaces it. With **No Ollama** it is what your agents say, as they say it. With no saved story, the headline starts empty. In Living Type, [your message](#your-messages-on-screen) takes its place until the next headline arrives. The topics stay. Changing models starts again from saved history. Losing access or withdrawing sessions clears the current story. Replay uses the original progress and token figures still refer to Claude Code and Codex activity.
 
+### Spoken headlines on macOS
+
+With Kokoro installed, press **V** to turn local speech on or off for this project. Speech starts off. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use the American English voice `af_heart`. Each line is read when its headline appears, and interrupts the previous one. **M** and the sound settings do not change the voice. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
+
+For the optional local setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.
+
 ## Install
 
 The skill is the folder [skills/peekpal](../skills/peekpal). It needs [Node.js](https://nodejs.org/) 18 or later, and no checkout, npm install or additional model.
@@ -116,7 +122,7 @@ The location helper rounds latitude and longitude to one decimal place. PeekPal 
 
 ## Replay
 
-Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. **Space** pauses or resumes. Drag the slider to seek. **Escape** or **Live** returns to current activity. Live monitoring continues while replay is open. Replay uses local event timestamps, up to 5,000 recent events per session and up to 900 per playback. A partial replay is marked. No previous-visit tracking or automatic playback.
+Use **1**, **2**, **3** or the bottom controls for the last hour, day or week. **Space** pauses or resumes. Drag the slider to seek. **Escape** or **Live** returns to current activity. Live monitoring continues while replay is open. With speech enabled, replay reads the displayed progress headlines and waits for each spoken line to finish. Space pauses the voice too. Seeking skips intervening headlines. Press **V** to turn speech off and restore the usual replay pace. Replay uses local event timestamps, up to 5,000 recent events per session and up to 900 per playback. A partial replay is marked. No previous-visit tracking or automatic playback.
 
 ## Your messages on screen
 
