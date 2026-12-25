@@ -112,5 +112,10 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	# Afterwards it comes back without a code.
 	phone.lost()
 	await until(func(): return not share.paired)
+	# Alone for a while, its camera shows the whole Earth. Reconnecting brings it back, also without a headline.
+	phone.view.idle = 1000.0
+	phone.view.rest = 1.0
 	await until(func(): return share.paired and phone.state != "")
+	assert(phone.view.pops.heads.is_empty())
+	await until(func(): return phone.view.rest == 0.0)
 	assert(share.candidate == "" and not phone.confirm.visible)

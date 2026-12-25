@@ -122,7 +122,7 @@ sequenceDiagram
 ```
 
 - **After a Mac restart**, reopen the same shortcut. No login item runs. Either device can open first. There is no 30-minute session limit.
-- **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
+- **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. After 90 seconds without activity the camera shows the whole Earth. It returns behind the plane on reconnect. Missed events do not replay.
 ### Force a fresh connection
 
 Use either device if the display looks stuck, even when it says **Live**. You only need one of these actions.

@@ -327,7 +327,9 @@ func _process(_dt: float) -> void:
 			forget.hide()
 			reconnect.text = "Reconnect"
 			reconnect.show()
-			if state == "": socket.send_text("mirror1")
+			if state == "":
+				socket.send_text("mirror1")
+				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
 			state = packet
 			if state != "watching": clear_activity()
 			view.foot.text = {"watching":"Live · Workspace","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}[state]
