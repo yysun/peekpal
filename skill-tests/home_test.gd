@@ -1,4 +1,4 @@
-# H flies the planes to the user's city without a jump, circles it while work goes on, and H again lets them go.
+# H flies the planes to the user's city without a jump, circles it once and flies on. H again lets them go early.
 extends SceneTree
 const STEP := 1.0 / 15.0
 const City := preload("res://plane/city.gd")
@@ -70,15 +70,31 @@ func run() -> void:
 		if most > 3.0: quit(4); return
 		# News and work do not call it away.
 		scene.display_headline("Work goes on")
-		for i in 500: scene._process(STEP)
+		for i in 300: scene._process(STEP)
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
 		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return
 		# Without work it still flies and sounds like it.
 		if toward == 3.1:
 			for id in ["one", "two", "three"]: scene.act.receive("turn.finished", {"turn": id, "app": "codex", "outcome": "completed", "total": {"elapsedMs": 1000, "tools": {"finished": 0}}})
-			for i in 300: scene._process(STEP)
+			for i in 120: scene._process(STEP)
 			if scene.act.busy > 0.05 or plane.speed < 4.0 or plane.now.engine < 0.9 or scene.music.target != scene.music.WORKING: print("rests at home ", plane.speed, " ", plane.now.engine); quit(9); return
+			# Once around, then on again by itself, and to rest.
+			var more := 0.0
+			var there: Vector3 = plane.position
+			while scene.homing and more < 60.0:
+				there = plane.position
+				scene._process(STEP)
+				more += STEP
+			print("flies on after ", snappedf(more, 0.1), " s more")
+			if more < 5.0 or more >= 60.0 or plane.position.distance_to(there) > 1.0: quit(15); return
+			for i in 300:
+				there = plane.position
+				scene._process(STEP)
+				if plane.position.distance_to(there) > 1.0: quit(15); return
+			if scene.homing or earth.city != Vector3.ZERO or scene.foot.text.contains("home") or scene.foot.text.contains("Cannot") or plane.speed > 1.2 or scene.music.target != scene.music.IDLE: print("no rest ", plane.speed, " ", scene.foot.text); quit(16); return
+			press() # Away again, for the end that H brings below.
+			scene._process(STEP)
 		press()
 		var last: Vector3 = plane.position
 		scene._process(STEP)

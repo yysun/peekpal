@@ -136,7 +136,7 @@ For each project it also saves whether Claude Code or Codex started work last, s
 
 ## Fly home
 
-Press **H** in live Plane to fly home. Unless you chose another home in [Settings](#settings), the planes turn toward your approximate location, speed up on the way and lean into a wide circle around **Your city**. This looks and sounds like work, also when no agent does any. The far side of the globe takes about 40 seconds. They stay there while work goes on, until you press **H** again or start a replay. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
+Press **H** in live Plane to fly home. Unless you chose another home in [Settings](#settings), the planes turn toward your approximate location, speed up on the way and lean into a wide circle around **Your city**. This looks and sounds like work, also when no agent does any. The far side of the globe takes about 40 seconds. They circle it once and fly on by themselves. Press **H** again to leave earlier. A replay ends the flight too. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
 
 ## Idle flight
 

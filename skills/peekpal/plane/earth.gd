@@ -55,6 +55,8 @@ func pace(want: float, s: float) -> float:
 	var facing := ahead(s).dot((city - dir * city.dot(dir)).normalized())
 	return maxf(want, minf((distance - ORBIT - 10.0) * 0.2, lerpf(8.0, 28.0, smoothstep(0.75, 0.98, facing))))
 
+func circling(s: float) -> bool: return city != Vector3.ZERO and absf(at(s).normalized().angle_to(city) * (R + HIGH) - ORBIT) < 4.0
+
 # Far away, steer towards the city. Near it, turn onto a clockwise tangent.
 func home_curve(dir: Vector3, head: Vector3, right: Vector3) -> float:
 	var distance := dir.angle_to(city) * (R + HIGH)

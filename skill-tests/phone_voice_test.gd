@@ -159,6 +159,13 @@ func run() -> void:
 	for bad in [null, "Rome", ["Rome", 95.0, 0.0], ["", 1.0, 1.0], ["Rome", "x", 1.0]]: assert(not City.valid(bad))
 	if phone.view.homing: phone.go_home.pressed.emit()
 	await until(func(): return not phone.view.homing and not phone.view.foot.text.contains("home"))
+	# A flight that ends by itself after its lap is not a lost one.
+	phone.view.city.given = ["Montreal", 45.5, -73.6]
+	phone.go_home.pressed.emit()
+	await until(func(): return phone.view.foot.text.contains("flying home to Montreal"))
+	phone.view.fly_home()
+	for i in 5: await process_frame
+	assert(phone.go_home.text == "Fly home" and not phone.view.foot.text.contains("city") and not phone.view.foot.text.contains("home"))
 	phone.view.city.given = []
 	phone.view.city.zone = "UTC"
 	phone.view.city.reset()

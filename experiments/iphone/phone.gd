@@ -112,7 +112,7 @@ func _ready() -> void:
 		one[0].offset_bottom = -48
 	go_home.pressed.connect(func():
 		view.fly_home()
-		lost_way = -1 if view.homing else 0)
+		lost_way = 0)
 	reconnect.pressed.connect(retry_now)
 	if OS.get_name() == "iOS":
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
@@ -266,7 +266,9 @@ func _input(e: InputEvent) -> void:
 func show_status() -> void:
 	var song: String = "   ·   ♪ " + view.music.NAMES[view.music.current].capitalize() if settings.gain("music") > 0.0 else ""
 	var flight: String = view.flight_note()
-	if lost_way < 0 and not view.homing: lost_way = Time.get_ticks_msec() + 5000
+	if view.no_home:
+		view.no_home = false
+		lost_way = Time.get_ticks_msec() + 5000
 	if lost_way > Time.get_ticks_msec(): flight = "cannot find your city"
 	view.foot.text = STATUS[state] + ("   ·   " + flight if flight != "" else "") + song
 

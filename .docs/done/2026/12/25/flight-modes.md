@@ -2,7 +2,7 @@
 
 ## Summary
 
-`plane/modes.gd` holds speed, engine, propeller and music for idle, work and the stunt show. `mode()` in `plane/main.gd` picks the row. Flying home is work, so it no longer slows to idle speed near the city, and the planes lean into a wider circle there. The stunt show now flies at working speed also when no agent works.
+`plane/modes.gd` holds speed, engine, propeller and music for idle, work and the stunt show. `mode()` in `plane/main.gd` picks the row. The flight home ends by itself after one lap around the city. It is work, so it no longer slows to idle speed near the city, and the planes lean into a wider circle there. The stunt show now flies at working speed also when no agent works.
 
 ## Verification
 
@@ -17,7 +17,7 @@
 | Home, no agent working | 4.6 around the city | 1.0 | 31 | 26° | Working |
 | Idle again | 0.8 | 0.13 | 12 | 0° | Idle |
 
-- From the far side of the globe the circle is reached in 37 s. It took 67 s before without work.
+- From the far side of the globe the circle is reached in 37 s and left again after one lap, 38 s later. Reaching it took 67 s before without work.
 - At the start and end of all 32 stunts the wings turn 0.2° or less in one frame. Speed, engine and propeller change by at most about 1.5% of their range in one frame while the mode changes.
 
 VR passed: all acceptance criteria complete

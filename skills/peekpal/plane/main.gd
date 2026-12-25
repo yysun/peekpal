@@ -158,7 +158,9 @@ func display_headline(text: String, points := [], _about := "") -> void:
 var show_moves := preload("res://plane/stunts.gd").new()
 var queued_stunts := 0
 var airshow := false
-var homing := false # H: fly to the user's city and circle it until H again.
+var homing := false # H: fly to the user's city, once around it, and on again. H ends it early.
+var lap := 0.0 # How far they have come around it.
+var no_home := false # The last flight home found no city.
 var clicked: Node3D
 var pressed_at: Vector2
 
@@ -221,6 +223,8 @@ func from_star(at: Vector2) -> Vector3:
 func fly_home() -> void:
 	homing = not homing
 	if homing: city.retry()
+	lap = 0.0
+	no_home = false
 	idle = 0.0
 
 # Wait for ongoing moves to finish, then start everyone on the same frame.
@@ -390,6 +394,7 @@ func _process(d: float) -> void:
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
 	if homing and point == Vector3.ZERO and not city.waiting():
 		homing = false
+		no_home = true
 		foot.text = "Cannot find your city by location or time zone"
 	elif homing != was_homing or homing and before != [city.waiting(), city.label]: update_count()
 	was_homing = homing
@@ -398,12 +403,17 @@ func _process(d: float) -> void:
 	if not homing and point != Vector3.ZERO and point != earth.city:
 		for p in planes:
 			for line in p.tips: line.clear()
-	if point != earth.city: earth.set_city(point, star.s, settled(), not homing)
+	if point != earth.city:
+		lap = 0.0
+		earth.set_city(point, star.s, settled(), not homing)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	if queued_stunts > 0: formation_stunt()
 	var how := mode()
 	star.step(d, awake, pops.unmet(star), null, how, queued_stunts > 0)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, queued_stunts > 0)
+	if homing and earth.circling(star.s):
+		lap += star.speed * d
+		if lap > TAU * earth.ORBIT: fly_home()
 	# The last move is still flying after the queue empties.
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)

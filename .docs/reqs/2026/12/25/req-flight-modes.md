@@ -15,7 +15,7 @@ The view is in one of three modes, and everything follows it. Flying home is wor
 - [x] Speed, engine, propeller and music for idle, work and the stunt show stand in one table. One place decides the mode. Turns follow from the speed.
 - [x] While a turn runs, or while the planes fly home, the mode is work. During the stunt show it is show. Otherwise it is idle.
 - [x] With no agent working, flying home and circling has the speed, engine, propeller and music of work. The planes lean clearly into the circle, without flying on their side.
-- [x] After flying on, everything returns to idle.
+- [x] The flight home ends by itself after one lap around the city. Then the planes fly on, and everything returns to idle if no agent works. Asked for on 25 December 2026, after a first version circled until told to leave.
 - [x] Stunts start and end smoothly, also when the mode changes in the middle of one. Asked for during the work.
 - [x] Mac and iPhone behave the same, for Codex and Claude Code.
 - [x] Idle and working flight on the way between countries keep their speed, sound and music.
