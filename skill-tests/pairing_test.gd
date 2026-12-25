@@ -12,7 +12,7 @@ class Phone extends "res://phone.gd":
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(25.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
+	create_timer(35.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
 
 func click(at: Vector2) -> void:
 	for down in [true, false]:
@@ -118,4 +118,15 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	await until(func(): return share.paired and phone.state != "")
 	assert(phone.view.pops.heads.is_empty())
 	await until(func(): return phone.view.rest == 0.0)
+
+	# Reconnect leaves the picture alone while live. A tap brings it back for a moment, and a loss for good.
+	assert(phone.state == "waiting" and phone.reconnect.visible)
+	share.status("watching", 1)
+	await until(func(): return phone.state == "watching" and not phone.reconnect.visible)
+	await click(Vector2(600, 300))
+	await until(func(): return phone.reconnect.visible)
+	await until(func(): return not phone.reconnect.visible)
+	assert(phone.state == "watching")
+	phone.lost()
+	assert(phone.reconnect.visible)
 	assert(share.candidate == "" and not phone.confirm.visible)

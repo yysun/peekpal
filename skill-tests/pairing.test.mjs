@@ -18,7 +18,7 @@ test('the viewer stays usable while the iPhone pairs with one tap', { skip: proc
   writeFileSync(link, readFileSync(link, 'utf8').replace('47631', port))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'pairing_test.gd'), '--',
-    '--project=' + project, '--view=plane'], { env, encoding: 'utf8', timeout: 30000 })
+    '--project=' + project, '--view=plane'], { env, encoding: 'utf8', timeout: 45000 })
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:|can't grab focus/)
   assert.match(stdout, /^pairing window passed$/m, stdout + stderr)
 })

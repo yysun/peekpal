@@ -127,7 +127,7 @@ sequenceDiagram
 
 Use either device if the display looks stuck, even when it says **Live**. You only need one of these actions.
 
-- **iPhone** — Tap **Reconnect** at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
+- **iPhone** — While **Live**, tap the screen to show **Reconnect** for five seconds. Tap it at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
 - **Mac** — Click **iPhone connected** or **iPhone waiting** at the top, then **Reconnect**. This restarts the Wi-Fi listener and advertises the workspace again. Leave the phone open. If sharing is paused, resume it first.
 
 Both actions keep your saved pairing. Look for **Live · Workspace** and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the Mac and **Forget Mac** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.

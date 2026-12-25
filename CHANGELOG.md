@@ -16,6 +16,7 @@
 - The iPhone pairing window no longer blocks the viewer. It opens at the bottom right, and settings, views and keys keep working beside it.
 - Pairing an iPhone takes one confirmation, on the phone. The Mac shows the code as soon as you click **Pair iPhone**.
 - The iPhone’s camera returns behind the plane when it reconnects.
+- The iPhone hides **Reconnect** while live. Tap the screen to show it.
 - Starting the voice no longer freezes a window on its old headline, without replay controls or iPhone sharing.
 - Voyage shows the start of your messages by default, as Plane does. Choose **Cue** for only "go!".
 

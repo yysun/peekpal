@@ -16,6 +16,7 @@ var reconnect := Button.new()
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
+var peek := 0 # Until then Reconnect shows while live, after a tap.
 var cache := ""
 var token := ""
 var ping := 0
@@ -238,9 +239,14 @@ func discover(now: int) -> void:
 func footer() -> void:
 	pass
 
+# The button appears in the next frame, so this tap cannot press it.
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: peek = Time.get_ticks_msec() + 5000
+
 func _process(_dt: float) -> void:
 	voice.play_on()
 	var now := Time.get_ticks_msec()
+	if state == "watching": reconnect.visible = now < peek
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
