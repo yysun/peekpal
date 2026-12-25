@@ -24,9 +24,8 @@ var here := 0.0 # 0 is gone, 1 has joined.
 var clock := randf() * 10.0
 var body := Node3D.new()
 # Only the model leaves the flight path. The camera follows the parent.
-const DURATION := {"waggle":1.65, "barrel":2.5, "loop":3.4, "corkscrew":3.2, "four_point":3.0}
-const SHOW := ["corkscrew", "loop", "four_point", "barrel"]
-var next_move := 0
+const Stunts := preload("res://plane/stunts.gd")
+var show_moves: Stunts
 var requested := false
 var stunt := ""
 var pending := ""
@@ -113,9 +112,8 @@ func perform(move: String) -> void:
 	if move == stunt or pending == "loop": return
 	if move == "loop" or pending == "": pending = move
 
-func start_manual(index: int) -> void:
-	stunt = SHOW[index]
-	next_move = (index + 1) % SHOW.size()
+func start_manual(move: String) -> void:
+	stunt = move
 	requested = false
 	elapsed = 0.0
 
@@ -127,7 +125,7 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 		if wait_for_group or here < 0.95: return
 		# Keep one tap during a stunt without displacing a command milestone.
 		if requested and pending != "loop":
-			start_manual(next_move)
+			start_manual(show_moves.draw())
 		else:
 			if pending == "" or (cooldown > 0.0 and not requested): return
 			stunt = pending
@@ -135,26 +133,9 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 			elapsed = 0.0
 		print("stunt ", stunt)
 	elapsed += d
-	var t: float = minf(elapsed / DURATION[stunt], 1.0)
-	var angle := TAU * smoothstep(0.0, 1.0, t)
-	var lift := 1.0 - cos(angle)
-	match stunt:
-		"waggle":
-			body.rotation.z += 0.48 * sin(2.0 * TAU * t) * pow(sin(PI * t), 2)
-		"barrel":
-			body.position = Vector3(0.85 * sin(angle), 0.65 * lift, -0.4 * lift)
-			body.rotation.z -= angle
-		"corkscrew":
-			body.position = Vector3(-1.5 * sin(angle), 1.25 * lift, -0.65 * lift)
-			body.rotation.z += 2.0 * angle
-		"four_point":
-			# Hold each quarter turn briefly, including inverted flight.
-			var quarter := t * 4.0
-			body.rotation.z -= PI * 0.5 * (floorf(quarter) + smoothstep(0.1, 0.9, fmod(quarter, 1.0)))
-			body.position.y = 0.55 * lift
-		"loop":
-			body.position = Vector3(0, 1.95 * lift, -1.95 * sin(angle) - 0.8 * lift)
-			body.rotation = Vector3(angle, 0, cruise * (1.0 - 0.5 * lift))
+	var duration: float = 1.65 if stunt == "waggle" else Stunts.DURATION[stunt]
+	var t := minf(elapsed / duration, 1.0)
+	Stunts.pose(body, stunt, t, cruise)
 	if t >= 1.0:
 		print("completed ", stunt)
 		stunt = ""

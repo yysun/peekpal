@@ -335,30 +335,60 @@ func manual_moves(host) -> bool:
 	var other = scene.pilot("wingman")
 	other.cooldown = 10.0
 	click_at(wing)
-	for move in ["corkscrew", "loop", "four_point", "barrel"]:
+	var seen := []
+	var total: int = scene.show_moves.DURATION.size()
+	for i in total:
 		scene._process(0.01)
-		print("Manual ", move, " got ", plane.stunt)
-		if plane.stunt != move: return false
-		if move == "corkscrew":
+		var move: String = plane.stunt
+		print("Manual ", i, " ", move)
+		if not scene.show_moves.DURATION.has(move) or seen.has(move): return false
+		seen.append(move)
+		if i == 0:
 			if other.stunt != "": return false
 		elif other.stunt != move or other.elapsed != plane.elapsed: return false
-		if move != "barrel": root.push_input(space, true)
-		for frame in 120:
+		if i + 1 < total: root.push_input(space, true)
+		for frame in 160:
 			scene._process(1.0 / 30.0)
-			if move == "corkscrew":
+			if i == 0:
 				if other.stunt != "": return false
 			elif other.stunt != plane.stunt or other.elapsed != plane.elapsed: return false
-			for side in [-2.35, 2.35]:
-				if not scene.eye.is_position_in_frustum(plane.body.to_global(Vector3(side, 0, 0))): return false
+			for point in [Vector3.LEFT * 2.35, Vector3.RIGHT * 2.35, Vector3.FORWARD * 1.8, Vector3.BACK * 1.8]:
+				if not scene.eye.is_position_in_frustum(plane.body.to_global(point)):
+					print("Clipped ", move, " frame ", frame, " point ", point)
+					return false
 			if plane.stunt == "": break
 		if plane.stunt != "" or not plane.body.position.is_zero_approx(): return false
+	if scene.show_moves.draw() == seen.back(): return false
+	var queue := InputEventKey.new()
+	queue.keycode = KEY_Q
+	queue.pressed = true
+	root.push_input(queue, true)
+	seen.clear()
+	for i in total:
+		scene._process(0.01)
+		if scene.queued_stunts != total - i - 1 or plane.stunt in seen: return false
+		if plane.stunt != other.stunt or not scene.show_moves.DURATION.has(plane.stunt): return false
+		seen.append(plane.stunt)
+		for frame in 60:
+			scene._process(0.1)
+			if plane.stunt != other.stunt: return false
+			if plane.stunt == "": break
+		if plane.stunt != "": return false
+	root.push_input(queue, true)
+	scene._process(0.01)
+	var active: String = plane.stunt
+	root.push_input(queue, true)
+	scene._process(0.01)
+	if scene.queued_stunts != 0 or active == "" or plane.stunt != active: return false
+	root.push_input(queue, true)
 	var was_up: bool = host.client.up
 	host.client.up = true
 	host.replay.playing = true
 	host.replay.switch_view.emit(true)
 	root.push_input(space, true)
-	if not host.replay.paused or scene.formation_requested: return false
+	root.push_input(queue, true)
+	if not host.replay.paused or scene.queued_stunts != 0: return false
 	host.replay.go_live()
 	host.client.up = was_up
 	root.push_input(space, true)
-	return scene.formation_requested
+	return scene.queued_stunts == 1

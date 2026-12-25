@@ -155,14 +155,20 @@ func display_headline(text: String, points := [], _about := "") -> void:
 	pops.headline({"head":text, "streams":points})
 	check_headline = true
 
-var formation_requested := false
+var show_moves := preload("res://plane/stunts.gd").new()
+var queued_stunts := 0
 var clicked: Node3D
 var pressed_at: Vector2
 
 func _unhandled_input(e: InputEvent) -> void:
 	if past.visible or OS.has_feature("movie"): return
-	if e is InputEventKey and e.keycode == KEY_SPACE and e.pressed and not e.echo:
-		formation_requested = true
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_SPACE:
+			queued_stunts = maxi(1, queued_stunts)
+		elif e.keycode == KEY_Q and e.get_modifiers_mask() == 0:
+			queued_stunts = 0 if queued_stunts > 0 else show_moves.DURATION.size()
+		else:
+			return
 		idle = 0.0
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseMotion and clicked != null:
@@ -189,13 +195,16 @@ func _unhandled_input(e: InputEvent) -> void:
 func formation_stunt() -> void:
 	for p in planes:
 		if p.visible and (p.stunt != "" or p.spin > 0.0): return
-	var index: int = star.next_move
+	# A full show starts a fresh shuffle, even after a few solo tricks.
+	if queued_stunts == show_moves.DURATION.size(): show_moves.remaining.clear()
+	var move := show_moves.draw()
+	idle = 0.0
 	for p in planes:
-		if p.visible: p.start_manual(index)
-	formation_requested = false
+		if p.visible: p.start_manual(move)
+	queued_stunts -= 1
 
 func switch_view(back: bool) -> void:
-	formation_requested = false
+	queued_stunts = 0
 	clicked = null
 	if pops != live: pops.queue_free()
 	pops = air() if back else live
@@ -221,7 +230,7 @@ func now() -> Node2D: return past if past.visible else act
 # --- Who flies
 
 func hire(app: String) -> Node3D:
-	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
+	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves; p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
 
 func pilot(id) -> Node3D:
 	for p in planes: if p.turn == id: return p
@@ -328,9 +337,9 @@ func _process(d: float) -> void:
 			for line in p.tips: line.clear()
 	earth.set_city(point, star.s)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
-	if formation_requested: formation_stunt()
-	star.step(d, awake, pops.unmet(star), null, formation_requested)
-	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, formation_requested)
+	if queued_stunts > 0: formation_stunt()
+	star.step(d, awake, pops.unmet(star), null, queued_stunts > 0)
+	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, queued_stunts > 0)
 	film(d)
 	marker.visible = point != Vector3.ZERO and away > 0.7 and point.dot(eye.position.normalized()) > 0.35
 	if marker.visible: marker.position = point * (earth.R + maxf(earth.height(point), 0.0) + 5.0)

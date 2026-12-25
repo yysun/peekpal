@@ -15,7 +15,7 @@ Use the picker in the bottom right, or name a view when invoking the skill. The 
 
 Without a view, PeekPal focuses the existing window, or starts in the view you last picked in the menu for this project. At first that is Plane. A view you name wins for that window and does not change the pick. Close the window to stop.
 
-In live Plane view, click one plane for a solo stunt or press **Space** for all planes to perform the same stunt together. If a plane is mid-stunt, the group waits for it to finish. Each plane cycles through a corkscrew, a vertical loop, a four-point roll and a barrel roll. Tap during a stunt to queue one more. During replay, **Space** pauses or resumes playback.
+In live Plane view, click one plane for a solo stunt or press **Space** for all planes to perform the same stunt together. If a plane is mid-stunt, the group waits for it to finish. Both controls draw from the same 32 stunts in random order, including a figure eight, a hammerhead and a corkscrew. All 32 play before the list reshuffles. Tap during a stunt to queue one more. Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. Press **Q** again to cancel the remaining stunts without interrupting the current one. During replay, **Space** pauses or resumes playback.
 
 Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
 

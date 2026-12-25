@@ -26,7 +26,7 @@ The first time, press **y** to let `npx` install it. PeekPal opens in **Plane**.
 
 **2. Give your agent a task,** such as running a test, and watch it work.
 
-In live **Plane** view, click a plane to make it do a stunt. Press **Space** to make all planes do the same stunt together.
+In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop.
 
 **3. Replay what you missed.** Press **1**, **2** or **3** for the last hour, day or week. **Space** pauses or resumes. **Esc** returns to live activity.
 
