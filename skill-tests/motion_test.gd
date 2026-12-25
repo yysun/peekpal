@@ -314,9 +314,10 @@ func fades(host) -> bool:
 	host.narrator.model = ""; host.narrator.reset()
 	return true
 
-func click_at(point: Vector2, drag := Vector2.ZERO) -> void:
+func click_at(point: Vector2, drag := Vector2.ZERO, device := 0) -> void:
 	for down in [true, false]:
 		var button := InputEventMouseButton.new()
+		button.device = device
 		button.position = point if down else point + drag
 		button.button_index = MOUSE_BUTTON_LEFT
 		button.pressed = down
@@ -331,7 +332,11 @@ func manual_moves(host) -> bool:
 	var wing: Vector2 = scene.eye.unproject_position(plane.body.to_global(Vector3(1.8, -0.12, -0.35)))
 	click_at(wing, Vector2(30, 0))
 	click_at(Vector2(10, 10))
+	click_at(wing, Vector2(40, 0), InputEvent.DEVICE_ID_EMULATION)
 	if plane.requested: return false
+	click_at(wing, Vector2(20, 0), InputEvent.DEVICE_ID_EMULATION)
+	if not plane.requested: return false
+	plane.requested = false
 	scene.act.receive("turn.started", {"turn":"wingman", "app":"codex"})
 	var other = scene.pilot("wingman")
 	other.cooldown = 10.0

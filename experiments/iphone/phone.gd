@@ -1,6 +1,7 @@
 # Resolve one Bonjour name, confirm the first connection and retain the approved workspace certificate.
 extends Node
 const Link := preload("res://common/iphone/link.gd")
+const STATUS := {"watching":"Live · Workspace","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
 var query := -1
 var ip := ""
 var probe: StreamPeerTCP
@@ -243,10 +244,16 @@ func footer() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: peek = Time.get_ticks_msec() + 5000
 
+# The phone picks its own tracks, so the Mac cannot tell which one plays here.
+func show_status() -> void:
+	var song: String = "   ·   ♪ " + view.music.NAMES[view.music.current].capitalize() if settings.gain("music") > 0.0 else ""
+	view.foot.text = STATUS[state] + song
+
 func _process(_dt: float) -> void:
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
+	if state != "": show_status()
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
@@ -338,7 +345,6 @@ func _process(_dt: float) -> void:
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
 			state = packet
 			if state != "watching": clear_activity()
-			view.foot.text = {"watching":"Live · Workspace","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}[state]
 			print("Source ",state)
 			if started == 0: started = now
 			continue

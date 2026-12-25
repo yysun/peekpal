@@ -87,6 +87,14 @@ func run() -> void:
 		return
 	assert(mac.voice)
 
+	# The bottom line names the track that plays on the phone, also after a change of track.
+	var music = phone.view.music
+	for i in 2:
+		await until(func(): return phone.view.foot.text == "Live · Workspace   ·   ♪ " + music.NAMES[music.current].capitalize())
+		var was: int = music.current
+		music.remaining[music.IDLE] = 0.0
+		if i == 0: await until(func(): return music.current != was)
+
 	# The same sound on both, at about the same time.
 	say("One line.")
 	await until(func(): return speech.kokoro.started)
@@ -128,6 +136,7 @@ func run() -> void:
 	settings.write("phone_voice_muted", false)
 	settings.write("phone_muted", true)
 	await until(func(): return phone.settings.gain("music") == 0.0)
+	await until(func(): return phone.view.foot.text == "Live · Workspace")
 	assert(phone.voice.volume_linear == 1.0 and phone.voice.playing and settings.gain("music") > 0.0)
 	settings.write("phone_muted", false)
 	settings.set_muted(true)

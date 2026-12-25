@@ -40,6 +40,10 @@ The Mac reads local activity from eligible sessions in the selected folder. Its 
 
 A green connection alone cannot tell you whether a new event arrived. A long pause between tools can look like ordinary flight. Git effects include other worktrees of the same repository and other authors.
 
+## Tap a plane for a stunt
+
+Tap a plane to make it fly a random solo stunt. If it is already mid-stunt, one more tap is kept and flown next. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
+
 ## Mirror the Mac’s messages
 
 Press **Escape** in the Mac live view or click the gear at the bottom right, then choose **Messages**. The same controls govern the phone. Settings apply across projects using the same preferences. Pairing is separate for each workspace.
@@ -65,6 +69,8 @@ The updated phone requests the display stream on each authenticated connection. 
 ## Listen on the phone
 
 In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
+
+The bottom line on the phone names the track it is playing, for example **Live · Workspace · ♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](skill.md#switch-views) lists all eight names.
 
 Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 

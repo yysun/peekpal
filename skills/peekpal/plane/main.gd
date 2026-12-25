@@ -161,6 +161,10 @@ var homing := false # H: fly to the user's city and circle it until H again.
 var clicked: Node3D
 var pressed_at: Vector2
 
+# A finger drifts more than a mouse. Godot marks the clicks it makes from touches.
+func slipped(e: InputEventMouse) -> bool:
+	return e.position.distance_to(pressed_at) > (30.0 if e.device == InputEvent.DEVICE_ID_EMULATION else 6.0)
+
 func _unhandled_input(e: InputEvent) -> void:
 	if past.visible or OS.has_feature("movie"): return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -177,7 +181,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		idle = 0.0
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseMotion and clicked != null:
-		if e.position.distance_to(pressed_at) > 6.0: clicked = null
+		if slipped(e): clicked = null
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			clicked = null
@@ -191,7 +195,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					nearest = distance
 					clicked = plane
 		else:
-			if clicked != null and clicked.visible and e.position.distance_to(pressed_at) <= 6.0:
+			if clicked != null and clicked.visible and not slipped(e):
 				clicked.requested = true
 				idle = 0.0
 			clicked = null

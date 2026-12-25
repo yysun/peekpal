@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The iPhone shows the name of the music track it is playing, next to the connection status.
+
+### Fixed
+
+- Tapping a plane on the iPhone for a solo stunt now works when your finger moves a little.
+
 ## 3.0.0 - 2026-12-25
 
 PeekPal now has sound, spoken headlines, a settings screen and an iPhone companion you build yourself.
