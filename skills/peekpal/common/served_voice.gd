@@ -1,6 +1,11 @@
 # A voice that scripts/voice_server.py keeps loaded for all windows. Plays its sound while the rest is still being made.
 # Headlines go through a private socket, never through process arguments or logs.
-extends AudioStreamPlayer
+extends "res://common/streamed_sound.gd"
+# The same sound for the iPhone. A line that is made again starts again.
+signal line_started(rate: int)
+signal line_sound(bytes: PackedByteArray)
+signal line_ended
+signal line_stopped
 const SCRIPT := "res://scripts/voice_server.py"
 const WORDS := "res://scripts/pronunciations.txt"
 const SECOND := 3 # The server left because another one has the lock.
@@ -17,22 +22,12 @@ var link: StreamPeerUDS
 var starter := {}
 var troubles := 0 # Starts and lines that failed since the last complete line.
 var wait := 0.0
-var rate := 24000
 var line := 0 # A replaced headline may still have sound on its way. Its number tells.
 var saying := 0
 var job := {}
 var sending := PackedByteArray()
 var unsent := {} # Waits until the line before has gone out.
-var complete := false # All sound of this headline has arrived.
 var bytes := PackedByteArray()
-var sound := PackedByteArray() # Mono, 16 bits.
-var played := 0 # Bytes of it handed to the player.
-var started := false
-var held := false # stream_paused is lost while nothing plays yet.
-var ahead := 0.7 # Seconds to have before playing, against gaps on a busy computer.
-var room := 0 # Free space of an empty buffer. Back at this, everything has played.
-var level := 1.0
-var fade: Tween
 var spent := 0.0
 
 func _init(name: String) -> void:
@@ -79,6 +74,7 @@ func speak(text: String, language: String, voice: String) -> void:
 	open()
 	line += 1
 	saying = line
+	begin(rate)
 	spent = 0.0
 	job = {"id":line, "language":language, "voice":voice, "text":text}
 	send(job)
@@ -98,29 +94,11 @@ func push_out() -> void:
 		if gone <= 0: return
 		sending = sending.slice(gone)
 
-func hold(value: bool) -> void:
-	held = value
-	stream_paused = value
-
-func set_level(value: float) -> void:
-	level = value
-	if not (fade and fade.is_running()): volume_linear = level
-
 func cancel() -> void:
 	if saying > 0 and not complete: send({"id":0, "language":"en", "text":""})
 	saying = 0
-	complete = false
-	started = false
-	sound.clear()
-	played = 0
-	if held or not is_inside_tree():
-		held = false
-		stream_paused = false
-		stop()
-	elif playing and not (fade and fade.is_running()):
-		fade = create_tween()
-		fade.tween_property(self, "volume_linear", 0.0, 0.08)
-		fade.tween_callback(stop)
+	silence()
+	line_stopped.emit()
 
 func _process(delta: float) -> void:
 	if not on: return
@@ -192,6 +170,7 @@ func unpack() -> void:
 			at += 8
 			if id != saying: continue
 			finish()
+			line_ended.emit()
 			trouble()
 			if not on: return
 			continue
@@ -204,50 +183,18 @@ func unpack() -> void:
 			if count == 0:
 				complete = true
 				troubles = 0
-			else: sound.append_array(bytes.slice(at + 8, at + 8 + count))
+				line_ended.emit()
+			else:
+				var more := bytes.slice(at + 8, at + 8 + count)
+				if sound.is_empty(): line_started.emit(rate)
+				sound.append_array(more)
+				line_sound.emit(more)
 		at += 8 + count
 	if at > 0: bytes = bytes.slice(at)
 
-func play_on() -> void:
-	var left := (sound.size() - played) / 2
-	var enough := complete or left >= ahead * rate
-	if not started:
-		if not enough: return
-		if left == 0: # Nothing to say.
-			finish()
-			return
-		var output := AudioStreamGenerator.new()
-		output.mix_rate = rate
-		output.buffer_length = 1.0
-		if fade: fade.kill()
-		volume_linear = level
-		stream = output
-		play()
-		room = get_stream_playback().get_frames_available()
-		started = true
-	var playback: AudioStreamGeneratorPlayback = get_stream_playback()
-	var free_now := playback.get_frames_available()
-	if free_now >= room:
-		if complete and left == 0:
-			finish()
-			return
-		if not enough: return # Ran dry. One pause is better than a stutter.
-	var next := PackedVector2Array()
-	next.resize(mini(mini(free_now, left), 4800))
-	if next.is_empty(): return
-	for i in next.size():
-		var sample := sound.decode_s16(played + 2 * i) / 32768.0
-		next[i] = Vector2(sample, sample)
-	playback.push_buffer(next)
-	played += 2 * next.size()
-
 func finish() -> void:
-	sound.clear()
-	played = 0
 	saying = 0
-	complete = false
-	started = false
-	stop()
+	super()
 
 func _exit_tree() -> void:
 	close()

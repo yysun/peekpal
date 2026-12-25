@@ -1,8 +1,8 @@
 # Voice on the iPhone, mute per device, and a choice of voices
 
-The paired iPhone shows headlines but cannot read them. One mute silences music and effects on both devices and never the voice, so nobody can choose which device sounds. Kokoro and Qwen each read with one fixed voice.
+The paired iPhone shows headlines but cannot read them. One mute silences music and effects on both devices, and nothing mutes the voice on one of them, so nobody can choose which device sounds. Kokoro and Qwen each read with one fixed voice.
 
-The user asked for all three on 25 December 2026, committed step by step, and decided: **muting a device silences everything on it**, voice, music and effects.
+The user asked for all three on 25 December 2026, committed step by step. They first chose one mute per device for everything, and then decided: **sound and voice are muted separately**, each on the Mac and on the iPhone.
 
 ## Acceptance
 
@@ -23,15 +23,15 @@ The user asked for all three on 25 December 2026, committed step by step, and de
 
 ### Mute per device
 
-- [ ] The Sound page has a mute for the Mac and, once an iPhone is paired, one for the iPhone. Each silences voice, music and effects on its device only. **M** mutes the Mac. Both are remembered.
-- [ ] Muting stops a line at once on that device, and unmuting lets the rest of it be heard. It goes on on the other device.
-- [ ] When nobody can hear a line, none is made, and a replay does not wait. That is so with every connected device muted, and with the Mac muted for a replay or the system voice.
-- [ ] Changing Main does not unmute a muted Mac, except when it rises from 0.
-- [ ] The Voice page and the footer show that the Mac is muted. The footer does so while reading is on.
+- [ ] The Sound page mutes music and effects on the Mac and, once an iPhone is paired, on the iPhone. The Voice page does the same for the voice. The four mutes never change each other, and all are remembered. **M** mutes the sound of the Mac. **V** turns reading on and off for the project, as before.
+- [ ] Muting the voice stops it at once on that device, and unmuting lets the rest of the line be heard. It goes on on the other device.
+- [ ] When nobody can hear a line, none is made, and a replay does not wait. That is so with the voice muted on every connected device, and with the voice of the Mac muted for a replay or the system voice.
+- [ ] Changing Main does not unmute a muted Mac, except when it rises from 0. It never changes the voice.
+- [ ] The Voice page and, while reading is on, the footer show that the voice of the Mac is muted.
 
 ## Changed behaviour the user should know
 
-A Mac that is muted now also stops reading aloud. The iPhone is no longer muted by the Mac's mute.
+The music and effects of the iPhone no longer follow the mute of the Mac. The mute of the Mac still does not stop it from reading aloud.
 
 ## Non-goals
 
@@ -39,4 +39,4 @@ A Mac that is muted now also stops reading aloud. The iPhone is no longer muted 
 
 ## Documents
 
-Supersedes the voice parts of [req-iphone-audio.md](req-iphone-audio.md) and "The voice is not muted" in [req-voice-server.md](req-voice-server.md). Changes `docs/skill.md` and `docs/iphone.md`.
+Supersedes the voice parts of [req-iphone-audio.md](req-iphone-audio.md). Changes `docs/skill.md` and `docs/iphone.md`.

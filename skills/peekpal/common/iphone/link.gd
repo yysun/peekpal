@@ -10,12 +10,11 @@ static func local_ip(ip: String) -> bool:
 static func code(pem: String, challenge: String) -> String:
 	return (pem + challenge).sha256_text().left(12).to_upper()
 
-# An old Mac accepts this path and simply serves mirror1. No new client commands.
+# A Mac from before sound accepts any path and simply serves mirror1. No new client commands.
 const AUDIO_PATH := "/audio1"
-const MAX_CLIP := 1024 * 1024
-const BUFFER := 2 * MAX_CLIP
-
-static func valid_voice(bytes: PackedByteArray) -> bool:
-	if bytes.size() < 6 or bytes.size() > MAX_CLIP or bytes.size() % 2 != 0: return false
-	var rate := bytes.decode_u32(0)
-	return rate >= 8000 and rate <= 48000
+# Ends like the older path, so that a Mac without the phone voice still sends the sound controls.
+const VOICE_PATH := "/voice2" + AUDIO_PATH
+const CHUNK := 16384
+const VOICE_WAITING := 32768 # Voice in the socket. The rest of its buffer stays free for headlines.
+const BUFFER := 256 * 1024
+const MAX_VOICE := 8 * 1024 * 1024 # Almost three minutes.

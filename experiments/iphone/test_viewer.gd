@@ -89,10 +89,10 @@ func _process(_delta: float) -> bool:
 	elif command == "mix":
 		assert(viewer.settings.read("muted") and viewer.settings.read("main") == 62)
 		assert(viewer.settings.read("music") == 50 and viewer.settings.read("effects") == 25)
-		assert(not viewer.voice_enabled and is_equal_approx(viewer.voice.volume_linear,0.38))
+		assert(not viewer.voice.playing and is_equal_approx(viewer.voice.level,0.38))
 		print("Mix verified")
 	elif command == "silence":
-		assert(not viewer.voice_enabled and not viewer.voice.playing and viewer.voice.stream == null)
+		assert(not viewer.voice.playing and not viewer.voice.opened)
 		assert(is_equal_approx(viewer.settings.gain("music"),0.31))
 		assert(is_equal_approx(viewer.settings.gain("effects"),0.155))
 		print("Silence verified")
@@ -120,7 +120,7 @@ func _process(_delta: float) -> bool:
 				h.verified = true
 				print("Headline verified ",h.name)
 	if not desktop and viewer.state != "":
-		assert(not viewer.voice_enabled and not viewer.voice.playing)
+		assert(not viewer.voice.playing)
 		if is_equal_approx(viewer.settings.gain("music"),0.31) and not mix_seen:
 			mix_seen = true
 			print("Restored mix")

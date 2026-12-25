@@ -1,0 +1,171 @@
+# The real sharing of the Mac and the real phone viewer, over their encrypted connection, within this computer.
+extends SceneTree
+const Link := preload("res://common/iphone/link.gd")
+
+class Reader extends Node:
+	signal status(state, count)
+	signal invalidate
+	var project := "/test"
+	var store_home := OS.get_environment("HOME").path_join(".peekpal")
+	var uid := OS.get_environment("TEST_UID")
+	var worker := Thread.new()
+	var words := false
+	var labels := false
+
+# No Wi-Fi and no Bonjour.
+class Here extends "res://common/iphone/mac.gd":
+	func listen() -> void:
+		if address != "": return
+		assert(server.listen(PORT, "127.0.0.1") == OK)
+		address = "127.0.0.1"
+	const PORT := 48731
+
+var reader := Reader.new()
+var mac := Here.new()
+var phone
+var speech
+var settings
+var heard := PackedByteArray() # What the Mac got for the current line.
+
+func _initialize() -> void:
+	run.call_deferred()
+	create_timer(45.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
+
+func until(what: Callable, seconds := 8.0) -> void:
+	var end := Time.get_ticks_msec() + seconds * 1000
+	while Time.get_ticks_msec() < end:
+		if what.call(): return
+		await process_frame
+	assert(false, "Waited too long")
+
+func say(text: String) -> void:
+	heard.clear()
+	mac.headline(text, [])
+	speech.speak(text, true)
+
+func connect_phone() -> void:
+	phone.lost()
+	phone.token = "a".repeat(64)
+	phone.pem = mac.pem
+	phone.ip = "127.0.0.1"
+	phone.retry = 0
+	phone.connect_pinned(Time.get_ticks_msec())
+	await until(func(): return mac.audio and phone.state == "watching")
+
+func run() -> void:
+	root.add_child(reader)
+	settings = load("res://common/settings.gd").new(reader.store_home, reader.uid)
+	speech = load("res://common/speech.gd").new()
+	root.add_child(speech)
+	speech.configure(reader)
+	if not speech.enabled: speech.toggle()
+	speech.kokoro.line_sound.connect(func(bytes): heard.append_array(bytes))
+	mac.key = mac.crypto.generate_rsa(2048)
+	mac.cert = mac.crypto.generate_self_signed_certificate(mac.key, "CN=peekpal.local,O=PeekPal,C=CA")
+	var pair = load("res://common/iphone/pairing.gd").new(reader.project, reader.store_home, reader.uid)
+	assert(pair.remember(true, mac.key, mac.cert.save_to_string(), "a".repeat(64).sha256_text()))
+	mac.attach(reader)
+	assert(mac.enabled and mac.problem == "")
+	mac.bind_audio(settings, speech)
+	root.add_child(mac)
+	mac.status("watching", 1)
+	phone = load("res://phone.gd").new()
+	root.add_child(phone)
+	await until(func(): return phone.is_processing() and mac.address != "")
+	await connect_phone()
+	if OS.get_environment("OLD_PHONE") != "":
+		say("Nothing for an old phone.")
+		await until(func(): return speech.kokoro.complete)
+		assert(mac.audio and not mac.voice and mac.waiting.is_empty() and not mac.line_sent)
+		await until(func(): return not phone.view.live.heads.is_empty())
+		assert(phone.state == "watching" and not phone.voice.opened)
+		quit()
+		return
+	assert(mac.voice)
+
+	# The same sound on both, at about the same time.
+	say("One line.")
+	await until(func(): return speech.kokoro.started)
+	var at := Time.get_ticks_msec()
+	await until(func(): return phone.voice.started)
+	print("Phone started after ", Time.get_ticks_msec() - at, " ms")
+	assert(Time.get_ticks_msec() - at < 500)
+	await until(func(): return phone.voice.complete)
+	assert(phone.voice.sound == heard and heard.size() == 96000)
+	await until(func(): return not phone.voice.opened and speech.kokoro.saying == 0)
+
+	# A long line leaves room for headlines, and a newer one replaces it.
+	say("Long line.")
+	await until(func(): return phone.voice.started)
+	mac.send_event("progress", {"text":"Beside the sound", "points":[]})
+	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Beside the sound"), 2.0)
+	say("Newer line.")
+	await until(func(): return phone.voice.complete and phone.voice.sound.size() == 96000)
+	assert(phone.voice.sound == heard)
+
+	# The Mac has finished, the phone has not: a cleared headline still stops it.
+	await until(func(): return speech.kokoro.saying == 0)
+	phone.voice.begin(24000)
+	phone.voice.sound.resize(96000)
+	assert(mac.line_sent)
+	mac.headline("", [])
+	speech.cancel()
+	await until(func(): return not phone.voice.opened)
+
+	# Only what the phone shows, only live, and only while the source is watching.
+	mac.headline("Shown.", [])
+	for other in [["Something else.", true], ["Shown.", false]]:
+		speech.speak(other[0], other[1])
+		await until(func(): return speech.kokoro.complete)
+		assert(mac.waiting.is_empty() and not mac.line_sent and not phone.voice.opened)
+		speech.cancel()
+	say("Long and interrupted.")
+	await until(func(): return phone.voice.started)
+	mac.status("waiting", 0)
+	await until(func(): return phone.state == "waiting" and not phone.voice.opened)
+	await create_timer(0.3).timeout
+	assert(mac.waiting.is_empty() and phone.state == "waiting" and mac.paired)
+	mac.status("watching", 1)
+	await until(func(): return phone.state == "watching")
+	say("Long and reset.")
+	await until(func(): return phone.voice.started)
+	mac.reset()
+	await until(func(): return not phone.voice.opened)
+
+	# A new connection gets nothing of the old line.
+	await create_timer(0.2).timeout
+	say("Long and cut off.")
+	await until(func(): return phone.voice.started)
+	phone.lost()
+	await until(func(): return not mac.paired)
+	assert(not phone.voice.opened and mac.waiting.is_empty() and not mac.line_open)
+	await connect_phone()
+	await create_timer(0.5).timeout
+	assert(not phone.voice.opened and phone.voice.sound.is_empty())
+	say("Fresh line.")
+	await until(func(): return phone.voice.complete)
+	assert(phone.voice.sound == heard)
+
+	# A phone that reads slowly: the voice waits, the connection stays, and headlines still fit.
+	phone.set_process(false)
+	say("Long and slow.")
+	await until(func(): return speech.kokoro.complete)
+	for i in 20: mac.send_event("progress", {"text":"While slow %d" % i, "points":[]})
+	await create_timer(1.0).timeout
+	assert(mac.paired and not mac.waiting.is_empty())
+	print("Waiting in the socket ", mac.socket.get_current_outbound_buffered_amount())
+	phone.set_process(true)
+	await until(func(): return phone.voice.complete and phone.voice.sound.size() == heard.size())
+	assert(mac.paired and heard.size() == 1440000)
+
+	# Sound that makes no sense ends the connection. Sound without a line does not.
+	say("Final.")
+	speech.cancel()
+	await create_timer(0.3).timeout
+	mac.socket.send(PackedByteArray([1, 0]))
+	await create_timer(0.3).timeout
+	assert(phone.state == "watching" and phone.voice.sound.is_empty())
+	mac.socket.send(PackedByteArray([1, 0, 1]))
+	await until(func(): return phone.state == "")
+	print("Phone voice passed")
+	quit()

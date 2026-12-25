@@ -1,5 +1,10 @@
 # Reads headlines with an optional local Kokoro or Qwen installation, or with the voice of the system.
 extends Node
+# A live line, as Kokoro or Qwen makes it, for the iPhone. It stops with every cancel, as the phone runs behind.
+signal line_started(rate: int)
+signal line_sound(bytes: PackedByteArray)
+signal line_ended
+signal line_stopped
 const Choice := preload("res://common/choice.gd")
 const Served := preload("res://common/served_voice.gd")
 const SAMPLES := {"en":"This is how headlines will sound.", "zh":"标题读出来是这样的。"}
@@ -17,13 +22,18 @@ var spent := 0.0
 var choice: Choice
 var enabled := false
 var last := ""
+var live := false # Not a replay and not a sample.
 var held := false
 var level := 1.0 # From the settings.
 var han := RegEx.create_from_string(r"\p{Han}")
 
 func _ready() -> void:
-	add_child(kokoro)
-	add_child(qwen)
+	for one in [kokoro, qwen]:
+		add_child(one)
+		one.line_started.connect(func(rate): if live: line_started.emit(rate))
+		one.line_sound.connect(func(bytes): if live: line_sound.emit(bytes))
+		one.line_ended.connect(func(): if live: line_ended.emit())
+		one.line_stopped.connect(func(): line_stopped.emit())
 
 func configure(client: Node) -> void:
 	var own := Choice.new("voice", client.project, client.store_home, client.uid)
@@ -84,6 +94,7 @@ func hold(value: bool) -> void:
 
 func cancel() -> void:
 	held = false
+	live = false
 	last = ""
 	hush()
 	for one in [kokoro, qwen]: one.cancel()
@@ -93,7 +104,7 @@ func hush() -> void:
 	saying = 0
 	tts.tts_stop()
 
-func speak(text: String) -> void:
+func speak(text: String, now := false) -> void:
 	if not enabled or engine() == "" or text.is_empty() or text == last: return
 	cancel()
 	var language := "zh" if han.search(text) else "en"
@@ -101,6 +112,7 @@ func speak(text: String) -> void:
 		speak_system(text, language)
 		return
 	last = text
+	live = now
 	served().speak(text, language, picked[key(language)])
 
 func served() -> Served:

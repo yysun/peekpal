@@ -25,6 +25,11 @@ var paired := false
 var display_requested := false
 var mirror := false
 var audio := false
+var voice := false # The phone can play it.
+var speech: Node
+var waiting := [] # Sound and messages of the current line that have not gone out.
+var line_open := false # The phone takes sound of this line.
+var line_sent := false # The phone may still be playing.
 var mix
 var source: Node
 var snapshot := {}
@@ -108,6 +113,10 @@ func drop() -> void:
 	display_requested = false
 	mirror = false
 	audio = false
+	voice = false
+	waiting.clear()
+	line_open = false
+	line_sent = false
 	candidate = ""
 	mac_ok = false
 	phone_ok = false
@@ -224,6 +233,7 @@ func _process(_dt: float) -> void:
 			return
 		socket = WebSocketPeer.new()
 		socket.inbound_buffer_size = 4096
+		socket.outbound_buffer_size = Link.BUFFER
 		if socket.accept_stream(tls) != OK:
 			drop()
 			return
@@ -255,6 +265,7 @@ func _process(_dt: float) -> void:
 			display_requested = true
 			mirror = packet == "mirror1"
 			audio = mirror and mix != null and socket.get_requested_url().ends_with(Link.AUDIO_PATH)
+			voice = audio and socket.get_requested_url().ends_with(Link.VOICE_PATH)
 			sync_display()
 			sync_audio()
 			if not snapshot.is_empty(): sync_headline()
@@ -267,8 +278,10 @@ func _process(_dt: float) -> void:
 			return
 		else: socket.send_text("pong")
 		deadline = now + 8000
+	send_voice()
 
 func reset() -> void:
+	stop_voice()
 	snapshot = {}
 	filter.turns.clear()
 	if paired and current(): socket.send_text("reset")
@@ -278,6 +291,7 @@ func status(value: String, count: int) -> void:
 	if value == "watching" and count == 0: state = "waiting"
 	# The desktop reader already excludes unavailable sessions.
 	if value == "mixed" and count > 0: state = "watching"
+	if state != "watching": stop_voice()
 	if paired and current(): socket.send_text(state)
 
 func headline(text: String, points: Array) -> void:
@@ -303,8 +317,16 @@ func send_event(event: String, clean: Dictionary) -> void:
 	if pending.size() > 128 or socket.send_text(JSON.stringify([id,event,clean])) != OK:
 		drop()
 
-func bind_audio(settings) -> void:
+func bind_audio(settings, reader: Node) -> void:
 	mix = settings
+	speech = reader
+	speech.line_started.connect(start_voice)
+	speech.line_sound.connect(func(bytes):
+		if line_open: for at in range(0,bytes.size(),Link.CHUNK): waiting.append(bytes.slice(at,at + Link.CHUNK)))
+	speech.line_ended.connect(func():
+		if line_open: waiting.append("voice.end")
+		line_open = false)
+	speech.line_stopped.connect(stop_voice)
 	mix.changed.connect(func(key):
 		if key in ["main","music","effects","muted","voice",""]: sync_audio())
 
@@ -312,5 +334,26 @@ func sync_audio() -> void:
 	if not audio or not current(): return
 	var levels := {}
 	for key in ["main","music","effects","muted","voice"]: levels[key] = mix.read(key)
-	levels.enabled = false # Voice stays on the Mac.
+	levels.enabled = false # For phones that wait for whole clips. Newer ones go by voice.start.
 	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()
+
+# Only the headline on the phone may be heard there.
+func start_voice(rate: int) -> void:
+	stop_voice()
+	if not voice or state != "watching" or snapshot.get("text","") != speech.last or not current(): return
+	line_open = true
+	waiting.append("voice.start %d" % rate)
+
+func stop_voice() -> void:
+	waiting.clear()
+	line_open = false
+	if not line_sent: return
+	line_sent = false
+	if current() and socket.send_text("voice.stop") != OK: drop()
+
+# Sound never fills the socket, so that headlines and checks get through on slow Wi-Fi.
+func send_voice() -> void:
+	while paired and not waiting.is_empty() and socket.get_current_outbound_buffered_amount() < Link.VOICE_WAITING:
+		var next = waiting.pop_front()
+		line_sent = true
+		if (socket.send_text(next) if next is String else socket.send(next)) != OK: drop()

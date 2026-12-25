@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { join, dirname } from 'node:path'
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { standIn } from './stand-in-voice.js'
 import { spawnSync } from 'node:child_process'
 import { storyHome } from './story-home.js'
 import { godot, install } from './skill.js'
@@ -10,38 +11,7 @@ test('live and replay speech follow the displayed headline, pause, seek and mute
   const { home, project, env } = storyHome(t)
   const app = join(home, 'installed peekpal $test')
   install(app)
-  // Stands in for scripts/voice_server.py. Notes what it gets. The text says how it answers.
-  for (const name of ['kokoro', 'qwen']) {
-    const python = join(home, `.local/share/peekpal/${name}/venv/bin/python`)
-    mkdirSync(dirname(python), {recursive:true})
-    writeFileSync(python, `#!/usr/bin/env node
-const { appendFileSync, existsSync, mkdirSync, rmSync } = require('node:fs'), { dirname } = require('node:path')
-const [, , , script, engine, path] = process.argv
-if (!script.endsWith('voice_server.py')) process.exit(1)
-const note = text => appendFileSync(process.env.HOME + '/' + engine, text + '\\n')
-const leave = code => { rmSync(path, {force:true}); process.exit(code) }
-let windows = 0, timer
-mkdirSync(dirname(path), {recursive:true, mode:0o700}); rmSync(path, {force:true}); note('start')
-require('node:net').createServer(link => {
-  windows++; clearTimeout(timer)
-  const send = (id, sound = Buffer.alloc(0), count = sound.length) => { const head = Buffer.alloc(8); head.writeUInt32LE(id, 0); head.writeUInt32LE(count, 4); link.write(Buffer.concat([head, sound])) }
-  const rate = Buffer.alloc(4); rate.writeUInt32LE(24000); send(0, rate)
-  link.on('error', () => {}).on('close', () => { if (!--windows) timer = setTimeout(leave, 2000, 0) })
-  require('node:readline').createInterface({ input: link }).on('line', row => {
-    const { id, language, voice, text } = JSON.parse(row)
-    if (!text) return
-    note(language + ' ' + (['af_heart', 'zf_001', 'ryan', 'vivian'].includes(voice) ? '' : voice + ' ') + text)
-    if (text === 'Die.') leave(1)
-    if (text === 'Half.' && !existsSync(process.env.HOME + '/half')) { appendFileSync(process.env.HOME + '/half', ''); send(id, Buffer.alloc(24000)); return setTimeout(leave, 100, 1) }
-    if (text === 'Broken.') return send(id, undefined, 0xffffffff)
-    if (/Codex|重播/.test(text)) return
-    for (let i = 0; i < 4; i++) send(id, Buffer.alloc(24000))
-    if (text !== 'Endless.') send(id)
-    if (text === 'Last.') setTimeout(leave, 300, 1)
-  })
-}).listen(path)
-`, {mode:0o700})
-  }
+  standIn(home)
   writeFileSync(join(app, 'check.gd'), `extends SceneTree
 class FakeSystem extends RefCounted:
 	var said := []

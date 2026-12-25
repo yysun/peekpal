@@ -95,7 +95,7 @@ func _ready() -> void:
 	add_child(speech)
 	speech.configure(client)
 	if iphone != null:
-		iphone.share.bind_audio(settings)
+		iphone.share.bind_audio(settings, speech)
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):
@@ -276,7 +276,7 @@ func advance_delivery() -> void:
 		present()
 		# Speak once, as the headline appears. Showing it again after a view switch stays silent.
 		if not item.yours and not client.pattern.search(item.text):
-			speech.speak(item.text)
+			speech.speak(item.text, not replay.playing)
 		return
 
 func resume_delivery() -> void:

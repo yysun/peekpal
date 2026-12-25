@@ -30,9 +30,7 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var state := ""
-var voice := AudioStreamPlayer.new()
-var voice_enabled := false
-var report_voice := false
+var voice := preload("res://common/streamed_sound.gd").new()
 var check_mix_at := 0
 
 func _ready() -> void:
@@ -182,7 +180,6 @@ func lost() -> void:
 	started = 0
 	frames = 0
 	state = ""
-	voice_enabled = false
 	settings.chosen.muted = true
 	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
@@ -203,7 +200,7 @@ func connect_pinned(now: int) -> void:
 	socket = WebSocketPeer.new()
 	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.AUDIO_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.VOICE_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
 	if probe == null:
@@ -242,6 +239,7 @@ func footer() -> void:
 	pass
 
 func _process(_dt: float) -> void:
+	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:
@@ -265,10 +263,11 @@ func _process(_dt: float) -> void:
 	while socket.get_available_packet_count():
 		var bytes := socket.get_packet()
 		if not socket.was_string_packet():
-			if state != "watching" or not voice_enabled or not Link.valid_voice(bytes):
+			if state == "" or bytes.size() % 2 != 0 or voice.sound.size() + bytes.size() > Link.MAX_VOICE:
 				lost()
 				return
-			play_voice(bytes)
+			deadline = now + 8000
+			if voice.opened: voice.sound.append_array(bytes) # Otherwise it was stopped on the way.
 			continue
 		var packet := bytes.get_string_from_utf8()
 		deadline = now + 8000
@@ -301,8 +300,13 @@ func _process(_dt: float) -> void:
 				lost()
 				return
 			continue
-		if state != "" and packet == "voice.stop":
-			stop_voice()
+		if state != "" and packet.begins_with("voice."):
+			if packet == "voice.stop": voice.silence()
+			elif packet == "voice.end": voice.complete = true
+			elif int(packet.substr(12)) not in range(8000,48001):
+				lost()
+				return
+			elif state == "watching": voice.begin(int(packet.substr(12)))
 			continue
 		if packet.begins_with("display ") and state != "":
 			var flags = JSON.parse_string(packet.substr(8))
@@ -349,27 +353,11 @@ func apply_audio(levels) -> bool:
 		mix[key] = levels[key]
 	settings.chosen = mix
 	check_mix_at = Time.get_ticks_msec() + 2200
-	voice_enabled = levels.enabled
-	voice.volume_linear = settings.read("voice") / 100.0
-	if not voice_enabled: stop_voice()
+	voice.set_level(settings.read("voice") / 100.0)
 	return true
 
-func play_voice(bytes: PackedByteArray) -> void:
-	var clip := AudioStreamWAV.new()
-	clip.format = AudioStreamWAV.FORMAT_16_BITS
-	clip.mix_rate = bytes.decode_u32(0)
-	clip.data = bytes.slice(4)
-	voice.stream = clip
-	voice.play()
-	report_voice = true
-
-func stop_voice() -> void:
-	report_voice = false
-	voice.stop()
-	voice.stream = null
-
 func clear_activity() -> void:
-	stop_voice()
+	voice.silence()
 	view.display_headline("")
 	var previous := [Activity.signs,Activity.events,ToolLabel.on]
 	Activity.signs = false
@@ -399,9 +387,6 @@ func drawn() -> void:
 				"music_gain":view.music.volume_linear,"engine_gain":view.engine.volume_linear,
 				"peak_db":AudioServer.get_bus_peak_volume_left_db(0,0),
 				"driver":AudioServer.get_driver_name(),"muted":settings.read("muted")}))
-	if report_voice and voice.playing and voice.get_playback_position() > 0:
-		report_voice = false
-		socket.send_text("voice.playing")
 	for id in acks: socket.send_text(id)
 	acks.clear()
 	if started <= 0: return

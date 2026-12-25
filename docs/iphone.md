@@ -66,7 +66,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 In the Mac window, open **Settings → Sound**. **Main**, **Music**, **Effects** and **Mute** apply to the paired phone on connection and as you change them. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
 
-Both speakers stay active by default. The Mac Sound controls apply to both devices. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. The Mac’s Voice page affects the Mac alone. The phone does not play it yet.
+Both speakers stay active by default. The Mac Sound controls apply to both devices. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 
 ```mermaid
 sequenceDiagram
