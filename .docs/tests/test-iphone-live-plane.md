@@ -1,0 +1,4 @@
+# Native Wi-Fi trial
+1. With isolated homes and a disposable Git project, start the Mac trial. Connect with wrong token and wrong certificate. Expect rejection, no event disclosure and a subsequent legitimate connection. Inject private fields, other agents and malformed data. Inspect emitted payloads.
+2. Install the signed trial on the paired phone on the same Wi-Fi. Allow local network access. Expect connecting then live. Run a controlled Codex-format session with tool failure, success, model counts and completion, then a disposable Git commit. Check post-draw acknowledgements and visible celebration.
+3. Observe actual Codex work in the selected workspace on the same entry point. Check desktop receipt to phone post-draw acknowledgement under 1000 ms and 60 seconds of frame timings. Stop the host and verify the phone leaves live state. Confirm normal desktop suites pass.

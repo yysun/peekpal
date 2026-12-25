@@ -1,0 +1,23 @@
+# Run against the same projector that feeds the socket. Include secrets inside otherwise valid objects.
+extends SceneTree
+
+func _init() -> void:
+	var filter := preload("res://project_events.gd").new()
+	var d := {"app":"codex","turn":"private","tool":"private","kind":"private","ok":true,
+		"text":"private","label":"private","tokens":{"input":321,"output":"private"},
+		"total":{"tools":{"finished":2},"elapsedMs":"private","tokens":{"cacheRead":4,"thinking":"private"}}}
+	for event in ["turn.started","tool.started","tool.finished","model.replied","turn.finished"]:
+		var result := filter.project(event,d)
+		assert(result.turn == "1" and not JSON.stringify(result).contains("private"))
+		if event == "tool.finished": assert(result.ok and result.kind == "tool" and result.tool == "2")
+		if event == "model.replied": assert(result.tokens.input == 321 and result.total.tokens.cacheRead == 4)
+	assert(filter.turns.is_empty())
+	assert(filter.project("user.words",d).is_empty())
+	assert(filter.project("plan.changed",d).is_empty())
+	d.app = "claude"
+	assert(filter.project("turn.started",d).is_empty())
+	assert(filter.project("tool.finished",{}).is_empty())
+	var git := filter.project("git.changed",{"commits":1,"committed":{"files":2,"path":"private","added":"private"}})
+	assert(git.committed.files == 2 and not JSON.stringify(git).contains("private"))
+	print("Projection passed")
+	quit()
