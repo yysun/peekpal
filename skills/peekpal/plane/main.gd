@@ -197,13 +197,25 @@ func _unhandled_input(e: InputEvent) -> void:
 					nearest = distance
 					clicked = plane
 			if e.double_click:
-				if clicked == null: sky_tapped.emit()
+				if clicked == null: sky_tapped.emit(e.position)
 				clicked = null
 		else:
 			if clicked != null and clicked.visible and not slipped(e):
 				clicked.requested = true
 				idle = 0.0
 			clicked = null
+
+# A place on the screen, from the plane: right, up and back, a little ahead of it. The camera may still be on its way back,
+# so this goes by where it will be. From far away that says nothing, and the answer is zero.
+func from_star(at: Vector2) -> Vector3:
+	if away > 0.2: return Vector3.ZERO
+	var screen := get_viewport().get_visible_rect().size
+	# Whole in the picture, with its words, and above the buttons.
+	at = Vector2(clampf(at.x, 380.0, screen.x - 380.0), clampf(at.y, 190.0, screen.y - 330.0))
+	var ray: Vector3 = home.basis * (eye.global_basis.inverse() * eye.project_ray_normal(at))
+	var way: Basis = earth.frame(star.s)
+	var far: float = (3.0 - (home.origin - star.position).dot(-way.z)) / ray.dot(-way.z)
+	return way.inverse() * (home.origin + ray * far - star.position)
 
 # There, or on again.
 func fly_home() -> void:
@@ -251,7 +263,7 @@ func now() -> Node2D: return past if past.visible else act
 
 # --- Who flies
 
-signal sky_tapped # Twice, beside the planes.
+signal sky_tapped(at: Vector2) # Twice, beside the planes.
 signal stunt_answered(plane: Node3D, move: String)
 
 func hire(app: String) -> Node3D:

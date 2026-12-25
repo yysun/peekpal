@@ -192,7 +192,8 @@ func run() -> void:
 		tap.call(sky, true)
 		assert(not air.gift.is_empty() and air.gift.words == null)
 		await until(func(): return air.gift.text == one[1])
-		tap.call(phone.view.eye.unproject_position(air.gift.node.global_position + air.gift.node.global_basis.y * 0.8))
+		assert(air.gift.size == (0.52 if one[1].begins_with("3") else 0.4))
+		tap.call(phone.view.eye.unproject_position(air.gift.node.global_position + air.gift.node.global_basis.y * 1.8 * air.gift.size))
 		assert(air.gift.words != null and air.gift.words.text == one[1])
 	assert(phone.state == "watching" and mac.paired)
 	air.gift.left = 0.0

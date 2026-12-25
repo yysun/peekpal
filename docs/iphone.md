@@ -48,7 +48,7 @@ Tap a plane to make it fly a random solo stunt. Its name follows the plane in go
 
 ## See your current changes
 
-Tap the sky twice. A yellow balloon comes up beside the plane for 12 seconds. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. The Mac counts only when you ask, and sends numbers, never names of files. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the Mac.
+Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. The Mac counts only when you ask, and sends numbers, never names of files. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the Mac.
 
 The two taps also turn the camera back behind the plane.
 

@@ -237,29 +237,33 @@ func basket(root: Node3D, m: Material) -> Node3D:
 
 # --- A balloon that was asked for. It flies along beside the plane, and a tap opens it to what it carries.
 
-func offer() -> void:
+# The place is that of its middle, seen from the plane.
+func offer(place := Vector3.ZERO) -> void:
 	take_back()
-	var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); for k in [["main", GOLD], ["other", Color(1.0, 0.96, 0.86)], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
-	var root := Node3D.new(); add_child(root); var bag := basket(root, m); pop(bag, 0.0, 0.5)
-	gift = {"node": root, "bag": bag, "left": 12.0, "text": "counting…", "words": null}
+	if place == Vector3.ZERO: place = Vector3(randf_range(4.8, 8.5) * [-1.0, 1.0].pick_random(), randf_range(1.2, 3.4), -randf_range(1.0, 6.0))
+	var cloth: Array = CLOTH.pick_random(); var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); for k in [["main", cloth[0]], ["other", cloth[1]], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
+	var root := Node3D.new(); add_child(root); var bag := basket(root, m); pop(bag, 0.0, 0.4)
+	gift = {"node": root, "bag": bag, "size": 0.4, "left": 12.0, "text": "counting…", "words": null, "at": place}
 
 func take_back() -> void:
 	if not gift.is_empty(): gift.node.queue_free()
 	gift = {}
 
-# What it carries can come after it was opened.
-func fill(text: String) -> void:
+# What it carries can come after it was opened. More changed lines make it larger, as with a commit.
+func fill(text: String, lines := 0.0) -> void:
 	if gift.is_empty(): return
 	gift.text = text
-	if gift.words != null: gift.words.text = text
+	if gift.words != null: gift.words.text = text; return
+	gift.size = 0.4 if lines < 40.0 else 0.52 if lines < 200.0 else 0.66
+	gift.bag.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(gift.bag, "scale", Vector3.ONE * gift.size, 0.5).set_delay(0.55)
 
 func holds(origin: Vector3, ray: Vector3) -> bool:
 	if gift.is_empty() or gift.words != null: return false
-	var size: float = gift.node.scale.x; var middle: Vector3 = gift.node.position + gift.node.basis.y.normalized() * 0.9 * size
-	return Geometry3D.segment_intersects_sphere(origin, origin + ray * 2000.0, middle, 2.3 * size).size() > 0
+	var size: float = gift.node.scale.x; var middle: Vector3 = gift.node.position + gift.node.basis.y.normalized() * 1.8 * gift.size * size
+	return Geometry3D.segment_intersects_sphere(origin, origin + ray * 2000.0, middle, maxf(4.6 * gift.size, 2.2) * size).size() > 0
 
 func open() -> void:
-	burst(gift.node.position + gift.node.basis.y, GOLD, Color(1.0, 0.45, 0.80), 50, 6.0, paper())
+	burst(gift.node.position + gift.node.basis.y * 1.8 * gift.size, GOLD, Color(1.0, 0.45, 0.80), 50, 6.0, paper())
 	gift.bag.queue_free(); gift.left = 7.0
 	var l := Solid.new(); l.font = bold; l.text = gift.text; l.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); l.fit(0.46)
 	gift.node.add_child(l); gift.words = l; pop(l, 0.0)
@@ -270,7 +274,7 @@ func carry(d: float, clock: float, star: Node3D) -> void:
 	if gift.left <= 0.0: take_back(); return
 	var way: Basis = earth.frame(star.s); var size: float = star.scale.x
 	gift.node.basis = way.scaled(Vector3.ONE * size)
-	gift.node.position = star.position + (way.x * 5.2 + way.y * (1.0 + sin(clock * 1.4) * 0.25) - way.z * 3.0) * size
+	gift.node.position = star.position + way * (gift.at + Vector3.UP * (sin(clock * 1.4) * 0.15 - (1.8 * gift.size if gift.words == null else 0.0))) * size
 	if gift.words != null: gift.words.alpha = clampf(gift.left / 0.5, 0.0, 1.0)
 
 # The planes flew on during a replay, so what was ahead of them is behind them now.

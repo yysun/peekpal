@@ -48,9 +48,9 @@ func _ready() -> void:
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
-	view.sky_tapped.connect(func():
+	view.sky_tapped.connect(func(at):
 		if state != "watching" or not can_count: return
-		view.live.offer()
+		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
 	view.stunt_answered.connect(func(plane, move): view.live.trick(plane, move))
 	add_child(view)
@@ -402,7 +402,7 @@ func tell_changes(now) -> bool:
 	if not u is Dictionary or not [u.get("files"),u.get("added"),u.get("deleted"),now.get("untracked")].all(func(n): return n is float and n >= 0): return false
 	var text: String = view.files({"uncommitted":u,"committed":u,"untracked":now.untracked})
 	if text != "" and last_edit != "": text += "\nlast edit " + last_edit
-	view.live.fill(text if text != "" else "all committed")
+	view.live.fill(text if text != "" else "all committed", u.added + u.deleted)
 	return true
 
 # The first plane has this agent's color next time.
