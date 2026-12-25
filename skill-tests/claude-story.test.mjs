@@ -49,7 +49,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   assert.ok(evidence(sent[0]).sessions[0].messages.some(message => message.kind === 'progress' && message.text === 'I will check every view.'))
   assert.ok(evidence(sent[2]).sessions[0].messages.every(message => message.text !== 'Also steady the tail.')) // Follow-up came after this progress message.
   // Saved without a Codex account, as privately as any other story.
-  const folder = join(home, '.peekpal/skills'), [saved] = readdirSync(folder)
+  const folder = join(home, '.peekpal/skills'), [saved] = readdirSync(folder).filter(name => !/^(model|view|agent)-/.test(name)) // The last agent is saved beside it.
   assert.equal(statSync(join(folder, saved)).mode & 0o777, 0o600)
   assert.equal(JSON.parse(readFileSync(join(folder, saved))).headline, replies[2].headline)
 })
