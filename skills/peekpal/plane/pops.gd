@@ -49,17 +49,18 @@ func launch(plane: Node3D) -> void:
 	plane.color("start", plane.tint)
 	if Activity.signs: cue(plane, Activity.GO)
 
-# One cue per plane: "go!", or the start of the message.
+# One cue per plane: "go!", the start of the message, or the name of a stunt, as large as "go!".
 const Activity := preload("res://common/activity.gd")
-func cue(plane: Node3D, text: String) -> void:
+func cue(plane: Node3D, text: String, short := false) -> Solid:
+	short = short or text == Activity.GO
 	for label in plane.get_children():
 		if label is Solid and label.has_meta("cue"): label.queue_free()
 	var size := 0.40 if text.length() < 50 else 0.33
-	if text != Activity.GO: text = cue_lines(text, size)
-	var l := tell(plane, text, Activity.YOU, INK, Activity.stay(text)); l.set_meta("cue", true)
-	if text == Activity.GO: return
+	if not short: text = cue_lines(text, size)
+	var l := tell(plane, text, Activity.YOU, INK, Activity.stay(Activity.GO if short else text)); l.set_meta("cue", true)
+	if short: return l
 	# A sentence at full size hides the planes beside it. A long one takes a second line, upwards.
-	l.fit(size, 0.0, VERTICAL_ALIGNMENT_BOTTOM); l.lift = 1.8
+	l.fit(size, 0.0, VERTICAL_ALIGNMENT_BOTTOM); l.lift = 1.8; return l
 
 # Wrap once using the actual font, breaking long words only when needed.
 func cue_lines(text: String, size: float) -> String:
@@ -76,6 +77,11 @@ func cue_lines(text: String, size: float) -> String:
 			last = last.left(-1).strip_edges()
 		last += "…"
 	return first + "\n" + last
+
+# The name of a stunt follows the plane through it, clear of the wings.
+func trick(plane: Node3D, move: String) -> void:
+	var l := cue(plane, move.replace("_", " ") + "!", true)
+	l.over = plane.body; l.lift = 2.8
 
 # --- Stories
 

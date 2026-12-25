@@ -42,6 +42,7 @@ func _ready() -> void:
 	add_child(replay)
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
+	view.stunt_answered.connect(func(plane, move): view.live.trick(plane, move))
 	add_child(view)
 	# iOS system fallback lacks glyph outlines for the 3D letters.
 	view.bold.fallbacks = [preload("res://fonts/NotoSansSC.ttf")]

@@ -42,7 +42,7 @@ A green connection alone cannot tell you whether a new event arrived. A long pau
 
 ## Tap a plane for a stunt
 
-Tap a plane to make it fly a random solo stunt. If it is already mid-stunt, one more tap is kept and flown next. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
+Tap a plane to make it fly a random solo stunt. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. If it is already mid-stunt, one more tap is kept and flown next. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
 
 ## Mirror the Mac’s messages
 

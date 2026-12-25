@@ -15,6 +15,7 @@ var wide := 0.0 # 0 keeps it on one line.
 var side := VERTICAL_ALIGNMENT_CENTER
 var lean := 0.0 # How far its parent is banked, so that the lines stay level with the wings.
 var lift := 0.0 # How far above its parent it is.
+var over: Node3D # Floats above this part of its parent instead, as a plane leaves its path in a stunt.
 
 func _init() -> void:
 	material_override = ShaderMaterial.new(); material_override.shader = preload("res://common/solid_text.gdshader")
@@ -23,7 +24,9 @@ func _init() -> void:
 func _process(_d: float) -> void:
 	var eye := get_viewport().get_camera_3d()
 	if not visible or eye == null: return
-	var to := get_parent_node_3d().global_transform; var size := to.basis.get_scale().x; var home := to.basis.orthonormalized() * Basis(Vector3.BACK, lean)
+	var to := get_parent_node_3d().global_transform
+	if over != null: to.origin = over.global_position
+	var size := to.basis.get_scale().x; var home := to.basis.orthonormalized() * Basis(Vector3.BACK, lean)
 	var seen := (eye.global_position - to.origin).normalized() * home # Where the viewer is, from the parent.
 	var yaw := atan2(seen.x, seen.z); var pitch := asin(clampf(seen.y, -1.0, 1.0))
 	var turned := home * Basis(Vector3.UP, yaw - held(yaw, 0.7)) * Basis(Vector3.RIGHT, -(pitch - clampf(pitch, -0.5, 0.5)))

@@ -27,6 +27,7 @@ var body := Node3D.new()
 const Stunts := preload("res://plane/stunts.gd")
 var show_moves: Stunts
 var requested := false
+signal answered(move: String) # A click or tap gets its stunt now.
 var stunt := ""
 var pending := ""
 var elapsed := 0.0
@@ -126,6 +127,7 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 		# Keep one tap during a stunt without displacing a command milestone.
 		if requested and pending != "loop":
 			start_manual(show_moves.draw())
+			answered.emit(stunt)
 		else:
 			if pending == "" or (cooldown > 0.0 and not requested): return
 			stunt = pending
@@ -168,7 +170,9 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, wait_for_group := f
 	# The words bank with the wings, but not through a full roll or loop, where nobody could read them.
 	var lean: float = body.rotation.z if stunt in ["", "waggle"] and tumble == 0.0 else -bank
 	tool_text.lean = lerp_angle(tool_text.lean, lean, 1.0 - exp(-d * 14.0))
-	for l in get_children(): if l is Solid: l.lean = tool_text.lean
+	# The name of a stunt goes along with the wings, up to where it can still be read. Past a quarter roll it swings back.
+	var wings := clampf(asin(clampf(body.basis.orthonormalized().x.y, -1.0, 1.0)), -1.1, 1.1)
+	for l in get_children(): if l is Solid: l.lean = tool_text.lean if l.over == null else lerp_angle(l.lean, wings, 1.0 - exp(-d * 14.0))
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
 	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0; trail(d)
 

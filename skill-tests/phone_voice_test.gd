@@ -34,7 +34,7 @@ var heard := PackedByteArray() # What the Mac got for the current line.
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(45.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
+	create_timer(75.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
 
 func until(what: Callable, seconds := 8.0) -> void:
 	var end := Time.get_ticks_msec() + seconds * 1000
@@ -105,6 +105,29 @@ func run() -> void:
 			await until(func(): return phone.view.act.meter.text.ends_with(cost[1]))
 			mac.forward("turn.finished", {"app":app, "turn":turn, "outcome":"completed"})
 			await until(func(): return phone.view.act.turns.is_empty())
+
+	# A tap names its stunt right above the plane, and so does one kept for after it. A stunt for work has no name.
+	var star = phone.view.star
+	var named = func(): return star.get_children().filter(func(n): return n.has_meta("cue") and not n.is_queued_for_deletion()).map(func(n): return n.text)
+	await until(func(): return star.stunt == "" and star.pending == "" and star.here == 1.0 and named.call().is_empty(), 12.0)
+	star.requested = true
+	await until(func(): return star.stunt != "")
+	assert(named.call() == [star.stunt.replace("_", " ") + "!"])
+	var label = star.get_children().filter(func(n): return n.has_meta("cue") and not n.is_queued_for_deletion())[0]
+	for i in 30:
+		await process_frame
+		label._process(0.0) # It follows the plane off its path, and never turns upside down.
+		assert(is_equal_approx((label.global_position - star.body.global_position).dot(label.global_basis.y.normalized()), label.lift * star.global_basis.get_scale().x))
+		assert(absf(label.lean) <= 1.1)
+	var first: String = star.stunt
+	star.requested = true
+	await until(func(): return star.stunt not in ["", first])
+	assert(named.call() == [star.stunt.replace("_", " ") + "!"])
+	await until(func(): return star.stunt == "" and named.call().is_empty())
+	star.cooldown = 0.0
+	star.perform("barrel")
+	await until(func(): return star.stunt == "barrel")
+	assert(named.call().is_empty())
 
 	# The same sound on both, at about the same time.
 	say("One line.")

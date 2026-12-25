@@ -240,8 +240,10 @@ func now() -> Node2D: return past if past.visible else act
 
 # --- Who flies
 
+signal stunt_answered(plane: Node3D, move: String)
+
 func hire(app: String) -> Node3D:
-	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves; p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
+	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves; p.answered.connect(func(move): stunt_answered.emit(p, move)); p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
 
 func pilot(id) -> Node3D:
 	for p in planes: if p.turn == id: return p
