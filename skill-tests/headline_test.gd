@@ -58,7 +58,17 @@ func run() -> void:
 			host.advance_delivery()
 		if not host.showing.is_empty(): return quit(9)
 	# Switching midway must restore the active item, not the newest generated result.
+	n.story.streams.clear()
+	for topic in ["UI", "Playback controls", "Tests", "Documentation"]:
+		n.story.streams.append({"name":topic, "changed":"Updated", "open":""})
 	host.select_view("plane")
+	var parts = host.view.pops.heads[-1].parts
+	if parts.get_child_count() != 8: return quit(13)
+	for i in range(0, 8, 2):
+		var dot = parts.get_child(i)
+		var label = parts.get_child(i + 1)
+		if dot.position.x != parts.get_child(0).position.x: return quit(14)
+		if label.position.x != parts.get_child(1).position.x or label.mesh.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT: return quit(15)
 	for text in burst:
 		n.story.headline = text
 		n.changed.emit()

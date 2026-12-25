@@ -122,11 +122,13 @@ func shine(h: Dictionary, d: float) -> void:
 func names(h: Dictionary, p: Dictionary, late: float) -> void:
 	if h.parts != null: h.parts.queue_free()
 	var g := Node3D.new(); h.root.add_child(g); h.parts = g; var row: Array = p.streams.slice(0, 5); var tall := 1.9; var side := 0.0
+	const DOT_X := 1.2
+	const LABEL_X := DOT_X + 1.5
 	for i in row.size():
-		var text: String = row[i].name; var x := 1.2 * sin(i * 2.4) + 1.2; var y := (row.size() / 2.0 - 0.5 - i) * 3.5; var c: Color = PALETTE[i % PALETTE.size()]
+		var text: String = row[i].name; var y := (row.size() / 2.0 - 0.5 - i) * 3.5; var c: Color = PALETTE[i % PALETTE.size()]
 		while text.length() > 4 and thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0 > 24.0: text = text.trim_suffix("…").left(-1).rstrip(" ") + "…"
-		pop(earth.put(earth.ball(0.5), earth.glow(c.lerp(Color.WHITE, 0.3)), Vector3(x, y, 0), g), late + i * 0.3); solid(text, thin, tall, c, g, Vector3(x + 1.5, y - tall * 0.42, 0), late + i * 0.3)
-		side = maxf(side, x + 1.5 + thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0)
+		pop(earth.put(earth.ball(0.5), earth.glow(c.lerp(Color.WHITE, 0.3)), Vector3(DOT_X, y, 0), g), late + i * 0.3); solid(text, thin, tall, c, g, Vector3(LABEL_X, y - tall * 0.42, 0), late + i * 0.3)
+		side = maxf(side, LABEL_X + thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0)
 	var all: float = h.wide + (5.0 + side if side > 0.0 else 0.0); h.words.position.x = -all / 2; h.half.x = all / 2; g.position.x = -all / 2 + h.wide + 5.0
 
 # The newest headline floats ahead in the world, so the planes move below it and it does not shake with the camera.
