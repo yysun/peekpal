@@ -71,7 +71,7 @@ func run() -> void:
 		for l in [cues[-1], first.tool_text]:
 			l.scale = Vector3.ONE; l.text = "Bank"; l._process(0.0)
 			first.stunt = ""
-			for i in 12: first.bank = 0.8; first.step(0.02, 1.0, true, null)
+			for i in 12: first.bank = 0.8; first.step(0.02, 1.0, true, null, first.Modes.IDLE)
 			l._process(0.0)
 			if absf(l.lean) < 0.4 or absf(angle_difference(l.lean, first.body.rotation.z)) > 0.15: quit(28); return
 		if not manual_moves(host): quit(45); return

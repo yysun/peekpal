@@ -15,7 +15,7 @@ func _ready() -> void:
 	view.star.hide()
 	view.star = view.hire("claude")
 	view.star.join(null, view.star, true)
-	view.star.speed = view.star.GLIDE
+	view.star.speed = view.star.now.speed
 
 func receive(event: String, data: Dictionary) -> void:
 	super(event, data)

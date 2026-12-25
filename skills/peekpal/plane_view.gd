@@ -48,4 +48,4 @@ func _ready() -> void:
 func _process(d: float) -> void:
 	super(d)
 	engine.fly(star, away if not past.visible else 1.0, d)
-	music.follow(planes.any(func(p): return p.turn != null), airshow, 0.0 if past.visible else engine.settings.gain("music"), d)
+	music.follow(Modes.ALL[mode()].music, 0.0 if past.visible else engine.settings.gain("music"), d)

@@ -37,7 +37,7 @@ func connect_stream() -> void:
 	# above the highest loop, independent of the plane's bank.
 	eye.add_child(caption)
 	caption.position = Vector3(0, 0, -10)
-	for i in 90: star.step(1.0 / 30.0, 1.0, false, null)
+	for i in 90: star.step(1.0 / 30.0, 1.0, false, null, star.Modes.IDLE)
 	film(0.0)
 
 func _process(delta: float) -> void:
@@ -58,5 +58,5 @@ func _process(delta: float) -> void:
 		next_frame = frame + roundi(seconds * 30) + (36 if index == moves.size() else 21)
 	super(delta)
 	engine.fly(star, away, delta)
-	music.follow(true, true, engine.settings.gain("music"), delta)
+	music.follow(music.AIRSHOW, engine.settings.gain("music"), delta)
 	frame += 1

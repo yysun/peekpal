@@ -49,7 +49,7 @@ func arg(k: String, d: String) -> String:
 func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
 	earth = load("res://plane/earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
-	star = hire(first if TINT.has(first) else "codex"); star.join(null, star, true); star.speed = star.GLIDE
+	star = hire(first if TINT.has(first) else "codex"); star.join(null, star, true); star.speed = star.now.speed
 	marker.font = bold
 	marker.font_size = 38
 	marker.outline_size = 12
@@ -367,6 +367,12 @@ func film(d: float) -> void:
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r * r) # A toy plane that can be seen from space. It grows no faster than the camera leaves, so zooming out never enlarges it.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
 
+const Modes := preload("res://plane/modes.gd")
+
+# Speed, engine, propeller, turns and music all go by this.
+func mode() -> int:
+	return Modes.SHOW if airshow else Modes.WORK if homing or planes.any(func(p): return p.turn != null) else Modes.IDLE
+
 var was_homing := false
 
 # How far along the way planes, storm clouds and new balloons already are.
@@ -395,8 +401,9 @@ func _process(d: float) -> void:
 	if point != earth.city: earth.set_city(point, star.s, settled(), not homing)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	if queued_stunts > 0: formation_stunt()
-	star.step(d, awake, pops.unmet(star), null, queued_stunts > 0)
-	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, queued_stunts > 0)
+	var how := mode()
+	star.step(d, awake, pops.unmet(star), null, how, queued_stunts > 0)
+	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, queued_stunts > 0)
 	# The last move is still flying after the queue empties.
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)

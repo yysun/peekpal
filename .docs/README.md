@@ -15,7 +15,7 @@ PeekPal is one Godot app with a Node launcher, in `skills/peekpal/`. It runs as 
 | Area | Covers | Living doc | Status |
 |---|---|---|---|
 | Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `scripts/live.mjs`, `scripts/runtime.mjs`, `inventory.cs` | [Skill](../docs/skill.md) | current |
-| Flight and sound | Plane stunts and airshow, engine, scores that follow activity in every live view · `plane/stunts.gd`, `plane/engine.gd`, `plane/music.gd`, `common/host.gd` | [Switch views](../docs/skill.md#switch-views) | current |
+| Flight and sound | Plane stunts and airshow, one table for idle, work and show, engine, scores that follow activity in every live view · `plane/modes.gd`, `plane/stunts.gd`, `plane/engine.gd`, `plane/music.gd`, `common/host.gd` | [Switch views](../docs/skill.md#switch-views) | current |
 | Settings | Home, volumes, headline language, which messages show, key list, what is saved · `common/settings.gd`, `common/settings_screen.gd`, `plane/city.gd` | [Settings](../docs/skill.md#settings) | current |
 | Local headlines | Optional Ollama stories from Codex chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
 | Spoken headlines | Kokoro, Qwen and system voices, the shared voice server, setup, privacy · `common/speech.gd`, `common/served_voice.gd`, `common/streamed_sound.gd`, `common/voices.gd`, `scripts/voice_server.py` | [Spoken headlines](../docs/skill.md#spoken-headlines) | current |

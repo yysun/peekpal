@@ -64,8 +64,8 @@ func fade_time(outgoing: int, incoming: int) -> float:
 			return BAR / 4.0
 	return BAR
 
-func follow(working: bool, show: bool, gain: float, delta: float) -> void:
-	target = AIRSHOW if show else WORKING if working else IDLE
+func follow(mood: int, gain: float, delta: float) -> void:
+	target = mood
 	var step := delta
 	if target != AIRSHOW:
 		if queue.is_empty():

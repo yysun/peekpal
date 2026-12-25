@@ -27,7 +27,7 @@ The live engine follows the plane in focus. It revs as the plane speeds up or st
 
 When an agent starts or finishes, the music stays in the same row. Each activity counts down only while it plays. All eight tracks are matched to −26 LUFS before the volume controls. Crossfades last 1.875 seconds, shortened to 0.47 seconds when Side Street meets another rhythmic track.
 
-In Plane, **Q** pauses the shuffle and crossfades to the matching Airshow track for all 32 stunts. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
+In Plane, speed, engine, propeller and music change together between idle, work and the stunt show. Flying home counts as work. **Q** pauses the shuffle and crossfades to the matching Airshow track for all 32 stunts. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
 
 **M** mutes or unmutes both music and engine. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay is silent.
 
@@ -136,7 +136,7 @@ For each project it also saves whether Claude Code or Codex started work last, s
 
 ## Fly home
 
-Press **H** in live Plane to fly home. Unless you chose another home in [Settings](#settings), the planes turn toward your approximate location, speed up on the way and circle **Your city**. The far side of the globe takes about 40 seconds. They stay there while work goes on, until you press **H** again or start a replay. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
+Press **H** in live Plane to fly home. Unless you chose another home in [Settings](#settings), the planes turn toward your approximate location, speed up on the way and lean into a wide circle around **Your city**. This looks and sounds like work, also when no agent does any. The far side of the globe takes about 40 seconds. They stay there while work goes on, until you press **H** again or start a replay. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
 
 ## Idle flight
 

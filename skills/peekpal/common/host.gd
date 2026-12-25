@@ -314,7 +314,7 @@ func _process(d: float) -> void:
 	settings.step(d)
 	# Plane drives the same player after its formation and Airshow update.
 	if selected != "plane" and view != null:
-		music.follow(not view.act.turns.is_empty(), false, 0.0 if view.past.visible else settings.gain("music"), d)
+		music.follow(music.IDLE if view.act.turns.is_empty() else music.WORKING, 0.0 if view.past.visible else settings.gain("music"), d)
 	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
 	interval -= d
 	if interval > 0 or request.is_empty(): return

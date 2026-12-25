@@ -1,10 +1,8 @@
 # One plane, as in KidsCanCode's "Simplified Airplane Controller": no physics, it banks into turns and lifts its nose to climb.
 # It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation.
 extends Node3D
-# Slow, so that a country takes a while to cross. They ease from one to the next as in Voyage.
-const WORK := 5.4 # More than gliding while a turn runs.
+const Modes := preload("res://plane/modes.gd")
 const CATCH := 5.0 # Nothing is running, but a storm cloud or a new balloon is still ahead.
-const GLIDE := 0.8 # Nothing is running.
 const SPRING := 3.4
 const TRAIL := 60
 const LONG := 14.0 # How far one event colours the trail, in scene units.
@@ -18,7 +16,7 @@ var speed := 0.0
 var off := Vector2.ZERO # Right of the route and above it.
 var pull := Vector2.ZERO # How fast that changes.
 var bank := 0.0
-var busy := 0.0 # Eases to 1 while its turn runs.
+var now: Dictionary = Modes.ALL[Modes.IDLE].duplicate() # Speed, engine and propeller. They ease from one mode to the next as in Voyage.
 var spin := 0.0 # Counts down while it tumbles after an error.
 var here := 0.0 # 0 is gone, 1 has joined.
 var clock := randf() * 10.0
@@ -148,13 +146,14 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 		stunt = ""
 		cooldown = 1.4
 
-func step(d: float, awake: float, unmet: bool, lead: Node3D, wait_for_group := false) -> void:
+func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for_group := false) -> void:
 	signs(d)
 	if not visible: return
-	clock += d; busy = lerpf(busy, 1.0 if turn != null else 0.0, 1.0 - exp(-d * 1.5)); spin = move_toward(spin, 0.0, d * 0.5)
+	for k in ["speed", "engine", "propeller"]: now[k] = lerpf(now[k], Modes.ALL[mode][k], 1.0 - exp(-d * 1.5))
+	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; return
-	var want := maxf(GLIDE + WORK * busy, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
+	var want := maxf(now.speed, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
 	if lead == null: want = earth.pace(want, s) * awake
 	else: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s += speed * d
@@ -179,7 +178,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, wait_for_group := f
 	var wings := clampf(asin(clampf(body.basis.orthonormalized().x.y, -1.0, 1.0)), -1.1, 1.1)
 	for l in get_children(): if l is Solid: l.lean = tool_text.lean if l.over == null else lerp_angle(l.lean, wings, 1.0 - exp(-d * 14.0))
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
-	prop.rotation.z -= d * (9.0 + speed * 3.6); smoke.emitting = spin > 0.0; trail(d)
+	prop.rotation.z -= d * now.propeller; smoke.emitting = spin > 0.0; trail(d)
 
 # An event colours the lines from the wing tips for a while. The same kind again makes that longer.
 func color(kind: String, c: Color) -> void:

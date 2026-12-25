@@ -35,7 +35,7 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 	var script = music.get_script()
 	script.start_shuffle()
 	music.select_score()
-	music.follow(working, false, gain, music.BAR)
+	music.follow(mood, gain, music.BAR)
 	for cycle in 2:
 		var seen := []
 		for slot in choices.size():
@@ -49,16 +49,16 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			print("Rotation ", mood, " ", music.NAMES[index])
 			# Sample just before the join, halfway through it, and at the
 			# old loop boundary. An unrelated track must never fade to silence.
-			music.follow(working, false, gain, music.remaining[mood] - music.BAR - 0.1)
+			music.follow(mood, gain, music.remaining[mood] - music.BAR - 0.1)
 			if music.current != index: return false
 			var incoming: int = music.SETS[script.queue.back()][mood]
 			var fade: float = music.BAR / 4.0 if [index, incoming].has(6) and [index, incoming].has(3) else music.BAR
-			music.follow(working, false, gain, music.remaining[mood] - fade * 0.5)
+			music.follow(mood, gain, music.remaining[mood] - fade * 0.5)
 			if music.current != incoming or not is_equal_approx(music.weights[index], 0.5): return false
 			for track in [index, incoming]:
 				var db: float = music.tracks.get_sync_stream_volume(track)
 				if absf(db + music.LOUDNESS[music.NAMES[track]] + 29.01) > 0.01: return false
-			music.follow(working, false, gain, fade * 0.5)
+			music.follow(mood, gain, fade * 0.5)
 			if not level_matched(music, incoming) or music.weights[index] > 0.0001: return false
 			if not is_equal_approx(music.remaining[mood], music.tracks.get_sync_stream(incoming).get_length()): return false
 	return true
@@ -84,7 +84,7 @@ func run() -> void:
 		var loop = music.tracks.get_sync_stream(i)
 		if not loop.loop or loop.get_length() < 29.99: quit(10); return
 		if i in [0, 1, 2, 5] and absf(loop.get_length() - 30.0) > 0.01: quit(10); return
-	music.follow(false, false, host.settings.gain("music"), music.BAR)
+	music.follow(music.IDLE, host.settings.gain("music"), music.BAR)
 	var score: float = await peak(0.6)
 	print("Idle music peak ", score)
 	if score < 0.0005: quit(11); return
@@ -93,24 +93,24 @@ func run() -> void:
 	var idle_track: int = music.current
 	var show_track := 2 if idle_track == 0 else 5
 	var busy_fade: float = music.BAR / 4.0 if idle_track == 6 else music.BAR
-	music.follow(true, false, host.settings.gain("music"), busy_fade * 0.5)
+	music.follow(music.WORKING, host.settings.gain("music"), busy_fade * 0.5)
 	var busy_track: int = music.current
 	if music.weights[idle_track] != 0.5 or music.weights[busy_track] != 0.5 or music.weights[show_track] != 0.0: quit(12); return
-	music.follow(true, true, host.settings.gain("music"), music.BAR * 0.5)
+	music.follow(music.AIRSHOW, host.settings.gain("music"), music.BAR * 0.5)
 	if music.weights[idle_track] != 0.25 or music.weights[busy_track] != 0.25 or music.weights[show_track] != 0.5: quit(13); return
-	music.follow(false, true, host.settings.gain("music"), music.BAR)
+	music.follow(music.AIRSHOW, host.settings.gain("music"), music.BAR)
 	if music.current != show_track or not level_matched(music, show_track) or await peak(0.6) < 0.0005: quit(26); return
 	var frozen = music.remaining.duplicate()
-	music.follow(false, true, host.settings.gain("music"), 125.0)
+	music.follow(music.AIRSHOW, host.settings.gain("music"), 125.0)
 	if music.current != show_track or music.remaining != frozen: quit(27); return
-	music.follow(false, false, 0.0, music.BAR)
+	music.follow(music.IDLE, 0.0, music.BAR)
 	if music.current != idle_track or music.volume_linear != 0.0: quit(21); return
 	for mood in [music.IDLE, music.WORKING]:
 		if not await check_rotation(music, mood == music.WORKING, host.settings.gain("music")): quit(23); return
-	plane.speed = plane.GLIDE
+	plane.speed = plane.Modes.ALL[plane.Modes.IDLE].speed
 	sound.fly(plane, 0.0, 1.0)
 	var idle: float = sound.pitch_scale
-	plane.speed += plane.WORK
+	plane.speed = plane.Modes.ALL[plane.Modes.WORK].speed
 	sound.fly(plane, 0.0, 1.0)
 	var fast: float = sound.pitch_scale
 	plane.start_manual("loop")

@@ -44,7 +44,8 @@ func _ready() -> void:
 		player.play()
 
 func fly(plane: Node3D, away: float, delta: float) -> void:
-	var speed := clampf(plane.speed / (plane.GLIDE + plane.WORK), 0.0, 1.0)
+	# A plane that hurries to a storm cloud is heard too.
+	var speed := maxf(plane.now.engine, clampf(plane.speed / plane.Modes.ALL[plane.Modes.WORK].speed, 0.0, 1.0))
 	var boost := 0.0
 	var rush := 0.0
 	if plane.stunt != "" and plane.stunt != "waggle":

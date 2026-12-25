@@ -11,7 +11,8 @@ var first := -60 # The position of the first one. What is far behind is forgotte
 var goals: Array = load("res://plane/land.gd").NAMES.map(func(n): return spot(n[2], n[1]))
 var aim := Vector3.ZERO
 var city := Vector3.ZERO
-const ORBIT := 20.0
+const NEAR := 4.6 # The most around a city, for a good lean into the circle.
+const ORBIT := 28.0
 var seen: Array[Vector3] = []
 var veer := 0.0 # How far events still turn the way.
 var stops: Array[Vector3] = [] # Where balloons are.
@@ -45,12 +46,12 @@ func set_city(point: Vector3, distance: float, clear: float, jump := true) -> vo
 		veer = 0.0
 	bend(0.0, clear)
 
-# The speed on the way to a city: gentle while turning, fast once it is ahead. Around it a slow one, or the tight circle would keep the planes on their side.
+# The speed on the way to a city: gentle while turning, fast once it is ahead. Around it a slower one, or the circle would keep the planes on their side.
 func pace(want: float, s: float) -> float:
 	if city == Vector3.ZERO: return want
 	var dir := at(s).normalized()
 	var distance := dir.angle_to(city) * (R + HIGH)
-	if distance < ORBIT + 25.0: return minf(want, 2.5)
+	if distance < ORBIT + 25.0: return minf(want, NEAR)
 	var facing := ahead(s).dot((city - dir * city.dot(dir)).normalized())
 	return maxf(want, minf((distance - ORBIT - 10.0) * 0.2, lerpf(8.0, 28.0, smoothstep(0.75, 0.98, facing))))
 
@@ -59,7 +60,7 @@ func home_curve(dir: Vector3, head: Vector3, right: Vector3) -> float:
 	var distance := dir.angle_to(city) * (R + HIGH)
 	var bearing := atan2(city.dot(right), city.dot(head))
 	var tangent := atan2(16.0, distance - ORBIT)
-	var circle := smoothstep(50.0, 25.0, distance) / ORBIT
+	var circle := smoothstep(ORBIT + 30.0, ORBIT + 5.0, distance) / ORBIT
 	var most := lerpf(0.07, 0.03, smoothstep(50.0, 120.0, distance)) # A wide turn at speed.
 	return clampf(angle_difference(tangent, bearing) * 0.12 + circle, -minf(most, 0.05), most)
 

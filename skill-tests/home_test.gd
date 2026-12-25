@@ -74,6 +74,11 @@ func run() -> void:
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
 		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return
+		# Without work it still flies and sounds like it.
+		if toward == 3.1:
+			for id in ["one", "two", "three"]: scene.act.receive("turn.finished", {"turn": id, "app": "codex", "outcome": "completed", "total": {"elapsedMs": 1000, "tools": {"finished": 0}}})
+			for i in 300: scene._process(STEP)
+			if scene.act.busy > 0.05 or plane.speed < 4.0 or plane.now.engine < 0.9 or scene.music.target != scene.music.WORKING: print("rests at home ", plane.speed, " ", plane.now.engine); quit(9); return
 		press()
 		var last: Vector3 = plane.position
 		scene._process(STEP)
