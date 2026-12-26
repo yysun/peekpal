@@ -10,6 +10,10 @@ After debugging, remove temporary data you created and stop dev servers you star
 
 Run Godot headless when the check does not need a visible window. Track the processes each test starts and close its temporary windows on success, failure, timeout or cancellation. Verify cleanup before reporting completion. Leave the user's live viewer and unrelated development sessions running. Never quit every Godot process by name.
 
+## Screenshots
+
+PeekPal uses Godot HDR 2D. For viewport screenshots, wait for `RenderingServer.frame_post_draw`. Convert linear HDR pixels to sRGB with `Color.linear_to_srgb()` before writing 8-bit PNG or JPEG files. Skipping this step makes screenshots too dark. Apply the conversion only once and skip it for captures already in sRGB. Check the exported image against the viewer, especially the sky, settings panels and text.
+
 ## Release
 
 `npx github:yysun/peekpal` runs whatever is on GitHub's `main`, so pushing `main` releases it. Push only as part of a release, and only when the user asks for one. Keep unreleased work local or on a branch.

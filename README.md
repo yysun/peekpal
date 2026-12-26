@@ -4,11 +4,11 @@
 
 **Watch Codex Desktop and Claude Code work, live** (macOS and [Windows x64 preview](docs/reference.md#windows-x64-preview)).
 
-Glance at a second screen to see what your agents are working on, what changed and when they finish. Choose one of four Godot views, replay what you missed or use an optional local model to explain the changes.
+Watch your agents on a second screen. Choose from four views, replay missed updates, or listen to a local model narrate changes in your language (English or Mandarin).
 
 **Watch on iPhone.** [Pair your iPhone with your Mac](docs/iphone.md) to watch Plane live over Wi-Fi. You’ll need Xcode to [build the app](docs/iphone.md#developer-setup).
 
-[Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Optional AI narration](#optional-ai-narration)
+[Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Ollama summaries and TTS](#ollama-summaries-and-tts)
 
 ![An orange plane and two blue planes fly over the Mediterranean past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
 
@@ -18,17 +18,15 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 You’ll need [Node.js 18 or later](https://nodejs.org/) and [Git](https://git-scm.com/). PeekPal runs on macOS. The [Windows x64 preview](docs/reference.md#windows-x64-preview) hasn’t been tested on a Windows PC yet.
 
-**1. Open a terminal in the exact folder your agent uses.** Run this command.
+**Open a terminal in the exact folder your agent uses.** Run this command.
 
 ```sh
 npx github:yysun/peekpal
 ```
 
-Press **y** if prompted. PeekPal downloads and verifies Godot if needed, then opens in **Plane**. No AI model setup is required.
+Confirm the installation if prompted. PeekPal downloads and verifies Godot if needed, then opens in **Plane**.
 
-**2. Ask your agent to run a test.** Watch the top line for progress. If nothing appears, check that PeekPal and your agent are in the same folder. A parent folder won’t show sessions from its subfolders.
-
-Switch views in the bottom-right corner. Press **M** to mute or **Esc** for [settings and controls](docs/guide.md#settings). Close the window to stop watching.
+Switch views in the bottom-right corner. Close the window to stop watching.
 
 ## Use it from your agent
 
@@ -40,30 +38,32 @@ To switch the open window to Kart, ask it to run `npx github:yysun/peekpal kart`
 
 ## Four ways to watch
 
-| View | What you see | Failure | Git commit |
-| --- | --- | --- | --- |
-| **Plane** | Parallel tasks fly in formation around a small Earth. | Storm cloud | Hot-air balloon |
-| **Voyage** | A ship flies through space. Each tool call lights up a star. | Red star | Planet |
-| **Kart** | Cars race through a park, smashing glass cubes as tools run. | Red cube | Gold cup |
-| **Living Type** | Progress as text. Updated sentences dissolve and reform in place. | Red text | Green text |
+| View | What you see | Events | Failure | Git commit |
+| --- | --- | --- | --- | --- |
+| **Plane** | Parallel tasks fly in formation around a small Earth. | Wing waggles, orange trails | Storm cloud | Hot-air balloon |
+| **Voyage** | A ship flies through space. | Glowing stars | Red star | Planet |
+| **Kart** | Cars race through a park. | Shattering glass cubes | Red cube | Gold cup |
+| **Living Type** | Updated sentences dissolve and reform in place. | Text below headline | Red text | Green text |
 
 The top line shows who’s working and what they’re doing.
 
-## Optional AI narration
+## Ollama summaries and TTS
 
-By default, PeekPal shows progress and final answers directly from both agents. For summaries, open the **No Ollama** menu beside the view picker and select a local model. It summarizes your Codex and Claude Code chats in this project. PeekPal remembers the model you pick for each project. With a model selected, PeekPal restores the saved story on startup without contacting Ollama. Plane keeps the latest headline and topics visible when you send a message. Only agent progress and final answers trigger updates. Your messages provide context.
+PeekPal shows agent updates directly by default. Both features are optional and work independently.
 
-- **The headline** tells you what just changed.
-- **Up to four labels** beside it show what you’ve been working on lately. Topics carry over across updates, so some may already be finished.
-- **Living Type** expands each topic into what changed and what’s still open.
+**[Ollama summaries](docs/guide.md#local-headlines)** — Select a local model from **No Ollama** beside the view picker to see recent changes and topics.
 
-## Privacy and requirements
+![Ollama summarizes PeekPal development. “Replay waits for spoken headlines” appears beside four topics — offline map display, photo mode, commit balloons and spoken replay.](docs/ollama-headline.png)
 
-On macOS, [Pair iPhone](docs/iphone.md) shares live Codex and Claude Code progress, final answers, story headlines and up to four topics, enabled previews and tool labels, activity and Git counts over trusted Wi-Fi. The phone also gets estimated costs and the home city you chose or the main city of your Mac’s time zone. It does not receive your Mac’s location. The iPhone app is not in the App Store. You [build and sign it yourself](docs/iphone.md#developer-setup) with Xcode. Sharing is off by default. Reopening that workspace resumes it until you stop it.
+**[Text-to-speech (TTS)](docs/guide.md#spoken-headlines)** — Turn on **Read headlines** in **Settings → Voice** to hear updates aloud.
 
-PeekPal reads local sessions for the selected workspace. Progress and final answers can appear on screen. Plane, Voyage and Living Type also show the [start of your messages](docs/guide.md#your-messages-on-screen), which you can turn off in settings. With spoken headlines on, people nearby can hear project details. Git commit effects include other worktrees of the same repository.
+![Voice settings with headline reading off, Kokoro selected, English and Mandarin voice menus, and volume controls](docs/voice-settings.png)
 
-With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`.
+## Privacy
+
+PeekPal reads local chats for the selected workspace. [Message previews](docs/guide.md#your-messages-on-screen), agent replies and spoken headlines can expose private details.
+
+[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts and part of your README when enabled. [iPhone sharing](docs/guide.md#iphone) is off by default. Once enabled, it resumes when you reopen the workspace.
 
 ## Further documentation
 
