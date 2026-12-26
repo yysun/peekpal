@@ -4,15 +4,21 @@ extends SceneTree
 func _initialize() -> void:
 	run.call_deferred()
 
-func click(at: Vector2, twice := false) -> void:
+func click(at: Vector2, twice := false, drag := Vector2.ZERO) -> void:
 	for down in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = at
-		e.global_position = at
+		e.position = at if down else at + drag
+		e.global_position = e.position
 		e.pressed = down
 		e.double_click = down and twice
 		root.push_input(e, true)
+		if down and drag != Vector2.ZERO:
+			var motion := InputEventMouseMotion.new()
+			motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+			motion.position = at + drag
+			motion.relative = drag
+			root.push_input(motion, true)
 
 func check_changes(view, expected: String) -> bool:
 	var sky := Vector2(420, 260)
@@ -26,7 +32,10 @@ func check_changes(view, expected: String) -> bool:
 		print("Expected ", expected, " got ", gift.text)
 		return false
 	var center = gift.node.global_position + gift.node.global_basis.y * 1.8 * gift.size
-	click(view.eye.unproject_position(center))
+	var point: Vector2 = view.eye.unproject_position(center)
+	click(point, false, Vector2(40, 0))
+	if gift.words != null or not view.eye.moved: return false
+	click(point)
 	if gift.words == null or gift.words.text != expected: return false
 	view.live.take_back()
 	return true

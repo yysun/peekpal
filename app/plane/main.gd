@@ -195,7 +195,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			var ray := eye.project_ray_normal(pressed_at)
 			if live.holds(eye.global_position, ray):
 				hit_object = true
-				live.open()
+				if not e.double_click: clicked = live.gift.node
 				return
 			var nearest := INF
 			for plane in planes:
@@ -218,6 +218,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				if clicked in planes:
 					clicked.requested = true
 					idle = 0.0
+				elif clicked == live.gift.get("node"):
+					live.open()
 				elif live.pop_balloon(clicked):
 					heard.emit("pop")
 			clicked = null
