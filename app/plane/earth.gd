@@ -19,6 +19,7 @@ var stops: Array[Vector3] = [] # Where balloons are.
 var rough := FastNoiseLite.new()
 var clouds := Node3D.new()
 var low_clouds := Node3D.new()
+var cloud_paint: StandardMaterial3D
 var names: Array[Decal] = []
 
 static func spot(lat: float, lon: float) -> Vector3:
@@ -200,7 +201,7 @@ func low_bank(dir: Vector3, wind: RandomNumberGenerator) -> Vector3:
 	return dir
 
 func build_clouds() -> void:
-	add_child(clouds); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 1.5; ball.radial_segments = 10; ball.rings = 5; var m := paint(Color.WHITE); m.emission_enabled = true; m.emission = Color(0.36, 0.40, 0.48); ball.material = m
+	add_child(clouds); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 1.5; ball.radial_segments = 10; ball.rings = 5; var m := paint(Color.WHITE); m.emission_enabled = true; m.emission = Color(0.36, 0.40, 0.48); ball.material = m; cloud_paint = m
 	add_child(low_clouds)
 	var upper: Array[Transform3D] = []
 	var lower: Array[Transform3D] = []
@@ -224,6 +225,13 @@ func build_clouds() -> void:
 		spots.append(cloud.translated_local(Vector3(0.68, 0.42, -0.25)).scaled_local(Vector3.ONE * 0.78))
 	scatter(ball, upper, clouds)
 	scatter(ball, lower, low_clouds)
+
+# They thin out as the camera leaves, so nothing covers the globe from space.
+func thin_clouds(away: float) -> void:
+	var left := 1.0 - smoothstep(0.3, 0.55, away)
+	for layer in [clouds, low_clouds]: layer.visible = left > 0.0
+	cloud_paint.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if left == 1.0 else BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	cloud_paint.albedo_color.a = left
 
 # Country names, painted on the ground: each is projected down onto the land and the sea, so it follows every slope. They are drawn into one picture first.
 func write_names(font: Font) -> void:

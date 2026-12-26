@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
+
 ### Changed
 
+- In Plane, clouds fade out as you zoom away, so nothing covers the globe from space.
 - **Ollama headlines prioritize the latest agent update.** PeekPal keeps the previous story for topic matching. It no longer reads the project README for summaries or generates a project description. Existing headlines and topics still load.
 - **Living Type** shows larger amber follow-ups across up to three lines. With **No Ollama**, longer messages wrap into the space above the activity row.
 - **Headline and voice settings are regrouped.** **Read aloud** (before, **Read headlines**) is now on the Headlines page, next to the language and the name of the model that writes the headlines. The Voice page has only how it sounds, and its **Voice** row is now called **Engine**. Your saved settings stay as they are.

@@ -47,7 +47,8 @@ func start(on: Node3D, whose: String, c: Color) -> void:
 	var line := MeshInstance3D.new(); line.mesh = ribbon; line.top_level = true; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m: StandardMaterial3D = earth.glow(Color(1, 1, 1, 0.99)); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; line.material_override = m; add_child(line)
 
 func two(a: Color, b: Color, split: int, at: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); m.set_shader_parameter("main", a); m.set_shader_parameter("other", b); m.set_shader_parameter("split", split); m.set_shader_parameter("at", at); return m
+	var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); m.set_shader_parameter("main", a); m.set_shader_parameter("other", b); m.set_shader_parameter("split", split); m.set_shader_parameter("at", at)
+	var sun := ShaderMaterial.new(); sun.shader = load("res://plane/glint.gdshader"); sun.set_shader_parameter("wing", split == 0); m.next_pass = sun; return m
 
 # A short round body, broad round wings with bright tips, and a big propeller. The nose points to -Z.
 func build() -> void:

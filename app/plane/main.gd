@@ -627,6 +627,7 @@ func _process(d: float) -> void:
 	cities.shine(d, flight == Flight.HOME and lap > 0.0)
 	cities.place(eye, city, away, homing)
 	earth.turn_names(eye, away)
+	earth.thin_clouds(away)
 	pops.step(d, clock, star, eye, home, away)
 	if check_headline and not pops.heads.is_empty():
 		var h: Dictionary = pops.heads[-1]
