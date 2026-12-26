@@ -1,4 +1,4 @@
-# Desktop views share the current track. The scene's own label keeps flight
+# Desktop and phone show each player’s current track. The scene's own label keeps flight
 # instructions, connection errors and replay notes, with room to wrap.
 extends HBoxContainer
 
@@ -16,16 +16,19 @@ func _init(note: Label, player: Music) -> void:
 	note.get_parent().add_child(self)
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	preload("res://common/controls.gd").bottom_row(self, Control.PRESET_BOTTOM_LEFT, 48, 690)
-	add_theme_constant_override("separation", 14)
+	var pixels := note.get_theme_font_size("font_size")
+	var ratio := pixels / 17.0
+	var gap := roundi(14 * ratio)
+	add_theme_constant_override("separation", gap)
 	var face := note.get_theme_font("font")
 	add_child(live)
-	live.add_theme_constant_override("separation", 14)
+	live.add_theme_constant_override("separation", gap)
 	var badge := Label.new()
 	badge.text = "LIVE"
-	style(badge, face, 14, INK)
-	badge.add_theme_stylebox_override("normal", box(MINT, 13, 10))
+	style(badge, face, roundi(14 * ratio), INK)
+	badge.add_theme_stylebox_override("normal", badge_box(ratio))
 	live.add_child(badge)
-	style(track, face, 17, Color.WHITE)
+	style(track, face, pixels, Color.WHITE)
 	live.add_child(track)
 	note.reparent(self, false)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -39,14 +42,14 @@ func style(label: Label, face: Font, pixels: int, tint: Color) -> void:
 	label.add_theme_color_override("font_color", tint)
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-func box(fill: Color, radius: int, padding: int) -> StyleBoxFlat:
+func badge_box(ratio: float) -> StyleBoxFlat:
 	var panel := StyleBoxFlat.new()
-	panel.bg_color = fill
-	panel.set_corner_radius_all(radius)
-	panel.content_margin_left = padding
-	panel.content_margin_right = padding
-	panel.content_margin_top = 3
-	panel.content_margin_bottom = 3
+	panel.bg_color = MINT
+	panel.set_corner_radius_all(roundi(13 * ratio))
+	panel.content_margin_left = roundi(10 * ratio)
+	panel.content_margin_right = roundi(10 * ratio)
+	panel.content_margin_top = roundi(3 * ratio)
+	panel.content_margin_bottom = roundi(3 * ratio)
 	return panel
 
 # Plane selects its track during its own frame, including Airshow and rotations.

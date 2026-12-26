@@ -78,6 +78,8 @@ func run() -> void:
 	phone = Phone.new()
 	phone.retry = Time.get_ticks_msec() + 60000 # Not before it has the pairing.
 	root.add_child(phone)
+	var bar = phone.status_bar
+	assert(not bar.live.visible)
 	var marks = phone.view.cities
 	assert(marks.SIZE * marks.scale.y >= phone.view.foot.get_theme_font_size("font_size"))
 	await until(func(): return phone.is_processing() and mac.address != "")
@@ -95,7 +97,9 @@ func run() -> void:
 	# The bottom line names the track that plays on the phone, also after a change of track.
 	var music = phone.view.music
 	for i in 2:
-		await until(func(): return phone.view.foot.text == "Live · Workspace   ·   ♪ " + music.track_title(music.current))
+		await until(func(): return bar.track.is_visible_in_tree() and bar.track.text == "♪ " + music.track_title(music.current))
+		assert(bar.live.get_child(0).text == "LIVE" and phone.view.foot.text == phone.view.flight_note())
+		assert(bar.track.get_theme_font_size("font_size") == 32)
 		var was: int = music.current
 		music.remaining[music.IDLE] = 0.0
 		if i == 0: await until(func(): return music.current != was)
@@ -153,6 +157,7 @@ func run() -> void:
 	assert(home_sound.playing)
 	home_sound.stop()
 	await until(func(): return phone.view.city.label == "Montreal" and phone.view.foot.text.contains("flying home to Montreal"))
+	assert(bar.get_global_rect().end.x <= phone.go_home.get_global_rect().position.x)
 	assert(phone.go_home.text == "Fly on" and phone.view.city.target != Vector3.ZERO)
 	var City = load("res://plane/city.gd")
 	var near: Array = City.zone_city(City.system_zone())
@@ -308,7 +313,7 @@ func run() -> void:
 	settings.write("phone_voice_muted", false)
 	settings.write("phone_muted", true)
 	await until(func(): return phone.settings.gain("music") == 0.0)
-	await until(func(): return phone.view.foot.text == "Live · Workspace")
+	await until(func(): return bar.live.visible and not bar.track.visible and phone.view.foot.text == phone.view.flight_note())
 	assert(phone.voice.volume_linear == 1.0 and phone.voice.playing and settings.gain("music") > 0.0)
 	settings.write("phone_muted", false)
 	settings.set_muted(true)
@@ -329,7 +334,8 @@ func run() -> void:
 	say("Long and interrupted.")
 	await until(func(): return phone.voice.started)
 	mac.status("waiting", 0)
-	await until(func(): return phone.state == "waiting" and not phone.voice.opened)
+	await until(func(): return phone.state == "waiting" and not phone.voice.opened and not bar.live.visible)
+	assert(phone.view.foot.text == "Connected · Waiting for activity")
 	await create_timer(0.3).timeout
 	assert(mac.waiting.is_empty() and phone.state == "waiting" and mac.paired)
 	mac.status("watching", 1)

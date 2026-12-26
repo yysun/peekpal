@@ -1,7 +1,7 @@
 # Resolve one Bonjour name, confirm the first connection and retain the approved workspace certificate.
 extends Node
 const Link := preload("res://common/iphone/link.gd")
-const STATUS := {"watching":"Live · Workspace","mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
+const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var query := -1
 var ip := ""
@@ -33,6 +33,8 @@ var settings := preload("res://common/settings.gd").new("","")
 const Activity := preload("res://common/activity.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
 var view
+const StatusBar := preload("res://common/status.gd")
+var status_bar: StatusBar
 var acks: Array[String] = []
 var started := 0
 var frames := 0
@@ -64,8 +66,13 @@ func _ready() -> void:
 	view.controls.set_process(false)
 	view.awake_to = 1.0
 	view.foot.add_theme_font_size_override("font_size",32)
-	view.foot.offset_left = 160
-	view.foot.offset_top = -90
+	status_bar = StatusBar.new(view.foot, view.music)
+	status_bar.live.hide()
+	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	status_bar.offset_left = 160
+	status_bar.offset_right = -900 # Leave room for Fly home and Reconnect.
+	status_bar.offset_top = -110
+	status_bar.offset_bottom = -30
 	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -203,6 +210,7 @@ func lost() -> void:
 	started = 0
 	frames = 0
 	state = ""
+	status_bar.live.hide()
 	settings.chosen.muted = true
 	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
@@ -267,13 +275,14 @@ func _input(e: InputEvent) -> void:
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status() -> void:
-	var song: String = "   ·   ♪ " + view.music.track_title(view.music.current) if view.music.current >= 0 and settings.gain("music") > 0.0 else ""
+	status_bar.live.visible = state == "watching"
 	var flight: String = view.flight_note()
 	if view.no_home:
 		view.no_home = false
 		lost_way = Time.get_ticks_msec() + 5000
 	if lost_way > Time.get_ticks_msec(): flight = "cannot find your city"
-	view.foot.text = STATUS[state] + ("   ·   " + flight if flight != "" else "") + song
+	var message: String = STATUS.get(state, "")
+	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
 func _process(_dt: float) -> void:
 	voice.play_on()

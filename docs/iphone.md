@@ -11,7 +11,7 @@ Run `npx github:yysun/peekpal` in your workspace on the Mac and open **PeekPal**
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.
 7. If all 12 match, tap **Codes match** on the phone. The Mac needs no second click. Close its window once it says **Connected**. If it says so but your phone does not, another device answered first: choose **Forget iPhone** at once.
-8. Look for **Live · Workspace**. USB is optional. A wall charger is fine. Start a new Codex task in that folder, for example ask Codex to run the project's tests. The phone restores the current headline or story. Previous activity and message previews do not replay.
+8. Look for the mint **LIVE** badge. USB is optional. A wall charger is fine. Start a new Codex task in that folder, for example ask Codex to run the project's tests. The phone restores the current headline or story. Previous activity and message previews do not replay.
 
 ## How an event reaches the screen
 
@@ -84,7 +84,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
 
-The bottom line on the phone names the track it is playing, for example **Live · Workspace · ♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](guide.md#switch-views) lists all nine names.
+The bottom line on the phone names the track it is playing, for example **LIVE　♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](guide.md#switch-views) lists all nine names.
 
 Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 
@@ -150,7 +150,7 @@ Use either device if the display looks stuck, even when it says **Live**. You on
 - **iPhone** — While **Live**, tap the screen to show **Fly home** and **Reconnect** for five seconds. Tap **Reconnect** at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
 - **Mac** — Click **iPhone connected** or **iPhone waiting** at the top, then **Reconnect**. This restarts the Wi-Fi listener and advertises the workspace again. Leave the phone open. If sharing is paused, resume it first.
 
-Both actions keep your saved pairing. Look for **Live · Workspace** and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the Mac and **Forget Mac** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.
+Both actions keep your saved pairing. Look for the mint **LIVE** badge and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the Mac and **Forget Mac** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.
 
 ### Manage access
 
