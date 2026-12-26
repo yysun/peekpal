@@ -35,6 +35,8 @@ func run() -> void:
 	check(v.speaking() == null, "one plane needs no puffs")
 	tell(host, [["turn.started", {"turn":"b","app":"codex","session":2,"total":total}]])
 	await fly(v, 8.0)
+	tell(host, [["progress", {"turn":"a","app":"claude","session":1,"text":"First with two"}]])
+	host.advance_delivery(); await fly(v, 1.0)
 	check(v.speaking() != null and v.speaking() == v.pilot("a"), "the first headline is not Claude's")
 	# Both speak at once. The second waits, and the puffs wait with it.
 	tell(host, [["progress", {"turn":"b","app":"codex","session":2,"text":"Then from Codex"}], ["progress", {"turn":"a","app":"claude","session":1,"text":"Claude again"}]])
@@ -45,6 +47,9 @@ func run() -> void:
 		if order.is_empty() or order[-1][0] != h: order.append([h, v.speaker])
 	order = order.filter(func(one): return not one[0].contains("First"))
 	check(order.size() == 2 and order[0][0].ends_with("Then from Codex") and order[0][1] == "b" and order[1][0].ends_with("Claude again") and order[1][1] == "a", "wrong speakers " + str(order))
+	check(not v.puffs.puffs[0].visible, "puffs stay after the message was read")
+	tell(host, [["progress", {"turn":"a","app":"claude","session":1,"text":"A last word"}]])
+	host.advance_delivery(); await fly(v, 2.0)
 	check(v.puffs.plane == v.pilot("a") and v.puffs.puffs[0].visible, "no puffs from the speaker")
 	v.set_photo(true); await fly(v, 1.0)
 	check(not v.puffs.puffs[0].visible, "puffs in a photo")

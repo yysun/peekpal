@@ -4,7 +4,7 @@
 
 ### Added
 
-- **See which plane said the headline.** When several planes work in Plane, small puffs lead from the plane that spoke up to its headline, also in a replay and on iPhone.
+- **See which plane said the headline.** When several planes work in Plane, small puffs lead from the plane that spoke up to its headline for a few seconds, also in a replay and on iPhone.
 - **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
 
 ### Changed
