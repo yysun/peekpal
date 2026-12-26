@@ -284,13 +284,13 @@ func now() -> Node2D: return past if past.visible else act
 
 signal heard(kind: String) # Live sounds only.
 signal sky_tapped(at: Vector2) # Twice, beside the planes.
-signal stunt_answered(plane: Node3D, move: String)
 
 func hire(app: String) -> Node3D:
 	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves
 	p.answered.connect(func(move):
-		if pops == live: heard.emit("whoosh")
-		stunt_answered.emit(p, move))
+		if pops != live: return
+		live.trick(p, move)
+		heard.emit("whoosh"))
 	p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
 
 # An idle lead can take the color of a headline or the next turn.

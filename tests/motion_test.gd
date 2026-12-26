@@ -373,6 +373,8 @@ func manual_moves(host) -> bool:
 		if not scene.show_moves.DURATION.has(move) or seen.has(move): return false
 		seen.append(move)
 		if i == 0:
+			var labels = plane.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
+			if labels.size() != 1 or labels[0].text != move.replace("_", " ") + "!" or labels[0].over != plane.body: return false
 			if other.stunt != "": return false
 		elif other.stunt != move or other.elapsed != plane.elapsed: return false
 		if i + 1 < total: root.push_input(space, true)

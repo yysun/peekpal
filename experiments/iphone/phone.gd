@@ -55,7 +55,6 @@ func _ready() -> void:
 		if state != "watching" or not can_count: return
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
-	view.stunt_answered.connect(func(plane, move): view.live.trick(plane, move))
 	add_child(view)
 	view.cues.reading = func(): return voice.started
 	# iOS system fallback lacks glyph outlines for the 3D letters.
