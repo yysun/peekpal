@@ -1,23 +1,15 @@
 # Changelog
 
-## Unreleased
+## 3.2.0 - 2026-12-26
 
 ### Added
 
-- Plane shows city dots and nearby names. An amber ring and house distinguish home, and other city names dim during Fly home.
-
-### Changed
-
-- Choose a city in Settings → Home. Plane defaults to the main city of your system’s time zone for the map, idle flight and Fly home. PeekPal no longer requests device location on macOS or Windows.
-
-## 3.2.0 - 2026-12-25
-
-### Added
-
+- Plane shows city names and bright white dots. An amber ring and house mark home. During Fly home, other city names dim while the dots stay bright.
 - Retro Synth adds Moonrise, Orbit and Supernova. Jazz Funk gets its own airshow track, Fly By.
 
 ### Changed
 
+- Choose a city in Settings → Home. Plane uses that city for the map, idle flight and Fly home. Existing city choices carry over. Automatic and Time zone now use the main city of your system’s time zone. PeekPal no longer requests device location on macOS or Windows.
 - Window Seat, Green Lights and Jazz Airshow have left the rotation. The soundtrack now has nine tracks across Orchestral, Jazz Funk and Retro Synth. Each set is equally likely to start, and both others play before it repeats.
 - Jazz Funk keeps the original Side Street, adds a quiet keyboard reply to Night Express and leaves more space before the final horn phrase in Fly By.
 - Orchestral now builds from a softer Idle through triplet strings in Working to sixteenth notes in Airshow. Retro Synth follows the same theme.

@@ -54,6 +54,8 @@ The two taps also turn the camera back behind the plane.
 
 ## Fly home
 
+White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
+
 While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](skill.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
@@ -82,7 +84,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](skill.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
 
-The bottom line on the phone names the track it is playing, for example **Live · Workspace · ♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](skill.md#switch-views) lists all eight names.
+The bottom line on the phone names the track it is playing, for example **Live · Workspace · ♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](skill.md#switch-views) lists all nine names.
 
 Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 

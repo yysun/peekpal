@@ -17,7 +17,8 @@ PeekPal is one Godot app with a Node launcher, in `skills/peekpal/`. It runs as 
 | Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `scripts/live.mjs`, `scripts/runtime.mjs`, `inventory.cs` | [Skill](../docs/skill.md) | current |
 | Flight and sound | Plane stunts and airshow, one table for idle, work and show, engine, wind, [four short sounds](done/2026/12/25/plane-sounds.md), scores that follow activity in every live view · `plane/modes.gd`, `plane/stunts.gd`, `plane/engine.gd`, `plane/music.gd`, `plane/cues.gd`, `common/host.gd` | [Switch views](../docs/skill.md#switch-views) | current |
 | Soundtrack | Nine tracks across three sets, equal startup odds and two-set cooldown · `plane/music.gd` | [Orchestral](../docs/orchestral.md), [Jazz Funk](../docs/jazz-funk.md), [Retro Synth](../docs/retro-synth.md) | current |
-| Settings | Home, volumes, headline language, which messages show, key list, what is saved · `common/settings.gd`, `common/settings_screen.gd`, `plane/city.gd` | [Settings](../docs/skill.md#settings) | current |
+| Cities | City dots and labels, home marker, idle flight and Fly home · `plane/city_marks.gd`, `plane/city.gd`, `plane/main.gd` | [Fly home](../docs/skill.md#fly-home) | current |
+| Settings | Home city picker and time-zone default, volumes, headline language, which messages show, key list, what is saved · `common/settings.gd`, `common/settings_screen.gd`, `plane/city.gd` | [Settings](../docs/skill.md#settings) | current |
 | Local headlines | Optional Ollama stories from Codex and Claude Code chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
 | Spoken headlines | Kokoro, Qwen and system voices, the shared voice server, setup, privacy · `common/speech.gd`, `common/served_voice.gd`, `common/streamed_sound.gd`, `common/voices.gd`, `scripts/voice_server.py` | [Spoken headlines](../docs/skill.md#spoken-headlines) | current |
 | Terminal command | `npx github:yysun/peekpal`, versions · root `package.json`, `scripts/live.mjs` | [From a terminal](../docs/skill.md#from-a-terminal) | current |
@@ -35,6 +36,7 @@ Dated records keep the paths of their time. The server, its CLI and its four vie
 
 | In the records | Now |
 |---|---|
+| `skills/peekpal/location/` | macOS and Windows location helpers removed in 3.2.0. See [Home settings](../docs/skill.md#settings) |
 | `skills/peekpal/plane/` tracks `WindowSeat.ogg`, `GreenLights.ogg`, `JazzAirshow.ogg` | retired in 3.2.0. See the [current soundtrack](../docs/skill.md#switch-views) |
 | `server/`, or before 1.0.0 `bin/`, `src/`, `prompts/`, `test/`, `e2e/`, `fixtures/` | removed |
 | `clients/`, or before 1.0.0 `godot/`, `godot-space/`, `godot-kart/`, `godot-plane/` | removed. The same views are in `skills/peekpal/` |
