@@ -132,8 +132,15 @@ test('Plane tracks linked worktrees while narration stays in the current project
   let output = ''
   viewer.stdout.on('data', bytes => {
     output += bytes
-    if (String(bytes).includes('step start')) commit(watched,'first')
-    if (String(bytes).includes('step advance')) commit(watched,'second')
+    if (String(bytes).includes('step start')) {
+      commit(watched,'first')
+      writeFileSync(join(watched,'file'), 'pending edit\n')
+      writeFileSync(join(project,'new file'), 'untracked sibling')
+    }
+    if (String(bytes).includes('step advance')) {
+      unlinkSync(join(project,'new file'))
+      commit(watched,'second')
+    }
     if (String(bytes).includes('step amend')) commit(watched,'edited','--amend')
     if (String(bytes).includes('step other')) {
       git(project,'worktree','add','-b','feature',other)

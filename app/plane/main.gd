@@ -156,6 +156,7 @@ var no_home := false # The last flight home found no city.
 var can_pop_balloons := false
 var clicked: Node3D
 var pressed_at: Vector2
+var hit_object := false # The first click may already have popped a balloon.
 
 # A finger drifts more than a mouse. Godot marks the clicks it makes from touches.
 func slipped(e: InputEventMouse) -> bool:
@@ -179,10 +180,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		if slipped(e): clicked = null
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
+			var double_on_object: bool = e.double_click and hit_object
+			hit_object = false
 			clicked = null
 			pressed_at = e.position
+			if double_on_object: return
 			var ray := eye.project_ray_normal(pressed_at)
 			if live.holds(eye.global_position, ray):
+				hit_object = true
 				live.open()
 				return
 			var nearest := INF
@@ -194,6 +199,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if can_pop_balloons:
 				var balloon: Node3D = live.balloon_hit(eye.global_position, ray, nearest)
 				if balloon != null: clicked = balloon
+			hit_object = clicked != null
 			if e.double_click:
 				if clicked == null: sky_tapped.emit(e.position)
 				clicked = null
@@ -255,6 +261,7 @@ func formation_stunt() -> void:
 	queued_stunts -= 1
 
 func switch_view(back: bool) -> void:
+	live.take_back()
 	flight = Flight.FREE
 	airshow = false
 	queued_stunts = 0

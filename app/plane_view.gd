@@ -11,11 +11,31 @@ func make_replay() -> Node:
 
 func connect_stream() -> void:
 	client = get_parent().client
+	if client != null: # The phone sends its own request to the paired Mac.
+		sky_tapped.connect(func(at):
+			if not client.up or replay.waiting: return
+			live.offer(from_star(at))
+			if not client.changes.is_connected(show_changes):
+				client.changes.connect(show_changes, CONNECT_ONE_SHOT)
+			client.count_changes())
 	city.settings = get_parent().settings
 	engine.settings = city.settings
 	cues.settings = city.settings
 	cues.reading = func(): return get_parent().speech.busy()
 	city.settings.changed.connect(func(key): if key in ["home", "city", ""]: city.reset())
+
+const ToolLabel := preload("res://common/tool_label.gd")
+var last_edit := ""
+
+func show_changes(counts: Dictionary) -> void:
+	if live.gift.is_empty(): return
+	if counts.is_empty():
+		live.fill("no Git here")
+		return
+	var u: Dictionary = counts.uncommitted
+	var text := files({"uncommitted":u, "committed":u, "untracked":counts.untracked})
+	if text != "" and ToolLabel.on and last_edit != "": text += "\nlast edit " + last_edit
+	live.fill(text if text != "" else "all committed", u.added + u.deleted)
 
 # The host writes the bottom line. It asks for this at its end.
 func update_count() -> void:
@@ -44,6 +64,9 @@ const Activity := preload("res://common/activity.gd")
 
 # A setting changed. Take away what should no longer show. The labels over a plane are its only direct solid words.
 func hush(words: bool) -> void:
+	if not ToolLabel.on and last_edit != "":
+		last_edit = ""
+		live.take_back()
 	for p in planes:
 		for l in p.get_children():
 			if not l is Solid: continue
@@ -58,6 +81,9 @@ var cues := preload("res://plane/cues.gd").new()
 
 func _ready() -> void:
 	super()
+	act.happened.connect(func(_event, data):
+		if ToolLabel.on and data.get("kind") == "edit" and data.has("label"): last_edit = data.label)
+	act.cleared.connect(func(): last_edit = "")
 	add_child(engine)
 	add_child(cues)
 	heard.connect(cues.cue)

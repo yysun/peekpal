@@ -20,7 +20,6 @@ var lost_way := 0 # Until then the bottom line says that no home was found.
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
-var last_edit := "" # The file, if the Mac shares tool labels.
 var can_count := false # The Mac answers "changes".
 var peek := 0 # Until then the buttons show while live, after a tap.
 var cache := ""
@@ -372,7 +371,6 @@ func _process(_dt: float) -> void:
 				return
 			Activity.signs = flags[0]
 			ToolLabel.on = flags[1]
-			if not ToolLabel.on: last_edit = ""
 			Activity.events = flags[2]
 			view.act.hush()
 			view.hush(flags[3])
@@ -404,21 +402,16 @@ func _process(_dt: float) -> void:
 				view.wear(item[2].app)
 		else:
 			view.act.receive(item[1],item[2])
-			if ToolLabel.on and item[2].get("kind") == "edit" and item[2].has("label"): last_edit = item[2].label
 			if item[1] == "turn.started": worked(item[2].app)
 		print("Received ",item[1])
 		acks.append(item[0])
 
 func tell_changes(now) -> bool:
 	if not now is Dictionary: return false
-	if now.is_empty():
-		view.live.fill("no Git here")
-		return true
-	var u = now.get("uncommitted")
-	if not u is Dictionary or not [u.get("files"),u.get("added"),u.get("deleted"),now.get("untracked")].all(func(n): return n is float and n >= 0): return false
-	var text: String = view.files({"uncommitted":u,"committed":u,"untracked":now.untracked})
-	if text != "" and last_edit != "": text += "\nlast edit " + last_edit
-	view.live.fill(text if text != "" else "all committed", u.added + u.deleted)
+	if not now.is_empty():
+		var u = now.get("uncommitted")
+		if not u is Dictionary or not [u.get("files"),u.get("added"),u.get("deleted"),now.get("untracked")].all(func(n): return n is float and n >= 0): return false
+	view.show_changes(now)
 	return true
 
 # The first plane has this agent's color next time.
@@ -462,7 +455,6 @@ func clear_activity() -> void:
 	for balloon in view.live.balloons: balloon.node.queue_free()
 	view.live.balloons.clear()
 	view.live.take_back()
-	last_edit = ""
 	view.earth.stops.clear()
 	acks.clear()
 

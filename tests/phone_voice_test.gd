@@ -238,6 +238,8 @@ func run() -> void:
 	tap.call(point, false, Vector2(12, 0))
 	assert(air.balloons.is_empty() and phone.view.earth.stops.is_empty())
 	assert(pop_sound.playing and pop_sound.volume_linear > 0.0)
+	tap.call(point, true) # The first tap removed the balloon. The second must not count as sky.
+	assert(air.gift.is_empty())
 	assert(air.get_children().any(func(n): return n is CPUParticles3D and n.emitting and n.global_position.is_equal_approx(center)))
 
 	# Two taps on the sky bring a balloon. A tap on it tells what is not committed yet, with the last file if tool labels show.
@@ -246,7 +248,7 @@ func run() -> void:
 	reader.labels = true; ToolLabel.on = true
 	mac.forward("turn.started", {"app":"claude", "turn":"edits"})
 	mac.forward("tool.started", {"app":"claude", "turn":"edits", "tool":"e", "kind":"edit", "label":"wings.gd"})
-	await until(func(): return phone.last_edit == "wings.gd")
+	await until(func(): return phone.view.last_edit == "wings.gd")
 	mac.forward("turn.finished", {"app":"claude", "turn":"edits", "outcome":"completed"})
 	await until(func(): return phone.view.act.turns.is_empty())
 	tap.call(sky)
@@ -254,6 +256,7 @@ func run() -> void:
 	for one in [[{"uncommitted":{"files":3,"added":120,"deleted":45},"untracked":2,"path":"private"}, "3 files +120 −45  ·  2 new\nlast edit wings.gd"],
 			[{"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}, "all committed"], [{}, "no Git here"]]:
 		reader.now = one[0]
+		tap.call(sky)
 		tap.call(sky, true)
 		assert(not air.gift.is_empty() and air.gift.words == null)
 		await until(func(): return air.gift.text == one[1])

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - In Plane, press **H** to send the formation through a side loop before it turns toward home.
+- Double-click the sky in live Plane to bring up a balloon. Click it to see the current Git changes.
 - Click a plane to see the stunt name above it when the move starts.
 - In live desktop Plane, click a commit balloon to pop it with confetti and a short sound.
 

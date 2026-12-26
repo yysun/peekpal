@@ -37,6 +37,8 @@ A sparkling chime marks a new commit, a quick rising flourish plays when you sta
 
 Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
 
+Double-click the sky in live Plane to reset the camera and bring up a Git changes balloon. Click it within 12 seconds to see uncommitted changes across the current checkout. For example, **3 files +120 −45 · 2 new** means three tracked files changed and two files are untracked. With **Tool labels** on, the balloon also shows the last edit label seen in Plane. Press **R** to reset the camera alone.
+
 In live Plane, click a commit balloon on desktop or tap it on [iPhone](iphone.md#pop-a-commit-balloon) to pop it with confetti and a short sound. This clears only that marker on that device. Leave it alone and the plane celebrates as it passes, then the balloon stays in the sky.
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.
