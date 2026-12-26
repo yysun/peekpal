@@ -1,28 +1,36 @@
 # Changelog
 
-## Unreleased
-
-- In live Plane on desktop and iPhone, the camera starts pulling back and the planes head home after 30 quiet seconds, down from 90.
-
-- In Plane on desktop and iPhone, each aircraft keeps its color. When work switches agents, the next plane flies into view and the camera follows it as the previous lead peels away.
-
-- Press **P** in live Plane or tap **Photo** on iPhone to hide controls and activity labels while keeping live headlines and the map visible.
-- Click or tap a plane during its solo stunt to chain moves. Pink and violet wing trails mark longer combos, the whistle rises with each move, and at **×3** the two nearest free planes copy the finish.
-- Gold trails mark the start of a flight home, and fireworks, a soft chime and a glowing home city celebrate the arrival. The camera turns toward home as the flight starts and keeps it in the middle of the screen.
-- An agent’s final answer is now a headline too, for Claude Code and Codex, so it also reaches a paired iPhone, replay and the voice. Text that looks like a credential is still held back.
-- Quick replies Claude gives to messages you send while it works now become headlines. They show once Claude Code logs them, when its next step starts.
-
-- In Plane, press **H** to send the formation through a **Victory Roll** that flows into the turn toward home.
-- Double-click the sky in live Plane to bring up a balloon. Click it to see the current Git changes. Up close the camera stays where you turned it. Press **R** to bring it back.
-- Click a plane to see the stunt name above it when the move starts.
-- In live desktop Plane, click a commit balloon to pop it with confetti and a short sound.
-
 ## 4.0.0 - 2026-12-26
 
 ### Breaking changes
 
 - Removed the PeekPal agent skill. Replace `$peekpal` and `/peekpal` with `npx github:yysun/peekpal` in the workspace you want to watch. You can ask your agent to run the same command. Settings, saved stories and iPhone pairings keep their existing paths.
 - Retired the iPhone trial’s Mac launch scripts. Start the Mac viewer with the same `npx` command. [Reuse a trial pairing](docs/iphone.md#what-the-code-protects) by pointing `PEEKPAL_HOME` at the trial preferences folder.
+
+### Added
+
+- **A Victory Roll on the way home.** In Plane, press **H** or tap **Fly home** on iPhone. The formation rolls together with gold trails and eases into the turn. The camera turns toward home at once and keeps it in the middle of the screen. On arrival the city glows under fireworks and a soft chime.
+- **Chain solo stunts.** Click or tap a plane again during its stunt to add a move. Pink and violet trails mark longer combos, the whistle rises with each move, and at **×3** the two nearest free planes copy the finish. On desktop, the stunt’s name now appears above the plane, as on iPhone.
+- **Photo mode.** Press **P** in live Plane or tap **Photo** on iPhone to hide the controls and activity labels while the headlines and map stay visible.
+- **A balloon with your current changes, on desktop.** Double-click the sky in live Plane, then click the balloon to see how many files and lines are not committed yet.
+- Click a commit balloon in live Plane, or tap it on iPhone, to pop it with confetti and a short sound.
+- Plane names the country under the lead plane, such as **Over Canada**, on desktop and iPhone. The lookup works offline.
+
+### Changed
+
+- **Final answers are now headlines too**, for Claude Code and Codex. They show on screen, in replay and on a paired iPhone, and are read aloud when speech is on. Only progress messages did before. Text that looks like a credential is still held back.
+- Quick replies Claude gives to messages you send while it works now become headlines. They show once Claude Code logs them, when its next step starts.
+- Each plane keeps its color. When work switches agents, the next plane flies into view and the camera follows it as the previous lead peels away.
+- The planes head home after 30 quiet seconds, down from 90.
+- The live status bar is shorter on desktop and iPhone: a **LIVE** badge, then the music genre and track, such as **♪ Jazz · Night Express**. It no longer counts sessions. The orchestral tracks are now called Reverie, Momentum and Crescendo.
+- In Plane on desktop, a double-click no longer resets the camera up close. Press **R** to bring it back.
+- On iPhone, the button that ends a flight home now says **Fly freely**.
+- Clouds are fluffier, and low clouds gather over water.
+
+### Fixed
+
+- After you look around the idle globe, the camera returns to the planes when new work starts.
+- The hint to choose a home city clears after five seconds, or as soon as a city is found.
 
 ## 3.2.0 - 2026-12-26
 

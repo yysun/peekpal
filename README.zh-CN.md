@@ -10,11 +10,9 @@
 
 [快速上手](#快速上手) · [在编程助手中使用](#在编程助手中使用) · [可选的本地 AI 解说](#可选的本地-ai-解说)
 
-![一架橙色飞机和两架蓝色飞机飞过澳大利亚上空的热气球，上方标题写着“Agents at work · 看得见”](docs/plane.jpg)
+![一架橙色飞机和两架蓝色飞机飞过地中海上空的热气球，上方标题写着“Agents at work · 看得见”](docs/plane.jpg)
 
 *Plane 视图，画面使用示例数据。橙色代表 Claude Code，蓝色代表 Codex，热气球代表一次 Git 提交。实时观看时，在桌面端点击或在 iPhone 上轻点代表提交的热气球，就能戳破它。*
-
-在 Plane 实时视图中，桌面端按 **P**，iPhone 上轻点 **Photo**，即可隐藏控件，继续观看地图上方的实时标题。点击或轻点画面即可恢复控件。
 
 ## 快速上手
 
@@ -53,7 +51,7 @@ npx github:yysun/peekpal
 
 ## 可选的本地 AI 解说
 
-默认情况下，PeekPal 直接显示两个助手的进度消息和最终回答。想看摘要时，打开视图选择器旁的 **No Ollama** 菜单，选择已安装的本地模型。模型会总结本项目的 Codex 和 Claude Code 会话。PeekPal 会按项目记住你选择的模型。选择模型后，PeekPal 启动时会读取已保存的摘要，不会连接 Ollama。Plane 启动时会显示上次保存的标题和主题。发送消息后，它们会保留到下一次更新。只有助手的新进度消息或最终答复才会触发更新。你的消息仅用作上下文。
+默认情况下，PeekPal 直接显示两个助手的进度消息和最终回答。想看摘要时，打开视图选择器旁的 **No Ollama** 菜单，选择已安装的本地模型。模型会总结本项目的 Codex 和 Claude Code 会话。PeekPal 会按项目记住你选择的模型。选择模型后，PeekPal 启动时会读取已保存的摘要，不会连接 Ollama。Plane 启动时会显示上次保存的标题和主题。发送消息后，它们会保留到下一次更新。只有助手的新进度消息或最终回答才会触发更新。你的消息仅用作上下文。
 
 - **标题**概括刚刚发生的变化。
 - 标题旁**最多显示四个标签**，列出你最近在做的事。这些主题可以跨多次更新保留，其中一些可能已经完成。
@@ -61,9 +59,9 @@ npx github:yysun/peekpal
 
 ## 隐私与运行要求
 
-在 Mac 上点击 [Pair iPhone](docs/iphone.md)，可通过可信 Wi-Fi 在手机上显示 Codex 和 Claude Code 的实时进度、摘要标题和最多四个主题、已开启的消息预览与工具标签、活动和 Git 统计。手机还会收到预估费用，以及你选定的城市或 Mac 所在时区的主要城市。Mac 不会发送设备定位信息。iPhone 应用没有上架 App Store，需要用 Xcode [自行构建并签名](docs/iphone.md#developer-setup)。共享默认关闭。配对后，重新打开该工作区会自动恢复共享，直到你手动停止。
+在 Mac 上点击 [Pair iPhone](docs/iphone.md)，可通过可信 Wi-Fi 在手机上显示 Codex 和 Claude Code 的实时进度、最终回答、摘要标题和最多四个主题、已开启的消息预览与工具标签、活动和 Git 统计。手机还会收到预估费用，以及你选定的城市或 Mac 所在时区的主要城市。Mac 不会发送设备定位信息。iPhone 应用没有上架 App Store，需要用 Xcode [自行构建并签名](docs/iphone.md#developer-setup)。共享默认关闭。配对后，重新打开该工作区会自动恢复共享，直到你手动停止。
 
-PeekPal 读取所选工作区的本地会话，进度消息可能出现在屏幕上。Plane、Voyage 和 Living Type 还会显示[你所发消息的开头](docs/guide.md#your-messages-on-screen)，可以在设置中关闭。开启朗读后，周围的人可能听到项目内容。同一仓库中其他 Git 工作树的提交也会触发画面特效。
+PeekPal 读取所选工作区的本地会话，进度消息和最终回答可能出现在屏幕上。Plane、Voyage 和 Living Type 还会显示[你所发消息的开头](docs/guide.md#your-messages-on-screen)，可以在设置中关闭。开启朗读后，周围的人可能听到项目内容。同一仓库中其他 Git 工作树的提交也会触发画面特效。
 
 启用解说后，PeekPal 会将 Codex 和 Claude Code 会话中的用户请求、进度消息、答复、活动数据和上一版摘要发送给本机的 Ollama。首次生成摘要时还会附上 README 摘录。最新摘要保存在 `~/.peekpal/skills/` 下。
 

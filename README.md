@@ -10,11 +10,9 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 [Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Optional AI narration](#optional-ai-narration)
 
-![An orange plane and two blue planes fly over Australia past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
+![An orange plane and two blue planes fly over the Mediterranean past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
 
 *Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit. In live Plane, click a commit balloon on desktop or tap it on iPhone to pop it.*
-
-In live Plane, press **P** on desktop or tap **Photo** on iPhone to hide the controls and keep watching live headlines over the map. Click or tap once to restore the controls.
 
 ## Quick start
 
@@ -61,9 +59,9 @@ By default, PeekPal shows progress and final answers directly from both agents. 
 
 ## Privacy and requirements
 
-On macOS, [Pair iPhone](docs/iphone.md) shares live Codex and Claude Code progress, story headlines and up to four topics, enabled previews and tool labels, activity and Git counts over trusted Wi-Fi. The phone also gets estimated costs and the home city you chose or the main city of your Mac’s time zone. It does not receive your Mac’s location. The iPhone app is not in the App Store. You [build and sign it yourself](docs/iphone.md#developer-setup) with Xcode. Sharing is off by default. Reopening that workspace resumes it until you stop it.
+On macOS, [Pair iPhone](docs/iphone.md) shares live Codex and Claude Code progress, final answers, story headlines and up to four topics, enabled previews and tool labels, activity and Git counts over trusted Wi-Fi. The phone also gets estimated costs and the home city you chose or the main city of your Mac’s time zone. It does not receive your Mac’s location. The iPhone app is not in the App Store. You [build and sign it yourself](docs/iphone.md#developer-setup) with Xcode. Sharing is off by default. Reopening that workspace resumes it until you stop it.
 
-PeekPal reads local sessions for the selected workspace. Progress can appear on screen. Plane, Voyage and Living Type also show the [start of your messages](docs/guide.md#your-messages-on-screen), which you can turn off in settings. With spoken headlines on, people nearby can hear project details. Git commit effects include other worktrees of the same repository.
+PeekPal reads local sessions for the selected workspace. Progress and final answers can appear on screen. Plane, Voyage and Living Type also show the [start of your messages](docs/guide.md#your-messages-on-screen), which you can turn off in settings. With spoken headlines on, people nearby can hear project details. Git commit effects include other worktrees of the same repository.
 
 With narration enabled, local Ollama receives requests, progress and answers from Codex and Claude Code chats, activity data, the previous story and an initial README excerpt. PeekPal saves the latest story under `~/.peekpal/skills/`.
 

@@ -1,6 +1,6 @@
 # PeekPal views
 
-On macOS or native Windows x64, run `npx github:yysun/peekpal` in the exact folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
+On macOS or native Windows x64, run `npx github:yysun/peekpal` in the exact folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages and final answers from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
 
 ## Switch views
 
@@ -220,4 +220,4 @@ To add an agent, write one translator in `common/` that extends `agent_log.gd`, 
 
 ## iPhone
 
-On macOS, [Pair iPhone](iphone.md) mirrors new Codex and Claude Code progress, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the Mac’s time zone. The Mac keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup). Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.
+On macOS, [Pair iPhone](iphone.md) mirrors new Codex and Claude Code progress, final answers, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the Mac’s time zone. The Mac keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup). Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.
