@@ -91,7 +91,9 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	var phone = Phone.new()
 	phone.mac = share
 	root.add_child(phone)
+	phone.open_settings()
 	await until(func(): return phone.confirm.visible)
+	assert(not phone.panel.visible) # It would hide the code.
 	var second := shown()
 	assert(phone.pairing.text.get_slice("\n", 1) == second and share.offered)
 	assert(not share.paired and share.verifier == "" and phone.state == "")
@@ -119,14 +121,15 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	assert(phone.view.pops.heads.is_empty())
 	await until(func(): return phone.view.rest == 0.0)
 
-	# Reconnect leaves the picture alone while live. A tap brings it back for a moment, and a loss for good.
-	assert(phone.state == "waiting" and phone.reconnect.visible)
+	# The gear leaves the picture alone while live. A tap brings it back for a moment, and a loss for good.
+	assert(phone.state == "waiting" and phone.gear.visible)
 	share.status("watching", 1)
-	await until(func(): return phone.state == "watching" and not phone.reconnect.visible)
+	await until(func(): return phone.state == "watching" and not phone.gear.visible)
 	await click(Vector2(600, 300))
-	await until(func(): return phone.reconnect.visible)
-	await until(func(): return not phone.reconnect.visible)
+	await until(func(): return phone.gear.visible)
+	await until(func(): return not phone.gear.visible)
 	assert(phone.state == "watching")
 	phone.lost()
-	assert(phone.reconnect.visible)
+	await until(func(): return phone.gear.visible)
+	assert(not phone.pair.visible)
 	assert(share.candidate == "" and not phone.confirm.visible)

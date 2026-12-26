@@ -1,0 +1,161 @@
+# The phone's own settings, over the flight: how it sounds, and its Mac. The rest is set on the Mac.
+# It covers the whole screen, so no touch reaches the plane.
+extends ColorRect
+signal changed
+signal closed
+const AMBER := Color(1.0, 0.74, 0.40)
+const QUIET := Color(0.84, 0.88, 0.95)
+const TITLES := {"music":"Music", "effects":"Sound effects", "voice":"Voice"}
+var settings
+var reconnect := Button.new()
+var forget := Button.new()
+var done := Button.new()
+var link := Label.new()
+var note := "" # A problem, until the panel closes.
+var sliders := {}
+var amounts := {}
+
+func _init() -> void:
+	hide()
+	color = Color(0.01, 0.02, 0.06, 0.55)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = look()
+	var middle := CenterContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(middle)
+	var box := PanelContainer.new()
+	middle.add_child(box)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 36)
+	box.add_child(all)
+	var top := HBoxContainer.new()
+	all.add_child(top)
+	var title := text("Settings", 60, Color.WHITE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	done.text = "Done"
+	done.custom_minimum_size = Vector2(240, 112)
+	done.pressed.connect(close)
+	top.add_child(done)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 100)
+	all.add_child(halves)
+	var sound := column(halves, "Sound on this iPhone", 1060)
+	for part in TITLES: slider(sound, part)
+	var mac := column(halves, "Mac", 700)
+	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	link.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	link.custom_minimum_size.y = 112
+	mac.add_child(link)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 20)
+	mac.add_child(buttons)
+	forget.text = "Forget Mac"
+	for button in [reconnect, forget]:
+		button.custom_minimum_size = Vector2(340, 112)
+		buttons.add_child(button)
+	var rest := text("Messages, headlines and home city are set on your Mac.", 32, QUIET)
+	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mac.add_child(rest)
+	show_link("", false, false)
+
+func look() -> Theme:
+	var t := Theme.new()
+	t.default_font_size = 40
+	var fill := func(tint: Color, corner: int, margin: float) -> StyleBoxFlat:
+		var b := StyleBoxFlat.new()
+		b.bg_color = tint
+		b.set_corner_radius_all(corner)
+		b.set_content_margin_all(margin)
+		return b
+	t.set_stylebox("panel", "PanelContainer", fill.call(Color(0.05, 0.08, 0.16), 40, 56.0))
+	# The question before forgetting the Mac.
+	t.set_stylebox("panel", "AcceptDialog", fill.call(Color(0.12, 0.17, 0.27), 40, 48.0))
+	t.set_constant("buttons_min_width", "AcceptDialog", 360)
+	t.set_constant("buttons_min_height", "AcceptDialog", 112)
+	t.set_constant("buttons_separation", "AcceptDialog", 32)
+	t.set_stylebox("normal", "Button", fill.call(Color(0.22, 0.29, 0.42), 24, 16.0))
+	t.set_stylebox("hover", "Button", fill.call(Color(0.22, 0.29, 0.42), 24, 16.0))
+	t.set_stylebox("pressed", "Button", fill.call(Color(0.36, 0.48, 0.70), 24, 16.0))
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_stylebox("slider", "HSlider", fill.call(Color(QUIET, 0.3), 7, 7.0))
+	for part in ["grabber_area", "grabber_area_highlight"]: t.set_stylebox(part, "HSlider", fill.call(AMBER, 7, 7.0))
+	# Round and as large as a finger needs.
+	var edge := Gradient.new()
+	edge.offsets = [0.0, 0.93, 1.0]
+	edge.colors = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]
+	var knob := GradientTexture2D.new()
+	knob.gradient = edge
+	knob.width = 68
+	knob.height = 68
+	knob.fill = GradientTexture2D.FILL_RADIAL
+	knob.fill_from = Vector2(0.5, 0.5)
+	knob.fill_to = Vector2(1.0, 0.5)
+	for state in ["grabber", "grabber_highlight", "grabber_disabled"]: t.set_icon(state, "HSlider", knob)
+	return t
+
+func text(words: String, pixels: int, ink: Color) -> Label:
+	var l := Label.new()
+	l.text = words
+	l.add_theme_font_size_override("font_size", pixels)
+	l.add_theme_color_override("font_color", ink)
+	return l
+
+func column(halves: Control, title: String, wide: float) -> VBoxContainer:
+	var made := VBoxContainer.new()
+	made.custom_minimum_size.x = wide
+	made.add_theme_constant_override("separation", 20)
+	halves.add_child(made)
+	made.add_child(text(title, 36, AMBER))
+	return made
+
+func slider(page: Control, part: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	page.add_child(row)
+	var name_it := text(TITLES[part], 40, Color.WHITE)
+	name_it.custom_minimum_size.x = 270
+	row.add_child(name_it)
+	var s := HSlider.new()
+	s.max_value = 100
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.custom_minimum_size.y = 112
+	s.focus_mode = Control.FOCUS_NONE
+	s.value_changed.connect(func(value):
+		settings.keep(part, value)
+		changed.emit())
+	row.add_child(s)
+	var amount := text("", 34, QUIET)
+	amount.custom_minimum_size.x = 260
+	row.add_child(amount)
+	sliders[part] = s
+	amounts[part] = amount
+
+func open() -> void:
+	note = ""
+	sync()
+	show()
+
+func close() -> void:
+	if not visible: return
+	hide()
+	closed.emit()
+
+func show_link(words: String, paired: bool, connected: bool) -> void:
+	link.text = words if note == "" else note
+	reconnect.text = "Disconnect" if connected else ("Reconnect" if paired else "Connect")
+	forget.visible = paired
+
+# The Mac can change its levels while this is open.
+func sync() -> void:
+	for part in sliders:
+		var off: bool = settings.off(part)
+		sliders[part].editable = not off
+		sliders[part].modulate.a = 0.4 if off else 1.0
+		sliders[part].set_value_no_signal(settings.level(part))
+		amounts[part].text = "Off on your Mac" if off else "%d%%" % roundi(settings.level(part))
+
+func _process(_delta: float) -> void:
+	if visible: sync()

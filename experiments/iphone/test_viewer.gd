@@ -99,6 +99,7 @@ func _process(_delta: float) -> bool:
 	elif command == "retry":
 		mix_seen = false
 		assert(viewer.reconnect.visible or viewer.state == "watching") # Live, it waits for a tap.
+		if viewer.state != "": viewer.reconnect.pressed.emit() # Live, the first press disconnects.
 		viewer.reconnect.pressed.emit()
 		assert(viewer.retry == 0 and viewer.socket == null and viewer.query == -1)
 		print("Discovery reset")

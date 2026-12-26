@@ -531,7 +531,7 @@ func film(d: float) -> void:
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
 	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
 	eye.transform = eye.around(home, (from + up * 0.9).lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
-	eye.fov = lerpf(64.0 + 8.0 * (flight_speed - 1.0), 52.0, r) # Wider when the phone speeds up.
+	eye.fov = lerpf(64.0 + 8.0 * (flight_speed - 1.0), 52.0, r) # Wider in a dive on the phone.
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r * r) # A toy plane that can be seen from space. It grows no faster than the camera leaves, so zooming out never enlarges it.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)

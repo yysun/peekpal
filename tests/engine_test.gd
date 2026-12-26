@@ -145,7 +145,7 @@ func run() -> void:
 	if not is_equal_approx(sound.volume_linear, 0.0224) or not is_equal_approx(sound.wind.volume_linear, 0.00392):
 		print("Unexpected work mix ", sound.volume_linear, " wind ", sound.wind.volume_linear)
 		quit(34); return
-	# The phone's lever at 2x is clearly heard, and 1x sounds as before.
+	# A full dive on the phone is clearly heard, and level flight sounds as before.
 	plane.throttle = 2.0
 	sound.fly(plane, 0.0, 1.0)
 	print("Engine at 2x ", sound.volume_linear, " wind ", sound.wind.volume_linear, " pitch ", sound.pitch_scale, " from ", fast)

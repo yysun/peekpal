@@ -1,4 +1,4 @@
-# Thin streaks of wind rush past the followed plane once the phone goes faster than 1×. The faster, the clearer.
+# Thin streaks of wind rush past the followed plane as it dives on the phone. The faster, the clearer.
 extends CPUParticles3D
 var view: Node3D
 var ink := StandardMaterial3D.new()

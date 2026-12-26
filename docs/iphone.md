@@ -8,28 +8,42 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 
 | Gesture | What happens |
 |---|---|
-| Drag up or down and hold | Raise the nose and climb, or lower it and dive. |
+| Drag up or down and hold | Raise the nose and climb, or lower it and dive. A dive speeds the plane up to twice as fast, a climb slows it to half. |
 | Drag left or right and hold | Bank and keep turning. Steering cancels **Fly home**. |
 | Drag diagonally | Turn while climbing or diving. |
-| Slide the lever at the left edge | Set the speed between **0.5×** and **2×**. It stays there, and works while another finger steers. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
-Touch down away from the buttons and the lever. Drag farther from that point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Lift to level the wings and continue on the new heading. The plane then slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
+Touch down away from the buttons. Drag farther from that point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Lift to level the wings and continue on the new heading. The plane then slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
 
-While you steer or use the lever, the plane flies faster than it does when nothing is running. About 30 seconds later it slows down again. Above **1×**, wind streaks past and the wing tips draw longer white trails. The engine and wind get louder too. The middle of the lever is **1×**, and each launch starts there. The speed affects only this phone. Music and stunts keep their timing.
+The plane sets its own speed: slow when nothing is running and fast while an agent works. While you steer, it flies faster than it does when nothing is running. About 30 seconds later it slows down again. In a dive, wind streaks past, the wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
 
 A tap shows the buttons for five seconds. Steering hides them.
 
-Pair once to bring over your home city and phone sound settings. Until a city arrives, the disabled home button reads **Set on Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and sound settings.
+Pair once to bring over your home city and the sound levels of the Mac. Until a city arrives, the disabled home button reads **Set on Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and every sound level that you have not set on the phone.
+
+## Phone settings
+
+Tap the screen, then tap the gear at the bottom right. Until the phone is live, the gear stays on screen. The panel also opens offline.
+
+| Section | What you can do |
+|---|---|
+| Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
+| Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
+
+Each sound follows the Mac until you move its slider. From then on the phone keeps its own level, also after a restart. **Forget Mac** removes your levels and restores the default sound. **Off on your Mac** means that the Mac has turned this sound off for the phone. Turn it on again there, in **Settings → Sound** or **Settings → Voice**.
+
+The phone connects by itself whenever it can. After **Disconnect** it stays offline, also when you lock it, until you tap **Reconnect** or start the app again. You can fly on meanwhile, and the pairing stays.
+
+Messages, headlines, the choice of voice and the home city are set on the Mac.
 
 ## First flight
 
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
 3. On the Mac, run `npx github:yysun/peekpal` in the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Another worktree has its own pairing.
-4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone in landscape and tap **Connect**. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
+4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone in landscape and tap the chain icon, **Connect**, at the bottom right. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.
 7. If all 12 match, tap **Codes match** on the phone. The Mac needs no second click. Close its window once it says **Connected**. If it says so but your phone does not, another device answered first: choose **Forget iPhone** at once.
@@ -66,11 +80,11 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 ## Tap a plane for a stunt
 
-Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
+Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows the buttons for five seconds. Group stunts and the airshow need a keyboard on the Mac.
 
 ## Photo mode
 
-While live, tap the screen and choose **Photo** above **Reconnect**. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. In Photo mode, drag with one finger to frame the shot or pinch to zoom and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
+While live, tap the screen and choose **Photo**, next to **Fly home**. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. In Photo mode, drag with one finger to frame the shot or pinch to zoom and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
 
 ## Pop a commit balloon
 
@@ -88,7 +102,7 @@ The phone shows the country under its own lead plane, for example **Over Japan �
 
 White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
 
-Once the phone knows your city, tap the screen online or offline and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and **Fly freely**. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+Once the phone knows your city, tap the screen online or offline and then **Fly home**, next to the gear. A quick rising flourish plays as soon as you tap **Fly home**. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and **Fly freely**. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 
@@ -114,7 +128,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. Offline, music and effects use the last synced levels and phone mute setting, even after restarting the app.
+In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them, except for a sound that you set in the [phone settings](#phone-settings). **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. Offline, music and effects use the levels set on the phone, or else the last synced ones, and the last synced mute, even after restarting the app.
 
 The bottom line shows the genre and track playing on the phone, for example **LIVE　♪ Jazz · Side Street**. Both disappear when the phone's music is muted or its volume is zero. The [track table](guide.md#switch-views) lists all nine names.
 
@@ -153,7 +167,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. A separate file there remembers the paired home city and its coordinates, main, music and effects levels, and phone mute. **Forget Mac** clears these preferences and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. A separate file there remembers the paired home city and its coordinates, main, music and effects levels, and phone mute. Levels set on the phone have a third file. **Forget Mac** clears both and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 
@@ -179,7 +193,7 @@ sequenceDiagram
 
 Use either device if the display looks stuck, even when it says **Live**. You only need one of these actions.
 
-- **iPhone** — While **Live**, tap the screen to show **Photo**, **Fly home** and **Reconnect** for five seconds. Tap **Reconnect** at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
+- **iPhone** — Tap the screen, tap the gear and choose **Disconnect**, then **Reconnect**. If the button already says **Reconnect**, one tap searches for the Mac again. Before pairing, tap the chain icon at the bottom right.
 - **Mac** — Click **iPhone connected** or **iPhone waiting** at the top, then **Reconnect**. This restarts the Wi-Fi listener and advertises the workspace again. Leave the phone open. If sharing is paused, resume it first.
 
 Both actions keep your saved pairing. Look for the mint **LIVE** badge and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the Mac and **Forget Mac** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.
@@ -187,15 +201,15 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 ### Manage access
 
 - **Pause** by clicking the Mac's **iPhone connected** or **iPhone waiting** button and choosing **Stop sharing**. This survives a restart. Use **Resume iPhone** then **Resume sharing** to return.
-- **Revoke** with **Forget iPhone** on the Mac. Once disconnected, tap **Forget Mac** on the phone and confirm. Use both steps when replacing devices or moving the workspace. Forgetting on the phone alone leaves the Mac reservation in place.
+- **Revoke** with **Forget iPhone** on the Mac. Then open the phone settings, tap **Forget Mac** and confirm. Use both steps when replacing devices or moving the workspace. Forgetting on the phone alone leaves the Mac reservation in place.
 - **Quit** closes the Mac listener for this run. The next launch restores your previous sharing choice.
 
 ## If the phone does not connect
 
 | Symptom | Check |
 | --- | --- |
-| No music or engine | Check **Settings → Sound** on the paired Mac, including Mute and Main. Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
-| Looking for PeekPal | Tap **Connect** at bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
+| No music or engine | Check **Settings → Sound** on the paired Mac, including **Play on** and **Main**. Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
+| Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
 | Waiting for activity | Open a Codex Desktop or Claude Code chat in that exact folder. A nested folder is a separate workspace. |
 | Multiple accounts | The Mac reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the Mac. |
 | Mac source unavailable | Check access to local session files on the Mac. |

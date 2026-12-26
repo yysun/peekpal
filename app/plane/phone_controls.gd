@@ -12,10 +12,11 @@ const CLIMB_RATE := 7.0
 const SINK_RATE := 1.5 # Back to the usual height, gently enough to look level.
 const FARTHEST := 12.0 # As far up as down.
 const CLEAR := 5.0 # Always this far above the ground, also where a turn leads over other land.
+const DIVE := 2.0 # How much faster a full dive is. A full climb is as much slower.
+const HASTE := 2.5 # Speed builds up and wears off within about a second.
 const PILOTED := 30.0 # As long as the camera stays close behind the plane.
 var flying := false
 var lift := 0.0
-var speed := 1.0 # What the throttle asks for.
 var fingers := {}
 var origin := Vector2.ZERO
 var multi := false
@@ -88,12 +89,13 @@ func lowest(plane, earth) -> float:
 func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
-	view.flight_speed = lerpf(view.flight_speed, speed, 1.0 - exp(-dt * 7.0))
-	if absf(view.flight_speed - speed) < 0.005: view.flight_speed = speed
 	var stick := Vector2.ZERO # Right and up.
 	if flying and not multi and fingers.size() == 1 and not view.photo:
 		var offset := finger(0) - origin
 		stick = Vector2(axis(offset.x), -axis(offset.y))
+	var speed := pow(DIVE, -stick.y)
+	view.flight_speed = lerpf(view.flight_speed, speed, 1.0 - exp(-dt * HASTE))
+	if absf(view.flight_speed - speed) < 0.005: view.flight_speed = speed
 	if stick.y != 0.0: lift = clampf(lift + stick.y * CLIMB_RATE * dt, -FARTHEST, FARTHEST)
 	else: lift = move_toward(lift, 0.0, SINK_RATE * dt)
 	for plane in view.planes:

@@ -34,7 +34,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Area | Covers | Guide | Status |
 |---|---|---|---|
 | Mac pairing | Start PeekPal with `npx`, then choose **Pair iPhone**. Sharing and reconnect logic live in [app/common/iphone/](../app/common/iphone/). | [First flight](../docs/iphone.md#first-flight), [pairing storage](../docs/iphone.md#what-the-code-protects) | current |
-| iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally and receives activity over Wi-Fi. Stunts, photo mode, balloons and Fly home work by touch. | [Developer setup](../docs/iphone.md#developer-setup), [stunts](../docs/iphone.md#tap-a-plane-for-a-stunt), [photo mode](../docs/iphone.md#photo-mode), [Fly home](../docs/iphone.md#fly-home), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
+| iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally and receives activity over Wi-Fi. Stunts, photo mode, balloons, Fly home and its own sound settings work by touch. | [Phone settings](../docs/iphone.md#phone-settings), [developer setup](../docs/iphone.md#developer-setup), [stunts](../docs/iphone.md#tap-a-plane-for-a-stunt), [photo mode](../docs/iphone.md#photo-mode), [Fly home](../docs/iphone.md#fly-home), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
 
 ## Older paths
 

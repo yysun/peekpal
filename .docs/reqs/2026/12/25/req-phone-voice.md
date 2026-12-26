@@ -1,5 +1,7 @@
 # Voice on the iPhone, mute per device, and a choice of voices
 
+> The exclusion of a settings screen on the phone is superseded by [req-phone-settings.md](../26/req-phone-settings.md).
+
 The paired iPhone shows headlines but cannot read them. One mute silences music and effects on both devices, and nothing mutes the voice on one of them, so nobody can choose which device sounds. Kokoro and Qwen each read with one fixed voice.
 
 The user asked for all three on 25 December 2026, committed step by step. They first chose one mute per device for everything, and then decided: **sound and voice are muted separately**, each on the Mac and on the iPhone.

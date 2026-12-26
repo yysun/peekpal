@@ -1,6 +1,7 @@
 # Phase 4 · iPhone audio
 
 > The rules on the voice and on one mute for both devices are superseded by [req-phone-voice.md](req-phone-voice.md).
+> “No phone settings screen” is superseded by [req-phone-settings.md](../26/req-phone-settings.md).
 
 A paired phone shows the right headline but stays on its own audio defaults and cannot read it. Use the Mac as the only place to choose audio.
 

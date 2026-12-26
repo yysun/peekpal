@@ -10,14 +10,18 @@ var pem := ""
 var socket: WebSocketPeer
 var retry := 0
 var suspended := false
+var offline := false # The user disconnected. Until Reconnect or the next launch.
 var sent := false
 var pairing := Label.new()
 var confirm := Button.new()
-var forget := Button.new()
-var reconnect := Button.new()
+var panel := preload("res://plane/phone_settings.gd").new()
+var forget: Button = panel.forget
+var reconnect: Button = panel.reconnect
+var pair := Button.new() # Until a Mac is paired.
+var gear := Button.new()
+var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
 var go_home := Button.new()
-var throttle := preload("res://plane/phone_throttle.gd").new()
 var wind := preload("res://plane/phone_wind.gd").new()
 var photo := Button.new()
 var warning := ConfirmationDialog.new()
@@ -32,7 +36,7 @@ var ping := 0
 var deadline := 0
 var replay := preload("res://common/replay.gd").new()
 var client = null
-var settings := preload("res://common/settings.gd").new("","")
+var settings := preload("res://plane/phone_sound.gd").new("","")
 const Activity := preload("res://common/activity.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
 var view
@@ -75,7 +79,6 @@ func _ready() -> void:
 	status_bar.live.hide()
 	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	status_bar.offset_left = 160
-	status_bar.offset_right = -900 # Leave room for Fly home and Reconnect.
 	status_bar.offset_top = -110
 	status_bar.offset_bottom = -30
 	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
@@ -91,72 +94,57 @@ func _ready() -> void:
 	pairing.add_theme_font_size_override("font_size",64)
 	pairing.add_theme_constant_override("outline_size",14)
 	pairing.add_theme_color_override("font_outline_color",Color("#102442"))
-	for button in [confirm,forget]:
-		layer.add_child(button)
-		button.hide()
-		button.custom_minimum_size = Vector2(450,126)
-		button.add_theme_font_size_override("font_size",48)
-		button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		button.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		button.position.y += 160
+	layer.add_child(confirm)
+	confirm.hide()
+	confirm.custom_minimum_size = Vector2(450,126)
+	confirm.add_theme_font_size_override("font_size",48)
+	confirm.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	confirm.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	confirm.position.y += 160
 	confirm.text = "Codes match"
 	confirm.pressed.connect(approve)
-	forget.text = "Forget Mac"
-	forget.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	forget.offset_left = -610
-	forget.offset_right = -160
-	forget.offset_top = 48
-	forget.offset_bottom = 174
 	layer.add_child(warning)
-	warning.title = "Forget Mac?"
-	warning.dialog_text = "This removes the saved pairing. To reconnect without a new code, cancel and tap Reconnect."
-	warning.dialog_autowrap = true
-	warning.min_size = Vector2i(980,350)
+	warning.theme = panel.theme
+	warning.borderless = true
+	warning.transparent = true
+	warning.transparent_bg = true # Round corners.
+	warning.dialog_text = "Forget Mac?\n\nThis removes the saved pairing.\nTo pair again, also choose Forget iPhone on the Mac."
+	warning.min_size = Vector2i(1000,440)
 	warning.get_label().add_theme_font_size_override("font_size",38)
 	warning.ok_button_text = "Forget Mac"
-	for button in [warning.get_ok_button(),warning.get_cancel_button()]:
-		button.add_theme_font_size_override("font_size",38)
-		button.custom_minimum_size = Vector2(320,112)
 	forget.pressed.connect(func(): warning.popup_centered())
 	warning.confirmed.connect(forget_mac)
-	layer.add_child(reconnect)
-	reconnect.text = "Connect"
-	reconnect.add_theme_font_size_override("font_size",38)
-	layer.add_child(go_home)
-	go_home.add_theme_font_size_override("font_size",38)
-	go_home.hide()
-	for one in [[reconnect,-500],[go_home,-880]]:
-		one[0].set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		one[0].offset_left = one[1]
-		one[0].offset_right = one[1] + 340
-		one[0].offset_top = -170
-		one[0].offset_bottom = -48
-	layer.add_child(throttle)
-	throttle.font = view.thin
-	throttle.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	throttle.offset_left = 130 # Clear of the notch.
-	throttle.offset_right = 290
-	throttle.offset_top = -330
-	throttle.offset_bottom = 330
-	throttle.moved.connect(func(speed):
-		pressed_at = Vector2.INF # Setting the speed is no tap either.
-		flight_controls.speed = speed
-		view.idle = 0.0
-		view.piloted = flight_controls.PILOTED)
-	layer.add_child(photo)
+	layer.add_child(row)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation",20)
+	row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	row.offset_left = -160
+	row.offset_right = -160
+	row.offset_top = -48
+	row.offset_bottom = -48
+	for button in [photo,go_home,pair,gear]:
+		row.add_child(button)
+		button.custom_minimum_size = Vector2(122 if button in [pair,gear] else 340,122)
+		button.add_theme_font_size_override("font_size",38)
+		button.hide()
 	photo.text = "Photo"
-	photo.add_theme_font_size_override("font_size",38)
-	photo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	photo.offset_left = -500
-	photo.offset_right = -160
-	photo.offset_top = -316
-	photo.offset_bottom = -194
-	photo.hide()
+	pair.tooltip_text = "Connect"
+	pair.draw.connect(draw_links)
+	gear.draw.connect(draw_gear)
+	gear.pressed.connect(open_settings)
+	pair.pressed.connect(retry_now)
 	photo.pressed.connect(func(): view.set_photo(true))
 	go_home.pressed.connect(view.fly_home)
-	reconnect.pressed.connect(retry_now)
+	reconnect.pressed.connect(func(): if state != "": go_offline() else: retry_now())
+	panel.settings = settings
+	panel.changed.connect(set_voice_level)
+	panel.closed.connect(save_sound)
+	layer.add_child(panel)
 	if OS.get_name() == "iOS":
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
+		restore_sound()
 		restore()
 	RenderingServer.frame_post_draw.connect(drawn)
 	if DisplayServer.get_name() != "headless":
@@ -183,7 +171,6 @@ func restore() -> void:
 			restore_flight()
 			view.foot.text = "Reconnecting to paired Mac…"
 			forget.show()
-			reconnect.text = "Reconnect"
 
 # Disposable local preferences. Never rewrite the credential on slider changes.
 const MIX := ["main", "music", "effects", "muted"]
@@ -208,6 +195,50 @@ func save_flight() -> void:
 	var file := FileAccess.open(cache + ".flight", FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(saved))
 
+# The levels set on this phone. Unlike the above, they need no Mac.
+func restore_sound() -> void:
+	if not FileAccess.file_exists(cache + ".sound"): return
+	var file := FileAccess.open(cache + ".sound", FileAccess.READ)
+	if file == null or file.get_length() > 2048: return
+	var saved = JSON.parse_string(file.get_as_text())
+	if saved is Dictionary:
+		for part in settings.PARTS: if saved.has(part): settings.keep(part, saved[part])
+	set_voice_level()
+
+func save_sound() -> void:
+	if cache == "" or settings.own.is_empty(): return
+	if DirAccess.make_dir_recursive_absolute(cache.get_base_dir()) != OK: return
+	var file := FileAccess.open(cache + ".sound", FileAccess.WRITE)
+	if file: file.store_string(JSON.stringify(settings.own))
+
+func set_voice_level() -> void:
+	voice.set_level(settings.gain("voice"))
+
+func open_settings() -> void:
+	flight_controls.cancel()
+	flight_controls.cancel_tap(view)
+	pressed_at = Vector2.INF
+	peek = 0
+	panel.open()
+
+# Drawn, as not every system font has a gear.
+func draw_gear() -> void:
+	var c := gear.size / 2.0
+	for i in 8:
+		var out := Vector2.from_angle(TAU * i / 8.0)
+		gear.draw_line(c + out * 20.0, c + out * 31.0, Color.WHITE, 11.0, true)
+	gear.draw_arc(c, 17.0, 0, TAU, 40, Color.WHITE, 10.0, true)
+
+# Two links of a chain, for Connect.
+func draw_links() -> void:
+	pair.draw_set_transform(pair.size / 2.0, -PI / 4.0)
+	for side in [-1.0, 1.0]:
+		var link := PackedVector2Array()
+		for i in 33: # Half a circle at each end.
+			var turn := PI * (i % 32) / 15.5 - PI / 2.0
+			link.append(Vector2(side * 15.0 + (9.0 if i % 32 < 16 else -9.0), 0) + Vector2.from_angle(turn) * 11.0)
+		pair.draw_polyline(link, Color.WHITE, 7.0, true)
+
 func save_pair() -> bool:
 	if cache == "": return OS.get_name() != "iOS"
 	if DirAccess.make_dir_recursive_absolute(cache.get_base_dir()) != OK: return false
@@ -226,25 +257,33 @@ func approve() -> void:
 	pairing.text = "Connecting…"
 	socket.send_text("confirmed")
 
+func go_offline() -> void:
+	lost()
+	offline = true
+
 func retry_now() -> void:
 	if candidate != "": return
+	offline = false
 	lost()
 	ip = ""
 	retry = 0
 	view.foot.text = "Searching Wi-Fi… Open Pair iPhone on the Mac." if token == "" else "Reconnecting… Check sharing on the Mac."
 
 func forget_mac() -> void:
-	if state != "" or token == "": return
+	if token == "": return
+	offline = false
 	# Keep the pairing available for another attempt if the city cannot be removed.
 	if cache != "":
-		for path in [cache + ".flight", cache]:
+		for path in [cache + ".flight", cache + ".sound", cache]:
 			if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
-				view.foot.text = "Cannot forget Mac. Check storage."
+				panel.note = "Cannot forget Mac. Check storage."
 				return
 	if view.homing: view.fly_home()
 	view.city.given = []
 	view.city.reset()
 	settings.chosen.clear()
+	settings.own.clear()
+	set_voice_level()
 	token = ""
 	lost()
 
@@ -252,8 +291,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		suspended = true
 		flight_controls.cancel()
-		throttle.cancel()
-		if is_node_ready(): lost()
+		if is_node_ready():
+			save_sound()
+			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		suspended = false
 		retry = 0
@@ -269,8 +309,6 @@ func lost() -> void:
 	approved = false
 	confirm.hide()
 	forget.visible = token != ""
-	reconnect.text = "Connect" if token == "" else "Reconnect"
-	reconnect.show()
 	sent = false
 	deadline = 0
 	started = 0
@@ -335,21 +373,26 @@ func footer() -> void:
 
 # A tap shows the buttons, a drag does not. They appear in the next frame, so this tap cannot press them.
 func _input(e: InputEvent) -> void:
+	if panel.visible: return
 	if e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
 		if e.pressed: pressed_at = e.position
 		elif e.position.distance_to(pressed_at) <= flight_controls.TAP: peek = Time.get_ticks_msec() + 5000
 
 	if e is InputEventScreenDrag:
 		if e.position.distance_to(pressed_at) > flight_controls.TAP: pressed_at = Vector2.INF # No tap, even if it comes back.
-		throttle.drag(e)
 		flight_controls.drag(e, view)
 	elif e is InputEventScreenTouch and not e.pressed:
-		throttle.release(e.index)
 		flight_controls.release(e, view)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and e.pressed and candidate == "":
 		flight_controls.press(e, view)
+
+func link_text() -> String:
+	if state == "watching": return "Connected"
+	if state != "": return STATUS[state]
+	if offline: return "Disconnected"
+	return "Not paired yet" if token == "" else "Looking for your Mac…"
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status() -> void:
@@ -363,18 +406,22 @@ func _process(dt: float) -> void:
 	flight_controls.step(self, dt)
 	voice.play_on()
 	var now := Time.get_ticks_msec()
-	if state == "watching": reconnect.visible = now < peek
-	throttle.visible = candidate == ""
+	if panel.visible: panel.show_link(link_text(), token != "", state != "")
+	pair.visible = candidate == "" and token == ""
+	gear.visible = candidate == "" and (state != "watching" or now < peek)
 	go_home.visible = candidate == "" and now < peek
 	go_home.disabled = view.city.given.is_empty() and not view.homing
 	photo.visible = state == "watching" and now < peek
 	# With no replay strip, the footer can use the space left by the hidden buttons.
-	status_bar.offset_right = -900 if go_home.visible else (-520 if reconnect.visible else -160)
+	var used := row.get_combined_minimum_size().x
+	status_bar.offset_right = -160 - (used + 40 if used > 0 else 0.0)
 	go_home.text = "Fly freely" if view.homing else ("Set on Mac" if go_home.disabled else "Fly home")
 	if state != "": show_status()
+	elif offline:
+		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
 	elif candidate == "" and (view.homing or view.foot.text.begins_with("Offline")):
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Reconnecting…")
-	if suspended or now < retry: return
+	if suspended or offline or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
 		return
@@ -423,7 +470,7 @@ func _process(dt: float) -> void:
 			var code := Link.code(pem,candidate)
 			pairing.text = "Check the code on your Mac\n%s   %s   %s" % [code.left(4),code.substr(4,4),code.right(4)]
 			view.foot.text = "Tap Codes match only if your Mac shows this same code."
-			reconnect.hide()
+			panel.close()
 			confirm.show()
 			deadline = now + 120000
 			continue
@@ -461,10 +508,6 @@ func _process(dt: float) -> void:
 			clear_activity()
 			continue
 		if packet in ["watching","mixed","unavailable","waiting"]:
-			warning.hide()
-			forget.hide()
-			reconnect.text = "Reconnect"
-			reconnect.show()
 			if state == "":
 				socket.send_text("mirror1")
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
@@ -522,7 +565,7 @@ func apply_audio(levels) -> bool:
 	can_count = levels.get("changes") == true
 	if moved: view.city.reset()
 	check_mix_at = Time.get_ticks_msec() + 2200
-	voice.set_level(settings.read("voice") / 100.0)
+	set_voice_level()
 	return true
 
 func clear_activity() -> void:
