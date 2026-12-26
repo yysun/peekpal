@@ -227,8 +227,40 @@ func balloon(lines: float, plane: Node3D) -> void:
 	root.position = dir * maxf(where.length(), earth.R + earth.height(dir) + 3.0 + size * 2.2) # Below the planes, but clear of the mountains.
 	var cloth: Array = CLOTH[balloons.size() % CLOTH.size()]; var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); for k in [["main", cloth[0]], ["other", cloth[1]], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
 	var bag := basket(root, m)
-	pop(root, 0.0, size); balloons.append({"s": s, "node": root, "bag": bag, "size": size, "plane": plane}); if balloons.size() > 40: balloons.pop_front().node.queue_free(); earth.stops.pop_front()
+	pop(root, 0.0, size); balloons.append({"s": s, "node": root, "bag": bag, "size": size, "plane": plane})
 	earth.stops.append(root.position)
+	if balloons.size() > 40: remove_balloon(0)
+
+func remove_balloon(index: int) -> void:
+	balloons.pop_at(index).node.queue_free()
+	earth.stops.remove_at(index)
+
+# Pick the visible envelope or basket, including the extra scale at world zoom.
+func balloon_hit(origin: Vector3, ray: Vector3, nearest: float) -> Node3D:
+	if balloons.is_empty(): return null
+	var end := origin + ray * 2500.0
+	var globe := Geometry3D.segment_intersects_sphere(origin, end, Vector3.ZERO, earth.R)
+	if not globe.is_empty(): nearest = minf(nearest, origin.distance_to(globe[0]))
+	var picked: Node3D
+	for one in balloons:
+		var bag: Node3D = one.bag
+		var scale_factor := bag.global_basis.x.length()
+		for part in [Vector2(3.0, 2.8), Vector2(-0.8, 1.4)]:
+			var hit := Geometry3D.segment_intersects_sphere(origin, end, bag.to_global(Vector3.UP * part.x), scale_factor * part.y)
+			if not hit.is_empty() and origin.distance_to(hit[0]) < nearest:
+				nearest = origin.distance_to(hit[0])
+				picked = one.node
+	return picked
+
+func pop_balloon(target: Node3D) -> bool:
+	for i in balloons.size():
+		var one := balloons[i]
+		if one.node != target: continue
+		var center: Vector3 = one.bag.to_global(Vector3.UP * 3.0)
+		burst(to_local(center), GOLD, Color(1.0, 0.35, 0.65), 90, 13.0, paper())
+		remove_balloon(i)
+		return true
+	return false
 
 func basket(root: Node3D, m: Material) -> Node3D:
 	var bag := Node3D.new(); root.add_child(bag); earth.put(earth.ball(2.6), m, Vector3(0, 3.0, 0), bag, Vector3(1, 1.08, 1)); earth.put(earth.cone(0.75, 1.7, 24, 2.05), m, Vector3(0, 0.55, 0), bag); earth.put(earth.box(Vector3(1.0, 0.75, 1.0)), earth.paint(Color(0.55, 0.36, 0.20)), Vector3(0, -1.75, 0), bag)

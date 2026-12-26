@@ -150,6 +150,7 @@ var airshow := false
 var homing := false # H: fly to the user's city, once around it, and on again. H ends it early.
 var lap := 0.0 # How far they have come around it.
 var no_home := false # The last flight home found no city.
+var can_pop_balloons := false
 var clicked: Node3D
 var pressed_at: Vector2
 
@@ -187,13 +188,19 @@ func _unhandled_input(e: InputEvent) -> void:
 				if distance < nearest:
 					nearest = distance
 					clicked = plane
+			if can_pop_balloons:
+				var balloon: Node3D = live.balloon_hit(eye.global_position, ray, nearest)
+				if balloon != null: clicked = balloon
 			if e.double_click:
 				if clicked == null: sky_tapped.emit(e.position)
 				clicked = null
 		else:
-			if clicked != null and clicked.visible and not slipped(e):
-				clicked.requested = true
-				idle = 0.0
+			if is_instance_valid(clicked) and clicked.is_visible_in_tree() and not slipped(e):
+				if clicked in planes:
+					clicked.requested = true
+					idle = 0.0
+				elif live.pop_balloon(clicked):
+					heard.emit("pop")
 			clicked = null
 
 # A place on the screen, from the plane: right, up and back, a little ahead of it. The camera may still be on its way back,

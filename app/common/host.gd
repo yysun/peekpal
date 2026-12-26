@@ -147,6 +147,7 @@ func select_view(key: String, force := false) -> void:
 		view = script.new()
 		if key == "plane":
 			view.music = music
+			view.can_pop_balloons = true
 			view.first = worked
 		add_child(view)
 		move_child(screen, -1) # The last child gets input first.

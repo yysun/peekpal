@@ -76,6 +76,7 @@ func run() -> void:
 			for i in 12: first.bank = 0.8; first.step(0.02, 1.0, true, null, first.Modes.IDLE)
 			l._process(0.0)
 			if absf(l.lean) < 0.4 or absf(angle_difference(l.lean, first.body.rotation.z)) > 0.15: quit(28); return
+		if not balloon_click(scene): quit(46); return
 		if not manual_moves(host): quit(45); return
 		if not headlines(host) or not ship(host) or not fades(host): return
 	quit(code)
@@ -324,6 +325,25 @@ func click_at(point: Vector2, drag := Vector2.ZERO, device := 0) -> void:
 		button.button_index = MOUSE_BUTTON_LEFT
 		button.pressed = down
 		root.push_input(button, true)
+
+func balloon_click(scene) -> bool:
+	var live = scene.live
+	for lines in [10, 250]: live.balloon(lines, scene.star)
+	var first = live.balloons[0]
+	var second = live.balloons[1]
+	first.node.scale = Vector3.ONE
+	second.node.scale = Vector3.ONE * second.size
+	var point: Vector2 = scene.eye.unproject_position(first.bag.to_global(Vector3.UP * 3.0))
+	click_at(point, Vector2(30, 0))
+	if live.balloons.size() != 2 or scene.cues.players.pop.playing: return false
+	click_at(point)
+	if not first.node.is_queued_for_deletion() or not scene.cues.players.pop.playing: return false
+	if live.balloons != [second] or scene.earth.stops != [second.node.position]: return false
+	if second.plane != scene.star or scene.star.requested: return false
+	# A marker can also be popped after the plane has passed.
+	second.plane = null
+	click_at(scene.eye.unproject_position(second.bag.to_global(Vector3.UP * 3.0)))
+	return live.balloons.is_empty() and scene.earth.stops.is_empty()
 
 func manual_moves(host) -> bool:
 	var scene = host.view
