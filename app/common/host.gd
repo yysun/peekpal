@@ -198,8 +198,9 @@ func status(state: String, count: int) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and event.keycode == KEY_V and not event.is_command_or_control_pressed():
 		set_voice(not speech.enabled)
+		if speech.choice: screen.say("Reading headlines aloud" if speech.enabled else "Reading off")
 
-# The V key and the Sound page both come here.
+# The V key and the Headlines page both come here.
 func set_voice(on: bool) -> void:
 	if on == speech.enabled: return
 	speech.toggle()

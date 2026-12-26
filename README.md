@@ -55,9 +55,9 @@ PeekPal shows agent updates directly by default. Both features are optional and 
 
 ![Ollama summarizes PeekPal development. “Replay waits for spoken headlines” appears beside four topics — offline map display, photo mode, commit balloons and spoken replay.](docs/ollama-headline.png)
 
-**[Text-to-speech (TTS)](docs/guide.md#spoken-headlines)** — Turn on **Read headlines** in **Settings → Voice** to hear updates aloud.
+**[Text-to-speech (TTS)](docs/guide.md#spoken-headlines)** — Press **V**, or turn on **Read aloud** in **Settings → Headlines**, to hear updates aloud. Choose how they sound in **Settings → Voice**.
 
-![Voice settings with headline reading off, Kokoro selected, English and Mandarin voice menus, and volume controls](docs/voice-settings.png)
+![Voice settings with Kokoro selected, English and Mandarin voice menus, and volume controls](docs/voice-settings.png)
 
 ## Privacy
 

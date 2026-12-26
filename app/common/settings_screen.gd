@@ -4,7 +4,7 @@ extends CanvasLayer
 const City := preload("res://plane/city.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
-const PAGES := ["Home", "Sound", "Voice", "Headlines", "Messages", "Controls"]
+const PAGES := ["Home", "Sound", "Headlines", "Voice", "Messages", "Controls"]
 const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
@@ -36,7 +36,10 @@ var yours := {}
 var yours_text: Label
 var labels := {}
 var events := {}
+var writer: Label
 var languages := {}
+var languages_text: Label
+var read_aloud := VBoxContainer.new()
 var launched: Label
 var keys := GridContainer.new()
 var reset := Button.new()
@@ -84,7 +87,7 @@ func _ready() -> void:
 		tab.pressed.connect(show_page.bind(i)); side.add_child(tab); tabs.append(tab)
 		var page := VBoxContainer.new(); page.add_theme_constant_override("separation", 18); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(page); pages.append(page)
-	build_home(pages[0]); build_sound(pages[1]); build_voice(pages[2]); build_headlines(pages[3]); build_messages(pages[4])
+	build_home(pages[0]); build_sound(pages[1]); build_headlines(pages[2]); build_voice(pages[3]); build_messages(pages[4])
 	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[5].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
 	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
@@ -149,11 +152,17 @@ func choices(page: Control, title: String, options: Array, chosen: Callable) -> 
 		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; b.pressed.connect(func(): chosen.call(one[0])); row.add_child(b); made[one[0]] = b
 	return made
 
+# What the headlines say and whether they are read. How they sound is on the Voice page.
 func build_headlines(page: Control) -> void:
-	page.add_child(text("Headlines and topics that Ollama writes, in every project.", 24, QUIET))
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
+	var name_it := text("Written by", 26, Color.WHITE); name_it.custom_minimum_size.x = 260; row.add_child(name_it)
+	writer = text("", 26, QUIET); writer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(writer)
+	page.add_child(text("Pick an Ollama model, or none, in the menu beside the view menu. It holds for this project.", 22, QUIET))
 	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], func(value): host.settings.write("headline_language", value); sync())
-	page.add_child(text("Automatic follows the language of your messages. A change starts with the next update. An agent’s question stays as it was asked.", 22, QUIET))
-	page.add_child(text("With No Ollama, headlines are the agents’ own words and stay in their language. Pick a model in the menu beside the view menu.", 22, QUIET))
+	languages_text = text("", 22, QUIET); page.add_child(languages_text)
+	read_aloud.add_theme_constant_override("separation", 18); page.add_child(read_aloud)
+	voice = choices(read_aloud, "Read aloud", [[true, "On"], [false, "Off"]], func(on): host.set_voice(on); sync())
+	read_aloud.add_child(text("Reads new headlines in every view, also in a replay. It holds for this project, and V does the same. The Voice page sets how it sounds.", 22, QUIET))
 
 func build_messages(page: Control) -> void:
 	var switch := [[true, "On"], [false, "Off"]]
@@ -186,9 +195,8 @@ func play_row(page: Control, mac: String, phone: String) -> void:
 
 # The tab shows only where something can read aloud.
 func build_voice(page: Control) -> void:
-	page.add_child(text("Reads new headlines aloud in every view, also in a replay.", 24, QUIET))
-	voice = choices(page, "Read headlines", [[true, "On"], [false, "Off"]], func(on): host.set_voice(on); sync())
-	speakers = choices(page, "Voice", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
+	page.add_child(text("How headlines sound when they are read aloud, in every project.", 24, QUIET))
+	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
 	no_kokoro = text("Kokoro is not installed, so the system voice reads. Kokoro sounds more natural and needs a separate setup on macOS.", 22, AMBER); page.add_child(no_kokoro)
 	heavy = text("Qwen stays loaded while reading is on and uses several GB of memory. After you turn it on, the first headline can take a while.", 22, AMBER); page.add_child(heavy)
 	for one in [["en", "English"], ["zh", "Mandarin"]]:
@@ -202,7 +210,7 @@ func build_voice(page: Control) -> void:
 	slider(page, "voice", "Volume")
 	play_row(page, "voice_muted", "phone_voice_muted")
 	silent = text("", 22, AMBER); page.add_child(silent)
-	page.add_child(text("On and Off hold for this project only, and V does the same. Voice and volume hold for all projects. The system voice takes a new volume from the next headline. The Sound page does not change the voice.", 22, QUIET))
+	page.add_child(text("The system voice takes a new volume from the next headline. The Sound page does not change the voice.", 22, QUIET))
 
 func slider(page: Control, key: String, title: String) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); page.add_child(row)
@@ -310,7 +318,12 @@ func sync() -> void:
 	if host.settings.read("voice_muted"): notes.append("The voice is off on this Mac, so you hear no samples either.")
 	if phone and host.speech.engine() == "system": notes.append("The iPhone reads with Kokoro or Qwen only.")
 	silent.text = " ".join(notes); silent.visible = not notes.is_empty()
-	tabs[PAGES.find("Voice")].visible = host.speech.choice != null; mark(voice, host.speech.enabled)
+	var model: String = host.narrator.model
+	writer.text = "The agents, in their own words" if model == "" else model
+	for b in languages.values(): lock(b, model == "")
+	languages_text.text = "Without a model, headlines stay in the language of the agents." if model == "" else "Automatic follows the language of your messages. A change starts with the next update, in every project. An agent’s question stays as it was asked."
+	var reads: bool = host.speech.choice != null
+	tabs[PAGES.find("Voice")].visible = reads; read_aloud.visible = reads; mark(voice, host.speech.enabled)
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
 	heavy.visible = host.speech.engine() == "qwen"; lock(speakers.qwen, not host.speech.qwen.available)
 	lock(speakers.kokoro, not host.speech.kokoro.available); lock(speakers.system, not host.speech.system)
@@ -354,13 +367,17 @@ func sound_key(e: InputEventKey) -> bool:
 		KEY_MINUS, KEY_KP_SUBTRACT:
 			host.settings.set_main(host.settings.read("main") - 10)
 		_: return false
-	notice.text = "Sound muted" if host.settings.read("muted") else "Volume  %d%%" % host.settings.read("main")
+	say("Sound muted" if host.settings.read("muted") else "Volume  %d%%" % host.settings.read("main"))
+	return true
+
+# What a key just changed, for a moment.
+func say(words: String) -> void:
+	notice.text = words
 	notice.modulate.a = 1.0
 	if fade: fade.kill()
 	fade = create_tween()
 	fade.tween_interval(1.1)
 	fade.tween_property(notice, "modulate:a", 0.0, 0.3)
-	return true
 
 func _input(e: InputEvent) -> void:
 	if cover.visible and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:

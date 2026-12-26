@@ -131,7 +131,8 @@ func run() -> void:
 		var eye = host.view.get("eye")
 		for i in screen.tabs.size(): screen.show_page(i); await process_frame
 		if root.gui_get_focus_owner() not in screen.tabs: return fail(2, view)
-		if screen.tabs[2].visible: return fail(25) # No Kokoro here and a headless system has no voice, so no Voice tab.
+		# No Kokoro here and a headless system has no voice, so nothing offers to read.
+		if screen.tabs[screen.PAGES.find("Voice")].visible or screen.read_aloud.visible: return fail(25)
 		for code in [KEY_P, KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
 		for at in [Vector2(30, 600), Vector2(960, 640)]: click(at)
 		var wheel := InputEventMouseButton.new()
@@ -278,6 +279,19 @@ func run() -> void:
 	# The language of headlines reaches the narrator at once and outlives a model change.
 	screen.show_page(screen.PAGES.find("Headlines"))
 	if host.narrator.language != "auto" or not screen.languages.auto.button_pressed: return fail(45)
+	# Without a model the agents write, and the language has no effect.
+	screen.open()
+	if not screen.languages.values().all(func(b): return b.disabled) or not screen.writer.text.begins_with("The agents"): return fail(48)
+	screen.close()
+	host.narrator.model = "fixture"
+	screen.open()
+	if screen.languages.values().any(func(b): return b.disabled) or screen.writer.text != "fixture": return fail(49)
+	screen.close()
+	host.narrator.model = ""
+	# With nothing to read aloud, V says nothing.
+	screen.notice.text = ""
+	press(KEY_V)
+	if screen.notice.text != "": return fail(50)
 	click_choice(screen.languages, "zh")
 	host.narrator.reset()
 	if host.narrator.story.language != "zh" or not screen.languages.zh.button_pressed or screen.languages.auto.button_pressed: return fail(46)

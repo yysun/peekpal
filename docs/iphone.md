@@ -96,7 +96,7 @@ In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound 
 
 The bottom line shows the genre and track playing on the phone, for example **LIVE　♪ Jazz · Side Street**. Both disappear when the phone's music is muted or its volume is zero. The [track table](guide.md#switch-views) lists all nine names.
 
-Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
+Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read aloud** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 
 ```mermaid
 sequenceDiagram

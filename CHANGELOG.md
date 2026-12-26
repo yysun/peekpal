@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Headline and voice settings are regrouped.** **Read aloud** (before, **Read headlines**) is now on the Headlines page, next to the language and the name of the model that writes the headlines. The Voice page has only how it sounds, and its **Voice** row is now called **Engine**. Your saved settings stay as they are.
+- Pressing **V** briefly shows whether headlines are now read aloud.
+- The headline language is greyed out with **No Ollama**, where it has no effect.
+
 ## 4.0.0 - 2026-12-26
 
 ### Breaking changes

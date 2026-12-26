@@ -55,9 +55,9 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 ![Ollama 总结 PeekPal 的开发进展。标题为“回放会等待标题朗读完毕”，旁边列出离线地图、拍照模式、提交气球和回放朗读四个主题。](docs/ollama-headline.png)
 
-**[语音朗读（TTS）](docs/guide.md#spoken-headlines)** — 在 **Settings → Voice** 中开启 **Read headlines**，即可收听最新进展。
+**[语音朗读（TTS）](docs/guide.md#spoken-headlines)** — 按 **V** 键，或在 **Settings → Headlines** 中开启 **Read aloud**，即可收听最新进展。音色和音量可在 **Settings → Voice** 中调整。
 
-![语音设置中，标题朗读已关闭，已选中 Kokoro，可选择英语和普通话音色并调节音量](docs/voice-settings.png)
+![语音设置中，已选中 Kokoro，可选择英语和普通话音色并调节音量](docs/voice-settings.png)
 
 ## 隐私
 
