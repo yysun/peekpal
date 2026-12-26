@@ -37,7 +37,6 @@ var words := true # Whether typed messages may leave the readers, and tool label
 var labels := false
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
-const Story := preload("res://common/story.gd")
 const StoryCache := preload("res://common/story_cache.gd")
 
 # Only accessed by the scan worker after follow().
@@ -116,14 +115,12 @@ func _process(delta: float) -> void:
 	wait -= delta
 	if wait <= 0:
 		var epoch := -1
-		var about := false
 		if narrator != null and narrator.model != "":
 			epoch = narrator.revision
-			about = narrator.story.context.is_empty()
 		if count_asked:
 			count_asked = false
 			commits.ask = true
-		worker.start(scan.bind(epoch,about,epoch >= 0 and narrator.restore_pending))
+		worker.start(scan.bind(epoch,epoch >= 0 and narrator.restore_pending))
 
 # What is not committed yet, with the next scan. Git must not start beside one.
 func count_changes() -> void:
@@ -246,7 +243,7 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
-func scan(epoch: int, about: bool, restore: bool) -> Dictionary:
+func scan(epoch: int, restore: bool) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
 	var claude_files = list(claude_root, claude_home, ["-maxdepth","1"]) if claude_home != "" else []
@@ -336,10 +333,9 @@ func scan(epoch: int, about: bool, restore: bool) -> Dictionary:
 	var requests := collect_stories(found,epoch,owners)
 	if not requests.is_empty():
 		batch.epoch = epoch
-		var overview := Story.overview(project) if about else {}
 		batch.requests = []
 		for sessions in requests:
-			batch.requests.append({"cache":cache_file,"owners":owners,"sessions":sessions,"overview":overview})
+			batch.requests.append({"cache":cache_file,"owners":owners,"sessions":sessions})
 	return batch
 
 # Everything up to here has been offered for a story.

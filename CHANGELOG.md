@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **Ollama headlines prioritize the latest agent update.** PeekPal keeps the previous story for topic matching. It no longer reads the project README for summaries or generates a project description. Existing headlines and topics still load.
+- **Living Type** shows larger amber follow-ups across up to three lines. With **No Ollama**, longer messages wrap into the space above the activity row.
 - **Headline and voice settings are regrouped.** **Read aloud** (before, **Read headlines**) is now on the Headlines page, next to the language and the name of the model that writes the headlines. The Voice page has only how it sounds, and its **Voice** row is now called **Engine**. Your saved settings stay as they are.
 - Pressing **V** briefly shows whether headlines are now read aloud.
 - The headline language is greyed out with **No Ollama**, where it has no effect.

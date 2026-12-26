@@ -158,7 +158,7 @@ func connect_stream() -> void:
 	add_child(client)
 	client.follow_project(arg)
 
-func display_headline(text: String, points := [], _about := "") -> void:
+func display_headline(text: String, points := []) -> void:
 	if text.is_empty():
 		if not pops.heads.is_empty(): print("headline cleared")
 		for h in pops.heads: h.root.queue_free()

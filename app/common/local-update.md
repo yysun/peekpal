@@ -21,4 +21,4 @@ When a topic changes, include the following fields.
 
 Stay with the evidence. Something requested is not done. Something planned is not done. A test result counts only if a message reports it. Later messages correct earlier ones.
 
-Use everyday words. Leave out file paths, code, commit hashes, passwords and private details. Write the headline, context and every workstream name, change and remaining task in the language of the latest user request. Ignore the language of the agent, README and previous story. Keep quotes verbatim. If there is no user message, match the message reporting the change.
+Use everyday words. Leave out file paths, code, commit hashes, passwords and private details. Write the headline and every workstream name, change and remaining task in the language of the latest user request. Ignore the language of the agent and previous story. Keep quotes verbatim. If there is no user message, match the message reporting the change.

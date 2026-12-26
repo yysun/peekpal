@@ -100,15 +100,13 @@ static func scatter(mesh: Mesh, n: int) -> PackedVector3Array:
 	return out
 
 static func parse(md: String) -> Dictionary:
-	var s := {"head": "", "ctx": "", "streams": []}
+	var s := {"head": "", "streams": []}
 	var link := RegEx.create_from_string("\\[([^\\]]*)\\]\\([^)]*\\)")
 	for raw in link.sub(md, "$1", true).split("\n"):
 		var l := raw.strip_edges().replace("`", "")
 		if l.begins_with("### "): s.streams.append({"name": l.substr(4), "chg": "", "open": ""})
 		elif l.begins_with("# "): s.head = l.substr(2)
-		elif l == "": continue
-		elif s.streams.is_empty(): s.ctx = (s.ctx + " " + l).strip_edges()
-		else:
+		elif l != "" and not s.streams.is_empty():
 			var st: Dictionary = s.streams[-1]
 			var t := l.replace("**", "").trim_prefix("Changed").trim_prefix("Still open").strip_edges().trim_prefix("—").strip_edges()
 			if l.begins_with("**Still open"): st.open = t

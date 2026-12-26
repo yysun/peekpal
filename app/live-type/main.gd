@@ -7,6 +7,7 @@ const PALETTE := [Color(0.16, 0.95, 0.72), Color(0.36, 0.60, 1.0), Color(0.86, 0
 const AMBER := Color(1.0, 0.74, 0.40)
 const TexW := 256
 const HOLD := 1.9
+const TITLE_TOP := 180.0 # Below the activity and plan step.
 const TIGHT := 30.0 # Taken out between the lines of the headline.
 var clock := 0.0
 var client: Node
@@ -30,7 +31,6 @@ var awake_to := 0.0
 var foot: Label
 var sv: SubViewport
 var heading := SystemFont.new()
-var body := SystemFont.new()
 var sans := SystemFont.new()
 
 func arg(k: String, d: String) -> String:
@@ -50,7 +50,6 @@ func points(n: int, file: String, z: int) -> ShaderMaterial:
 
 func _ready() -> void:
 	heading.font_names = ["Avenir Next", "Helvetica Neue"]; heading.font_weight = 700
-	body.font_names = ["Iowan Old Style", "Charter", "Georgia"]; body.font_weight = 400
 	sans.font_names = ["Avenir Next", "Helvetica Neue"]; sans.font_weight = 500
 	var env := Environment.new(); env.background_mode = Environment.BG_CANVAS
 	env.glow_enabled = true; env.glow_intensity = 0.6; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.0
@@ -99,20 +98,21 @@ func plain(size: int, c: Color) -> Label:
 	l.add_theme_color_override("font_color", c); l.modulate.a = 0.0; add_child(l); return l
 
 func parse(md: String) -> Dictionary:
-	var s := {"head": "", "ctx": "", "streams": []}
+	var s := {"head": "", "streams": []}
 	var link := RegEx.create_from_string("\\[([^\\]]*)\\]\\([^)]*\\)")
 	for raw in link.sub(md, "$1", true).split("\n"):
 		var l := raw.strip_edges().replace("`", "")
 		if l.begins_with("### "): s.streams.append({"name": l.substr(4), "chg": "", "open": ""})
 		elif l.begins_with("# "): s.head = l.substr(2)
-		elif l == "": continue
-		elif s.streams.is_empty(): s.ctx = (s.ctx + " " + l).strip_edges()
-		else:
+		elif l != "" and not s.streams.is_empty():
 			var st: Dictionary = s.streams[-1]
 			var t := l.replace("**", "").trim_prefix("Changed").trim_prefix("Still open").strip_edges().trim_prefix("—").strip_edges()
 			if l.begins_with("**Still open"): st.open = t
 			else: st.chg = (st.chg + " " + t).strip_edges()
 	return s
+
+func title_spacing(size: int) -> float:
+	return minf(TIGHT, roundf(size * 0.25))
 
 func type_label(size: int, font: Font, ink: Color, tight := 0.0) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", font); l.add_theme_font_size_override("font_size", size)
@@ -122,14 +122,16 @@ func type_label(size: int, font: Font, ink: Color, tight := 0.0) -> Label:
 
 func block(id: String, count: int, size: int, font: Font, ink: Color, tint: Color, lift: float, tight := 0.0) -> Dictionary:
 	if blocks.has(id):
-		blocks[id].size = size; return blocks[id] # Text gets smaller when more columns share the screen.
+		var existing: Dictionary = blocks[id]
+		existing.size = size; existing.tight = tight; existing.font = font
+		return existing
 	var pair := []
 	for i in 2:
 		var l := type_label(size, font, ink, tight); l.material = shade("type.gdshader"); l.material.set_shader_parameter("tight", tight); l.z_index = 1; add_child(l); pair.append(l)
 	var mat := points(count, "ink.gdshader", 2)
 	mat.set_shader_parameter("ink", Vector3(ink.r, ink.g, ink.b)); mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b)); mat.set_shader_parameter("lift", lift)
 	var empty := ImageTexture.create_from_image(Image.create_empty(TexW, ceili(count / float(TexW)), false, Image.FORMAT_RGBAF))
-	blocks[id] = {"n": count, "size": size, "tight": tight, "font": font, "ink": ink, "pair": pair, "mat": mat, "text": "", "place": [], "tex": empty}
+	blocks[id] = {"id": id, "n": count, "size": size, "tight": tight, "font": font, "ink": ink, "pair": pair, "mat": mat, "text": "", "place": [], "tex": empty}
 	return blocks[id]
 
 # Draw the text off screen, then give each particle a pixel of a letter, in reading order.
@@ -165,6 +167,14 @@ func sample(b: Dictionary, text: String, pos: Vector2, wide: float, max_lines: i
 
 const CREAM := Color(1, 0.985, 0.95)
 var head_ink := CREAM
+var message_bottom := 218.0
+
+func title_line(text: String, size: int, lines: int, font: Font, tight: float) -> Array:
+	var title := block("head", 90000, size, font, CREAM, Color(1.0, 0.60, 0.28), 200.0, tight)
+	return [title, text, Vector2(LEFT - 4, TITLE_TOP), lines, 1.9, FULL]
+
+func title_layout(text: String, _topics: bool) -> Array:
+	return [title_line(text, 132, 2, heading, TIGHT)]
 
 func show_story(md: String) -> void:
 	working = true
@@ -173,27 +183,30 @@ func show_story(md: String) -> void:
 	var cols := n if n <= 4 else 3
 	var colw := (FULL - GAP * (maxi(cols, 2) - 1)) / maxi(cols, 2)
 	var small := n > 3
+	# Keep the last amber line clear of the event row, including the legacy two-row layout.
+	var follow_size := 19 if n > 4 else (27 if small else 30)
+	var follow_y := 212 if n > 4 else (224 if small else 284)
 	var head: String = s.head
 	if " · " in head: head = head.split(" · ", true, 1)[1]
-	if not past.visible and not (blocks.has("head") and blocks.head.text == head): act.introduce(s.ctx)
-	var todo: Array = [[block("head", 90000, 132, heading, CREAM, Color(1.0, 0.60, 0.28), 200.0, TIGHT), head, Vector2(LEFT - 4, 180), 2, 1.9, FULL]] # Clear of the step at the top.
-	var keep := {"head": true}
+	var todo := title_layout(head, n > 0)
+	var keep := {"head": true, "detail": todo.size() > 1}
 	for i in n:
 		var st: Dictionary = s.streams[i]
 		var at := column(i, n, cols, colw)
 		var tint: Color = PALETTE[i]
 		while names.size() <= i: names.append(plain(19, PALETTE[names.size()]))
-		todo.append([block("c%d" % i, 34000, 29 if small else 40, body, Color(0.94, 0.95, 0.98), tint, 150.0), st.chg, at + Vector2(0, 38), 4, 1.2, colw])
-		todo.append([block("o%d" % i, 16000, 19 if small else 24, sans, AMBER, AMBER, 90.0), st.open, at + Vector2(0, (212 if n > 4 else 224) if small else 292), 2, 0.8, colw])
+		todo.append([block("c%d" % i, 34000, 29 if small else 40, sans, Color(0.94, 0.95, 0.98), tint, 150.0), st.chg, at + Vector2(0, 38), 4, 1.2, colw])
+		todo.append([block("o%d" % i, 16000, follow_size, sans, AMBER, AMBER, 90.0), st.open, at + Vector2(0, follow_y), 2 if n > 4 else 3, 0.8, colw])
 		keep["c%d" % i] = true; keep["o%d" % i] = true
 	for id in blocks:
-		if not keep.has(id) and blocks[id].text != "": todo.append([blocks[id], "", Vector2.ZERO, 1, 0.4, colw])
+		if not keep.get(id, false) and blocks[id].text != "": todo.append([blocks[id], "", Vector2.ZERO, 1, 0.4, colw])
 	# Rewrite every headline. Settled topics stay still unless their content or layout changes.
 	var ready: Array = []
 	for t in todo:
-		if t[0].text != t[1] or (t[1] != "" and (t[0] == blocks.head or t[0].place != [t[0].size, t[2], t[5]])):
+		if t[0].text != t[1] or (t[1] != "" and (t[0].id in ["head", "detail"] or t[0].place != [t[0].size, t[2], t[5]])):
 			ready.append([t, await sample(t[0], t[1], t[2], t[5], t[3])])
-	var at := clock + 0.3; var after := at # Topics wait for the headline.
+	var start := clock + 0.3
+	var at := start; var after := at # Topics wait for the headline.
 	schedule.clear()
 	# With a new number of columns, everything below the headline moves at once, so nothing crosses or loses its heading.
 	var moved := n != columns; columns = n
@@ -201,10 +214,16 @@ func show_story(md: String) -> void:
 	for r in ready:
 		var t: Array = r[0]; var b: Dictionary = t[0]; var q: Dictionary = r[1]
 		if moved and not headed and b != blocks.head: headings(s.streams, n, cols, colw, at - clock); headed = true
-		var ink: Color = head_ink if b == blocks.head else b.ink
+		var detail: bool = b.id == "detail"
+		var ink: Color = head_ink if b == blocks.head or (detail and head_ink != CREAM) else b.ink
 		b.mat.set_shader_parameter("ink", Vector3(ink.r, ink.g, ink.b))
 		b.mat.set_shader_parameter("old_tex", b.tex); b.mat.set_shader_parameter("new_tex", q.tex)
 		var leaving: Label = b.pair[0]; var coming: Label = b.pair[1]; b.pair = [coming, leaving]
+		if b == blocks.head:
+			coming.add_theme_font_override("font", b.font)
+			coming.remove_theme_constant_override("line_spacing")
+			coming.add_theme_constant_override("line_spacing", coming.get_theme_constant("line_spacing") - int(b.tight))
+			coming.material.set_shader_parameter("tight", b.tight)
 		coming.add_theme_color_override("font_color", ink)
 		coming.add_theme_font_size_override("font_size", b.size); b.place = [b.size, t[2], t[5]]
 		coming.max_lines_visible = t[3]; coming.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
@@ -212,9 +231,13 @@ func show_story(md: String) -> void:
 		var cm: ShaderMaterial = coming.material
 		cm.set_shader_parameter("lines", float(q.lines)); cm.set_shader_parameter("line_h", q.lh); cm.set_shader_parameter("width", q.right); cm.set_shader_parameter("at", t[2])
 		cm.set_shader_parameter("leaving", false); leaving.material.set_shader_parameter("leaving", true)
+		# The detail belongs to the same message. Clear it and write it with the title.
+		if b == blocks.head: message_bottom = 218.0
+		if (b == blocks.head or detail) and t[1] != "": message_bottom = t[2].y + q.h
 		for m in [b.mat, cm, leaving.material]:
-			m.set_shader_parameter("t_write", at); m.set_shader_parameter("dur", t[4])
+			m.set_shader_parameter("t_write", start if detail else at); m.set_shader_parameter("dur", t[4])
 		b.tex = q.tex; b.text = t[1]
+		if detail: continue
 		if t[1] != "": schedule.append([at + 1.6, at + 1.6 + t[4], t[2], q])
 		if not moved or b == blocks.head: at += t[4] + 0.1
 		if b == blocks.head: after = at
@@ -236,7 +259,7 @@ func headings(streams: Array, n: int, cols: int, colw: float, delay: float) -> v
 
 # Clear of the lines under the headline. Up to three columns have larger letters and need more room below.
 func column(i: int, n: int, cols: int, colw: float) -> Vector2:
-	return Vector2(LEFT + (i % cols) * (colw + GAP), {4: 730.0, 5: 620.0, 6: 620.0}.get(n, 704.0) + (i / cols) * 262.0)
+	return Vector2(LEFT + (i % cols) * (colw + GAP), (684.0 if n == 4 else 620.0) + (i / cols) * 262.0)
 
 func _process(d: float) -> void:
 	clock += d

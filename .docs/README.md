@@ -18,7 +18,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Soundtrack | Nine tracks across three sets. Both other sets play before a set repeats. · `app/plane/music.gd` | [Orchestral](../docs/orchestral.md), [Jazz Funk](../docs/jazz-funk.md), [Retro Synth](../docs/retro-synth.md) | current |
 | Cities and countries | City labels, the country under the lead plane, home selection and time-zone defaults · `app/plane/city_marks.gd`, `app/plane/countries.gd`, `app/plane/city.gd`, `app/plane/main.gd` | [Fly home](../docs/guide.md#fly-home), [idle flight](../docs/guide.md#idle-flight) | current |
 | Settings | Controls, volumes, message visibility and saved preferences · `app/common/settings.gd`, `app/common/settings_screen.gd`, `app/common/choice.gd` | [Settings](../docs/guide.md#settings) | current |
-| Local headlines | Optional Ollama summaries, data sent and saved stories by project and account · `app/common/ollama.gd`, `app/common/story*.gd` | [Local headlines](../docs/guide.md#local-headlines) | current |
+| Local headlines | Latest agent updates, Ollama topic matching, privacy and saved stories by project and account · `app/common/ollama.gd`, `app/common/story*.gd` | [Local headlines](../docs/guide.md#local-headlines) | current |
 | Spoken headlines | System voices, Kokoro, Qwen and the shared voice server · `app/common/speech.gd`, `app/common/voices.gd`, `app/scripts/voice_server.py` | [Voice setup and privacy](../docs/guide.md#spoken-headlines) | current |
 
 ## Development and release

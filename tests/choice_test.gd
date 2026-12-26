@@ -40,7 +40,7 @@ func run() -> void:
 		n.names = Array(host.arg("later").split(",", false))
 		host.receive("turn.started", {"turn":"1-a","session":1,"app":"claude"})
 		if not n.calls.is_empty(): return quit(1)
-		await n.generate({"sessions":[{}],"overview":{}})
+		await n.generate({"sessions":[{}]})
 		print("message ", "sent" if "chat" in n.calls else "skipped")
 	if host.arg("pick") != "":
 		n.discover()

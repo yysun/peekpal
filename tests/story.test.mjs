@@ -12,7 +12,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const {home, env, project, chat, event, agent, user, claudeChat, claudeRow, claudeUser} = storyHome(t)
   const app = join(home,'peekpal')
   install(app)
-  writeFileSync(join(project,'README.md'),'A second screen for coding projects.\n')
+  writeFileSync(join(project,'README.md'),'Private README marker.\n')
   const ask = 'Keep replay controls aligned when resizing the window.'
   const answer = 'The replay controls and view picker now stay aligned in all four views.'
   const input = JSON.stringify({type:'response_item',timestamp:new Date(Date.now()-2000).toISOString(),payload:{
@@ -33,11 +33,11 @@ test('stories send the recorded request, merge, and come back after a restart', 
   chat(user('Private odd project'),odd)
   const later = agent('The new model selector lists two local chat models.','final_answer')+event('task_complete')
   const replies = [['Replay stays aligned','Replay',answer],['Two models available','Models','Two local models are available.']].map(([headline,name,changed])=>({
-    meaningful:true, headline, context:'A second screen for coding projects.',workstreams:[{quote:changed,name,changed,open:'Complete.'}]}))
+    meaningful:true, headline,workstreams:[{quote:changed,name,changed,open:'Complete.'}]}))
   const initial = readFileSync(file,'utf8')
   const requests = recorded('codex',[initial,initial+later])
   assert.doesNotMatch(JSON.stringify(requests),/Private/)
-  const updates = [['One','Two'],['Three','Four'],['one'],['One','Five']].map(names=>({meaningful:true,headline:'Now '+names.at(-1)+'.',context:'Original context',workstreams:names.map(name=>({name,changed:name+' changed',open:'Check it',quote:'Fixture'}))}))
+  const updates = [['One','Two'],['Three','Four'],['one'],['One','Five']].map(names=>({meaningful:true,headline:'Now '+names.at(-1)+'.',workstreams:names.map(name=>({name,changed:name+' changed',open:'Check it',quote:'Fixture'}))}))
   const store = join(home,'saved')
   mkdirSync(store)
   const realTurn = event('task_started',{turn_id:'real-turn'}) + user('Fix the login timeout.','real-turn') +
@@ -66,6 +66,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const body = readFileSync(cache,'utf8')
   assert.doesNotMatch(body,/Private|account|user|Checking the layout|quote|messages/)
   assert.equal(JSON.parse(body).headline,replies[1].headline)
+  assert.deepEqual(Object.keys(JSON.parse(body)).sort(), ['headline','version','workstreams'])
   function restart(title,points,workspace=project,probe="") {
     const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
     assert.equal(result.status,0,result.stdout+result.stderr)
@@ -91,7 +92,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   restart('Push confirmed',4)
   restart('',0,odd)
   for (const folder of [home,project,odd,app,process.cwd()]) assert.equal(existsSync(join(folder,'pwned')),false,folder)
-  writeFileSync(cache, JSON.stringify({version:1,headline:'Checking playback',context:'',workstreams:[]}))
+  writeFileSync(cache, JSON.stringify({version:1,headline:'Checking playback',workstreams:[]}))
   restart('Checking playback',0)
   writeFileSync(cache,'{broken')
   restart('',0)

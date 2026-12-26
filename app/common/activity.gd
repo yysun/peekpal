@@ -33,8 +33,6 @@ static var events := true # Whether what happened is told in words.
 const YOU := Color(1.0, 0.94, 0.42) # Your messages look the same in every view.
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
-var about := "" # What the project is about. It takes the top line for a moment with each new headline.
-var about_left := 0.0
 var shown := "" # Whose line it is, or the resting line itself.
 var held = null # The turn on the top line, and what it was doing when the line last changed.
 var held_doing := ""
@@ -81,11 +79,6 @@ func flow_in(text: String, c: Color, countable := true) -> void:
 	words.append({"label": l, "text": text, "n": 1})
 
 func river() -> float: return get_viewport().get_visible_rect().size.y - RIVER
-
-func introduce(text: String) -> void:
-	about = text; about_left = 8.0 if text != "" else 0.0
-	while font.get_string_size(about, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x > RIGHT - LEFT:
-		about = about.trim_suffix("…").rstrip(" ,.;:").left(-1).rstrip(" ,.;:") + "…"
 
 static func stay(text: String) -> float: return 2.8 if text == GO else 5.0 if text.length() < 50 else 8.0
 
@@ -196,10 +189,6 @@ func _process(d: float) -> void:
 	var holding: bool = clock < held_until and live.any(func(t): return is_same(t, held))
 	if holding: current = held
 	var line := rest if clock < rest_until else ""
-	# It waits for running work, and lets the line about a finished turn be read first. The numbers make room for it.
-	var introducing := about_left > 0.0 and current == null and (rest == "" or clock > rest_until - 84.0)
-	if introducing: about_left -= d; line = about
-	meter.visible = not introducing
 	var subject := line
 	if current != null:
 		# Tools sent together are logged as started at once, but mostly run in turn. The oldest is at work.

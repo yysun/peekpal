@@ -48,12 +48,12 @@ func _process(d: float) -> void:
 func headline_ready() -> bool:
 	return queue.is_empty() and clock >= busy_until
 
-func display_headline(text: String, points := [], about := "") -> void:
+func display_headline(text: String, points := []) -> void:
 	queue.clear()
 	busy_until = 0.0
 	if text.is_empty():
 		if not road.heads.is_empty(): road.begin(road.s)
-	else: queue.append(preload("res://common/story.gd").markdown(text, points, about))
+	else: queue.append(preload("res://common/story.gd").markdown(text, points))
 
 func switch_view(back: bool) -> void:
 	above_left = 0.0

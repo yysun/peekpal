@@ -51,7 +51,7 @@ The top line shows who’s working and what they’re doing.
 
 PeekPal shows agent updates directly by default. Both features are optional and work independently.
 
-**[Ollama summaries](docs/guide.md#local-headlines)** — Select a local model from the model picker. Ollama turns each agent update into a short headline about what just changed. Up to four recent topics stay in view across updates. In Plane, the topics that changed light up.
+**[Ollama summaries](docs/guide.md#local-headlines)** — Select a local model from the model picker. Each headline summarizes the latest agent update. Up to four recent topics stay in view across updates. In Plane, the topics that changed light up.
 
 ![Ollama summarizes PeekPal development. “Voice settings are now simpler” appears beside four topics — offline map, photo mode, balloons and voice settings. The last one is lit.](docs/ollama-headline.png)
 
@@ -65,7 +65,7 @@ PeekPal shows agent updates directly by default. Both features are optional and 
 
 PeekPal reads local chats for the selected workspace. [Message previews](docs/guide.md#your-messages-on-screen), agent replies and spoken headlines can expose private details.
 
-[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts and part of your README when enabled. [iPhone sharing](docs/guide.md#iphone) is off by default. Once enabled, it resumes when you reopen the workspace.
+[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. Once enabled, it resumes when you reopen the workspace.
 
 ## Further documentation
 

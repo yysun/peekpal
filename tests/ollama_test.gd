@@ -26,7 +26,7 @@ func append(path: String, data: String) -> void:
 func places(stub) -> bool:
 	var bad := func(code: int) -> bool: print(stub.story.streams); quit(code); return false
 	var tell := func(name: String, number, words := "Now it works.") -> Array:
-		stub.story.merge({"meaningful":true,"headline":"News","context":"Clips edits videos.","workstreams":[{"quote":"","updates":number,"name":name,"changed":words,"open":""}]})
+		stub.story.merge({"meaningful":true,"headline":"News","workstreams":[{"quote":"","updates":number,"name":name,"changed":words,"open":""}]})
 		return stub.story.streams.map(func(p): return p.name)
 	stub.reset()
 	for name in ["Login","Search","Export","Build"]: tell.call(name,0)
@@ -55,10 +55,9 @@ func languages(stub) -> bool:
 	for i in 4: numbered.append({"point":i+1}.merged(four[i]))
 	stub.reset()
 	stub.story.headline = "Build works"
-	stub.story.context = "Clips edits videos."
 	stub.story.streams = four.duplicate(true)
 	var sent := func(words: String) -> Array:
-		return stub.story.request("m",{"sessions":[{"messages":[{"kind":"user","text":words}]}],"overview":{"name":"clips"}}).messages.map(func(m): return m.content)
+		return stub.story.request("m",{"sessions":[{"messages":[{"kind":"user","text":words}]}]}).messages.map(func(m): return m.content)
 	var automatic: Array = sent.call("Fix the login")
 	var calls: int = stub.calls.size()
 	for case in [["zh","Fix the login","简体中文","in English"],["en","修复登录","in English","中文"]]:
@@ -68,15 +67,14 @@ func languages(stub) -> bool:
 		if not both[1].contains(case[2]) or both[1].contains(case[3]): return bad.call(58)
 		if both[0].contains("latest user request.") or both[0].contains("user’s language") or both[0].contains("choose the language") or both[0].contains("match the message") or not both[0].contains("whatever language the chats"): return bad.call(59) # Nothing speaks against it.
 		if not both[1].contains(JSON.stringify({"headline":"Build works","workstreams":numbered},"",false)): return bad.call(60)
-		if not both[1].contains("About the project"): return bad.call(61) # The project line is asked for again.
+		if both[1].contains("About the project") or both[1].contains("context") or not both[1].contains("latest agent message"): return bad.call(61)
 	stub.language = "zh"
-	var reply := {"meaningful":true,"headline":"登录完成","context":"剪辑视频。","workstreams":[{"name":"Login","changed":"登录已经可以使用。","open":""}]}
-	if not stub.story.merge(reply) or stub.story.streams.size() != 4 or stub.story.streams[0].changed != "登录已经可以使用。" or stub.story.streams.slice(1) != four.slice(1) or stub.story.context != "剪辑视频。": return bad.call(62)
+	var reply := {"meaningful":true,"headline":"登录完成","workstreams":[{"name":"Login","changed":"登录已经可以使用。","open":""}]}
+	if not stub.story.merge(reply) or stub.story.streams.size() != 4 or stub.story.streams[0].changed != "登录已经可以使用。" or stub.story.streams.slice(1) != four.slice(1): return bad.call(62)
 	stub.reset()
 	if stub.story.language != "zh": return bad.call(63)
 	stub.language = "auto"
 	stub.story.headline = "Build works"
-	stub.story.context = "Clips edits videos."
 	stub.story.streams = four.duplicate(true)
 	if sent.call("Fix the login") != automatic: return bad.call(64)
 	return true
@@ -171,7 +169,13 @@ func run() -> void:
 	user_msg.text = "Restore the 时间轴 in the video."
 	turn[0].messages.back().text = "时间轴已恢复。"
 	if not stub.story.language_hint(turn).contains("Latin alphabet"): return quit(52)
-	var evidence := {"sessions":[{}],"overview":{}}
+	# A chat without a user message has no language hint. The priority reminder still follows the old story.
+	var fresh := {"kind":"progress","appended":true,"text":"Checking the window log."}
+	var latest = stub.story.request(stub.model,{"sessions":[{"messages":[fresh]}]})
+	var prompt: String = latest.messages[1].content
+	if not prompt.contains("On screen now") or not prompt.ends_with("Never take the headline from On screen now."): return quit(73)
+	if JSON.stringify(latest).contains("context") or JSON.stringify(latest).contains("README"): return quit(74)
+	var evidence := {"sessions":[{}]}
 	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"meaningful":false})}},{"message":{"content":JSON.stringify({"meaningful":true,"headline":"password=private","workstreams":oracle.replies[0].workstreams})}}]:
 		stub.reply = bad
 		stub.generate(evidence)
@@ -184,14 +188,13 @@ func run() -> void:
 	if not places(stub) or not languages(stub): return
 	stub.reset()
 	for update in oracle.updates: stub.story.merge(update)
-	if stub.story.streams != oracle.expected.streams or stub.story.context != oracle.expected.context or stub.story.headline != oracle.expected.headline: return quit(9)
+	if stub.story.streams != oracle.expected.streams or stub.story.headline != oracle.expected.headline: return quit(9)
 	# A routine update can replace a plan with a result without changing any of the four dots.
 	var routine := {"meaningful":false,"headline":"Four commits pushed","workstreams":oracle.replies[0].workstreams}
 	if not stub.story.merge(routine) or stub.story.headline != "Four commits pushed" or stub.story.streams != oracle.expected.streams: return quit(55)
-	var private_evidence := {"sessions":[],"owners":["owner-18"],"overview":{"name":"owner-18","readme":"owner-18"}}
+	var private_evidence := {"sessions":[],"owners":["owner-18"]}
 	stub.story.headline = "owner-18"
 	stub.story.streams[0].changed = "owner-18"
-	stub.story.context = ""
 	if stub.story.request(stub.model,private_evidence).messages[1].content.contains("owner-18"): return quit(25)
 	stub.delayed = true
 	stub.reply = {"message":{"content":JSON.stringify(oracle.replies[0])}}
@@ -208,8 +211,9 @@ func run() -> void:
 	var store = host.client.store_home
 	host.client.store_home = oracle.store
 	var cache = load("res://common/story_cache.gd").new(host.client.project,oracle.store,host.client.uid,host.client.account)
-	if not cache.save(JSON.stringify({"version":1,"headline":oracle.expected.headline,"context":oracle.expected.context,"workstreams":oracle.expected.streams})): return quit(47)
-	if cache.read_story().is_empty() or n.story.restore("bad story",[]): return quit(26)
+	if not cache.save(JSON.stringify({"version":1,"headline":oracle.expected.headline,"context":"Legacy description","workstreams":oracle.expected.streams})): return quit(47)
+	var legacy = cache.read_story()
+	if legacy.is_empty() or legacy.contains("Legacy description") or n.story.restore("bad story",[]): return quit(26)
 	FileAccess.set_unix_permissions(cache.path,420)
 	if cache.read_story() != "": return quit(27)
 	FileAccess.set_unix_permissions(cache.path,384)
@@ -218,9 +222,9 @@ func run() -> void:
 	for tick in 40:
 		if not n.restore_pending: break
 		await create_timer(0.1).timeout
-	if n.story.streams != oracle.expected.streams or n.story.headline != oracle.expected.headline or n.story.context != oracle.expected.context: return quit(28)
+	if n.story.streams != oracle.expected.streams or n.story.headline != oracle.expected.headline: return quit(28)
 	var restored = n.story.request(model,evidence).messages[1].content
-	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains(n.story.context): return quit(29)
+	if restored.contains("About the project") or not restored.contains("On screen now") or restored.contains("Legacy description"): return quit(29)
 	if host.view.pops.heads.is_empty() or host.view.pops.heads[-1].name != n.story.headline: return quit(30)
 	# Exercise the remaining view checks with a fresh update.
 	if not n.story.merge({}, "Should we check playback?"): return quit(48)
@@ -232,7 +236,7 @@ func run() -> void:
 	asked.unsafe = n.unsafe
 	if not asked.merge({"meaningful":false,"headline":"Checking the remote","workstreams":[]}) or asked.headline != "Checking the remote" or not asked.streams.is_empty(): return quit(53)
 	if asked.merge({"meaningful":false,"headline":"password=private"}): return quit(54)
-	var said := {"meaningful":true,"headline":"The build fails","context":"","workstreams":[{"name":"Build","changed":"It fails.","open":""}]}
+	var said := {"meaningful":true,"headline":"The build fails","workstreams":[{"name":"Build","changed":"It fails.","open":""}]}
 	if not asked.merge(said, "Is it fine to drop Node 18?") or asked.headline != "Is it fine to drop Node 18?": return quit(41)
 	if not asked.merge(said) or asked.headline != "The build fails": return quit(42)
 	if not asked.merge({"meaningful":false}, "Shall I push it?") or asked.headline != "Shall I push it?" or asked.streams.size() != 1: return quit(43)

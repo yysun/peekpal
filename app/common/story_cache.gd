@@ -30,12 +30,13 @@ func read_story() -> String:
 	var parser := JSON.new()
 	if parser.parse(file.get_as_text()) != OK or not parser.data is Dictionary: return ""
 	var data: Dictionary = parser.data
-	if data.get("version") != 1 or not valid(data,"headline") or not valid(data,"context",true): return ""
+	if data.get("version") != 1 or not valid(data,"headline"): return ""
 	var points = data.get("workstreams")
 	if not points is Array or points.size() > 4: return ""
 	for point in points:
 		if not point is Dictionary or not valid(point,"name") or not valid(point,"changed") or not valid(point,"open",true): return ""
-	return Story.markdown(data.headline,points,data.context)
+	# Older v1 stories can also contain a project description. Ignore it.
+	return Story.markdown(data.headline,points)
 
 func valid(data: Dictionary, key: String, optional := false) -> bool:
 	var value = data.get(key)

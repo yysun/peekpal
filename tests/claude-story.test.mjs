@@ -11,7 +11,7 @@ import { requests as recorded } from './expected.js'
 for (const long of [false, true]) test('a Claude Code chat makes a story by itself' + (long ? ', also when screenshots push its prompt out' : ''), { timeout: 60000 }, async t => {
   const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
   install(app)
-  writeFileSync(join(project, 'README.md'), 'A second screen for coding projects.\n')
+  writeFileSync(join(project, 'README.md'), 'Private README marker.\n')
   const say = (id, parts, stop_reason = 'tool_use', fields) => parts.map(part => claudeRow('assistant', [part], fields, { id, stop_reason })).join('')
   const text = value => ({ type: 'text', text: value })
   const call = (id, name) => ({ type: 'tool_use', id, name, input: { command: 'Private input' } })
@@ -24,7 +24,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   const later = [say('m2', [text('The wings stay steady in every view.')], 'end_turn')]
   const queued = JSON.stringify({ type: 'attachment', uuid: 'q', timestamp: new Date().toISOString(), cwd: project, isSidechain: false,
     attachment: { type: 'queued_command', prompt: 'Also steady the tail.', commandMode: 'prompt', origin: { kind: 'human' } } }) + '\n'
-  const replies = ['Wings under review', 'Wings stay steady', 'Tail comes next'].map(headline => ({ meaningful: true, headline, context: 'A second screen for coding projects.',
+  const replies = ['Wings under review', 'Wings stay steady', 'Tail comes next'].map(headline => ({ meaningful: true, headline,
     workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
   const before = readFileSync(file, 'utf8')
   const requests = recorded('claude', [before, before + later[0]])
@@ -51,7 +51,9 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   // Saved without a Codex account, as privately as any other story.
   const folder = join(home, '.peekpal/skills'), [saved] = readdirSync(folder).filter(name => !/^(model|view|agent)-/.test(name)) // The last agent is saved beside it.
   assert.equal(statSync(join(folder, saved)).mode & 0o777, 0o600)
-  assert.equal(JSON.parse(readFileSync(join(folder, saved))).headline, replies[2].headline)
+  const story = JSON.parse(readFileSync(join(folder, saved)))
+  assert.equal(story.headline, replies[2].headline)
+  assert.deepEqual(Object.keys(story).sort(), ['headline', 'version', 'workstreams'])
 })
 
 for (const slash of [false, true]) test(slash
@@ -71,7 +73,7 @@ for (const slash of [false, true]) test(slash
   const { file } = claudeChat(start + text('m1', 'Checking the wings.', 'tool_use') + bash('m1', 'a'), project.replace(/[^a-zA-Z0-9]/g, '-'))
   const later = [[think('m2') + text('m2', 'The wings are steady.')], [claudeUser('Now the tail.') + bash('m3', 'b'), think('m4'), text('m4', 'The tail is steady.')], [row('m5', { type: 'thinking', thinking: 'Private reasoning', signature: signature('thinking') }, 'tool_use') + row('m5', { type: 'thinking', thinking: 'Checking the tail once more.', signature: signature('narration') }, 'tool_use') + bash('m5', 'c')]]
   const replies = ['Wings under review', 'Wings stay steady', 'Tail stays steady', 'Tail gets another look'].map(headline => ({ meaningful: true, headline,
-    context: 'A second screen for coding projects.', workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
+    workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later, tool: bash('m5', 'd') }))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })

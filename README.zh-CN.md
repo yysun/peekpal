@@ -51,7 +51,7 @@ npx github:yysun/peekpal
 
 PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单独开启。
 
-**[Ollama 摘要](docs/guide.md#local-headlines)** — 从模型选择器中选择本地模型。Ollama 会把助手的每条更新概括成一句标题，告诉你刚刚发生了什么变化。标题更新时，画面会保留最多四个近期主题。在 Plane 视图中，有变化的主题会亮起。
+**[Ollama 摘要](docs/guide.md#local-headlines)** — 从模型选择器中选择本地模型。Ollama 会把助手的最新进展概括成一句标题。标题更新时，画面会保留最多四个近期主题。在 Plane 视图中，有变化的主题会亮起。
 
 ![Ollama 总结 PeekPal 的开发进展。标题为“语音设置现在更简单”，旁边列出离线地图、拍照模式、气球和语音设置四个主题，其中语音设置亮起。](docs/ollama-headline.png)
 
@@ -65,7 +65,7 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 PeekPal 读取所选工作区的本地会话。[消息预览](docs/guide.md#your-messages-on-screen)、助手的回答和语音朗读都可能透露隐私。
 
-启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段和 README 摘录。[iPhone 共享](docs/guide.md#iphone)默认关闭。开启后，重新打开工作区会自动恢复共享。
+启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段、活动统计和上一次的摘要。PeekPal 不会为生成摘要而读取 README。[iPhone 共享](docs/guide.md#iphone)默认关闭。开启后，重新打开工作区会自动恢复共享。
 
 ## 更多文档
 

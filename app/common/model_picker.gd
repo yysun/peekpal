@@ -6,7 +6,7 @@ var narrator: Node
 func _ready() -> void:
 	fit_to_longest_item = false
 	clip_text = true
-	tooltip_text = "Local Ollama uses chat and README excerpts. Saved project stories can include other accounts or agents."
+	tooltip_text = "Local Ollama uses chat excerpts and activity counts. Saved project stories can include other accounts or agents."
 	narrator.discovered.connect(refresh)
 	narrator.changed.connect(sync)
 	get_popup().about_to_popup.connect(func():

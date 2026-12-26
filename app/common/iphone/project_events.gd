@@ -18,7 +18,7 @@ static func changes(now: Dictionary) -> Dictionary:
 	if now.is_empty(): return {}
 	return {"uncommitted":counts(now.get("uncommitted"), ["files","added","deleted"]), "untracked":counts(now, ["untracked"]).untracked}
 
-# Plane displays only the topic names, on a plane in the color of the agent. Keep evidence, details and context on the Mac.
+# Plane displays only the topic names, on a plane in the color of the agent. Keep evidence and topic details on the Mac.
 static func story(title: String, streams: Array, app := "") -> Dictionary:
 	var points := []
 	for stream in streams.slice(0,4):

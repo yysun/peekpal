@@ -117,14 +117,13 @@ func turn_to(back: bool) -> void:
 
 func now() -> Node2D: return past if past.visible else act
 
-# The same reading of a story as Voyage's kit.gd: headline, what the project is about, and the names of its parts.
+# The same reading of a story as Voyage's kit.gd: headline and topic names.
 func parse(md: String) -> Dictionary:
-	var p := {"head": "", "ctx": "", "streams": []}
+	var p := {"head": "", "streams": []}
 	for raw in RegEx.create_from_string("\\[([^\\]]*)\\]\\([^)]*\\)").sub(md, "$1", true).split("\n"):
 		var l := raw.strip_edges().replace("`", "")
 		if l.begins_with("### "): p.streams.append({"name": l.substr(4)})
 		elif l.begins_with("# "): p.head = l.substr(2)
-		elif l != "" and p.streams.is_empty(): p.ctx = (p.ctx + " " + l).strip_edges()
 	if " · " in p.head: p.head = p.head.split(" · ", true, 1)[1]
 	return p
 
@@ -136,7 +135,6 @@ func fit(text: String) -> void:
 
 func story(md: String) -> void:
 	var p := parse(md); fit(p.head)
-	if pops.heads.is_empty() or pops.heads[-1].name != p.head: now().introduce(p.ctx)
 	pops.headline(p); idle = 0.0
 
 func hire(app: String) -> Node3D:

@@ -8,6 +8,58 @@ class TestType extends "res://type_view.gd":
 func _initialize() -> void:
 	run.call_deferred()
 
+# Measure real wrapped labels even though the particle sampling above is stubbed.
+func check_layout(host, v) -> bool:
+	var n = host.narrator
+	n.model = ""
+	var opening := "The headline and four topics still load from the saved story."
+	var english := (opening + " " + "The next update will mention what changed and what is still open. ".repeat(5)).left(300)
+	var chinese := "检查最新进度能否完整显示。".repeat(25).left(300)
+	var single := "The latest report on the test results and the remaining work ".repeat(5).left(300)
+	for text in [opening, english, chinese, single]:
+		v.display_headline(text)
+		v.show_story(v.queue.pop_front())
+		var split: bool = text == english or text == chinese
+		var parts := ["head", "detail"] if split else ["head"]
+		var bottom := 0.0
+		var total := 0
+		var shown := ""
+		for id in parts:
+			var b: Dictionary = v.blocks[id]
+			var label: Label = b.pair[0]
+			var lines := label.get_line_count()
+			if lines > label.max_lines_visible or label.position.y < bottom: return false
+			if id == "detail" and b.size >= v.blocks.head.size: return false
+			bottom = label.position.y + lines * (label.get_line_height() + label.get_theme_constant("line_spacing")) + b.tight
+			total += lines
+			shown += label.text
+		if shown.replace(" ", "") != text.replace(" ", "") or bottom + 70.0 > v.act.river(): return false
+		if text != opening and total <= 2: return false
+		if text == english and v.blocks.head.text != opening: return false
+	v.show_message(english)
+	v.show_story(v.queue.pop_front())
+	if v.blocks.detail.pair[0].get_theme_color("font_color") != v.act.YOU: return false
+	v.display_headline("Tests passed")
+	v.show_story(v.queue.pop_front())
+	if v.blocks.head.size != 132 or v.blocks.detail.text != "": return false
+	n.model = "test"
+	var topics := []
+	for i in 4:
+		topics.append({"name":"Topic %d" % i, "changed":"Tests passed.", "open":"Confirm installation and launch status."})
+	for count in [4, 3]:
+		v.display_headline("Updated", topics.slice(0, count))
+		v.show_story(v.queue.pop_front())
+		for i in count:
+			var change: Label = v.blocks["c%d" % i].pair[0]
+			if change.get_theme_font("font") != v.sans: return false
+			var height := change.max_lines_visible * (change.get_line_height() + change.get_theme_constant("line_spacing"))
+			if change.position.y + height > v.blocks["o%d" % i].pair[0].position.y: return false
+		var follow: Label = v.blocks.o0.pair[0]
+		if v.blocks.head.pair[0].max_lines_visible != 2 or follow.get_theme_font_size("font_size") < 27: return false
+		if follow.get_line_count() > follow.max_lines_visible or follow.max_lines_visible != 3: return false
+		if follow.position.y + 3 * (follow.get_line_height() + follow.get_theme_constant("line_spacing")) > v.act.river(): return false
+	return true
+
 func run() -> void:
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
@@ -57,6 +109,7 @@ func run() -> void:
 			else: v.clock = v.busy_until + 0.1
 			host.advance_delivery()
 		if not host.showing.is_empty(): return quit(9)
+	if not check_layout(host, host.view): return quit(18)
 	# Switching midway must restore the active item, not the newest generated result.
 	n.story.streams.clear()
 	for topic in ["UI", "Playback controls", "Tests", "Documentation"]:

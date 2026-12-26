@@ -27,18 +27,12 @@ static class Inventory {
                 FileAttributes flags = File.GetAttributes(path);
                 if ((flags & FileAttributes.ReparsePoint) != 0) continue;
                 if ((flags & FileAttributes.Directory) != 0) { if (mode == "codex") Visit(path, mode); continue; }
-                if (mode == "readme") {
-                    if (!Path.GetFileName(path).StartsWith("README",StringComparison.OrdinalIgnoreCase)) continue;
-                } else if (!path.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!path.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)) continue;
                 using (var file = new FileStream(path, FileMode.Open, FileAccess.Read,
                                                 FileShare.ReadWrite | FileShare.Delete)) {
                     Info info;
                     if (!GetFileInformationByHandle(file.SafeFileHandle, out info)) throw new IOException();
                     if (info.links != 1) continue;
-                    if (mode == "readme") {
-                        Console.WriteLine(Convert.ToBase64String(Encoding.UTF8.GetBytes(path.Replace('\\','/'))));
-                        continue;
-                    }
                     if (!user.Equals(file.GetAccessControl().GetOwner(typeof(SecurityIdentifier)))) continue;
                     long write = ((long)info.written.dwHighDateTime << 32) | (uint)info.written.dwLowDateTime;
                     string id = info.volume + "-" + info.indexHigh + "-" + info.indexLow;
@@ -93,7 +87,7 @@ static class Inventory {
                 new DriveInfo(path.Substring(0,1)).DriveType != DriveType.Fixed) return 1;
             var dir = new DirectoryInfo(path);
             CheckParents(dir);
-            if (mode == "codex" || mode == "claude" || mode == "readme") {
+            if (mode == "codex" || mode == "claude") {
                 try { File.GetAttributes(path); }
                 catch (FileNotFoundException) { return 0; }
                 catch (DirectoryNotFoundException) { return 0; }

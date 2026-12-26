@@ -15,7 +15,7 @@ func hush(_words: bool) -> void:
 func headline_ready() -> bool:
 	return pops.heads.is_empty() or pops.heads[-1].age >= pops.READ
 
-func display_headline(text: String, points := [], _about := "") -> void:
+func display_headline(text: String, points := []) -> void:
 	if text.is_empty():
 		title.text = ""
 		for h in pops.heads: h.root.queue_free()
