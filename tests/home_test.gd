@@ -46,7 +46,7 @@ func run() -> void:
 	press()
 	scene._process(0.03)
 	if not here_zone.is_empty():
-		if not scene.homing or scene.star.stunt != "side_loop" or earth.city != Vector3.ZERO or scene.city.target != City.Earth.spot(here_zone[1], here_zone[2]) or scene.cities.home_name != "" + here_zone[0] or not scene.foot.text.ends_with("Flying home to " + here_zone[0]): quit(13); return
+		if not scene.homing or scene.star.stunt != "victory_roll" or earth.city != Vector3.ZERO or scene.city.target != City.Earth.spot(here_zone[1], here_zone[2]) or scene.cities.home_name != "" + here_zone[0] or not scene.foot.text.ends_with("Flying home to " + here_zone[0]): quit(13); return
 		press()
 		scene._process(0.03)
 		if scene.city.label != here_zone[0] or earth.city != Vector3.ZERO: quit(14); return
@@ -75,32 +75,38 @@ func run() -> void:
 		press()
 		press(true)
 		if not scene.homing or heard.count("home") != 1: quit(2); return
-		# An existing move finishes first. Every visible plane then loops together.
+		# An existing move finishes first. All visible planes then roll together.
 		if toward == 0.02:
 			plane.start_manual("barrel")
 			scene._process(STEP)
 			if plane.stunt != "barrel" or earth.city != Vector3.ZERO: return quit(40)
 		var seconds := 0.0
-		var loop_frames := 0
+		var roll_frames := 0
+		var turning_at := 0.0
 		var top := 0.0
 		var most := 0.0
 		while seconds < 90.0:
 			var before: Array = scene.planes.map(func(p): return p.position)
 			scene._process(STEP)
 			seconds += STEP
-			if plane.stunt == "side_loop":
-				loop_frames += 1
-				if earth.city != Vector3.ZERO or scene.lap != 0.0: return quit(41)
+			if plane.stunt == "victory_roll":
+				roll_frames += 1
+				if earth.city == point and turning_at == 0.0:
+					turning_at = plane.elapsed - STEP
+				if plane.elapsed >= 1.8 and absf(angle_difference(-plane.bank, plane.body.rotation.z)) > 0.041: return quit(47)
+				if earth.city == Vector3.ZERO and scene.lap != 0.0: return quit(41)
 				for other in scene.planes:
 					if other.visible and (other.stunt != plane.stunt or other.elapsed != plane.elapsed): return quit(42)
-			elif earth.city != Vector3.ZERO and loop_frames == 0: return quit(43)
+			elif earth.city != Vector3.ZERO and roll_frames == 0: return quit(43)
 			top = maxf(top, plane.speed)
 			for i in before.size(): if scene.planes[i].visible: most = maxf(most, scene.planes[i].position.distance_to(before[i]))
-			if earth.city == point and absf(earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH) - earth.ORBIT) < 4.0 and plane.speed < 8.0: break
+			if plane.stunt == "" and earth.city == point and absf(earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH) - earth.ORBIT) < 4.0 and plane.speed < 8.0: break
 		print("home from ", toward, " in ", snappedf(seconds, 0.1), " s, top speed ", snappedf(top, 0.1), ", largest step ", snappedf(most, 0.01))
+		# Steering starts at the crest, halfway through the roll.
+		if not is_equal_approx(turning_at, 1.8): return quit(46)
 		# The last frame levels the plane and clears stunt before we count it.
-		if not is_equal_approx((loop_frames + 1) * STEP, scene.show_moves.DURATION.side_loop):
-			print("Side loop frames including level flight ", loop_frames + 1)
+		if not is_equal_approx((roll_frames + 1) * STEP, scene.show_moves.DURATION.victory_roll):
+			print("Victory Roll frames including level flight ", roll_frames + 1)
 			return quit(44)
 		if seconds >= 90.0: quit(3); return
 		if most > 3.0: quit(4); return

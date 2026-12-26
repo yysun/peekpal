@@ -138,7 +138,7 @@ For each project it also saves whether Claude Code or Codex started work last, s
 
 ## Fly home
 
-Press **H** in live Plane to fly to the city shown in [Settings → Home](#settings). An amber ring and house mark home. City dots stay bright while other city names dim during the flight. The formation finishes any current stunt, then performs a 3.6-second side loop. Once the wings level out, the planes turn toward home, circle once and fly on. An airshow already in progress continues without the extra loop. The far side of the globe takes about 40 seconds. Press **H** again to cancel the trip. A loop already in progress finishes smoothly. Replay also ends the flight.
+Press **H** in live Plane to fly to the city shown in [Settings → Home](#settings). An amber ring and house mark home. City dots stay bright while other city names dim during the flight. The formation finishes any current stunt, then performs a 3.6-second **Victory Roll**. At the top of the roll, the planes ease into the turn toward home, circle once and fly on. An airshow already in progress continues without the extra roll. The far side of the globe takes about 40 seconds. Press **H** again to cancel the trip. A roll already in progress finishes smoothly. Replay also ends the flight.
 
 PeekPal never requests device location. If you haven’t picked a city and your time zone has none, as with UTC, **H** prompts you to pick one and the planes stay on course.
 

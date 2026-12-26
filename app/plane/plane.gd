@@ -116,7 +116,10 @@ func perform(move: String) -> void:
 	if move == stunt or pending == "loop": return
 	if move == "loop" or pending == "": pending = move
 
-func start_stunt(move: String) -> void:
+var home_roll := false
+
+func start_stunt(move: String, for_home := false) -> void:
+	home_roll = for_home
 	stunt = move
 	elapsed = 0.0
 
@@ -142,7 +145,7 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 	elapsed += d
 	var duration: float = 1.65 if stunt == "waggle" else Stunts.DURATION[stunt]
 	var t := minf(elapsed / duration, 1.0)
-	Stunts.pose(body, stunt, t, cruise)
+	Stunts.pose(body, stunt, t, cruise, home_roll)
 	if t >= 1.0:
 		print("completed ", stunt)
 		stunt = ""

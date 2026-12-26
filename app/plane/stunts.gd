@@ -11,6 +11,7 @@ const DURATION := {
 	"hammerhead":4.1, "falling_leaf":4.2, "pendulum":3.8, "rolling_circle":4.5,
 	"arch":3.8, "bow_tie":4.4, "hesitation_flip":3.8, "scissors":3.6
 }
+const ROLL_CREST := 0.5
 var remaining := []
 var last := ""
 
@@ -23,7 +24,7 @@ func draw() -> String:
 	return last
 
 # Local offsets only. All paths ease back to the same position and attitude.
-static func pose(body: Node3D, move: String, t: float, cruise: float) -> void:
+static func pose(body: Node3D, move: String, t: float, cruise: float, home_roll := false) -> void:
 	var a := TAU * smoothstep(0.0, 1.0, t)
 	var x := sin(a)
 	var lift := 1.0 - cos(a)
@@ -109,8 +110,13 @@ static func pose(body: Node3D, move: String, t: float, cruise: float) -> void:
 			body.position = Vector3(1.6 * sin(dive), 1.85 * lift, -lift)
 			body.rotation += Vector3(0.8 * x, 0, -2 * dive)
 		"victory_roll":
-			body.position = Vector3(-2.4 * h, 1.6 * lift, -1.5 * lift)
-			body.rotation += Vector3(0.55 * x, 0.65 * x, TAU * smoothstep(0, 0.55, t) - 0.75 * sin(3 * a) * h)
+			if home_roll:
+				# One clean rotation. Leave yaw and the bank on descent to the route.
+				body.position = Vector3(0, 1.6 * lift, -1.5 * lift)
+				body.rotation += Vector3(0.32 * x, 0, TAU * smoothstep(0, ROLL_CREST, t))
+			else:
+				body.position = Vector3(-2.4 * h, 1.6 * lift, -1.5 * lift)
+				body.rotation += Vector3(0.55 * x, 0.65 * x, TAU * smoothstep(0, 0.55, t) - 0.75 * sin(3 * a) * h)
 
 		"hammerhead":
 			var pivot := PI * smoothstep(0.32, 0.68, t)

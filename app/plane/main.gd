@@ -147,7 +147,7 @@ func display_headline(text: String, points := [], _about := "") -> void:
 var show_moves := preload("res://plane/stunts.gd").new()
 var queued_stunts := 0
 var airshow := false
-enum Flight { FREE, WAITING, LOOPING, HOME }
+enum Flight { FREE, WAITING, ROLLING, HOME }
 var flight := Flight.FREE
 var homing: bool:
 	get: return flight != Flight.FREE
@@ -240,13 +240,16 @@ func formation_ready() -> bool:
 		if p.visible and (p.stunt != "" or p.spin > 0.0): return false
 	return true
 
-# Keep steering on the free route until the last wing comes level.
+# At the crest, let the route bank the planes through the descent.
 func departure() -> void:
 	if flight == Flight.WAITING and formation_ready():
 		for p in planes:
-			if p.visible: p.start_stunt("side_loop")
-		flight = Flight.LOOPING
-	elif flight == Flight.LOOPING and formation_ready():
+			if p.visible: p.start_stunt("victory_roll", true)
+		flight = Flight.ROLLING
+	elif flight == Flight.ROLLING:
+		var crest: float = show_moves.DURATION.victory_roll * show_moves.ROLL_CREST
+		for p in planes:
+			if p.visible and p.stunt == "victory_roll" and p.elapsed < crest and not is_equal_approx(p.elapsed, crest): return
 		flight = Flight.HOME
 
 func formation_stunt() -> void:
@@ -418,9 +421,12 @@ func mode() -> int:
 var was_homing := false
 
 # How far along the way planes, storm clouds and new balloons already are.
-func settled() -> float:
-	var far: float = star.s + 6.0
-	for p in planes: if p.visible: far = maxf(far, p.s + 6.0)
+func settled(at_crest: bool) -> float:
+	# bend() keeps one extra sample. Preserve the camera's 1.5-unit sight line
+	# at the crest, but let the wings anticipate the turn immediately.
+	var lead := 0.5 if at_crest else 6.0
+	var far: float = star.s + lead
+	for p in planes: if p.visible: far = maxf(far, p.s + lead)
 	for one in pops.items + pops.balloons: if one.plane != null: far = maxf(far, one.s + 3.0)
 	return far
 
@@ -438,8 +444,9 @@ func _process(d: float) -> void:
 		if homing and not was_homing and (away >= 0.9 or (rest > 0.0 and not eye.moved)): eye.home()
 		update_count()
 	was_homing = homing
+	var rolling := flight == Flight.ROLLING
 	departure()
-	var departing := flight == Flight.WAITING or flight == Flight.LOOPING
+	var departing := flight == Flight.WAITING or flight == Flight.ROLLING
 	if departing: point = Vector3.ZERO
 	# Wait for the globe before relocating.
 	if not homing and away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO
@@ -448,7 +455,7 @@ func _process(d: float) -> void:
 			for line in p.tips: line.clear()
 	if point != earth.city:
 		lap = 0.0
-		earth.set_city(point, star.s, settled(), not homing)
+		earth.set_city(point, star.s, settled(rolling and flight == Flight.HOME), not homing)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	if not departing and queued_stunts > 0: formation_stunt()
 	var wait_for_group := departing or queued_stunts > 0

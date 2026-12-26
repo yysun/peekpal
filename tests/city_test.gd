@@ -72,10 +72,10 @@ func run() -> void:
 	scene.idle = 91
 	for i in 80: scene._process(0.1)
 	if earth.city != earth.spot(35.6, 139.7) or scene.cities.home_name != "Tokyo" or not scene.cities.home_visible: quit(12); return
-	# Fly home brings the loop back into view even from an idle orbit.
+	# Fly home brings the roll back into view even from an idle orbit.
 	scene.fly_home()
 	for i in 20: scene._process(0.1)
-	if plane.stunt != "side_loop" or scene.away > 0.1 or earth.city != Vector3.ZERO: quit(21); return
+	if plane.stunt != "victory_roll" or scene.away > 0.1 or earth.city != scene.city.target: quit(21); return
 	scene.fly_home()
 	for i in 25: scene._process(0.1)
 	if scene.homing or earth.city != Vector3.ZERO or plane.stunt != "": quit(22); return
