@@ -16,7 +16,6 @@ var confirm := Button.new()
 var forget := Button.new()
 var reconnect := Button.new()
 var go_home := Button.new()
-var lost_way := 0 # Until then the bottom line says that no home was found.
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
@@ -119,9 +118,7 @@ func _ready() -> void:
 		one[0].offset_right = one[1] + 340
 		one[0].offset_top = -170
 		one[0].offset_bottom = -48
-	go_home.pressed.connect(func():
-		view.fly_home()
-		lost_way = 0)
+	go_home.pressed.connect(view.fly_home)
 	reconnect.pressed.connect(retry_now)
 	if OS.get_name() == "iOS":
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
@@ -276,10 +273,7 @@ func _input(e: InputEvent) -> void:
 func show_status() -> void:
 	status_bar.live.visible = state == "watching"
 	var flight: String = view.flight_note(state == "watching")
-	if view.no_home:
-		view.no_home = false
-		lost_way = Time.get_ticks_msec() + 5000
-	if lost_way > Time.get_ticks_msec(): flight = "cannot find your city"
+	if view.home_warning > 0.0: flight = "cannot find your city"
 	var message: String = STATUS.get(state, "")
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 

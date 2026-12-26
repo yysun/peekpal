@@ -152,7 +152,7 @@ var flight := Flight.FREE
 var homing: bool:
 	get: return flight != Flight.FREE
 var lap := 0.0 # How far they have come around it.
-var no_home := false # The last flight home found no city.
+var home_warning := 0.0 # Seconds left to show the missing-city hint.
 var can_pop_balloons := false
 var clicked: Node3D
 var sky_pending := false
@@ -245,7 +245,7 @@ func fly_home() -> void:
 	else: flight = Flight.WAITING
 	if homing and pops == live: heard.emit("home")
 	lap = 0.0
-	no_home = false
+	home_warning = 0.0
 	idle = 0.0
 
 func formation_ready() -> bool:
@@ -284,6 +284,7 @@ func switch_view(back: bool) -> void:
 	clicked = null
 	sky_pending = false
 	hit_object = false
+	home_warning = 0.0
 	if pops != live: pops.queue_free()
 	pops = air() if back else live
 	live.visible = not back
@@ -451,9 +452,12 @@ func _process(d: float) -> void:
 	idle = idle + d if quiet else 0.0
 	var before := city.label
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
+	if home_warning > 0.0:
+		home_warning = 0.0 if city.target != Vector3.ZERO else maxf(0.0, home_warning - d)
+		if home_warning == 0.0: update_count()
 	if homing and point == Vector3.ZERO:
 		flight = Flight.FREE
-		no_home = true
+		home_warning = 5.0
 		foot.text = "Choose a home city in Settings → Home"
 	elif homing != was_homing or homing and before != city.label:
 		if homing and not was_homing and (away >= 0.9 or (rest > 0.0 and not eye.moved)): eye.home()

@@ -51,7 +51,7 @@ func sample_country() -> void:
 	var found: String = Countries.at(star.position, earth)
 	if found == candidate_country and found != country:
 		country = found
-		if not no_home: update_count()
+		if home_warning == 0.0: update_count()
 	candidate_country = found
 
 func flight_note(include_country := true) -> String:

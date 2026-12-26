@@ -200,6 +200,10 @@ func run() -> void:
 	await process_frame
 	phone.go_home.pressed.emit()
 	await until(func(): return not phone.view.homing and phone.view.foot.text.contains("cannot find your city"))
+	settings.write("city", "Montreal, Canada")
+	settings.write("home", "city")
+	await until(func(): return phone.view.city.label == "Montreal" and not phone.view.foot.text.contains("cannot find your city"), 3.0)
+	assert(not phone.view.homing)
 	phone.peek = 0
 	await until(func(): return not phone.go_home.visible)
 	phone.view.city.zone = ""
