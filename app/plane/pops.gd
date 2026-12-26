@@ -142,7 +142,7 @@ func flash() -> void: if not heads.is_empty(): heads[-1].beam = minf(heads[-1].a
 func shine(h: Dictionary, d: float) -> void:
 	if h.beam > SWEEP: return
 	h.beam += d
-	for word in h.words.get_children(): word.material_override.set_shader_parameter("beam", lerpf(-8.0, h.wide + 8.0, h.beam / SWEEP) - word.position.x)
+	for word in h.words.get_children(): word.material_override.set_shader_parameter("beam", lerpf(-8.0, h.wide + 8.0, h.beam / SWEEP) - word.position.x + word.position.y * 0.5)
 
 # Each part of the story is a small star beside the headline, with its name. Together they are centred.
 # After an update the parts it left alone are dim, and light crosses the others. A new part has a larger star.

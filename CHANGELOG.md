@@ -8,6 +8,7 @@
 
 ### Changed
 
+- When a message arrives in Plane, the light that crosses the headline is now a slanted white glint with a gold edge.
 - In Plane, clouds fade out as you zoom away, so nothing covers the globe from space.
 - **Ollama headlines prioritize the latest agent update.** PeekPal keeps the previous story for topic matching. It no longer reads the project README for summaries or generates a project description. Existing headlines and topics still load.
 - **Living Type** shows larger amber follow-ups across up to three lines. With **No Ollama**, longer messages wrap into the space above the activity row.
