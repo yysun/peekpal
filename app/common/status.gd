@@ -56,4 +56,4 @@ func badge_box(ratio: float) -> StyleBoxFlat:
 func _process(_delta: float) -> void:
 	track.visible = music.current >= 0 and music.playing and music.volume_linear > 0.0
 	if track.visible:
-		track.text = "♪ " + music.track_title(music.current)
+		track.text = music.track_caption(music.current)

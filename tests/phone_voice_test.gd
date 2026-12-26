@@ -97,7 +97,7 @@ func run() -> void:
 	# The bottom line names the track that plays on the phone, also after a change of track.
 	var music = phone.view.music
 	for i in 2:
-		await until(func(): return bar.track.is_visible_in_tree() and bar.track.text == "♪ " + music.track_title(music.current))
+		await until(func(): return bar.track.is_visible_in_tree() and bar.track.text == music.track_caption(music.current))
 		assert(bar.live.get_child(0).text == "LIVE" and phone.view.foot.text == phone.view.flight_note())
 		assert(bar.track.get_theme_font_size("font_size") == 32)
 		var was: int = music.current

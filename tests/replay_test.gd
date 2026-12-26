@@ -11,7 +11,8 @@ func run() -> void:
 	while not panel.visible or not scene.client.up: await process_frame
 	var titles := ["Reverie", "Momentum", "Crescendo", "Side Street", "Night Express", "Fly By", "Moonrise", "Orbit", "Supernova"]
 	for index in titles.size():
-		if scene.music.track_title(index) != titles[index]: return quit(37)
+		var genre: String = ["Orchestral", "Jazz", "Synth"][index / 3]
+		if scene.music.track_caption(index) != "♪ %s  ·  %s" % [genre, titles[index]]: return quit(37)
 	var reading = scene.speech.enabled
 	scene.speech.enabled = true
 	scene.footer()
@@ -164,4 +165,4 @@ func valid_meter(activity) -> bool:
 
 func shows_track(scene) -> bool:
 	var track = scene.status_bar.track
-	return track.is_visible_in_tree() and track.text == "♪ " + scene.music.track_title(scene.music.current)
+	return track.is_visible_in_tree() and track.text == scene.music.track_caption(scene.music.current)
