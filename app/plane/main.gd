@@ -522,7 +522,7 @@ func film(d: float) -> void:
 	var up := way.y
 	var ahead := -way.z
 	from = earth.beside(follow.z, follow.x * 0.72, follow.y * 0.72 + star.rise * 0.2) # A climb keeps the plane below the headline.
-	var want: Vector3 = up * 3.3 - ahead * 9.2 + way.x * follow.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y
+	var want: Vector3 = up * (3.3 - 0.6 * star.soar) - ahead * 9.2 + way.x * follow.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y # Lower behind a climb.
 	look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
 	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)

@@ -20,6 +20,7 @@ var stick := Vector2.ZERO # How far a phone steers right and up, from -1 to 1. T
 var lift := 0.0 # How far above the usual height a phone wants it.
 var rise := 0.0 # The same, eased for the camera and the headline.
 var nose := 0.0
+var soar := 0.0 # How much a phone makes it climb, from 0 to 1. Seen from above it always looks nose-up, so it tilts less then.
 var throttle := 1.0
 var now: Dictionary = Modes.ALL[Modes.IDLE].duplicate() # Speed, engine and propeller. They ease from one mode to the next as in Voyage.
 var spin := 0.0 # Counts down while it tumbles after an error.
@@ -184,7 +185,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8) * brisk)); s += speed * d
 	# It wanders gently, so that it never flies like on a rail.
 	var to := offset_at(s)
-	to.y += lift; rise = lerpf(rise, lift, 1.0 - exp(-d * 3.0)); nose = lerpf(nose, stick.y * 0.15, 1.0 - exp(-d * 10.0))
+	to.y += lift; rise = lerpf(rise, lift, 1.0 - exp(-d * 3.0)); nose = lerpf(nose, stick.y * 0.15, 1.0 - exp(-d * 10.0)); soar = lerpf(soar, maxf(stick.y, 0.0), 1.0 - exp(-d * 10.0))
 	if leaving: to += Vector2(26.0 if place.x >= 0.0 else -26.0, 16.0)
 	to.y -= 3.0 * sin(minf(spin, 1.0) * PI)
 	var push := (to - off) * SPRING * SPRING - pull * 2.0 * SPRING; push = push.limit_length(26.0) * minf(awake + 0.05, 1.0)
@@ -194,7 +195,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 8.0) * 0.075 + stick.x * 0.8, -1.15, 1.15), 1.0 - exp(-d * (4.0 if stick.x == 0.0 else 8.0)))
 	var near: Camera3D = get_viewport().get_camera_3d(); body.visible = near == null or lead == null or near.position.distance_to(position) > 5.0 # Never fill the picture when the camera moves past.
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
-	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb) + nose)
+	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast * (1.0 - 0.85 * soar) + climb) + nose)
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
 	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble, wait_for_group)
 	# The words bank with the wings, but not through a full roll or loop, where nobody could read them.

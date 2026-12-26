@@ -68,6 +68,11 @@ func touch(at: Vector2) -> void:
 		event.position = at
 		root.push_input(event, true)
 
+# How far the camera looks down on the wings, in degrees. Level flight has about 15 to 25.
+func wings_seen() -> float:
+	var star = phone.view.star
+	return rad_to_deg(asin((phone.view.eye.global_position - star.global_position).normalized().dot(star.global_basis.y.normalized())))
+
 # What Godot makes of a tap for the scene.
 func click(at: Vector2) -> void:
 	for down in [true, false]:
@@ -127,7 +132,7 @@ func gestures() -> void:
 	var level: float = star.off.y
 	for i in 15: star.step(1.0 / 30, 1.0, false, null, star.Modes.FLY)
 	assert(star.bank < -0.6 and star.off.y > level + 1.0 and phone.view.flight_speed < 0.75)
-	assert((-star.basis.z).dot(star.position.normalized()) > 0.3)
+	assert((-star.basis.z).dot(star.position.normalized()) > 0.1) # Only a little, as it looks nose-up already.
 	distance = star.s; initial = earth.frame(distance).x; normal = earth.at(distance).normalized()
 	offset = earth.frame(distance).inverse() * air.balloons[0].node.position
 	# Past the end the neutral point comes along, so a turn back works at once.
@@ -216,6 +221,7 @@ func run() -> void:
 		await until(func(): return phone.wind.emitting and phone.view.star.tips[0][-1][1].a > 0.7)
 		drag(0, middle - Vector2(0, 200))
 		await until(func(): return phone.view.flight_speed == 0.5 and absf(phone.view.star.speed - 2.0) < 0.2)
+		assert(wings_seen() < 40.0) # Not its whole back.
 		finger(0, middle - Vector2(0, 200), false)
 		await until(func(): return phone.view.flight_speed == 1.0 and absf(phone.view.star.speed - 4.0) < 0.2)
 		assert(not phone.wind.emitting and not phone.wind.visible)
