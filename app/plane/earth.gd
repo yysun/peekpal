@@ -18,6 +18,7 @@ var veer := 0.0 # How far events still turn the way.
 var stops: Array[Vector3] = [] # Where balloons are.
 var rough := FastNoiseLite.new()
 var clouds := Node3D.new()
+var low_clouds := Node3D.new()
 var names: Array[Decal] = []
 
 static func spot(lat: float, lon: float) -> Vector3:
@@ -192,15 +193,37 @@ func plant() -> void:
 		var size := dice.randf_range(0.6, 1.25); spots.append(Transform3D(Basis(Quaternion(Vector3.UP, dir)).scaled(Vector3.ONE * size), dir * (R + h + 0.9 * size)))
 	scatter(tree, spots, self)
 
-# Flat-bottomed heaps of balls, low over the sea and high above the route, all slowly turning around the Earth.
+# Sample low banks three times as often over water as inland. The map blends the odds at the shore.
+func low_bank(dir: Vector3, wind: RandomNumberGenerator) -> Vector3:
+	while wind.randf() < shore(rad_to_deg(asin(dir.y)), rad_to_deg(atan2(dir.x, dir.z))) * (2.0 / 3.0):
+		dir = Vector3(wind.randfn(), wind.randfn() * 0.8, wind.randfn()).normalized()
+	return dir
+
 func build_clouds() -> void:
 	add_child(clouds); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 1.5; ball.radial_segments = 10; ball.rings = 5; var m := paint(Color.WHITE); m.emission_enabled = true; m.emission = Color(0.36, 0.40, 0.48); ball.material = m
-	var spots: Array[Transform3D] = []; var dice := RandomNumberGenerator.new(); dice.seed = 11
-	for i in 120:
-		var dir := Vector3(dice.randfn(), dice.randfn() * 0.8, dice.randfn()).normalized(); var far := R + (dice.randf_range(58.0, 70.0) if i % 4 == 0 else dice.randf_range(5.5, 8.5))
-		var b := Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, dice.randf() * TAU); var big := dice.randf_range(1.6, 3.2)
-		for k in 5: spots.append(Transform3D(b.scaled(Vector3.ONE * big * (1.0 - absf(k - 2) * 0.22)), dir * far + b * Vector3((k - 2) * big * 0.95, 0, dice.randf_range(-0.5, 0.5) * big)))
-	scatter(ball, spots, clouds)
+	add_child(low_clouds)
+	var upper: Array[Transform3D] = []
+	var lower: Array[Transform3D] = []
+	var dice := RandomNumberGenerator.new(); dice.seed = 11
+	var wind := RandomNumberGenerator.new(); wind.seed = 12
+	for i in 270:
+		var high := i < 240 and i % 4 == 0 # 60 high, 210 low
+		var spots := upper if high else lower
+		var dir := Vector3(dice.randfn(), dice.randfn() * 0.8, dice.randfn()).normalized()
+		if not high: dir = low_bank(dir, wind)
+		var far := R + (dice.randf_range(58.0, 70.0) if high else dice.randf_range(5.5, 8.5))
+		var b := Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, dice.randf() * TAU)
+		var size := dice.randf_range(2.2, 5.4 if high else 4.5)
+		var cloud := Transform3D(b.scaled(Vector3.ONE * size), dir * far)
+		# Overlapping puffs form a wide base with a raised, off-centre crown.
+		for x in range(-2, 3):
+			var radius := 1.0 - absf(x) * 0.19
+			var at := Vector3(x * 0.86, 0, dice.randf_range(-0.48, 0.48))
+			spots.append(cloud.translated_local(at).scaled_local(Vector3.ONE * radius))
+		spots.append(cloud.translated_local(Vector3(-0.42, 0.65, 0.12)))
+		spots.append(cloud.translated_local(Vector3(0.68, 0.42, -0.25)).scaled_local(Vector3.ONE * 0.78))
+	scatter(ball, upper, clouds)
+	scatter(ball, lower, low_clouds)
 
 # Country names, painted on the ground: each is projected down onto the land and the sea, so it follows every slope. They are drawn into one picture first.
 func write_names(font: Font) -> void:
@@ -226,7 +249,10 @@ func turn_names(eye: Camera3D, rest: float) -> void:
 		var top := (up - dir * up.dot(dir)).normalized(); var size: Vector2 = l.get_meta("size") * lerpf(clampf(tall * 0.8, 1.3, 2.4), clampf(tall * 2.0, 7.5, 10.5), rest)
 		l.transform = Transform3D(Basis(top.cross(dir), dir, -top), dir * (R + 5.0)); l.size = Vector3(size.x, 40.0, size.y * lerpf(3.2, 1.0, rest))
 
-func _process(d: float) -> void: clouds.rotate_y(d * 0.004)
+func _process(d: float) -> void:
+	clouds.rotate_y(d * 0.004)
+	# Let low banks drift a couple of degrees without carrying the ocean pattern inland.
+	low_clouds.rotation.y = sin(clouds.rotation.y * 24.0) / 24.0
 
 # --- Small helpers, also used by the planes and by what comes up.
 
