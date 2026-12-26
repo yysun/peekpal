@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Ollama headlines now appear when a Claude Code session starts with a slash command.
+
 ## 3.1.0 - 2026-12-25
 
 ### Added

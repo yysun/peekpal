@@ -119,7 +119,7 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 			exclude(prompt.text)
 			cue(injected_only.sub(texts(content), "", true), out)
 	elif prompt.has("interrupted"): finish(out, "interrupted")
-	# A command such as /model never gets a reply, so it sets the project without starting a turn.
+	# Some commands never get a reply. Establish the workspace and wait for Claude.
 	elif turn == "":
 		if by_person(row) and command.search(texts(content)): place(row)
 	elif content is Array:
@@ -184,6 +184,8 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	var parts: Array = message.content if message.get("content") is Array else []
 	var stop = message.get("stop_reason")
 	if stop == "tool_use": parts = parts.map(spoken)
+	# A slash command can start a session without a typed prompt. Keep its first reply.
+	if chat.turn == "": chat.open(reply_turn(id))
 	# Before the turn is looked at: an answer can follow a row that already ended it.
 	for part in parts:
 		if part is Dictionary and part.get("type") == "text":

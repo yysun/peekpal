@@ -54,7 +54,9 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   assert.equal(JSON.parse(readFileSync(join(folder, saved))).headline, replies[2].headline)
 })
 
-test('an answer after a thinking row, and work without a new message, belong to the story', { timeout: 60000 }, async t => {
+for (const slash of [false, true]) test(slash
+  ? 'a Claude Code session starting with a slash command produces progress and answer headlines'
+  : 'an answer after a thinking row, and work without a new message, belong to the story', { timeout: 60000 }, async t => {
   const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
   install(app)
   const row = (id, part, stop_reason) => claudeRow('assistant', [part], {}, { id, stop_reason })
@@ -62,7 +64,11 @@ test('an answer after a thinking row, and work without a new message, belong to 
   const text = (id, value, stop = 'end_turn') => row(id, { type: 'text', text: value }, stop)
   const bash = (id, tool) => row(id, { type: 'tool_use', id: tool, name: 'Bash', input: { command: 'Private input' } }, 'tool_use') +
     claudeRow('user', [{ type: 'tool_result', tool_use_id: tool, content: 'Private output' }])
-  const { file } = claudeChat(claudeUser('Keep the wings steady.') + text('m1', 'Checking the wings.', 'tool_use') + bash('m1', 'a'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const start = slash
+    ? claudeRow('user', '<command-message>review</command-message><command-name>/review</command-name><command-args>Private args</command-args>', { origin: { kind: 'human' } }) +
+      claudeUser('Private skill instructions', { isMeta: true })
+    : claudeUser('Keep the wings steady.')
+  const { file } = claudeChat(start + text('m1', 'Checking the wings.', 'tool_use') + bash('m1', 'a'), project.replace(/[^a-zA-Z0-9]/g, '-'))
   const later = [[think('m2') + text('m2', 'The wings are steady.')], [claudeUser('Now the tail.') + bash('m3', 'b'), think('m4'), text('m4', 'The tail is steady.')], [row('m5', { type: 'thinking', thinking: 'Private reasoning', signature: signature('thinking') }, 'tool_use') + row('m5', { type: 'thinking', thinking: 'Checking the tail once more.', signature: signature('narration') }, 'tool_use') + bash('m5', 'c')]]
   const replies = ['Wings under review', 'Wings stay steady', 'Tail stays steady', 'Tail gets another look'].map(headline => ({ meaningful: true, headline,
     context: 'A second screen for coding projects.', workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
@@ -75,7 +81,7 @@ test('an answer after a thinking row, and work without a new message, belong to 
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
   const told = [...stdout.matchAll(/^request (.*)$/gm)].map(([, json]) => JSON.parse(JSON.parse(json).messages[1].content.split('\n\n')[1]).sessions[0])
   const fresh = told.map(session => session.messages.filter(message => message.appended).map(message => message.text))
-  assert.deepEqual(fresh, [['Keep the wings steady.', 'Checking the wings.'], ['The wings are steady.'], ['The tail is steady.'], ['Checking the tail once more.']])
+  assert.deepEqual(fresh, [slash ? ['Checking the wings.'] : ['Keep the wings steady.', 'Checking the wings.'], ['The wings are steady.'], ['The tail is steady.'], ['Checking the tail once more.']])
   assert.ok(told[2].messages.some(m => m.kind === 'user' && m.text === 'Now the tail.' && !m.appended))
   assert.deepEqual(told.map(session => session.commands.passed), [1, 1, 1, 2]) // The same turn goes on after its answer.
   assert.doesNotMatch(stdout, /Private/)
