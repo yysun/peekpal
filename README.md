@@ -12,7 +12,7 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 ![An orange plane and two blue planes fly over Australia past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
 
-*Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit.*
+*Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit. Click the balloon in live desktop Plane to pop it.*
 
 ## Quick start
 

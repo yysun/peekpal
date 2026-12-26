@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- In live desktop Plane, click a commit balloon to pop it with confetti and a short sound.
+
 ## 4.0.0 - 2026-12-26
 
 ### Breaking changes
