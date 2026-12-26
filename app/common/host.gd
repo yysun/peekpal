@@ -78,7 +78,9 @@ func _ready() -> void:
 	client.activity.connect(receive)
 	client.invalidate.connect(reset_scene)
 	replay.headline.connect(func(text):
-		if replay.playing: view.display_headline(text))
+		if replay.playing:
+			tell(replay.telling)
+			view.display_headline(text))
 	replay.switch_view.connect(func(back):
 		view.switch_view(back)
 		if not back: resume_delivery())
@@ -276,21 +278,26 @@ func clear_delivery() -> void:
 	showing = {}
 
 func enqueue_headline(text: String, yours := false) -> void:
-	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":client.speaker if not yours and client.speaker != "" else worked})
+	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":client.speaker if not yours and client.speaker != "" else worked, "turn":client.telling})
 	advance_delivery()
 
+# Plane shows which of several planes said it.
+func tell(turn: String) -> void:
+	if "speaker" in view: view.speaker = turn
+
 # One live display decision. Replays and typed messages never become reconnect snapshots.
-func present_headline(text: String, points := [], app := worked) -> void:
+func present_headline(text: String, points := [], app := worked, turn: String = client.telling) -> void:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
+	tell(turn)
 	view.display_headline(text,points)
-	if iphone != null: iphone.share.headline(text,points,app)
+	if iphone != null: iphone.share.headline(text,points,app,turn)
 
 func present() -> void:
 	if showing.yours:
 		view.show_message(showing.text, showing.points)
 	else:
-		present_headline(showing.text, showing.points, showing.app)
+		present_headline(showing.text, showing.points, showing.app, showing.turn)
 	footer()
 
 func advance_delivery() -> void:

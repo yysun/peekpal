@@ -84,6 +84,7 @@ func _ready() -> void:
 	act.happened.connect(func(_event, data):
 		if ToolLabel.on and data.get("kind") == "edit" and data.has("label"): last_edit = data.label)
 	act.cleared.connect(func(): last_edit = "")
+	add_child(puffs)
 	add_child(engine)
 	add_child(cues)
 	heard.connect(func(kind): cues.cue(kind, whistle if kind == "whoosh" else 1.0))
@@ -92,8 +93,19 @@ func _ready() -> void:
 		music = Music.new()
 		add_child(music)
 
+# The turn that said the headline. The host sets it with each one.
+var speaker := ""
+var puffs := preload("res://plane/speaker.gd").new()
+
+# With one plane there is nothing to tell apart. Far away and in a photo it would only be in the way.
+func speaking() -> Node3D:
+	if speaker == "" or photo or away > 0.2 or pops.heads.is_empty() or not pops.heads[-1].held: return null
+	if planes.filter(func(p): return p.visible and p.turn != null).size() < 2: return null
+	return pilot(speaker)
+
 func _process(d: float) -> void:
 	super(d)
+	puffs.step(d, speaking(), {} if pops.heads.is_empty() else pops.heads[-1], eye)
 	sample_in -= d
 	if sample_in <= 0.0:
 		sample_in = 0.15

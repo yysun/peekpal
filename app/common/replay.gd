@@ -19,6 +19,7 @@ var next := 0
 var window := ""
 var captions := {}
 var current := ""
+var telling := "" # The turn that said it.
 
 func bind_session(reader: Node) -> void:
 	client = reader
@@ -122,6 +123,7 @@ func advance(seeking: bool) -> void:
 		var date := Time.get_datetime_string_from_unix_time(int(row.at) + int(Time.get_time_zone_from_system().bias)*60, true)
 		past.prefix = date.substr(5,11) + "  ·  Session %d" % row.data.session
 		var d: Dictionary = row.data
+		telling = d.get("turn", telling)
 		if row.event == "progress":
 			captions[d.turn] = d.text
 			current = d.text

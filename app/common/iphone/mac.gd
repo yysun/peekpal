@@ -32,6 +32,7 @@ var line_sent := false # The phone may still be playing.
 var mix
 var source: Node
 var snapshot := {}
+var told_by := "" # The turn that said it.
 var enabled := false
 var problem := ""
 var ad := {}
@@ -297,15 +298,19 @@ func status(value: String, count: int) -> void:
 	if state != "watching": stop_voice()
 	if paired and current(): socket.send_text(state)
 
-func headline(text: String, points: Array, app := "") -> void:
+func headline(text: String, points: Array, app := "", turn := "") -> void:
 	if text == "" and snapshot.is_empty(): return
 	snapshot = filter.story(text,points,app)
+	told_by = turn
 	sync_headline()
 	if text == "": snapshot = {}
 
 func sync_headline() -> void:
 	if paired and mirror and state == "watching" and current():
-		send_event("progress",snapshot)
+		# The phone knows a turn by its handle, never by the real name.
+		var out := snapshot.duplicate()
+		if out.get("text","") != "" and filter.turns.has(told_by): out.turn = filter.turns[told_by].handle
+		send_event("progress",out)
 
 func forward(event: String, data: Dictionary) -> void:
 	if not paired or state != "watching" or not current(): return

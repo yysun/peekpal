@@ -493,6 +493,8 @@ func _process(dt: float) -> void:
 			lost()
 			return
 		if item[1] == "progress":
+			var turn = item[2].get("turn","")
+			view.speaker = turn if turn is String else ""
 			view.display_headline(item[2].text,item[2].get("points",[]))
 		else:
 			view.act.receive(item[1],item[2])
