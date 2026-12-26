@@ -62,9 +62,9 @@ func run() -> void:
 	tell(host, [["progress", {"turn":"a","app":"claude","session":1,"text":"A last word"}]])
 	host.advance_delivery(); await fly(v, 1.0)
 	check(v.dashes.visible and v.dashes.plane == v.pilot("a"), "no dashes above the speaker")
-	var sizes := {}
-	for i in 12: await fly(v, 0.05); sizes[snappedf(v.dashes.dashes[0].scale.x, 0.1)] = true
-	check(sizes.size() > 3, "the dashes do not flash")
+	var sizes := []
+	for i in 12: await fly(v, 0.05); sizes.append(v.dashes.dashes[0].scale.x)
+	check(sizes.max() - sizes.min() > 0.5, "the dashes do not flash") # A whole beat, between 0.45 and 1.15.
 	v.set_photo(true); await fly(v, 0.5)
 	check(not v.dashes.visible, "dashes in a photo")
 	v.set_photo(false); await fly(v, 0.5)
