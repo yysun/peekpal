@@ -407,9 +407,6 @@ func _process(_dt: float) -> void:
 			return
 		if item[1] == "progress":
 			view.display_headline(item[2].text,item[2].get("points",[]))
-			if view.TINT.has(item[2].get("app")):
-				worked(item[2].app)
-				view.wear(item[2].app)
 		else:
 			view.act.receive(item[1],item[2])
 			if item[1] == "turn.started": worked(item[2].app)

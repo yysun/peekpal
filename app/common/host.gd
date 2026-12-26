@@ -275,8 +275,7 @@ func clear_delivery() -> void:
 	showing = {}
 
 func enqueue_headline(text: String, yours := false) -> void:
-	if not yours: note_agent(client.speaker)
-	headlines.append({"text":text, "points":narrator.story.points(), "about":narrator.story.context, "yours":yours, "app":worked})
+	headlines.append({"text":text, "points":narrator.story.points(), "about":narrator.story.context, "yours":yours, "app":client.speaker if not yours and client.speaker != "" else worked})
 	advance_delivery()
 
 # One live display decision. Replays and typed messages never become reconnect snapshots.
@@ -284,7 +283,6 @@ func present_headline(text: String, points := [], about := "", app := worked) ->
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	view.display_headline(text,points,about)
-	if text != "" and view.has_method("wear"): view.wear(app)
 	if iphone != null: iphone.share.headline(text,points,app)
 
 func present() -> void:

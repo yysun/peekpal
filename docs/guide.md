@@ -138,7 +138,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 
 PeekPal saves what you changed in `~/.peekpal/skills/settings.json`, including the name of a city you picked. It never saves your device's location. **Reset to defaults** clears it all.
 
-For each project it also saves whether Claude Code or Codex started work last, so that the first plane has the right color when you open Plane again. While nobody works, it takes the color of the agent whose headline shows.
+For each project it also saves whether Claude Code or Codex started work last, so that the first plane has the right color when you open Plane again. Each plane keeps its color. When the other agent starts work, its plane flies in alongside the lead. The camera follows it once the previous lead is idle. Headlines alone leave the formation unchanged.
 
 ## Fly home
 

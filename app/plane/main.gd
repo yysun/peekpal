@@ -33,6 +33,7 @@ var from := Vector3.ZERO # The camera near the plane, before resting moves it aw
 var look := Vector3.ZERO
 var tilt := 0.0
 var glide := 10.0
+var follow := Vector3.ZERO # Camera target in route coordinates (right, up, distance).
 var rest := 0.0
 var away := 0.0 # From 0 behind the plane to 1 for the whole Earth, by resting or by zooming.
 var sun := DirectionalLight3D.new()
@@ -397,11 +398,6 @@ func join_in(lead: Node3D, move: String) -> void:
 	free.sort_custom(func(a, b): return a.position.distance_squared_to(lead.position) < b.position.distance_squared_to(lead.position))
 	for p in free.slice(0, 2): p.start_stunt(move)
 
-# An idle lead can take the color of a headline or the next turn.
-func wear(app: String) -> void:
-	if star.app == app or not TINT.has(app) or star.spin > 0.0 or planes.any(func(p): return p.turn != null): return
-	star.recolor(app, TINT[app])
-
 func pilot(id) -> Node3D:
 	for p in planes: if p.turn == id: return p
 	return null
@@ -409,20 +405,30 @@ func pilot(id) -> Node3D:
 # Every running turn has a plane.
 func crew() -> void:
 	var a := now()
+	var assigned := 0
+	for p in planes:
+		if p.turn == null: continue
+		if not a.turns.has(p.turn) or a.clock - a.turns[p.turn].touched > 900.0: p.turn = null
+		else: assigned += 1
 	for id in a.turns:
+		if assigned >= MOST: break
 		var t: Dictionary = a.turns[id]
 		if a.clock - t.touched > 900.0 or pilot(id) != null: continue
-		# Start the first waggle in frame instead of chasing a new plane in from the side.
-		wear(t.app)
 		if star.turn == null and star.spin <= 0.0 and star.app == t.app:
 			star.join(id, star, false)
+			assigned += 1
 			continue
-		var spare := planes.filter(func(p): return p.turn == null and p.app == t.app and p.spin <= 0.0)
-		if spare.is_empty() and planes.size() >= MOST: continue
+		# Keep a bounded pool per color. Let a departing lead finish peeling away.
+		var fleet := planes.filter(func(p): return p.app == t.app)
+		var spare := fleet.filter(func(p): return p.turn == null and p.spin <= 0.0 and (not p.visible or p.place.z >= 0.0))
+		if spare.is_empty() and fleet.size() >= MOST: continue
 		var p: Node3D = hire(t.app) if spare.is_empty() else spare[0]
-		if p != star and not (p.visible and PLACES.has(p.place)): p.place = free_place(p)
-		p.join(id, star, false)
-	for p in planes: if p.turn != null and (not a.turns.has(p.turn) or a.clock - a.turns[p.turn].touched > 900.0): p.turn = null
+		assigned += 1
+		if assigned == 1:
+			p.place = Vector3(4.8 if t.app == "claude" else -4.8, 0.6, 7.5)
+		elif not (p.visible and PLACES.has(p.place)):
+			p.place = free_place(p)
+		p.join(id, star, false, assigned == 1)
 
 func free_place(p: Node3D) -> Vector3:
 	for spot in PLACES: if not planes.any(func(o): return o != p and o != star and o.visible and o.place == spot): return spot
@@ -431,9 +437,14 @@ func free_place(p: Node3D) -> Vector3:
 # The plane to follow: one that is working, and the same one for as long as it works. A tumble is seen to its end.
 func pick() -> void:
 	if star.turn != null or star.spin > 0.0: return
-	var working := planes.filter(func(p): return p.turn != null)
+	# Hold the shot until the new plane is full size. A short turn may already be over.
+	var working := planes.filter(func(p): return p.turn != null and p.here >= 0.95)
 	if working.is_empty(): return
-	var old := star; star = working[0]; old.place = Vector3(-16.0 if star.place.x > 0.0 else 16.0, 5.0, -10.0); star.place = Vector3.ZERO; glide = 0.0
+	var old := star
+	star = working[0]
+	old.place = Vector3(-16.0 if star.off.x > old.off.x else 16.0, 5.0, -10.0)
+	star.place = Vector3.ZERO
+	glide = 0.0
 
 func commits(d: Dictionary) -> void:
 	if d.commits > 0 and pops == live: heard.emit("commit")
@@ -492,10 +503,19 @@ func react(event: String, d: Dictionary) -> void:
 func film(d: float) -> void:
 	if eye.homed: eye.homed = false; idle = 0.0; rest = 0.0
 	pick(); glide += d; rest = move_toward(rest, 1.0 if idle > float(arg("linger", str(LINGER))) else 0.0, d * (0.16 if idle > 0.0 else 0.45))
-	var way: Basis = earth.frame(star.s); var up: Vector3 = way.y; var ahead: Vector3 = -way.z; var base: Vector3 = earth.beside(star.s, star.off.x * 0.72, star.off.y * 0.72)
-	var want: Vector3 = up * 3.3 - ahead * 9.2 + way.x * star.off.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * star.pull.x * 0.25
-	# Both are kept relative to the plane, so speed does not leave the camera behind.
-	var e := 1.0 if glide > 2.5 or d == 0.0 else 1.0 - exp(-d * (1.2 + glide * glide * 5.0)); from = from.lerp(base, e) if d > 0.0 else base; look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
+	# Ease the whole camera frame along the route. Keep moving forward through the handoff.
+	var target := Vector3(star.off.x, star.off.y, star.s)
+	if glide < 2.5 and d > 0.0:
+		follow.z += star.speed * d
+		follow = follow.lerp(target, 1.0 - exp(-d * 6.0 * glide * glide))
+	else:
+		follow = target
+	var way: Basis = earth.frame(follow.z)
+	var up := way.y
+	var ahead := -way.z
+	from = earth.beside(follow.z, follow.x * 0.72, follow.y * 0.72)
+	var want: Vector3 = up * 3.3 - ahead * 9.2 + way.x * follow.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * star.pull.x * 0.25
+	look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
 	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
 	if facing or arrival > 0.0: near = toward_city(near, ahead, d)

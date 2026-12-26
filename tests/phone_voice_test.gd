@@ -127,22 +127,28 @@ func run() -> void:
 		assert(again.view.star.app == app and again.view.star.tint == again.view.TINT[app])
 		again.free()
 
-	# While nobody works, the plane has the color of the agent whose headline shows, also after a reconnection.
-	var painted = func(app: String): return phone.view.star.app == app and phone.view.star.body.get_child(0).material_override.get_shader_parameter("main") == phone.view.TINT[app]
-	for app in ["codex", "claude"]:
-		mac.headline("Said by " + app, [], app)
-		await until(func(): return painted.call(app))
-	phone.view.wear("codex")
-	assert(painted.call("codex"))
+	# The same plane keeps its paint through idle headlines and a reconnect.
+	var original = phone.view.star
+	var color = original.app
+	var next_agent := "claude" if color == "codex" else "codex"
+	var remembered = phone.view.first
+	mac.headline("Idle headline", [], next_agent)
+	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Idle headline"))
+	assert(phone.view.star == original and original.app == color and phone.view.first == remembered)
 	await connect_phone()
-	await until(func(): return painted.call("claude"))
-	# A working plane keeps its own.
-	mac.forward("turn.started", {"app":"claude", "turn":"busy"})
+	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Idle headline"))
+	assert(phone.view.star == original and original.app == color and phone.view.first == remembered)
+	mac.forward("turn.started", {"app":next_agent, "turn":"busy"})
 	await until(func(): return not phone.view.act.turns.is_empty())
-	mac.headline("Said by the other", [], "codex")
+	var incoming = phone.view.pilot(phone.view.act.turns.keys()[0])
+	assert(incoming != original and phone.view.star == original and incoming.visible)
+	await until(func(): return phone.view.star == incoming)
+	assert(incoming.app == next_agent and original.visible and original.app == color)
+	mac.headline("Said by the other", [], color)
 	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Said by the other"))
-	assert(painted.call("claude"))
-	mac.forward("turn.finished", {"app":"claude", "turn":"busy", "outcome":"completed"})
+	assert(phone.view.star == incoming and incoming.app == next_agent)
+	await until(func(): return not original.visible)
+	mac.forward("turn.finished", {"app":next_agent, "turn":"busy", "outcome":"completed"})
 	await until(func(): return phone.view.act.turns.is_empty())
 	mac.headline("", [])
 

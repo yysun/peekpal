@@ -11,6 +11,7 @@ func run() -> void:
 	var scene = host.view
 	var earth = scene.earth
 	var plane = scene.star
+	var initial_agent = plane.app
 	# A dense region on the globe, then a close pass with the same camera axis.
 	var marks = scene.cities
 	var paris := City.Earth.spot(48.9, 2.4)
@@ -82,16 +83,42 @@ func run() -> void:
 	for i in 25: scene._process(0.1)
 	if scene.homing or earth.city != Vector3.ZERO or plane.stunt != "": quit(22); return
 	# Looking around the idle globe must not pin the camera there when work starts.
-	for source in ["codex", "claude"]:
+	for source in ["codex", "claude", "codex"]:
 		scene.idle = 31
 		for i in 80: scene._process(0.1)
 		if scene.away < 0.95: quit(18); return
 		scene.eye.turn(Vector2(80, 20))
 		host.receive("turn.started", {"turn":source, "app":source})
 		for i in 30: scene._process(0.1)
-		if scene.star != plane or plane.app != source or plane.tint != scene.TINT[source]: quit(20); return
+		if scene.star.app != source or scene.star.tint != scene.TINT[source]: quit(20); return
+		if plane.app != initial_agent or plane.tint != scene.TINT[initial_agent]: quit(23); return
 		if scene.away > 0.02 or scene.eye.moved or scene.city.idle: quit(19); return
 		host.receive("turn.finished", {"turn":source, "app":source, "outcome":"completed", "total":{"elapsedMs":3000, "tools":{"finished":0}}})
+	# Two quick handoffs. Watch the actual camera, including the first wing waggle.
+	for source in ["claude", "codex"]:
+		var outgoing = scene.star
+		host.receive("turn.started", {"turn":source, "app":source})
+		var incoming = scene.pilot(source)
+		if incoming == outgoing or incoming.app != source or scene.star != outgoing: return quit(24)
+		for i in 65:
+			var previous: Transform3D = scene.eye.global_transform
+			var at: Vector2 = scene.eye.unproject_position(incoming.position)
+			scene._process(1.0 / 30)
+			if i > 0 and at.distance_to(scene.eye.unproject_position(incoming.position)) > root.get_visible_rect().size.y * 0.025: return quit(31)
+			if i < 40 and scene.star != outgoing: return quit(25)
+			if previous.origin.distance_to(scene.eye.position) > 1.0 or previous.basis.z.angle_to(scene.eye.basis.z) > deg_to_rad(3.0): return quit(26)
+			if incoming.stunt == "waggle":
+				for tip in [Vector3.LEFT, Vector3.RIGHT]:
+					if not scene.eye.is_position_in_frustum(incoming.body.to_global(tip * 2.35)): return quit(27)
+		if scene.star != incoming or incoming.stunt != "waggle" or outgoing.app == source: return quit(28)
+		host.receive("turn.finished", {"turn":source, "app":source, "outcome":"completed", "total":{"elapsedMs":2100, "tools":{"finished":0}}})
+	# Concurrent work keeps the current lead until its turn finishes.
+	for source in ["codex", "claude"]: host.receive("turn.started", {"turn":source, "app":source})
+	for i in 120: scene._process(1.0 / 30)
+	if scene.star != scene.pilot("codex") or not scene.pilot("claude").visible: return quit(29)
+	host.receive("turn.finished", {"turn":"codex", "app":"codex", "outcome":"completed", "total":{"elapsedMs":4000, "tools":{"finished":0}}})
+	for i in 120: scene._process(1.0 / 30)
+	if scene.star != scene.pilot("claude"): return quit(30)
 	scene.switch_view(true)
 	scene.idle = 100
 	scene._process(0.1)

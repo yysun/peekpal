@@ -40,7 +40,7 @@ The Mac reads local activity from eligible sessions in the selected folder. Its 
 
 A green connection alone cannot tell you whether a new event arrived. A long pause between tools can look like ordinary flight. Git effects include other worktrees of the same repository and other authors.
 
-The phone remembers whether Claude Code or Codex started work last. The first plane has that color, orange or blue, when you open the app again. While nobody works, it takes the color of the agent whose headline shows.
+The phone remembers whether Claude Code or Codex started work last. The first plane has that color, orange or blue, when you open the app again. Each plane keeps its color. When the other agent starts work, its plane flies in alongside the lead. The camera follows it once the previous lead is idle. Headlines alone leave the formation unchanged.
 
 ## Tap a plane for a stunt
 

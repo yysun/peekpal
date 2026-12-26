@@ -46,11 +46,6 @@ func start(on: Node3D, whose: String, c: Color) -> void:
 	smoke.initial_velocity_min = 0.5; smoke.initial_velocity_max = 2.0; smoke.emitting = false; var grow := Curve.new(); grow.max_value = 2.0; grow.add_point(Vector2(0, 0.5)); grow.add_point(Vector2(0.5, 1.7)); grow.add_point(Vector2(1, 0)); smoke.scale_amount_curve = grow; add_child(smoke)
 	var line := MeshInstance3D.new(); line.mesh = ribbon; line.top_level = true; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m: StandardMaterial3D = earth.glow(Color(1, 1, 1, 0.99)); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; line.material_override = m; add_child(line)
 
-func recolor(whose: String, c: Color) -> void:
-	app = whose; tint = c
-	for part in body.get_children():
-		if part is MeshInstance3D and part.material_override is ShaderMaterial: part.material_override.set_shader_parameter("main", c)
-
 func two(a: Color, b: Color, split: int, at: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); m.set_shader_parameter("main", a); m.set_shader_parameter("other", b); m.set_shader_parameter("split", split); m.set_shader_parameter("at", at); return m
 
@@ -91,10 +86,18 @@ func signs(d: float) -> void:
 	tool_text.text = tool.text; tool_text.alpha = tool.alpha
 
 # It comes in from the side, a little behind its place.
-func join(id, near: Node3D, first: bool) -> void:
+func join(id, near: Node3D, first: bool, taking_lead := false) -> void:
 	turn = id; quiet(); if visible: return
 	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
-	if not first: s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
+	if first: return
+	if taking_lead:
+		# The next lead comes in alongside at matching speed, within sight of the camera.
+		s = near.s + place.z
+		speed = near.speed
+		off = near.off + Vector2(signf(place.x) * 12.0, 2.0)
+		pull = near.pull
+		return
+	s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
 # Place storm clouds on the route so a failure never forces an abrupt course change.
 func offset_at(distance: float) -> Vector2:

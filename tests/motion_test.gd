@@ -11,9 +11,9 @@ func run() -> void:
 	var scene = host.view
 	seed(42)
 	scene.awake_to = 1.0
-	# Reproduce a Codex turn after Claude Code was last active.
-	scene.wear("claude")
-	var data := {"turn":"test","app":"codex","kind":"command","tool":"test","ok":true}
+	# Measure a single aircraft through the burst. city_test covers changes of lead.
+	var source: String = scene.star.app
+	var data := {"turn":"test","app":source,"kind":"command","tool":"test","ok":true}
 	scene.act.receive("turn.started", data)
 	var first = scene.pilot("test")
 	var labels = func(): return first.get_children().filter(func(n): return n is Solid and n.text == "go!" and not n.is_queued_for_deletion())
@@ -25,10 +25,10 @@ func run() -> void:
 		return
 	host.settings.write("labels", true)
 	host.settings.write("messages", "cue")
-	host.receive("user.words", {"turn":"test","app":"codex","text":"Hidden words"})
+	host.receive("user.words", {"turn":"test","app":source,"text":"Hidden words"})
 	if labels.call().size() != 1: quit(3); return
 	host.settings.write("messages", "on")
-	host.receive("user.words", {"turn":"test","app":"codex","text":"Show my words"})
+	host.receive("user.words", {"turn":"test","app":source,"text":"Show my words"})
 	var cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
 	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
 		quit(3)
@@ -65,7 +65,7 @@ func run() -> void:
 	print("Stunts ", moves, " inside camera: ", inside)
 	var code := 0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1
 	if code == 0:
-		scene.act.receive("user.words", {"turn":"test","app":"codex","text":"Show my words again"})
+		scene.act.receive("user.words", {"turn":"test","app":source,"text":"Show my words again"})
 		cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
 		if not looks(scene, cues[-1]): quit(27); return
 		first.bank = 0.8
@@ -85,7 +85,7 @@ func run() -> void:
 func signs(scene, plane) -> bool:
 	var step := func(seconds: float): plane.signs(seconds)
 	var tool := func(event: String, id: String, label := ""):
-		var d := {"turn":"test","app":"codex","kind":"tool","tool":id,"ok":true}
+		var d := {"turn":"test","app":plane.app,"kind":"tool","tool":id,"ok":true}
 		if label != "": d.label = label
 		scene.react(event, d)
 		plane.signs(0.0)
