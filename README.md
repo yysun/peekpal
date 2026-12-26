@@ -6,7 +6,7 @@
 
 Watch your agents on a second screen. Choose from four views, replay missed updates, or listen to a local model narrate changes in your language (English or Mandarin).
 
-**Watch on iPhone.** [Pair your iPhone with your Mac](docs/iphone.md) to watch Plane live over Wi-Fi. You’ll need Xcode to [build the app](docs/iphone.md#developer-setup).
+**Watch on iPhone.** [Pair your iPhone with your Mac](docs/iphone.md) to watch Plane live over Wi-Fi, and [fly the plane yourself](#fly-on-iphone). You’ll need Xcode to [build the app](docs/iphone.md#developer-setup).
 
 [Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Ollama summaries and TTS](#ollama-summaries-and-tts)
 
@@ -46,6 +46,20 @@ To switch the open window to Kart, ask it to run `npx github:yysun/peekpal kart`
 | **Living Type** | Updated sentences dissolve and reform in place. | Text below headline | Red text | Green text |
 
 The top line shows who’s working and what they’re doing.
+
+## Fly on iPhone
+
+Take the controls while your agents work, or fly offline without a Mac.
+
+| Gesture | What happens |
+| --- | --- |
+| Drag left or right and hold | Bank and turn |
+| Drag up or down and hold | Climb and slow down, or dive and speed up |
+| Drag or pinch with two fingers | Look around or zoom |
+| Tap a plane | Perform a stunt. A working plane also takes the lead. |
+| Tap the sky | Show the buttons. Tap again to hide them and the flight instruments. |
+
+The buttons show green flight instruments, fly the plane home, and open settings. Lift your finger to level out. [See all iPhone controls](docs/iphone.md#fly-offline).
 
 ## Ollama summaries and TTS
 
