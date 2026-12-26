@@ -90,12 +90,17 @@ func run() -> void:
 		var seconds := 0.0
 		var roll_frames := 0
 		var turning_at := 0.0
+		var arrived := false
 		var top := 0.0
 		var most := 0.0
 		while seconds < 90.0:
 			var before: Array = scene.planes.map(func(p): return p.position)
 			scene._process(STEP)
 			seconds += STEP
+			if scene.lap > 0.0 and not arrived:
+				arrived = true
+				if plane.golden != 3.0: return quit(53)
+				if not scene.live.get_children().any(func(n): return n is CPUParticles3D and n.amount == 64 and scene.eye.is_position_in_frustum(n.position)): return quit(54)
 			if plane.stunt == "victory_roll":
 				roll_frames += 1
 				if earth.city == point and turning_at == 0.0:
@@ -115,6 +120,7 @@ func run() -> void:
 		if not is_equal_approx((roll_frames + 1) * STEP, scene.show_moves.DURATION.victory_roll):
 			print("Victory Roll frames including level flight ", roll_frames + 1)
 			return quit(44)
+		if not arrived: return quit(55)
 		if seconds >= 90.0: quit(3); return
 		if most > 3.0: quit(4); return
 		if heard.count("home") != 1: print("heard ", heard); quit(17); return
@@ -122,6 +128,7 @@ func run() -> void:
 		# News and work do not call it away.
 		scene.display_headline("Work goes on")
 		for i in 300: scene._process(STEP)
+		if plane.golden != 0.0: return quit(56)
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
 		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("Flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return

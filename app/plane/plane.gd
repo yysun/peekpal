@@ -25,6 +25,7 @@ var body := Node3D.new()
 const Stunts := preload("res://plane/stunts.gd")
 var show_moves: Stunts
 var requested := false
+var golden := 0.0
 signal answered(move: String) # A click or tap gets its stunt now.
 var stunt := ""
 var pending := ""
@@ -157,7 +158,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	for k in ["speed", "engine", "propeller"]: now[k] = lerpf(now[k], Modes.ALL[mode][k], 1.0 - exp(-d * 1.5))
 	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
-	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; return
+	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; golden = 0.0; return
 	var want := maxf(now.speed, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
 	if lead == null: want = earth.pace(want, s) * awake
 	else: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
@@ -200,6 +201,11 @@ func trail(d: float) -> void:
 	if stunt != "":
 		c = Color(1.0, 0.88, 0.42) if stunt == "loop" else Color(0.34, 0.92, 1.0)
 		wide = 0.085
+	if golden > 0.0:
+		golden = maxf(0.0, golden - d)
+		var glow := smoothstep(0.0, 0.8, golden)
+		c = c.lerp(Color(1.0, 0.78, 0.22), glow)
+		wide = lerpf(wide, 0.12, glow)
 	c.a *= here; ribbon.clear_surfaces(); var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
 	for side in 2:
 		var line: Array = tips[side]; var tip: Vector3 = body.to_global(Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))

@@ -27,12 +27,29 @@ func pop(n: Node3D, late: float, size := 1.0) -> void:
 	n.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(n, "scale", Vector3.ONE * size, 0.55).set_delay(late)
 
 # Paper, sparks or bits of cloud flying out once.
-func burst(where: Vector3, a: Color, b: Color, count: int, power: float, mesh: Mesh, push := Vector3.ZERO) -> void:
+func burst(where: Vector3, a: Color, b: Color, count: int, power: float, mesh: Mesh, push := Vector3.ZERO, spread := 75.0) -> void:
 	var p := CPUParticles3D.new(); var m: StandardMaterial3D = earth.glow(Color.WHITE); m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; mesh.surface_set_material(0, m)
-	var up := where.normalized(); p.mesh = mesh; p.amount = count; p.lifetime = 1.5; p.one_shot = true; p.explosiveness = 0.95; p.direction = (up + push).normalized(); p.spread = 75; p.initial_velocity_min = power * 0.4 + push.length(); p.initial_velocity_max = power + push.length(); p.gravity = -up * 5.0
+	var up := where.normalized(); p.mesh = mesh; p.amount = count; p.lifetime = 1.5; p.one_shot = true; p.explosiveness = 0.95; p.direction = (up + push).normalized(); p.spread = spread; p.initial_velocity_min = power * 0.4 + push.length(); p.initial_velocity_max = power + push.length(); p.gravity = -up * 5.0
 	p.angle_max = 360; p.particle_flag_rotate_y = true; p.angular_velocity_max = 400; var fade := Curve.new(); fade.add_point(Vector2(0, 1)); fade.add_point(Vector2(0.6, 1)); fade.add_point(Vector2(1, 0)); p.scale_amount_curve = fade
 	var g := Gradient.new(); g.set_color(0, a); g.set_color(1, b); p.color_initial_ramp = g; add_child(p); p.position = where; p.emitting = true
 	p.create_tween().tween_callback(p.queue_free).set_delay(2.5)
+
+# On the tangent the city is usually offscreen. Keep the bursts on its side
+# of the approach, then leave them in world space as the camera moves on.
+func homecoming(city: Vector3, eye: Camera3D) -> void:
+	var center: Vector3 = city * (earth.R + earth.HIGH + 3.0)
+	var side := eye.global_basis.x
+	if not eye.is_position_in_frustum(center):
+		var toward := signf(side.dot(center - eye.global_position))
+		center = eye.to_global(Vector3(12.0 * toward, 4.0, -30.0))
+	firework(center - side * 3.0, GOLD)
+	create_tween().tween_callback(firework.bind(center + side * 3.0 + city * 2.0, Color(1.0, 0.48, 0.26))).set_delay(0.38)
+
+func firework(at: Vector3, tint: Color) -> void:
+	var spark: SphereMesh = earth.ball(0.16)
+	spark.radial_segments = 6
+	spark.rings = 3
+	burst(at, tint, Color.WHITE, 64, 7.5, spark, Vector3.ZERO, 180.0)
 
 func paper() -> Mesh: return earth.box(Vector3(0.30, 0.05, 0.20))
 

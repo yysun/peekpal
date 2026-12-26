@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fireworks and gold trails celebrate arrival at home.
+
 - In Plane, press **H** to send the formation through a **Victory Roll** that flows into the turn toward home.
 - Double-click the sky in live Plane to bring up a balloon. Click it to see the current Git changes.
 - Click a plane to see the stunt name above it when the move starts.

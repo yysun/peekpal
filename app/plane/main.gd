@@ -296,6 +296,7 @@ func switch_view(back: bool) -> void:
 		p.quiet()
 		p.colors.clear()
 		p.requested = false
+		p.golden = 0.0
 		p.pending = ""
 		p.stunt = ""
 		p.successes = 0
@@ -481,14 +482,19 @@ func _process(d: float) -> void:
 	var how := mode()
 	star.step(d, awake, pops.unmet(star), null, how, wait_for_group)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, wait_for_group)
-	if flight == Flight.HOME and earth.circling(star.s):
+	if flight == Flight.HOME and star.speed * d > 0.0 and earth.circling(star.s):
+		if lap == 0.0:
+			live.homecoming(point, eye)
+			for p in planes:
+				if p.visible: p.golden = 3.0
 		lap += star.speed * d
 		if lap > TAU * earth.ORBIT: fly_home()
 	# The last move is still flying after the queue empties.
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)
 	cities.place(eye, city, away, homing)
-	earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
+	earth.turn_names(eye, away)
+	pops.step(d, clock, star, eye, home, away)
 	if check_headline and not pops.heads.is_empty():
 		var h: Dictionary = pops.heads[-1]
 		if h.root.is_visible_in_tree() and h.show > 0.9 and h.words.get_child_count() > 0 and h.words.get_child(0).scale.x > 0.5:
