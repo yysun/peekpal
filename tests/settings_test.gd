@@ -249,13 +249,13 @@ func run() -> void:
 	press(KEY_H)
 	host.view._process(0.03)
 	host.receive("turn.started", {"turn":"one", "app":"codex"})
-	if not host.view.homing or host.view.cities.home_name != "Montreal" or not host.view.foot.text.ends_with("flying home to Montreal"): return fail(22, host.view.foot.text)
+	if not host.view.homing or host.view.cities.home_name != "Montreal" or not host.view.foot.text.ends_with("Flying home to Montreal"): return fail(22, host.view.foot.text)
 	await process_frame
 	if host.view.foot.get_global_rect().end.x > host.view.controls.title.get_global_rect().position.x or host.view.foot.get_line_count() != 1: return fail(33, host.view.foot.get_line_count())
 	# Another city during the flight changes the words too.
 	host.settings.write("city", "Osaka, Japan")
 	host.view._process(0.03)
-	if not host.view.foot.text.ends_with("flying home to Osaka"): return fail(32, host.view.foot.text)
+	if not host.view.foot.text.ends_with("Flying home to Osaka"): return fail(32, host.view.foot.text)
 	host.settings.write("city", "Montreal, Canada")
 	host.view._process(0.03)
 	if not await messages(): return

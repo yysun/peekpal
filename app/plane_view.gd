@@ -22,7 +22,7 @@ func update_count() -> void:
 	get_parent().footer()
 
 func flight_note() -> String:
-	return "" if not homing else "flying home to " + city.label
+	return "" if not homing else "Flying home to " + city.label
 
 const Activity := preload("res://common/activity.gd")
 

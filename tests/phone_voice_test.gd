@@ -156,9 +156,9 @@ func run() -> void:
 	phone.go_home.pressed.emit()
 	assert(home_sound.playing)
 	home_sound.stop()
-	await until(func(): return phone.view.city.label == "Montreal" and phone.view.foot.text.contains("flying home to Montreal"))
+	await until(func(): return phone.view.city.label == "Montreal" and phone.view.foot.text.contains("Flying home to Montreal"))
 	assert(bar.get_global_rect().end.x <= phone.go_home.get_global_rect().position.x)
-	assert(phone.go_home.text == "Fly on" and phone.view.city.target != Vector3.ZERO)
+	assert(phone.go_home.text == "Fly freely" and phone.view.city.target != Vector3.ZERO)
 	var City = load("res://plane/city.gd")
 	var near: Array = City.zone_city(City.system_zone())
 	settings.write("home", "zone")
@@ -174,7 +174,7 @@ func run() -> void:
 	phone.view.city.given = ["Montreal", 45.5, -73.6]
 	phone.go_home.pressed.emit()
 	assert(home_sound.playing)
-	await until(func(): return phone.view.foot.text.contains("flying home to Montreal"))
+	await until(func(): return phone.view.foot.text.contains("Flying home to Montreal"))
 	phone.view.fly_home()
 	for i in 5: await process_frame
 	assert(phone.go_home.text == "Fly home" and not phone.view.foot.text.contains("city") and not phone.view.foot.text.contains("home"))

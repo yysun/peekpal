@@ -289,7 +289,7 @@ func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
 	go_home.visible = state != "" and now < peek
-	go_home.text = "Fly on" if view.homing else "Fly home"
+	go_home.text = "Fly freely" if view.homing else "Fly home"
 	if state != "": show_status()
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:

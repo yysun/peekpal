@@ -40,7 +40,7 @@ func run() -> void:
 	press()
 	scene._process(0.03)
 	if not here_zone.is_empty():
-		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.cities.home_name != "" + here_zone[0] or not scene.foot.text.ends_with("flying home to " + here_zone[0]): quit(13); return
+		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.cities.home_name != "" + here_zone[0] or not scene.foot.text.ends_with("Flying home to " + here_zone[0]): quit(13); return
 		press()
 		scene._process(0.03)
 		if scene.city.label != here_zone[0] or earth.city != Vector3.ZERO: quit(14); return
@@ -89,7 +89,7 @@ func run() -> void:
 		for i in 300: scene._process(STEP)
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
-		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return
+		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("Flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return
 		# Without work it still flies and sounds like it.
 		if toward == 3.1:
 			for id in ["one", "two", "three"]: scene.act.receive("turn.finished", {"turn": id, "app": "codex", "outcome": "completed", "total": {"elapsedMs": 1000, "tools": {"finished": 0}}})
