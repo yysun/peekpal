@@ -24,6 +24,21 @@ func run() -> void:
 		if found != point[2]:
 			print("Unexpected country ", point, " got ", found)
 			return quit(39)
+	# A confirmed border crossing gets a single label that drifts away.
+	scene.star.position = earth.spot(36, 139) * 239
+	scene.sample_country()
+	scene.sample_country()
+	scene.set_photo(true)
+	scene.star.position = earth.spot(-25, 135) * 239
+	scene.sample_country()
+	if scene.flyover.visible: return quit(50)
+	scene.sample_country()
+	scene.float_country(0.5)
+	if not scene.flyover.is_visible_in_tree() or scene.flyover.text != "Australia" or scene.flyover.modulate.a < 0.9: return quit(51)
+	scene.float_country(3.0)
+	scene.sample_country()
+	if scene.flyover.visible: return quit(52)
+	scene.set_photo(false)
 	scene.awake = 1.0
 	scene.awake_to = 1.0
 	# No location: the time zone names a city. Without one of those, H says so and the planes fly on.

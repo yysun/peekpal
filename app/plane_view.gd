@@ -45,13 +45,45 @@ const Countries := preload("res://plane/countries.tres")
 var country := ""
 var candidate_country := ""
 var sample_in := 0.0
+var flyover := Label.new()
+var flyover_age := 0.0
+var sampled := false
+
+func prepare_flyover() -> void:
+	add_child(flyover)
+	flyover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flyover.add_theme_font_override("font", bold)
+	flyover.add_theme_font_size_override("font_size", 34)
+	flyover.add_theme_color_override("font_color", Color("#fff4d7"))
+	flyover.add_theme_color_override("font_shadow_color", Color("#17304dcc"))
+	flyover.add_theme_constant_override("shadow_offset_y", 3)
+	flyover.add_theme_constant_override("shadow_outline_size", 5)
+	flyover.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	flyover.hide()
+
+func float_country(d: float) -> void:
+	if not flyover.visible: return
+	flyover_age += d
+	if flyover_age >= 3.0 or past.visible or country != flyover.text:
+		flyover.hide()
+		return
+	var t := flyover_age
+	flyover.modulate.a = smoothstep(0.0, 0.45, t) * smoothstep(3.0, 2.0, t)
+	var size := get_viewport().get_visible_rect().size
+	flyover.position = Vector2(size.x * 0.085, size.y * 0.69 - 24.0 * t / 3.0)
 
 # Two consecutive samples keep a brief border crossing from flashing a label.
 func sample_country() -> void:
 	var found: String = Countries.at(star.position, earth)
 	if found == candidate_country and found != country:
 		country = found
+		if sampled and country != "" and not past.visible and away < 0.5:
+			flyover.text = country
+			flyover_age = 0.0
+			flyover.modulate.a = 0.0
+			flyover.show()
 		if home_warning == 0.0: update_count()
+	if found == candidate_country: sampled = true
 	candidate_country = found
 
 func flight_note(include_country := true) -> String:
@@ -81,6 +113,7 @@ var cues := preload("res://plane/cues.gd").new()
 
 func _ready() -> void:
 	super()
+	prepare_flyover()
 	act.happened.connect(func(_event, data):
 		if ToolLabel.on and data.get("kind") == "edit" and data.has("label"): last_edit = data.label)
 	act.cleared.connect(func(): last_edit = "")
@@ -98,6 +131,7 @@ func _process(d: float) -> void:
 	if sample_in <= 0.0:
 		sample_in = 0.15
 		sample_country()
+	float_country(d)
 	engine.fly(star, away if not past.visible else 1.0, d)
 	cues.step(d)
 	music.follow(Modes.ALL[mode()].music, 0.0 if past.visible else engine.settings.gain("music"), d)

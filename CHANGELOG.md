@@ -4,7 +4,7 @@
 
 - Press **P** in live Plane or tap **Photo** on iPhone to hide controls and activity labels while keeping live headlines and the map visible.
 - Click or tap a plane during its solo stunt to chain moves. Pink and gold wing trails mark longer combos.
-- Fireworks and gold trails celebrate arrival at home.
+- A country name floats into view as the lead plane crosses a border. Fireworks and gold trails celebrate arrival at home.
 
 - In Plane, press **H** to send the formation through a **Victory Roll** that flows into the turn toward home.
 - Double-click the sky in live Plane to bring up a balloon. Click it to see the current Git changes.
