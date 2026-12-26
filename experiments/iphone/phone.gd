@@ -246,11 +246,12 @@ func retry_now() -> void:
 
 func forget_mac() -> void:
 	if state != "" or token == "": return
-	if cache != "" and FileAccess.file_exists(cache) and DirAccess.remove_absolute(cache) != OK:
-		view.foot.text = "Cannot forget Mac. Check storage."
-		return
-	if cache != "" and FileAccess.file_exists(cache + ".flight"):
-		DirAccess.remove_absolute(cache + ".flight")
+	# Keep the pairing available for another attempt if the city cannot be removed.
+	if cache != "":
+		for path in [cache + ".flight", cache]:
+			if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
+				view.foot.text = "Cannot forget Mac. Check storage."
+				return
 	if view.homing: view.fly_home()
 	view.city.given = []
 	view.city.reset()
