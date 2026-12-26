@@ -29,7 +29,7 @@ func level_matched(music, index: int) -> bool:
 
 func check_rotation(music, working: bool, gain: float) -> bool:
 	var mood: int = music.WORKING if working else music.IDLE
-	var choices := [1, 4, 7] if working else [0, 3, 6]
+	var choices := [1, 4, 7, 9] if working else [0, 3, 6, 8]
 	var last := -1
 	# Start a fresh shuffle with the current set and exercise its wrap.
 	var script = music.get_script()
@@ -45,14 +45,14 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			last = index
 			if not level_matched(music, index): return false
 			if index == 0: music.seek(29.9)
-			if await peak(0.6) < 0.0005: return false
+			if await peak(0.25) < 0.0005: return false
 			print("Rotation ", mood, " ", music.NAMES[index])
 			# Sample just before the join, halfway through it, and at the
 			# old loop boundary. An unrelated track must never fade to silence.
 			music.follow(mood, gain, music.remaining[mood] - music.BAR - 0.1)
 			if music.current != index: return false
 			var incoming: int = music.SETS[script.queue.back()][mood]
-			var fade: float = music.BAR / 4.0 if [index, incoming].has(6) and [index, incoming].has(3) else music.BAR
+			var fade: float = music.BAR / 4.0 if [index, incoming].has(6) and not [index, incoming].has(0) else music.BAR
 			music.follow(mood, gain, music.remaining[mood] - fade * 0.5)
 			if music.current != incoming or not is_equal_approx(music.weights[index], 0.5): return false
 			for track in [index, incoming]:
@@ -68,7 +68,7 @@ func run() -> void:
 	if "--test-jazz" in OS.get_cmdline_user_args(): score_script.score = 2
 	elif "--test-orchestra" in OS.get_cmdline_user_args(): score_script.score = 0
 	score_script.start_shuffle()
-	var expected := ["Idle", "Working", "Airshow", "WindowSeat", "GreenLights", "JazzAirshow", "SideStreet", "NightExpress"]
+	var expected := ["Idle", "Working", "Airshow", "WindowSeat", "GreenLights", "JazzAirshow", "SideStreet", "NightExpress", "Moonrise", "Orbit", "Supernova"]
 	capture.buffer_length = 1.0
 	AudioServer.add_bus_effect(0, capture)
 	var host = load("res://main.tscn").instantiate()
@@ -83,15 +83,16 @@ func run() -> void:
 	for i in expected.size():
 		var loop = music.tracks.get_sync_stream(i)
 		if not loop.loop or loop.get_length() < 29.99: quit(10); return
-		if i in [0, 1, 2, 5] and absf(loop.get_length() - 30.0) > 0.01: quit(10); return
+		if i in [0, 1, 2, 5, 8, 9, 10] and absf(loop.get_length() - 30.0) > 0.01: quit(10); return
 	music.follow(music.IDLE, host.settings.gain("music"), music.BAR)
+	if music.SETS[3] != [8, 9, 10]: quit(35); return
 	var score: float = await peak(0.6)
 	print("Idle music peak ", score)
 	if score < 0.0005: quit(11); return
 	music.seek(29.9)
 	if await peak(0.6) < 0.0005: quit(15); return
 	var idle_track: int = music.current
-	var show_track := 2 if idle_track == 0 else 5
+	var show_track: int = music.SETS[score_script.score][music.AIRSHOW]
 	var busy_fade: float = music.BAR / 4.0 if idle_track == 6 else music.BAR
 	music.follow(music.WORKING, host.settings.gain("music"), busy_fade * 0.5)
 	var busy_track: int = music.current

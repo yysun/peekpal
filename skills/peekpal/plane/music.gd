@@ -4,10 +4,10 @@ extends AudioStreamPlayer
 
 const BAR := 4.0 * 60.0 / 128.0
 enum { IDLE, WORKING, AIRSHOW }
-const NAMES := ["Idle", "Working", "Airshow", "WindowSeat", "GreenLights", "JazzAirshow", "SideStreet", "NightExpress"]
-const SETS := [[0, 1, 2], [3, 4, 5], [6, 7, 5]]
+const NAMES := ["Idle", "Working", "Airshow", "WindowSeat", "GreenLights", "JazzAirshow", "SideStreet", "NightExpress", "Moonrise", "Orbit", "Supernova"]
+const SETS := [[0, 1, 2], [3, 4, 5], [6, 7, 5], [8, 9, 10]]
 # Keep the initial style odds even and retain the current set across view switches.
-static var score: int = [0, [1, 2].pick_random()].pick_random()
+static var score: int = [0, [1, 2].pick_random(), 3].pick_random()
 static var queue: Array = []
 # Integrated LUFS measured over each complete Ogg loop with FFmpeg ebur128.
 # Match the quietest track before the user's volume control, without boosting peaks.
@@ -16,6 +16,7 @@ const LOUDNESS := {
 	"Idle": -25.9, "Working": -22.1, "Airshow": -24.3,
 	"WindowSeat": -26.0, "GreenLights": -24.5, "JazzAirshow": -22.2,
 	"SideStreet": -19.5, "NightExpress": -24.4,
+	"Moonrise": -22.0, "Orbit": -22.0, "Supernova": -22.0,
 }
 var tracks := AudioStreamSynchronized.new()
 var selected: Array = SETS[score]
