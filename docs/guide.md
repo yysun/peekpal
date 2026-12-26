@@ -1,6 +1,6 @@
 # PeekPal views
 
-On macOS or native Windows x64, run `npx github:yysun/peekpal` in the exact folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages and final answers from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
+On macOS or native Windows x64, run `npx "github:yysun/peekpal#semver:*"` in the exact folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages and final answers from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
 
 ## Switch views
 
@@ -8,10 +8,10 @@ Use the picker in the bottom right, or append a view name to the command. The sa
 
 | Command | View |
 | --- | --- |
-| `npx github:yysun/peekpal plane` | Propeller planes fly over a small Earth. Also accepts `plan`. |
-| `npx github:yysun/peekpal voyage` | A ship passes stars and floating headlines. |
-| `npx github:yysun/peekpal kart` | Karts race through a park. |
-| `npx github:yysun/peekpal live-type` | Living Type animates progress as text. Also accepts `living-type`. |
+| `npx "github:yysun/peekpal#semver:*" plane` | Propeller planes fly over a small Earth. Also accepts `plan`. |
+| `npx "github:yysun/peekpal#semver:*" voyage` | A ship passes stars and floating headlines. |
+| `npx "github:yysun/peekpal#semver:*" kart` | Karts race through a park. |
+| `npx "github:yysun/peekpal#semver:*" live-type` | Living Type animates progress as text. Also accepts `living-type`. |
 
 Without a view, PeekPal focuses the existing window, or starts in the view you last picked in the menu for this project. At first that is Plane. A view you name wins for that window and does not change the pick. Close the window to stop.
 
@@ -57,7 +57,7 @@ By default, PeekPal shows progress and final answers directly from local Codex a
 
 **No Ollama** is the default until you pick a model. Open the dropdown beside the view picker to query the local Ollama service for installed chat models. Selecting one enables project stories for this window. This gives the local model access to more than the visible progress line. Choose **No Ollama** to stop and restore the original immediately. PeekPal remembers the last pick for this project. With a model selected, a new window restores the saved story after checking project and account ownership, even if Ollama is offline. Startup makes no Ollama requests. The next agent progress message or final answer triggers a local model check before PeekPal sends any excerpts. All views show the last saved headline and any topics until a new update arrives. Opening the model menu explicitly checks which models are installed. The pick is stored in `~/.peekpal/skills/` and holds only the model name.
 
-For a fresh window, `npx github:yysun/peekpal voyage --ollama` requests `gemma4:e4b` for that window only. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
+For a fresh window, `npx "github:yysun/peekpal#semver:*" voyage --ollama` requests `gemma4:e4b` for that window only. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
 
 With local stories enabled, Godot sends recent user requests, progress, final answers, session state, activity counts and the previous on-screen story directly to Ollama at `127.0.0.1:11434`. PeekPal doesn’t read the project README or add a project description. Chat excerpts can still include private information, including file contents quoted in conversation. Use a trusted local model. Stories read Codex and Claude Code chats of this project, with the same rules as live activity. Tool inputs and outputs, private reasoning and subagents stay out.
 
@@ -94,12 +94,12 @@ For the optional Qwen setup, create a Python 3.12 virtual environment at `~/.loc
 Install [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/). Run this command in the folder you want to watch.
 
 ```sh
-npx github:yysun/peekpal
+npx "github:yysun/peekpal#semver:*"
 ```
 
 On first use, approve the download when prompted. npm caches PeekPal outside your project. The launcher imports assets into a local cache and opens one window per workspace. Run the same command again to focus it. Close and reopen the window to load a new version.
 
-To stay on one version, add its tag, as in `npx "github:yysun/peekpal#4.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
+The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#4.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
 On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
 

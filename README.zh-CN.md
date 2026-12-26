@@ -21,7 +21,7 @@
 **在编程助手正在使用的项目文件夹中打开终端。** 运行以下命令。
 
 ```sh
-npx github:yysun/peekpal
+npx "github:yysun/peekpal#semver:*"
 ```
 
 如果出现安装提示，请确认安装。PeekPal 会按需下载并验证 Godot，然后打开 **Plane** 视图。
@@ -32,9 +32,9 @@ npx github:yysun/peekpal
 
 让 Codex Desktop 或 Claude Code 在你要查看的工作区运行同一条命令。
 
-> 请在当前项目中运行 `npx github:yysun/peekpal`。
+> 请在当前项目中运行 `npx "github:yysun/peekpal#semver:*"`。
 
-要把已打开的窗口切换到 Kart 视图，让助手运行 `npx github:yysun/peekpal kart`。[查看所有视图](docs/guide.md#switch-views)。
+要把已打开的窗口切换到 Kart 视图，让助手运行 `npx "github:yysun/peekpal#semver:*" kart`。[查看所有视图](docs/guide.md#switch-views)。
 
 ## 四种视图
 

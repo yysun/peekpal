@@ -21,7 +21,7 @@ You’ll need [Node.js 18 or later](https://nodejs.org/) and [Git](https://git-s
 **Open a terminal in the exact folder your agent uses.** Run this command.
 
 ```sh
-npx github:yysun/peekpal
+npx "github:yysun/peekpal#semver:*"
 ```
 
 Confirm the installation if prompted. PeekPal downloads and verifies Godot if needed, then opens in **Plane**.
@@ -32,9 +32,9 @@ Switch views in the bottom-right corner. Close the window to stop watching.
 
 Ask Codex Desktop or Claude Code to run the same command in the workspace you want to watch.
 
-> Run `npx github:yysun/peekpal` in this project.
+> Run `npx "github:yysun/peekpal#semver:*"` in this project.
 
-To switch the open window to Kart, ask it to run `npx github:yysun/peekpal kart`. [See all views](docs/guide.md#switch-views).
+To switch the open window to Kart, ask it to run `npx "github:yysun/peekpal#semver:*" kart`. [See all views](docs/guide.md#switch-views).
 
 ## Four ways to watch
 

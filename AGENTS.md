@@ -16,7 +16,7 @@ PeekPal uses Godot HDR 2D. For viewport screenshots, wait for `RenderingServer.f
 
 ## Release
 
-`npx github:yysun/peekpal` runs whatever is on GitHub's `main`, so pushing `main` releases it. Push only as part of a release, and only when the user asks for one. Keep unreleased work local or on a branch.
+A version tag is a release. `npx "github:yysun/peekpal#semver:*"`, the command in the docs, runs the newest `X.Y.Z` tag. `main` holds development, and pushing it does not release anything to people who use that command. The older `npx github:yysun/peekpal`, without a tag, still runs `main`, so keep `main` working and its tests passing. Push `main` or a tag only when the user asks. Asking to push is not asking for a release.
 
 1. Start on a clean `main` that contains `origin/main`. Read `git log <last tag>..HEAD` and make sure "Unreleased" in `CHANGELOG.md` covers every change users will notice.
 2. Choose the version: major when something users rely on is removed or breaks, minor for new features, patch for fixes only. Confirm it with the user.
@@ -29,6 +29,6 @@ PeekPal uses Godot HDR 2D. For viewport screenshots, wait for `RenderingServer.f
 6. Commit as `chore: release X.Y.Z`, then tag it with `git tag -a X.Y.Z -m "PeekPal X.Y.Z"`. Tags have no `v`.
 7. Show the user the version, changelog and test results. After they approve, run `git push --atomic origin main X.Y.Z`.
 8. Create the GitHub release from that changelog section with `gh release create X.Y.Z --verify-tag --title "PeekPal X.Y.Z" --notes-file <file>`.
-9. From a folder outside this repo, run `npx --yes "github:yysun/peekpal#X.Y.Z" nonsense`. It should install, print "Choose plane, voyage, kart or live-type" and exit with code 2, without opening a window. Check that `gh release list` marks the new version as Latest.
+9. From a folder outside this repo, run `npx --yes "github:yysun/peekpal#semver:*" nonsense`, and check with `npm view "github:yysun/peekpal#semver:*" version` that it is X.Y.Z. It should install, print "Choose plane, voyage, kart or live-type" and exit with code 2, without opening a window. Check that `gh release list` marks the new version as Latest.
 
 Never move or reuse a pushed tag. Fix a bad release with a new patch version. PeekPal is not published on npm, and the iPhone app is not part of a release.

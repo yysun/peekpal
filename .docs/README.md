@@ -1,6 +1,6 @@
 # PeekPal documentation
 
-Run `npx github:yysun/peekpal` in the exact workspace you want to watch. You can ask Codex Desktop or Claude Code to run the same command. It fetches GitHub’s `main`. To try local changes, run `npm run dev:godot` from the checkout.
+Run `npx "github:yysun/peekpal#semver:*"` in the exact workspace you want to watch. You can ask Codex Desktop or Claude Code to run the same command. It fetches the newest release tag. To try local changes, run `npm run dev:godot` from the checkout.
 
 All paths below start at the repository root. [tests/](../tests/) contains the executable tests. The records in `.docs/reqs/`, `.docs/plans/`, `.docs/done/` and `.docs/tests/` describe earlier decisions. Check current behavior against the code and guides below.
 
@@ -28,7 +28,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 |---|---|---|---|
 | Local development | Edit [app/](../app/) directly. Run the demo, restart on save or record Plane stunts. | [Development](../docs/guide.md#development), [stunt recording](../docs/reference.md#record-the-plane-stunts) | current |
 | Verification | `npm test` includes the [packaged npx command](../tests/package.test.mjs) and [reader fixtures](../tests/reader.test.mjs). `npm run test:e2e` checks [all four views](../tests/e2e.mjs). | [Test instructions](../docs/guide.md#development) | current |
-| Release | Versioning, approval, tags and installation checks. Pushing `main` releases the desktop app. | [Release process](../AGENTS.md#release), [changelog](../CHANGELOG.md) | current |
+| Release | Versioning, approval, tags and installation checks. Pushing a version tag releases the desktop app. | [Release process](../AGENTS.md#release), [changelog](../CHANGELOG.md) | current |
 
 ## iPhone
 
@@ -49,7 +49,7 @@ The server, its CLI and its four viewers were removed after 1.0.0 on 24 December
 | `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | Ask the agent to [run the npx command](../README.md#use-it-from-your-agent) |
 | `skills/peekpal/` | [app/](../app/). The skill manifest and agent metadata were removed. |
 | `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |
-| `experiments/iphone/finder.sh`, `host.sh`, `pair.sh` | Start the Mac viewer with `npx github:yysun/peekpal` and [reuse a trial pairing](../docs/iphone.md#what-the-code-protects) if needed |
+| `experiments/iphone/finder.sh`, `host.sh`, `pair.sh` | Start the Mac viewer with `npx "github:yysun/peekpal#semver:*"` and [reuse a trial pairing](../docs/iphone.md#what-the-code-protects) if needed |
 | `skill-tests/`, `docs/skill.md` | `tests/`, [Guide](../docs/guide.md) |
 | `skills/peekpal/location/` | macOS and Windows location helpers removed in 3.2.0. See [Home settings](../docs/guide.md#settings) |
 | `skills/peekpal/plane/` tracks `WindowSeat.ogg`, `GreenLights.ogg`, `JazzAirshow.ogg` | retired in 3.2.0. See the [current soundtrack](../docs/guide.md#switch-views) |
