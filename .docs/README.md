@@ -37,7 +37,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 
 ## Older paths
 
-Dated records keep their original paths. The [unreleased changes](../CHANGELOG.md#unreleased) remove the skill. Existing settings, stories and pairing files still use `~/.peekpal/skills/` by default.
+Dated records keep their original paths. [PeekPal 4.0.0](../CHANGELOG.md#400---2026-12-26) removed the skill. Existing settings, stories and pairing files still use `~/.peekpal/skills/` by default.
 
 The server, its CLI and its four viewers were removed after 1.0.0 on 24 December 2026, because the desktop app does the same work without them. Tag `1.0.0` has their code and documents.
 
