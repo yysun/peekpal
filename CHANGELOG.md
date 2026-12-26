@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In live Plane on desktop and iPhone, the camera starts pulling back and the planes head home after 30 quiet seconds, down from 90.
+
 - Press **P** in live Plane or tap **Photo** on iPhone to hide controls and activity labels while keeping live headlines and the map visible.
 - Click or tap a plane during its solo stunt to chain moves. Pink and violet wing trails mark longer combos, the whistle rises with each move, and at **×3** the two nearest free planes copy the finish.
 - Gold trails mark the start of a flight home, and fireworks, a soft chime and a glowing home city celebrate the arrival. The camera turns toward home as the flight starts and keeps it in the middle of the screen.

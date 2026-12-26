@@ -39,7 +39,9 @@ func run() -> void:
 	scene.city.zone = "UTC" # No time-zone city.
 	scene.awake = 1.0
 	scene.awake_to = 1.0
-	scene.idle = 91
+	scene.idle = 29.85
+	scene._process(0.1)
+	if scene.city.idle or scene.rest > 0.0: return quit(30)
 	scene._process(0.1)
 	if not scene.city.idle or earth.city != Vector3.ZERO: quit(2); return
 	var city := City.Earth.spot(43.7, -79.4)
@@ -61,7 +63,7 @@ func run() -> void:
 	scene._process(0.1)
 	if earth.city != Vector3.ZERO or scene.city.idle: quit(5); return
 	# A new idle period without a city still shows the globe and keeps flying.
-	scene.idle = 91
+	scene.idle = 31
 	var start: float = plane.s
 	for i in 80: scene._process(0.1)
 	if scene.away < 0.95 or plane.s <= start or scene.cities.home_visible or earth.city != Vector3.ZERO: quit(11); return
@@ -69,7 +71,7 @@ func run() -> void:
 	scene.display_headline("Work resumed")
 	scene._process(0.1)
 	scene.city.zone = "Tokyo Standard Time"
-	scene.idle = 91
+	scene.idle = 31
 	for i in 80: scene._process(0.1)
 	if earth.city != earth.spot(35.6, 139.7) or scene.cities.home_name != "Tokyo" or not scene.cities.home_visible: quit(12); return
 	# Fly home brings the roll back into view even from an idle orbit.
@@ -81,7 +83,7 @@ func run() -> void:
 	if scene.homing or earth.city != Vector3.ZERO or plane.stunt != "": quit(22); return
 	# Looking around the idle globe must not pin the camera there when work starts.
 	for source in ["codex", "claude"]:
-		scene.idle = 91
+		scene.idle = 31
 		for i in 80: scene._process(0.1)
 		if scene.away < 0.95: quit(18); return
 		scene.eye.turn(Vector2(80, 20))

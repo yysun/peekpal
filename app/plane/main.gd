@@ -4,7 +4,7 @@ extends Node3D
 const TINT := {"claude": Color(1.0, 0.45, 0.13), "codex": Color(0.18, 0.47, 0.98)}
 const QUIET := Color(0.80, 0.85, 0.93)
 const HAZE := Color(0.45, 0.74, 0.96)
-const LINGER := 90.0 # Without work or a new story for this long, the camera draws back to show the whole Earth.
+const LINGER := 30.0 # Without work or a new story for this long, the camera draws back to show the whole Earth.
 const MOST := 8
 # Places beside, above and ahead of the followed plane, so that the camera behind it sees everyone.
 const PLACES := [Vector3(9, 1.5, 9), Vector3(-9, 2, 11), Vector3(17, 3, 21), Vector3(-17, 3.5, 23), Vector3(25, 4, 34), Vector3(-25, 4.5, 36), Vector3(33, 5, 48)]
@@ -554,7 +554,7 @@ func settled(at_crest: bool) -> float:
 
 func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
-	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
+	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
 	var before := city.label
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
