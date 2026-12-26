@@ -307,7 +307,8 @@ func run() -> void:
 	star.requested = true
 	await until(func(): return star.stunt not in ["", first])
 	assert(cues == ["whoosh", "whoosh"] and phone.view.cues.players.whoosh.playing)
-	assert(named.call() == [star.stunt.replace("_", " ") + "!"])
+	assert(star.combo == 2 and star.stunt in star.Stunts.TWISTS)
+	assert(named.call() == [star.stunt.replace("_", " ") + " ×2"])
 	await until(func(): return star.stunt == "" and named.call().is_empty())
 	assert(cues == ["whoosh", "whoosh"])
 	star.cooldown = 0.0

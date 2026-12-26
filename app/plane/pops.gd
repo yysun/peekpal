@@ -98,7 +98,8 @@ func cue_lines(text: String, size: float) -> String:
 
 # The name of a stunt follows the plane through it, clear of the wings.
 func trick(plane: Node3D, move: String) -> void:
-	var l := cue(plane, move.replace("_", " ") + "!", true)
+	var suffix := " ×%d" % plane.combo if plane.combo > 1 else "!"
+	var l := cue(plane, move.replace("_", " ") + suffix, true)
 	l.over = plane.body; l.lift = 2.8
 
 # --- Stories

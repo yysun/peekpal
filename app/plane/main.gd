@@ -296,6 +296,7 @@ func switch_view(back: bool) -> void:
 		p.quiet()
 		p.colors.clear()
 		p.requested = false
+		p.combo = 0
 		p.golden = 0.0
 		p.pending = ""
 		p.stunt = ""
@@ -393,6 +394,7 @@ func react(event: String, d: Dictionary) -> void:
 		pops.launch(p)
 		p.successes = 0
 		p.requested = false
+		p.combo = 0
 		p.pending = ""
 		p.perform("waggle")
 	elif event == "user.followup":

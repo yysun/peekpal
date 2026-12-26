@@ -15,11 +15,21 @@ const ROLL_CREST := 0.5
 var remaining := []
 var last := ""
 
-func draw() -> String:
+# Prefer more involved moves on a chain, without taking any move twice per shuffle.
+const TWISTS := ["corkscrew", "side_loop", "four_point", "victory_roll", "hammerhead", "outside_loop", "spiral_dive", "tumble"]
+const FINISHES := ["clover", "heart", "figure_eight", "double_loop", "rolling_circle", "twisted_loop", "bow_tie"]
+
+func draw(chain := 0) -> String:
 	if remaining.is_empty():
 		remaining = DURATION.keys()
 		remaining.shuffle()
 		if remaining.back() == last: remaining.push_front(remaining.pop_back())
+	if chain >= 2:
+		var choices := TWISTS if chain == 2 else FINISHES
+		for i in range(remaining.size() - 1, -1, -1):
+			if remaining[i] in choices and remaining[i] != last:
+				last = remaining.pop_at(i)
+				return last
 	last = remaining.pop_back()
 	return last
 

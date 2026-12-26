@@ -25,6 +25,7 @@ var body := Node3D.new()
 const Stunts := preload("res://plane/stunts.gd")
 var show_moves: Stunts
 var requested := false
+var combo := 0
 var golden := 0.0
 signal answered(move: String) # A click or tap gets its stunt now.
 var stunt := ""
@@ -120,6 +121,7 @@ func perform(move: String) -> void:
 var home_roll := false
 
 func start_stunt(move: String, for_home := false) -> void:
+	combo = 0
 	home_roll = for_home
 	stunt = move
 	elapsed = 0.0
@@ -136,7 +138,9 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 		if wait_for_group or here < 0.95: return
 		# Keep one tap during a stunt without displacing a command milestone.
 		if requested and pending != "loop":
-			start_manual(show_moves.draw())
+			var chain := combo + 1
+			start_manual(show_moves.draw(chain))
+			combo = chain
 			answered.emit(stunt)
 		else:
 			if pending == "" or (cooldown > 0.0 and not requested): return
@@ -150,6 +154,7 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 	if t >= 1.0:
 		print("completed ", stunt)
 		stunt = ""
+		if not requested: combo = 0
 		cooldown = 1.4
 
 func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for_group := false) -> void:
@@ -158,7 +163,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	for k in ["speed", "engine", "propeller"]: now[k] = lerpf(now[k], Modes.ALL[mode][k], 1.0 - exp(-d * 1.5))
 	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
-	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; golden = 0.0; return
+	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; combo = 0; golden = 0.0; return
 	var want := maxf(now.speed, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
 	if lead == null: want = earth.pace(want, s) * awake
 	else: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
@@ -200,6 +205,8 @@ func trail(d: float) -> void:
 		if colors[0].left <= 0.0: colors.pop_front()
 	if stunt != "":
 		c = Color(1.0, 0.88, 0.42) if stunt == "loop" else Color(0.34, 0.92, 1.0)
+		if combo == 2: c = Color(1.0, 0.53, 0.81)
+		if combo >= 3: c = Color(1.0, 0.84, 0.35)
 		wide = 0.085
 	if golden > 0.0:
 		golden = maxf(0.0, golden - d)

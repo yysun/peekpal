@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Click or tap a plane during its solo stunt to chain moves. Pink and gold wing trails mark longer combos.
 - Fireworks and gold trails celebrate arrival at home.
 
 - In Plane, press **H** to send the formation through a **Victory Roll** that flows into the turn toward home.
