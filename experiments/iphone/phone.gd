@@ -289,6 +289,8 @@ func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
 	go_home.visible = state != "" and now < peek
+	# With no replay strip, the footer can use the space left by the hidden buttons.
+	status_bar.offset_right = -900 if go_home.visible else (-520 if reconnect.visible else -160)
 	go_home.text = "Fly freely" if view.homing else "Fly home"
 	if state != "": show_status()
 	if suspended or now < retry: return

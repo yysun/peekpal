@@ -148,6 +148,7 @@ func run() -> void:
 
 	# Fly home is there after a tap. It goes to the city picked on the Mac, or that of its time zone, and on again.
 	assert(not phone.go_home.visible)
+	assert(bar.offset_right == -160 and bar.track.get_line_count() == 1)
 	settings.write("city", "Montreal, Canada")
 	settings.write("home", "city")
 	phone.peek = Time.get_ticks_msec() + 5000
@@ -164,6 +165,7 @@ func run() -> void:
 	phone.view.sample_country()
 	phone.show_status()
 	assert(phone.view.foot.text == "Over Canada  ·  Flying home to Montreal")
+	assert(bar.track.get_global_rect().end.x <= phone.view.foot.get_global_rect().position.x)
 	phone.view.star.position = saved_position
 	assert(phone.go_home.text == "Fly freely" and phone.view.city.target != Vector3.ZERO)
 	var City = load("res://plane/city.gd")
