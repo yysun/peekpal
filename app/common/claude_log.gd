@@ -21,7 +21,7 @@ func _init(label: int, workspace: String, start: int, end: int) -> void:
 
 func accept(row: Dictionary, out: Array) -> void:
 	if row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
-	elif queued(row) or (turn != "" and waiting(row)): record(row, out)
+	elif queued(row) or (turn != "" and (waiting(row) or side_reply(row) != "")): record(row, out)
 
 func unreadable() -> void: pass # Screenshots make rows too long to hold. They are no loss to a story.
 
@@ -33,6 +33,19 @@ func queued(row: Dictionary) -> bool:
 # The same message the moment it is sent. Claude can take minutes to pick it up. Only what a person typed has no tag.
 func waiting(row: Dictionary) -> bool:
 	return row.get("type") == "queue-operation" and row.get("operation") == "enqueue" and row.get("content") is String and not row.content.begins_with("<")
+
+# Claude can answer such a message at once, beside its work. The log has that reply only as a quote in a note to Claude,
+# from its next step on. The note is not documented. Any other wording stays out.
+const SIDE_REPLY := "The user has read this reply of yours: "
+func side_reply(row: Dictionary) -> String:
+	var a = row.get("attachment")
+	if row.get("type") != "attachment" or row.get("isSidechain") or not a is Dictionary: return ""
+	if a.get("type") != "hook_additional_context" or a.get("hookName") != "prompt.submit" or not a.get("isOwnText") or not a.get("content") is Array: return ""
+	for part in a.content:
+		if not part is String or not part.begins_with(SIDE_REPLY): continue
+		var text = decode(part.trim_prefix(SIDE_REPLY))
+		if text is String: return text
+	return ""
 
 # Any row but a new prompt continues the turn.
 func continues(row: Dictionary) -> bool:
@@ -92,6 +105,12 @@ func consume(row: Dictionary, out: Array) -> void:
 	if in_project: chat.touch()
 
 func translate(row: Dictionary, out: Array) -> void:
+	var aside := side_reply(row)
+	if aside != "":
+		if not in_project: return
+		chat.write("progress", aside, "assistant", row.get("uuid"))
+		progress("side:" + str(row.get("uuid")), aside, out)
+		return
 	if row.type == "attachment":
 		if in_project: chat.write("user",row.attachment.get("prompt"),"event",row.get("uuid"))
 		var id := "user:" + str(row.get("uuid"))
@@ -204,8 +223,8 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	for i in parts.size():
 		var part = parts[i]
 		if not part is Dictionary: continue
-		# Only text followed by more work is commentary. Anything else may be the answer.
-		if part.get("type") == "text" and stop == "tool_use":
+		# Commentary and answers alike. Claude Code writes its own notices, such as an API error, as a synthetic model.
+		if part.get("type") == "text" and (stop == "tool_use" or message.get("model") != "<synthetic>"):
 			if str(part.get("text")).strip_edges() != "": worded = str(id)
 			progress("%s:%d" % [row.get("uuid", id), i], part.get("text"), out)
 		elif part.get("type") == "tool_use" and part.get("id") is String and not seen.has(part.id):
@@ -215,4 +234,6 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 				for value in part.input.values(): exclude(value)
 				planned(str(part.get("name")), part.input, out)
 			work(part.id, TOOLS.get(part.get("name"), "tool"), describe(part.get("name"), part.get("input")), out)
+	# An answer often starts with a thinking row that already says end_turn. Its words come in the next row.
+	if stop == "end_turn" and not parts.any(func(part): return part is Dictionary and part.get("type") == "text"): return
 	if stop is String and stop not in ["tool_use","pause_turn"]: finish(out, "completed" if stop == "end_turn" else "stopped")

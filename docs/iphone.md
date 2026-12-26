@@ -80,7 +80,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 | Tool labels | When enabled, the plane can show a brief tool description, file name, search term or command excerpt. Off by default. |
 | Event messages | When enabled, words such as **edit**, **command failed** and commit totals accompany the effects. Switching this off keeps the animations. |
 
-**Headlines are independent of Your messages.** In direct mode, the phone first receives the current visible progress headline, if any. Start a new task and watch for an assistant progress update. That text becomes a floating headline. A successful command can trigger a roll with no words. A turn with no commentary has no new headline. Final answers do not become headlines.
+**Headlines are independent of Your messages.** In direct mode, the phone first receives the current visible progress headline, if any. Start a new task and watch for an assistant progress update. That text becomes a floating headline. A successful command can trigger a roll with no words. The final answer becomes a headline too.
 
 **The four points beside the headline** are the Mac story’s topic names. When a story is active, the phone shows its headline and up to four names together, in the same order. Some topics can carry over from earlier updates. Reconnecting restores the current story. A story with two topics shows two. Direct progress has no topic list. The phone does not generate its own summary. Quotes, background context, detail and open-task fields stay on the Mac.
 

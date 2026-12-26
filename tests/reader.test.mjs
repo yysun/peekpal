@@ -213,8 +213,11 @@ test('Claude Code chats show their work, words and cost, and nothing private', a
     claudeRow('assistant', [call('s', 'Bash')], { isSidechain: true }) + result('b', 'ok') + result('c', 'ok'))
   await r.until((name, d) => name === 'headline' && d === 'The left wing is loose, so the tail comes next.', 'narration')
   await r.until((name, d) => name === 'headline' && d === 'Fixing the tail', 'second commentary')
-  c.append(reply('m3', [text('private answer')], 'end_turn') + reply('m3', [text('private rest')], 'end_turn'))
+  // The answer shows too, also after a thinking row that already ends the turn. A notice of Claude Code itself does not.
+  c.append(claudeRow('assistant', [text('private API error')], {}, { id: 'err', model: '<synthetic>', stop_reason: 'pause_turn' }) +
+    reply('m3', [{ type: 'thinking', thinking: 'private thought' }, text('Both wings hold.')], 'end_turn'))
   const { total } = await r.until(name => name === 'turn.finished', 'end')
+  assert.equal(r.seen().filter(([name]) => name === 'headline').at(-1)[1], 'Both wings hold.')
   assert.deepEqual(r.names(), ['turn.started', 'tool.started command', 'tool.finished command failed', 'tool.started edit',
     'tool.started tool', 'tool.finished edit', 'tool.finished tool', 'turn.finished'])
   // Three replies. A cache write costs 1.25 times the input price, or twice if it is kept for an hour.
@@ -326,7 +329,7 @@ test('a message shows the moment it is sent, and only once', async t => {
   assert.doesNotMatch(r.out(), /private|nothing runs|SCRIPT ERROR/)
 })
 
-test('every progress message shows, for both agents, unless it could hold a credential', async t => {
+test('every message shows, for both agents and with the answer, unless it could hold a credential', async t => {
   const home = storyHome(t), { project, chat, user, event, claudeChat, claudeRow, claudeUser } = home
   const codex = chat(user('paint')), c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
   const r = reader(t, home)
@@ -339,12 +342,36 @@ test('every progress message shows, for both agents, unless it could hold a cred
   const claude = text => claudeRow('assistant', [{ type: 'text', text }], {}, { id: 'r' + ++n, stop_reason: 'tool_use' })
   const agent = text => event('item_completed', { item: { type: 'AgentMessage', id: 'a' + ++n, phase: 'commentary', content: [{ type: 'Text', text }] } })
   const command = event('item_completed', { item: { id: 'cmd', type: 'CommandExecution', exit_code: 0, status: 'completed', aggregated_output: output } })
-  codex.append(command + texts.map(agent).join(''))
-  c.append(claudeUser('Paint the wings') + claudeRow('user', [{ type: 'tool_result', tool_use_id: 'x', content: output }]) + texts.map(claude).join(''))
+  codex.append(command + texts.slice(0, -1).map(agent).join('') + agent('The last one').replace('commentary', 'final_answer'))
+  c.append(claudeUser('Paint the wings') + claudeRow('user', [{ type: 'tool_result', tool_use_id: 'x', content: output }]) + texts.slice(0, -1).map(claude).join('') +
+    claudeRow('assistant', [{ type: 'text', text: 'The last one' }], {}, { id: 'answer', stop_reason: 'end_turn' }))
   for (const session of [1, 2]) await r.until((name, text) => name === 'headline' && text === `Session ${session} — The last one`, 'chat ' + session)
   const said = session => r.seen().filter(([name, text]) => name === 'headline' && text.startsWith(`Session ${session} — `)).map(([, text]) => text.slice(12))
   assert.deepEqual(said(1).slice(0, 6), expected)
   assert.deepEqual(said(2).slice(-6), expected)
+  assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
+})
+
+test('a reply Claude gives beside its work shows as a headline', async t => {
+  const home = storyHome(t), { project, claudeChat, claudeRow, claudeUser } = home
+  const c = claudeChat(claudeUser('before the launch'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home)
+  await r.until(status('watching', 1), 'chat')
+  let n = 0
+  const quote = text => 'The user has read this reply of yours: ' + JSON.stringify(text)
+  const note = (content, attachment = {}, fields = {}) => JSON.stringify({ type: 'attachment', uuid: 's' + ++n, timestamp: new Date().toISOString(), cwd: project, isSidechain: false,
+    attachment: { type: 'hook_additional_context', hookName: 'prompt.submit', hookEvent: 'UserPromptSubmit', isOwnText: true,
+      content: ['Private instructions before', content, 'Private instructions after'], ...attachment }, ...fields }) + '\n'
+  const once = note(quote('The "wings" come first.\n\nThen the tail.'))
+  c.append(claudeUser('Paint the wings') + once + once +
+    // A person's own hook, another wording, a broken quote, a helper and a credential.
+    note(quote('Private hook'), { hookName: 'UserPromptSubmit', isOwnText: undefined }) + note('Private wording: "Private"') + note('The user has read this reply of yours: "Private') +
+    note(quote('Private helper'), {}, { isSidechain: true }) + note(quote('Private password is hunter2')) + note(null, { content: 'Private text' }) +
+    note(quote('The tail is next.')) + claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }) + note(quote('Private, after the turn')))
+  await r.until((name, d) => name === 'turn.finished' && d.outcome === 'completed', 'end')
+  await wait(800)
+  const said = r.seen().filter(([name, text]) => name === 'headline' && text).map(([, text]) => text.replace(/^Session \d — /, ''))
+  assert.deepEqual([...new Set(said)], ['The "wings" come first.  Then the tail.', 'The tail is next.', 'done'])
   assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
 })
 

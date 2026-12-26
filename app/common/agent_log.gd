@@ -1,7 +1,7 @@
 # What PeekPal knows about one chat, the same for every agent. It reads the log in steps and turns
 # facts into events for the views and messages for stories. An agent extends this with a translator:
 # accept() takes a row and calls begin, finish, work, tool, plan, progress, cue and chat.write. Runs on the scan worker.
-# Only public progress, usage counts, estimated cost, tool outcomes and the start of a typed message
+# Only what the agent says, usage counts, estimated cost, tool outcomes and the start of a typed message
 # leave as events, with short labels of tools and plan steps. The chat stays in memory. Never log raw input.
 extends RefCounted
 
@@ -229,7 +229,7 @@ func tool(id: String, kind: String, ok: bool, out: Array) -> void:
 	out.append(event("tool.finished", named({"tool":id, "kind":kind, "ok":ok})))
 	labels.erase(id)
 
-# What the agent says while it works. An empty text takes back what the same message said before.
+# What the agent says, while it works and as its answer. An empty text takes back what the same message said before.
 func progress(id: String, content, out: Array) -> void:
 	var text := plain(content)
 	if held(text) or echoes.has(text.sha256_text()):

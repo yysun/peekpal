@@ -56,14 +56,14 @@ for (const stories of [true, false]) test('a log plays once, ' + (stories ? 'wit
       await progress('The replay check failed. I’ll fix the timing and run it again.')
     }
   }
-  session.append(agent([{ type: 'Text', text: 'private final' }], 'final_answer'))
+  session.append(agent([{ type: 'Text', text: 'The replay works now.' }], 'final_answer'))
   session.append(event('task_complete'))
-  expected.push('turn.finished')
+  expected.push('turn.finished', 'floating headline') // The answer, once the message before it has been read.
   await expect(expected)
   assert.doesNotMatch(output(), /^headline cleared$/m)
   session.append(event('task_started', { turn_id: 'next' }) + event('task_complete', { turn_id: 'next' }))
   await expect([...expected, 'turn.started', 'turn.finished'])
   await wait(300)
   assert.equal(output().match(/^headline cleared$/gm)?.length ?? 0, 0)
-  assert.doesNotMatch(output(), /SCRIPT ERROR|ERROR:|private prompt|private final|replay controls/)
+  assert.doesNotMatch(output(), /SCRIPT ERROR|ERROR:|private prompt|replay works|replay controls/)
 })
