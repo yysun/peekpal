@@ -1,5 +1,5 @@
 extends Node3D
-# PeekPal Plane: running turns are small planes on a trip around a small Earth, and stories, events and commits come up on the way. Nobody steers.
+# PeekPal Plane: running turns are small planes on a trip around a small Earth, and stories, events and commits come up on the way. The iPhone can steer the route.
 # earth.gd draws the world, plane.gd flies, pops.gd shows what comes up. Watch Claude Code and Codex Desktop in one workspace.
 const TINT := {"claude": Color(1.0, 0.45, 0.13), "codex": Color(0.18, 0.47, 0.98)}
 const QUIET := Color(0.80, 0.85, 0.93)
@@ -19,6 +19,7 @@ var idle := 0.0 # Seconds without work or a new story, live only.
 var awake := 0.0
 var awake_to := 0.0
 var flight_speed := 1.0 # Scale travel only. The formation follows the lead at its actual speed.
+var piloted := 0.0 # Seconds left in which the phone counts as flying the plane.
 var earth: Node3D
 var planes: Array[Node3D] = []
 var star: Node3D # The plane the camera follows.
@@ -273,6 +274,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					sky_tapped.emit(pressed_at)
 			elif is_instance_valid(clicked) and clicked.is_visible_in_tree() and not slipped(e):
 				if clicked in planes:
+					# A working plane also takes the lead, and keeps it while it works.
+					if clicked != star and clicked.turn != null and clicked.here >= 0.95: take_lead(clicked)
 					clicked.requested = true
 					idle = 0.0
 				elif clicked == live.gift.get("node"):
@@ -441,9 +444,13 @@ func pick() -> void:
 	# Hold the shot until the new plane is full size. A short turn may already be over.
 	var working := planes.filter(func(p): return p.turn != null and p.here >= 0.95)
 	if working.is_empty(): return
+	take_lead(working[0])
+
+func take_lead(plane: Node3D) -> void:
 	var old := star
-	star = working[0]
-	old.place = Vector3(-16.0 if star.off.x > old.off.x else 16.0, 5.0, -10.0)
+	star = plane
+	# One that still works moves into the free place. One that has finished falls back and leaves.
+	old.place = star.place if old.turn != null else Vector3(-16.0 if star.off.x > old.off.x else 16.0, 5.0, -10.0)
 	star.place = Vector3.ZERO
 	glide = 0.0
 
@@ -514,8 +521,8 @@ func film(d: float) -> void:
 	var way: Basis = earth.frame(follow.z)
 	var up := way.y
 	var ahead := -way.z
-	from = earth.beside(follow.z, follow.x * 0.72, follow.y * 0.72)
-	var want: Vector3 = up * 3.3 - ahead * 9.2 + way.x * follow.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * star.pull.x * 0.25
+	from = earth.beside(follow.z, follow.x * 0.72, follow.y * 0.72 + star.rise * 0.2) # A climb keeps the plane below the headline.
+	var want: Vector3 = up * 3.3 - ahead * 9.2 + way.x * follow.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y
 	look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
 	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
@@ -524,7 +531,7 @@ func film(d: float) -> void:
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
 	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
 	eye.transform = eye.around(home, (from + up * 0.9).lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
-	eye.fov = lerpf(64.0, 52.0, r)
+	eye.fov = lerpf(64.0 + 8.0 * (flight_speed - 1.0), 52.0, r) # Wider when the phone speeds up.
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r * r) # A toy plane that can be seen from space. It grows no faster than the camera leaves, so zooming out never enlarges it.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
@@ -559,7 +566,7 @@ const Modes := preload("res://plane/modes.gd")
 
 # Speed, engine, propeller, turns and music all go by this.
 func mode() -> int:
-	return Modes.SHOW if airshow else Modes.WORK if homing or planes.any(func(p): return p.turn != null) else Modes.IDLE
+	return Modes.SHOW if airshow else Modes.WORK if homing or planes.any(func(p): return p.turn != null) else Modes.FLY if piloted > 0.0 else Modes.IDLE
 
 var was_homing := false
 
@@ -607,9 +614,10 @@ func _process(d: float) -> void:
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	if not departing and queued_stunts > 0: formation_stunt()
 	var wait_for_group := departing or queued_stunts > 0
+	piloted = maxf(0.0, piloted - d)
 	var how := mode()
 	star.step(d, awake, pops.unmet(star), null, how, wait_for_group, flight_speed)
-	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, wait_for_group)
+	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, wait_for_group, flight_speed)
 	if flight == Flight.HOME and star.speed * d > 0.0 and earth.circling(star.s):
 		if lap == 0.0:
 			greeted = false

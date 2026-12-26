@@ -16,6 +16,11 @@ var speed := 0.0
 var off := Vector2.ZERO # Right of the route and above it.
 var pull := Vector2.ZERO # How fast that changes.
 var bank := 0.0
+var stick := Vector2.ZERO # How far a phone steers right and up, from -1 to 1. The wings and the nose go first.
+var lift := 0.0 # How far above the usual height a phone wants it.
+var rise := 0.0 # The same, eased for the camera and the headline.
+var nose := 0.0
+var throttle := 1.0
 var now: Dictionary = Modes.ALL[Modes.IDLE].duplicate() # Speed, engine and propeller. They ease from one mode to the next as in Voyage.
 var spin := 0.0 # Counts down while it tumbles after an error.
 var here := 0.0 # 0 is gone, 1 has joined.
@@ -167,26 +172,29 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for_group := false, flight_speed := 1.0) -> void:
 	signs(d)
 	if not visible: return
-	for k in ["speed", "engine", "propeller"]: now[k] = lerpf(now[k], Modes.ALL[mode][k], 1.0 - exp(-d * 1.5))
+	var brisk := 4.0 if mode == Modes.FLY else 1.0 # Someone waits for it.
+	for k in ["speed", "engine", "propeller"]: now[k] = lerpf(now[k], Modes.ALL[mode][k], 1.0 - exp(-d * 1.5 * brisk))
 	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; combo = 0; golden = 0.0; return
 	var want := maxf(now.speed, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
 	if lead == null: want = earth.pace(want, s) * awake * flight_speed
 	else: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
-	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8))); s += speed * d
+	speed *= flight_speed / throttle; throttle = flight_speed # The whole formation answers the throttle at once.
+	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8) * brisk)); s += speed * d
 	# It wanders gently, so that it never flies like on a rail.
 	var to := offset_at(s)
+	to.y += lift; rise = lerpf(rise, lift, 1.0 - exp(-d * 3.0)); nose = lerpf(nose, stick.y * 0.15, 1.0 - exp(-d * 10.0))
 	if leaving: to += Vector2(26.0 if place.x >= 0.0 else -26.0, 16.0)
 	to.y -= 3.0 * sin(minf(spin, 1.0) * PI)
 	var push := (to - off) * SPRING * SPRING - pull * 2.0 * SPRING; push = push.limit_length(26.0) * minf(awake + 0.05, 1.0)
 	pull += push * d; off += pull * d
 	var way: Basis = earth.frame(s); position = earth.beside(s, off.x, off.y)
 	var bend: float = way.x.dot(earth.ahead(s + 5.0)) / 5.0 # How much the route itself turns right.
-	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 8.0) * 0.075, -1.15, 1.15), 1.0 - exp(-d * 4.0))
+	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 8.0) * 0.075 + stick.x * 0.8, -1.15, 1.15), 1.0 - exp(-d * (4.0 if stick.x == 0.0 else 8.0)))
 	var near: Camera3D = get_viewport().get_camera_3d(); body.visible = near == null or lead == null or near.position.distance_to(position) > 5.0 # Never fill the picture when the camera moves past.
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
-	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb))
+	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast + climb) + nose)
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
 	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble, wait_for_group)
 	# The words bank with the wings, but not through a full roll or loop, where nobody could read them.
@@ -204,9 +212,10 @@ func color(kind: String, c: Color) -> void:
 	colors.append({"kind": kind, "color": c, "left": LONG})
 	if colors.size() > 6: colors.pop_front() # More than it can show, as in a fast replay.
 
-# Without an event the lines are white and thin, stronger in a hard turn.
+# Without an event the lines are white and thin, stronger in a hard turn and when the phone speeds up.
 func trail(d: float) -> void:
-	var c := Color(1, 1, 1, clampf(absf(bank) * 0.9 - 0.15, 0.0, 0.6)); var wide := 0.05
+	var wind := clampf(throttle - 1.0, 0.0, 1.0)
+	var c := Color(1, 1, 1, maxf(clampf(absf(bank) * 0.9 - 0.15, 0.0, 0.6), 0.75 * wind)); var wide := 0.05 + 0.02 * wind
 	if not colors.is_empty():
 		c = Color(colors[0].color, 1.0); wide = 0.09; colors[0].left -= speed * d * (1.0 + 0.5 * (colors.size() - 1)) # Shorter when others wait.
 		if colors[0].left <= 0.0: colors.pop_front()

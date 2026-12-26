@@ -3,11 +3,19 @@
 extends RefCounted
 
 # Logical pixels on the 1200-high phone canvas. Separate axes let a nearly
-# vertical drag adjust speed without breaking the route home.
-const DEAD := 36.0
-const FULL := 240.0
-const TURN_RATE := deg_to_rad(36.0)
-const SPEED_RATE := 0.6
+# vertical drag climb without breaking the route home.
+const TAP := 30.0 # A finger that stays this close only taps.
+const DEAD := 16.0
+const FULL := 200.0
+const TURN_RATE := deg_to_rad(45.0)
+const CLIMB_RATE := 7.0
+const SINK_RATE := 1.5 # Back to the usual height, gently enough to look level.
+const FARTHEST := 12.0 # As far up as down.
+const CLEAR := 5.0 # Always this far above the ground, also where a turn leads over other land.
+const PILOTED := 30.0 # As long as the camera stays close behind the plane.
+var flying := false
+var lift := 0.0
+var speed := 1.0 # What the throttle asks for.
 var fingers := {}
 var origin := Vector2.ZERO
 var multi := false
@@ -17,6 +25,7 @@ var span := 0.0
 func cancel() -> void:
 	fingers.clear()
 	multi = false
+	flying = false
 
 func press(e: InputEventScreenTouch, view) -> void:
 	if fingers.is_empty(): origin = e.position
@@ -43,7 +52,10 @@ func drag(e: InputEventScreenDrag, view) -> void:
 	if not fingers.has(e.index): return
 	var by: Vector2 = e.position - fingers[e.index]
 	fingers[e.index] = e.position
-	if multi or origin.distance_to(e.position) > 30.0: cancel_tap(view)
+	if not multi and origin.distance_to(e.position) > TAP: flying = true
+	if multi or flying: cancel_tap(view)
+	# The neutral point follows a finger that goes too far, so turning back works at once.
+	origin = origin.clamp(e.position - Vector2(FULL, FULL), e.position + Vector2(FULL, FULL))
 	if view.photo and not multi: view.eye.turn(by)
 
 # Sample both fingers together so parallel drags don't briefly zoom the camera.
@@ -66,20 +78,34 @@ func release(e: InputEventScreenTouch, view) -> void:
 func axis(distance: float) -> float:
 	return signf(distance) * clampf((absf(distance) - DEAD) / (FULL - DEAD), 0.0, 1.0)
 
+# The lift that still clears the ground below and for the next second or so.
+func lowest(plane, earth) -> float:
+	var ground := 0.0
+	var way: Vector3 = earth.ahead(plane.s) * maxf(plane.speed, 6.0)
+	for t in [0.0, 0.4, 0.8, 1.2, 1.6]: ground = maxf(ground, earth.height((plane.position + way * t).normalized()))
+	return earth.R + ground + CLEAR - earth.at(plane.s).length() - plane.place.y
+
 func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
-	if multi or fingers.size() != 1 or view.photo: return
-	var offset := finger(0) - origin
-	var steer := axis(offset.x)
-	var throttle := -axis(offset.y)
-	if steer == 0.0 and throttle == 0.0: return
-	phone.peek = Time.get_ticks_msec() + 5000
+	view.flight_speed = lerpf(view.flight_speed, speed, 1.0 - exp(-dt * 7.0))
+	if absf(view.flight_speed - speed) < 0.005: view.flight_speed = speed
+	var stick := Vector2.ZERO # Right and up.
+	if flying and not multi and fingers.size() == 1 and not view.photo:
+		var offset := finger(0) - origin
+		stick = Vector2(axis(offset.x), -axis(offset.y))
+	if stick.y != 0.0: lift = clampf(lift + stick.y * CLIMB_RATE * dt, -FARTHEST, FARTHEST)
+	else: lift = move_toward(lift, 0.0, SINK_RATE * dt)
+	for plane in view.planes:
+		plane.stick = stick
+		plane.lift = maxf(lift, lowest(plane, view.earth))
+	if stick == Vector2.ZERO: return
+	phone.peek = 0 # No buttons under the thumb that flies.
 	view.idle = 0.0
-	if throttle != 0.0: phone.set_speed(view.flight_speed + throttle * SPEED_RATE * dt)
-	if steer == 0.0: return
+	view.piloted = PILOTED
+	if stick.x == 0.0: return
 	if view.homing: view.fly_home()
-	var angle := steer * TURN_RATE * dt
+	var angle := stick.x * TURN_RATE * dt
 	var earth = view.earth
 	# Pivot the route about the lead's local vertical. Unlike a future bend,
 	# this starts now even at idle, without displacing the lead along the globe.
@@ -88,8 +114,6 @@ func step(phone, dt: float) -> void:
 		sample.dir = (rotation * sample.dir).normalized()
 		sample.head = (rotation * sample.head).normalized()
 	earth.aim = rotation * earth.aim
-	for plane in view.planes:
-		if plane.visible: plane.bank += angle * 2.0
 	for item in view.live.items + view.live.balloons:
 		if item.plane != null:
 			item.node.position = rotation * item.node.position

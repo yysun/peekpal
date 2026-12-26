@@ -8,16 +8,19 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 
 | Gesture | What happens |
 |---|---|
-| Drag up or down and hold | Gradually speed up or slow down between **0.5×** and **2×**. |
+| Drag up or down and hold | Raise the nose and climb, or lower it and dive. |
 | Drag left or right and hold | Bank and keep turning. Steering cancels **Fly home**. |
-| Drag diagonally | Turn and change speed together. |
+| Drag diagonally | Turn while climbing or diving. |
+| Slide the lever at the left edge | Set the speed between **0.5×** and **2×**. It stays there, and works while another finger steers. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
-Touch down away from the buttons. Drag farther from that point for a stronger response. Move back to the starting point or lift to level the wings and continue from the new heading at your chosen speed. The plane resumes following its route automatically.
+Touch down away from the buttons and the lever. Drag farther from that point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Lift to level the wings and continue on the new heading. The plane then slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
 
-Tap to show **−**, **+** and your current speed. The buttons step to the next preset (**0.5×**, **1×** or **2×**). Speed changes affect only this phone. Each launch starts at **1×**. Music and stunts keep their timing.
+While you steer or use the lever, the plane flies faster than it does when nothing is running. About 30 seconds later it slows down again. Above **1×**, wind streaks past and the wing tips draw longer white trails. The engine and wind get louder too. The middle of the lever is **1×**, and each launch starts there. The speed affects only this phone. Music and stunts keep their timing.
+
+A tap shows the buttons for five seconds. Steering hides them.
 
 Pair once to bring over your home city and phone sound settings. Until a city arrives, the disabled home button reads **Set on Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and sound settings.
 
@@ -63,7 +66,7 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 ## Tap a plane for a stunt
 
-Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
+Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
 
 ## Photo mode
 

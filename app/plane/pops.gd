@@ -175,7 +175,7 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 		if h.held and i < heads.size() - 1: h.held = false; h.age = 0.01
 		if h.held:
 			if heads.size() == 1: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 1.0))
-			var spot: Vector3 = earth.at(star.s) + course * Vector3(sin(clock * 0.37) * 0.8, HIGH + sin(clock * 0.6) * 0.7, -h.hold)
+			var spot: Vector3 = earth.at(star.s) + course * Vector3(sin(clock * 0.37) * 0.8, HIGH + star.rise * 0.9 + sin(clock * 0.6) * 0.7, -h.hold)
 			spot = spot.lerp(home * Vector3(sin(clock * 0.37) * 0.8, HIGH, -h.hold - 9.0), aside)
 			# It drifts, but never out of the picture or under the lines at the top. Looking around does not move it.
 			var seen: Vector3 = home.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size

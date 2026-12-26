@@ -48,6 +48,8 @@ func _ready() -> void:
 func fly(plane: Node3D, away: float, delta: float) -> void:
 	# A plane that hurries to a storm cloud is heard too.
 	var speed := maxf(plane.now.engine, clampf(plane.speed / plane.Modes.ALL[plane.Modes.WORK].speed, 0.0, 1.0))
+	speed = maxf(speed + 0.35 * (plane.throttle - 1.0), 0.05) # Only the phone has a throttle.
+	var push := clampf(plane.throttle - 1.0, 0.0, 1.0)
 	var boost := 0.0
 	var rush := 0.0
 	if plane.stunt != "" and plane.stunt != "waggle":
@@ -59,5 +61,5 @@ func fly(plane: Node3D, away: float, delta: float) -> void:
 	pitch_scale = 0.65 + 0.52 * throttle
 	wind.pitch_scale = 0.8 + 0.3 * speed + 0.4 * rush
 	var gain: float = settings.gain("effects") * (1.0 - smoothstep(0.0, 0.8, away))
-	volume_linear = gain * MOTOR_GAIN * (0.13 + 0.27 * speed + 0.13 * boost) * (1.0 - 0.8 * stumble)
-	wind.volume_linear = gain * WIND_GAIN * (0.035 * speed + 0.32 * rush)
+	volume_linear = gain * MOTOR_GAIN * (0.13 + 0.27 * speed + 0.13 * boost) * (1.0 + push) * (1.0 - 0.8 * stumble)
+	wind.volume_linear = gain * WIND_GAIN * (0.035 * speed + 0.16 * push + 0.32 * rush)

@@ -36,8 +36,11 @@ var settings
 var heard := PackedByteArray() # What the Mac got for the current line.
 
 func _initialize() -> void:
+	# The shape of an iPhone, as a headless window is square. There the lever would cover some balloons.
+	root.content_scale_size = Vector2i(2596, 1200)
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	run.call_deferred()
-	create_timer(75.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
+	create_timer(85.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
 
 func until(what: Callable, seconds := 8.0) -> void:
 	var end := Time.get_ticks_msec() + seconds * 1000
@@ -65,6 +68,17 @@ func touch(at: Vector2) -> void:
 		event.position = at
 		root.push_input(event, true)
 
+# What Godot makes of a tap for the scene.
+func click(at: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.device = InputEvent.DEVICE_ID_EMULATION
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		root.push_input(e, true)
+
 func finger(index: int, at: Vector2, down: bool, canceled := false) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = index
@@ -83,6 +97,11 @@ func drag(index: int, at: Vector2) -> void:
 func hold(frames: int) -> void:
 	for i in frames: phone.flight_controls.step(phone, 1.0 / 30)
 
+# A place on the speed lever, from 0 at the bottom to 1 at the top.
+func lever(up: float) -> Vector2:
+	var box: Rect2 = phone.throttle.get_global_rect()
+	return Vector2(box.get_center().x, lerpf(box.end.y - phone.throttle.PAD, box.position.y + phone.throttle.PAD, up))
+
 func gestures() -> void:
 	var eye = phone.view.eye
 	var start := Vector2(500, 500)
@@ -94,43 +113,65 @@ func gestures() -> void:
 	air.balloon(10, phone.view.star)
 	var offset: Vector3 = earth.frame(distance).inverse() * air.balloons[0].node.position
 	var heading := func(): return rad_to_deg(initial.signed_angle_to(earth.frame(distance).x, normal))
+	var controls = phone.flight_controls
+	var star = phone.view.star
 	finger(0, start, true)
-	drag(0, start + Vector2(25, 25))
+	drag(0, start + Vector2(20, 20))
 	hold(15)
-	assert(phone.view.flight_speed == 1.0 and absf(heading.call()) < 0.01)
-	drag(0, start - Vector2(138, 138))
+	assert(star.stick == Vector2.ZERO and absf(heading.call()) < 0.01)
+	# Halfway between the dead zone and the full 200, then all the way, for half a second each.
+	drag(0, start - Vector2(108, 108))
 	hold(15)
-	assert(absf(heading.call() - 9.0) < 0.05 and phone.rate.text == "1.15×")
-	drag(0, start - Vector2(240, 240))
+	assert(absf(heading.call() - 11.25) < 0.05 and absf(controls.lift - 1.75) < 0.01)
+	phone.peek = Time.get_ticks_msec() + 5000
+	drag(0, start - Vector2(200, 200))
 	hold(15)
-	assert(phone.view.star.bank < 0 and absf(heading.call() - 27.0) < 0.05)
-	assert(phone.rate.text == "1.45×")
-	phone.peek = 0
+	assert(absf(heading.call() - 33.75) < 0.05 and absf(controls.lift - 5.25) < 0.01)
+	assert(star.stick == Vector2(-1, 1) and star.lift >= controls.lift and phone.peek == 0)
+	# The wings and the nose follow, and the speed is left alone.
+	var level: float = star.off.y
+	for i in 15: star.step(1.0 / 30, 1.0, false, null, star.Modes.FLY)
+	assert(star.bank < -0.6 and star.off.y > level + 1.0 and phone.view.flight_speed == 1.0)
+	assert((-star.basis.z).dot(star.position.normalized()) > 0.3)
+	distance = star.s; initial = earth.frame(distance).x; normal = earth.at(distance).normalized()
+	offset = earth.frame(distance).inverse() * air.balloons[0].node.position
+	# Past the end the neutral point comes along, so a turn back works at once.
+	drag(0, start - Vector2(500, 200))
+	drag(0, start - Vector2(200, 0))
 	hold(15)
-	assert(phone.peek > Time.get_ticks_msec() and absf(heading.call() - 45.0) < 0.05)
-	drag(0, start)
-	hold(15)
-	assert(absf(heading.call() - 45.0) < 0.05 and phone.rate.text == "1.75×")
-	drag(0, start + Vector2(240, 240))
+	assert(star.stick.x > 0.4 and star.stick.y == 0.0 and heading.call() > 5.0)
+	# Up stops at the ceiling. After lifting, the course stays and the plane sinks back.
+	drag(0, start - Vector2(300, 500))
+	hold(270)
+	assert(controls.lift == controls.FARTHEST)
+	finger(0, start - Vector2(300, 500), false)
+	var held: float = heading.call()
 	hold(30)
-	finger(0, start + Vector2(240, 240), false)
-	hold(30)
-	assert(absf(heading.call() - 9.0) < 0.05 and phone.rate.text == "1.15×")
-	touch(phone.slower.get_global_rect().get_center())
-	assert(phone.view.flight_speed == 1.0)
-	var end: Vector2 = phone.faster.get_global_rect().get_center()
-	finger(0, end - Vector2(0, 240), true)
-	drag(0, end)
-	hold(15)
-	finger(0, end, false)
-	assert(phone.rate.text == "0.7×")
-	touch(end)
-	assert(phone.view.flight_speed == 1.0)
+	assert(star.stick == Vector2.ZERO and absf(heading.call() - held) < 0.05 and absf(controls.lift - 10.5) < 0.01)
 	finger(0, start, true)
-	drag(0, start + Vector2(240, 240))
-	finger(0, start, false, true)
+	drag(0, start + Vector2(0, 200))
+	hold(270)
+	assert(controls.lift == -controls.FARTHEST)
+	finger(0, start + Vector2(0, 200), false, true)
+	hold(270)
+	assert(star.stick == Vector2.ZERO and star.lift > -controls.FARTHEST)
+	# One finger on the lever and another that flies. Neither takes over the other.
+	finger(0, lever(0.5), true)
+	drag(0, lever(1.0) + Vector2(400, 0))
+	finger(1, start, true)
+	drag(1, start + Vector2(200, 0))
 	hold(15)
-	assert(absf(heading.call() - 9.0) < 0.05 and phone.view.flight_speed == 1.0)
+	assert(star.stick == Vector2(1, 0) and controls.speed == 2.0 and phone.view.flight_speed > 1.9 and not eye.moved)
+	finger(0, lever(1.0), false)
+	hold(15)
+	assert(star.stick == Vector2(1, 0) and phone.view.flight_speed == 2.0)
+	drag(1, start)
+	finger(1, start, false)
+	touch(lever(0.52))
+	assert(phone.peek == 0) # Neither brings up the buttons.
+	hold(30)
+	assert(phone.view.flight_speed == 1.0 and star.stick == Vector2.ZERO)
+	held = heading.call()
 	assert(not eye.moved)
 	assert(earth.stops[0] == air.balloons[0].node.position)
 	assert(offset.distance_to(earth.frame(distance).inverse() * earth.stops[0]) < 0.01)
@@ -148,7 +189,7 @@ func gestures() -> void:
 	drag(0, Vector2(400,100))
 	hold(15)
 	finger(0, Vector2(400,100), false)
-	assert(eye.want.z < before.z and absf(heading.call() - 9.0) < 0.05 and phone.view.flight_speed == 1.0)
+	assert(eye.want.z < before.z and absf(heading.call() - held) < 0.05 and controls.lift == 0.0)
 	eye.home()
 
 func run() -> void:
@@ -177,19 +218,18 @@ func run() -> void:
 	assert(marks.SIZE * marks.scale.y >= phone.view.foot.get_theme_font_size("font_size"))
 	await until(func(): return phone.is_processing() and mac.address != "")
 	if OS.get_environment("OLD_PHONE") == "":
-		touch(Vector2(250, 350))
-		await until(func(): return phone.speed_row.visible and phone.slower.size.x > 90 and phone.view.music.volume_linear > 0 and phone.view.music.playing)
-		assert(phone.go_home.disabled and phone.go_home.text == "Set on Mac")
-		assert(phone.rate.text == "1×" and not bar.live.visible)
-		touch(phone.slower.get_global_rect().get_center())
-		assert(phone.slower.disabled and phone.rate.text == "0.5×", str(phone.slower.get_global_rect(), phone.rate.text))
-		await until(func(): return phone.view.star.speed < 0.46 and phone.view.awake > 0.98)
-		touch(phone.faster.get_global_rect().get_center())
-		touch(phone.faster.get_global_rect().get_center())
-		assert(phone.faster.disabled and phone.rate.text == "2×")
-		await until(func(): return phone.view.star.speed > 1.5)
+		touch(Vector2(400, 350))
+		await until(func(): return phone.go_home.visible and phone.throttle.visible and phone.view.music.volume_linear > 0 and phone.view.music.playing)
+		assert(phone.go_home.disabled and phone.go_home.text == "Set on Mac" and not bar.live.visible)
+		touch(lever(0.0))
+		await until(func(): return phone.view.flight_speed == 0.5 and phone.view.awake > 0.98)
+		await until(func(): return absf(phone.view.star.speed - 2.0) < 0.2)
+		touch(lever(1.0))
+		await until(func(): return phone.view.star.speed > 6.0, 1.0)
 		assert(phone.view.music.pitch_scale == 1.0)
-		touch(phone.slower.get_global_rect().get_center())
+		await until(func(): return phone.wind.emitting and phone.view.star.tips[0][-1][1].a > 0.7)
+		touch(lever(0.5))
+		await until(func(): return phone.view.flight_speed == 1.0 and not phone.wind.emitting and not phone.wind.visible)
 		await gestures()
 		phone.peek = 0
 	await connect_phone()
@@ -257,7 +297,22 @@ func run() -> void:
 	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Said by the other"))
 	assert(phone.view.star == incoming and incoming.app == next_agent)
 	await until(func(): return not original.visible)
+	# A tap on another working plane follows it through a stunt, and the lead before it stays in the formation.
+	mac.forward("turn.started", {"app":color, "turn":"second"})
+	await until(func(): return phone.view.act.turns.size() == 2 and phone.view.planes.any(func(p): return p != incoming and p.turn != null and p.here == 1.0))
+	var wing = phone.view.planes.filter(func(p): return p != incoming and p.turn != null)[0]
+	assert(phone.view.star == incoming)
+	await until(func(): return incoming.stunt == "" and wing.stunt == "" and wing.pending == "" and absf(wing.s - phone.view.star.s) > 3.0)
+	click(phone.view.eye.unproject_position(wing.body.global_position))
+	await until(func(): return phone.view.star == wing, 1.0)
+	assert((wing.requested or wing.stunt != "") and incoming.place != Vector3.ZERO and wing.place == Vector3.ZERO)
+	await until(func(): return wing.stunt != "", 1.0)
+	await create_timer(3.0).timeout
+	assert(phone.view.star == wing and incoming.visible and incoming.turn != null)
+	mac.forward("turn.finished", {"app":color, "turn":"second", "outcome":"completed"})
+	await until(func(): return phone.view.star == incoming)
 	mac.forward("turn.finished", {"app":next_agent, "turn":"busy", "outcome":"completed"})
+	phone.peek = 0
 	await until(func(): return phone.view.act.turns.is_empty())
 	mac.headline("", [])
 
@@ -306,14 +361,12 @@ func run() -> void:
 	await until(func(): return phone.view.foot.text.contains("Flying home to Montreal"))
 	await until(func(): return phone.view.star.stunt == "victory_roll")
 	finger(0, Vector2(500, 500), true)
-	drag(0, Vector2(510, 260))
-	await until(func(): return phone.view.flight_speed > 1.05)
+	drag(0, Vector2(510, 300))
+	await until(func(): return phone.view.star.lift > 1.0)
 	assert(phone.view.homing)
 	drag(0, Vector2(740, 500))
 	await until(func(): return not phone.view.homing)
 	finger(0, Vector2(740, 500), false)
-	touch(phone.slower.get_global_rect().get_center())
-	assert(phone.view.flight_speed == 1.0)
 	await until(func(): return phone.view.star.stunt == "")
 	assert(phone.view.earth.city == Vector3.ZERO and not phone.view.homing)
 	assert(phone.go_home.text == "Fly home" and not phone.view.foot.text.contains("city") and not phone.view.foot.text.contains("home"))
@@ -361,7 +414,7 @@ func run() -> void:
 	drag(0, Vector2(700, 300))
 	hold(15)
 	finger(0, Vector2(700, 300), false)
-	assert(phone.view.eye.moved and phone.view.flight_speed == 1.0)
+	assert(phone.view.eye.moved and phone.view.star.stick == Vector2.ZERO)
 	phone.view.eye.home()
 	assert(phone.view.photo and not phone.go_home.is_visible_in_tree() and not bar.is_visible_in_tree())
 	mac.headline("Still watching", [])
@@ -390,7 +443,7 @@ func run() -> void:
 	assert(air.get_children().any(func(n): return n is CPUParticles3D and n.emitting and n.global_position.is_equal_approx(center)))
 
 	# Two taps on the sky bring a balloon. A tap on it tells what is not committed yet, with the last file if tool labels show.
-	var sky := Vector2(200, 300)
+	var sky := Vector2(420, 300)
 	var ToolLabel = load("res://common/tool_label.gd")
 	reader.labels = true; ToolLabel.on = true
 	mac.forward("turn.started", {"app":"claude", "turn":"edits"})
@@ -586,9 +639,9 @@ func offline_flight() -> void:
 	assert(phone.save_pair())
 	await until(func(): return phone.settings.read("music") == 65 and phone.view.city.given.size() == 3)
 	phone.peek = Time.get_ticks_msec() + 5000
-	await until(func(): return phone.speed_row.visible and not phone.go_home.disabled)
-	touch(phone.faster.get_global_rect().get_center())
-	assert(phone.view.flight_speed == 2.0)
+	await until(func(): return phone.go_home.visible and not phone.go_home.disabled)
+	touch(lever(1.0))
+	await until(func(): return phone.view.flight_speed == 2.0)
 	phone.lost()
 	assert(not phone.status_bar.live.visible and not phone.voice.opened)
 	await until(func(): return phone.go_home.visible and not mac.paired)

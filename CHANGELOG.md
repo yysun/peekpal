@@ -6,9 +6,12 @@
 
 - **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for as long as its headline is up. Replays and the iPhone show them too.
 - **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
+- **Choose the plane to follow.** Click another working plane in live Plane, or tap it on iPhone. It becomes the lead, does a solo stunt and keeps the camera while it works.
+- **Climb and dive on iPhone.** Drag up or down to raise or lower the nose. A lever at the left edge now sets the speed and replaces the **−** and **+** buttons. You can use it while another finger steers. Above **1×**, wind rushes past the plane and the engine gets louder.
 
 ### Changed
 
+- **Steering on iPhone responds faster.** The planes bank more, turning back works at once, and a new speed takes hold in under half a second. Buttons no longer appear while you steer.
 - When a message arrives in Plane, the light that crosses the headline is now a slanted white glint with a gold edge.
 - In Plane, clouds fade out as you zoom away, so nothing covers the globe from space.
 - **Ollama headlines prioritize the latest agent update.** PeekPal keeps the previous story for topic matching. It no longer reads the project README for summaries or generates a project description. Existing headlines and topics still load.

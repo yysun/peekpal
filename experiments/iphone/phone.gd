@@ -17,17 +17,15 @@ var forget := Button.new()
 var reconnect := Button.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
 var go_home := Button.new()
-const SPEEDS := [0.5, 1.0, 2.0]
-var speed_row := HBoxContainer.new()
-var slower := Button.new()
-var faster := Button.new()
-var rate := Label.new()
+var throttle := preload("res://plane/phone_throttle.gd").new()
+var wind := preload("res://plane/phone_wind.gd").new()
 var photo := Button.new()
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
 var can_count := false # The Mac answers "changes".
-var peek := 0 # Until then the buttons show while live, after a tap.
+var peek := 0 # Until then the buttons show, after a tap.
+var pressed_at := Vector2.INF
 var cache := ""
 var token := ""
 var ping := 0
@@ -60,6 +58,8 @@ func _ready() -> void:
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
 	add_child(view)
+	wind.view = view
+	add_child(wind)
 	view.eye.set_process_unhandled_input(false) # Native phone touches own orbit and pinch.
 	view.cues.reading = func(): return voice.started
 	# iOS system fallback lacks glyph outlines for the 3D letters.
@@ -131,23 +131,18 @@ func _ready() -> void:
 		one[0].offset_right = one[1] + 340
 		one[0].offset_top = -170
 		one[0].offset_bottom = -48
-	layer.add_child(speed_row)
-	speed_row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	speed_row.offset_left = -880
-	speed_row.offset_right = -540
-	speed_row.offset_top = -316
-	speed_row.offset_bottom = -194
-	for control in [slower, rate, faster]:
-		speed_row.add_child(control)
-		control.add_theme_font_size_override("font_size", 38)
-		control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	slower.text = "−"
-	faster.text = "+"
-	slower.pressed.connect(change_speed.bind(-1))
-	faster.pressed.connect(change_speed.bind(1))
-	set_speed(1.0)
-	speed_row.hide()
+	layer.add_child(throttle)
+	throttle.font = view.thin
+	throttle.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	throttle.offset_left = 130 # Clear of the notch.
+	throttle.offset_right = 290
+	throttle.offset_top = -330
+	throttle.offset_bottom = 330
+	throttle.moved.connect(func(speed):
+		pressed_at = Vector2.INF # Setting the speed is no tap either.
+		flight_controls.speed = speed
+		view.idle = 0.0
+		view.piloted = flight_controls.PILOTED)
 	layer.add_child(photo)
 	photo.text = "Photo"
 	photo.add_theme_font_size_override("font_size",38)
@@ -171,19 +166,6 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		view.display_headline("")
 	set_process(true)
-
-func change_speed(delta: int) -> void:
-	# Step from the displayed speed, including between presets after a drag.
-	var current := snappedf(view.flight_speed, 0.01)
-	if delta > 0: set_speed(1.0 if current < 1.0 else SPEEDS.back())
-	else: set_speed(1.0 if current > 1.0 else SPEEDS.front())
-
-func set_speed(value: float) -> void:
-	view.flight_speed = clampf(value, SPEEDS.front(), SPEEDS.back())
-	var current := snappedf(view.flight_speed, 0.01)
-	rate.text = String.num(current, 2).trim_suffix(".0") + "×"
-	slower.disabled = current <= SPEEDS.front()
-	faster.disabled = current >= SPEEDS.back()
 
 # Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
 func restore() -> void:
@@ -270,6 +252,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		suspended = true
 		flight_controls.cancel()
+		throttle.cancel()
 		if is_node_ready(): lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		suspended = false
@@ -350,14 +333,18 @@ func discover(now: int) -> void:
 func footer() -> void:
 	pass
 
-# The buttons appear in the next frame, so this tap cannot press them.
+# A tap shows the buttons, a drag does not. They appear in the next frame, so this tap cannot press them.
 func _input(e: InputEvent) -> void:
-	if (e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT)) and e.pressed:
-		peek = Time.get_ticks_msec() + 5000
+	if e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
+		if e.pressed: pressed_at = e.position
+		elif e.position.distance_to(pressed_at) <= flight_controls.TAP: peek = Time.get_ticks_msec() + 5000
 
 	if e is InputEventScreenDrag:
+		if e.position.distance_to(pressed_at) > flight_controls.TAP: pressed_at = Vector2.INF # No tap, even if it comes back.
+		throttle.drag(e)
 		flight_controls.drag(e, view)
 	elif e is InputEventScreenTouch and not e.pressed:
+		throttle.release(e.index)
 		flight_controls.release(e, view)
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -377,8 +364,8 @@ func _process(dt: float) -> void:
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
-	speed_row.visible = candidate == "" and now < peek
-	go_home.visible = speed_row.visible
+	throttle.visible = candidate == ""
+	go_home.visible = candidate == "" and now < peek
 	go_home.disabled = view.city.given.is_empty() and not view.homing
 	photo.visible = state == "watching" and now < peek
 	# With no replay strip, the footer can use the space left by the hidden buttons.
