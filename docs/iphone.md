@@ -1,12 +1,12 @@
 # Watch PeekPal on your iPhone
 
-After setup, double-click **PeekPal.app** on the Mac and open **PeekPal** on your iPhone. The Mac window watches one workspace. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
+Run `npx github:yysun/peekpal` in your workspace on the Mac and open **PeekPal** on your iPhone. The Mac window watches one workspace. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
 
 ## First flight
 
-1. Use the Phase 4 builds on both devices. If you already have the Finder shortcut and the signed iPhone app, skip the [developer setup](#developer-setup). An older desktop installation can still open a window without a Pair button.
+1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
-3. Open the Mac shortcut for the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Another worktree has its own pairing.
+3. On the Mac, run `npx github:yysun/peekpal` in the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Another worktree has its own pairing.
 4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone in landscape and tap **Connect**. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.
@@ -28,7 +28,7 @@ flowchart LR
   P -->|After drawing a frame| W
 ```
 
-The Mac reads local activity from eligible sessions in the selected folder. Its existing reader also checks Git. The sharing code rebuilds a small event with temporary identifiers. The phone animates that event locally. No video stream, browser, Node.js bridge or extra model is involved. The regular skill launcher can still use Node to start the desktop app.
+The Mac reads local activity from eligible sessions in the selected folder. Its existing reader also checks Git. The sharing code rebuilds a small event with temporary identifiers. The phone animates that event locally. No video stream, browser, Node.js bridge or extra model is involved. The desktop launcher uses Node.js only on the Mac.
 
 | New activity | What to look for in Plane |
 | --- | --- |
@@ -56,7 +56,7 @@ The two taps also turn the camera back behind the plane.
 
 White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
 
-While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](skill.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 
@@ -82,9 +82,9 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](skill.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
+In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
 
-The bottom line on the phone names the track it is playing, for example **Live · Workspace · ♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](skill.md#switch-views) lists all nine names.
+The bottom line on the phone names the track it is playing, for example **Live · Workspace · ♪ Side Street**. The name goes away when the phone's music is muted or its volume is zero. The [track table](guide.md#switch-views) lists all nine names.
 
 Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read headlines** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 
@@ -121,7 +121,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The Finder trial uses `experiments/iphone/.run/preferences`. The standard launcher normally uses `~/.peekpal`. Keep using the same launcher and folder. The iPhone stores the certificate and credential under the app's Library/Application Support. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 
@@ -141,7 +141,7 @@ sequenceDiagram
   M->>P: Current status, visible headline and new events
 ```
 
-- **After a Mac restart**, reopen the same shortcut. No login item runs. Either device can open first. There is no 30-minute session limit.
+- **After a Mac restart**, run the same command in the same workspace. No login item runs. Either device can open first. There is no 30-minute session limit.
 - **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. After 90 seconds without activity the camera shows the whole Earth. It returns behind the plane on reconnect. Missed events do not replay.
 ### Force a fresh connection
 
@@ -163,11 +163,11 @@ Both actions keep your saved pairing. Look for **Live · Workspace** and the cur
 | Symptom | Check |
 | --- | --- |
 | No music or engine | Check **Settings → Sound** on the paired Mac, including Mute and Main. Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
-| Looking for PeekPal | Tap **Connect** at bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If another window has no button, open the generated Finder shortcut. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
+| Looking for PeekPal | Tap **Connect** at bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
 | Waiting for activity | Open a Codex Desktop or Claude Code chat in that exact folder. A nested folder is a separate workspace. |
 | Multiple accounts | The Mac reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the Mac. |
 | Mac source unavailable | Check access to local session files on the Mac. |
-| Reopen PeekPal | Sharing changed in another window. Close the stale window and use the original one or reopen the shortcut. |
+| Reopen PeekPal | Sharing changed in another window. Close the stale window and use the original one or rerun the command in the original workspace. |
 | Ports in use | Stop sharing in the other window. Only one active workspace can use the ports. |
 | Reconnecting after changing builds or losing a pairing file | Reopen the original workspace and history folder. If either identity is lost, forget on both sides and pair again. |
 | Could not save | Check disk space and folder ownership. A session-only pairing can require pairing again. Verify a stop was saved before relying on it across launches. |
@@ -192,10 +192,9 @@ cd experiments/iphone
 export PHONE='your-device-identifier' TEAM='your-team-id'
 ./stage.sh
 ./build.sh
-./finder.sh /absolute/path/to/your/codex/workspace
 ```
 
-Open the generated **PeekPal.app** in this directory. Put an alias in the Dock or Finder for daily use. The shortcut references this checkout and the selected folder by absolute path. Keep both in place. Rebuild the shortcut after moving either. The generated app, credentials and build outputs stay out of Git. The native phone entry point is [phone.gd](../experiments/iphone/phone.gd). The Mac integration lives in [common/iphone](../skills/peekpal/common/iphone/).
+Return to [First flight](#first-flight) to connect the phone. The native phone entry point is [phone.gd](../experiments/iphone/phone.gd). The Mac integration lives in [common/iphone](../app/common/iphone/).
 
 For developer verification, quit sharing viewers first. Run these from the staged experiment directory on a trusted test network. The test drives two local Godot windows and advertises a disposable workspace.
 

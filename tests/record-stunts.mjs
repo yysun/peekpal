@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 
 const dir = resolve(import.meta.dirname, '../recordings')
 mkdirSync(dir, { recursive: true })

@@ -21,7 +21,7 @@ Run Godot headless when the check does not need a visible window. Track the proc
    - `docs/`: the guides the READMEs link to.
    - `.docs/README.md`: an accurate row, status and link for each area, and removed paths under "Older paths". Leave the dated records as they are.
 4. Run `npm test` and `npm run test:e2e`. Stop if either fails. Report skipped tests and anything not tried on a real device, such as Windows or an iPhone.
-5. Set the version in `package.json`, `skills/peekpal/SKILL.md` and the pinned example in `docs/skill.md`. Rename "Unreleased" to `## X.Y.Z - YYYY-MM-DD`.
+5. Set the version in `package.json` and the pinned example in `docs/guide.md`. Rename "Unreleased" to `## X.Y.Z - YYYY-MM-DD`.
 6. Commit as `chore: release X.Y.Z`, then tag it with `git tag -a X.Y.Z -m "PeekPal X.Y.Z"`. Tags have no `v`.
 7. Show the user the version, changelog and test results. After they approve, run `git push --atomic origin main X.Y.Z`.
 8. Create the GitHub release from that changelog section with `gh release create X.Y.Z --verify-tag --title "PeekPal X.Y.Z" --notes-file <file>`.

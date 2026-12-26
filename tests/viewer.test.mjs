@@ -6,13 +6,13 @@ import { mkdirSync, readFileSync, writeFileSync, symlinkSync, unlinkSync, rename
 import { join, dirname } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from './story-home.js'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 
 for (const custom of [true, false]) test('project sessions with ' + (custom ? 'CODEX_HOME' : 'default home'), {timeout:60000}, async t => {
   const { home, project, env, chat, event, user, agent } = storyHome(t)
   if (!custom) delete env.CODEX_HOME
-  const skill = join(home, 'installed peekpal')
-  install(skill)
+  const app = join(home, 'installed peekpal')
+  install(app)
   const target = join(project,'my web')
   mkdirSync(target)
   const alias = join(home,'alias')
@@ -29,7 +29,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
     writeFileSync(skipped.file,lines.join('\n'))
   }
   const viewer = spawn(godot,
-    ['--headless','--path',skill,'--log-file',join(home,'viewer.log'),'--','--project='+target],{env})
+    ['--headless','--path',app,'--log-file',join(home,'viewer.log'),'--','--project='+target],{env})
   const closed = new Promise(resolve => viewer.on('close',resolve))
   t.after(async () => { viewer.kill(); await closed })
   let out = ''
@@ -75,8 +75,8 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
 
 test('packaged replay controls filter time and workspace', {timeout:30000}, async t => {
   const {home, project, env, chat, event, agent} = storyHome(t)
-  const skill = join(home, 'peekpal')
-  install(skill)
+  const app = join(home, 'peekpal')
+  install(app)
   const context = JSON.stringify({type:'turn_context',payload:{model:'gpt-6.3-astra'}})+'\n'
   const usage = event('token_count',{turn_id:undefined,info:{
     total_token_usage:{total_tokens:15000},
@@ -89,9 +89,9 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
     writeFileSync(file,readFileSync(file,'utf8').replace(/"timestamp":"[^"]+"/g, '"timestamp":"'+timestamp+'"'))
   }
   chat(agent('Elsewhere')+event('task_complete'),join(project,'nested'))
-  execFileSync(godot,['--headless','--path',skill,'--import'],{env,stdio:'pipe',timeout:30000})
+  execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
   const viewer = spawn(godot,
-    ['--headless','--path',skill,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--','--project='+project],
+    ['--headless','--path',app,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--','--project='+project],
     {env,timeout:20000})
   let output = ''
   viewer.stdout.on('data', bytes => {
@@ -116,8 +116,8 @@ test('Plane tracks linked worktrees while narration stays in the current project
   const watched = join(project,'watched')
   mkdirSync(watched)
   chat(agent('Checking the flight path.'),watched)
-  const skill = join(home, 'peekpal')
-  install(skill)
+  const app = join(home, 'peekpal')
+  install(app)
   const git = (cwd, ...args) => execFileSync('/usr/bin/git', ['-c','user.name=Fixture','-c','user.email=fixture@example.org', ...args], {cwd,env,stdio:'pipe'})
   const commit = (cwd, name, ...args) => {
     writeFileSync(join(cwd,'file'),name+'\n')
@@ -126,8 +126,8 @@ test('Plane tracks linked worktrees while narration stays in the current project
   }
   git(project,'init','-b','main')
   const other = join(home,'linked worktree')
-  execFileSync(godot,['--headless','--path',skill,'--import'],{env,stdio:'pipe',timeout:30000})
-  const viewer = spawn(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project='+watched],{env,timeout:75000})
+  execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
+  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project='+watched],{env,timeout:75000})
   t.after(() => viewer.kill())
   let output = ''
   viewer.stdout.on('data', bytes => {

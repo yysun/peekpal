@@ -9,9 +9,9 @@ for role in mac phone; do
   if [[ -d $dir ]]; then mv "$dir" "$(mktemp -d /private/tmp/peekpal-stage.XXXXXX)/$role"; fi
   mkdir "$dir"
   if [[ $role = mac ]]; then
-    cp -R ../../skills/peekpal/. "$dir/"
+    cp -R ../../app/. "$dir/"
   else
-    cp -R ../../skills/peekpal/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
+    cp -R ../../app/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
     cp -R fonts "$dir/"
     cp phone.gd "$dir/"
     sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"

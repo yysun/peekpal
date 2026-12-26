@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome } from './story-home.js'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 
 test('settings work in every view, last for all projects and survive a damaged file', { timeout: 90000 }, t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills'), file = join(folder, 'settings.json')

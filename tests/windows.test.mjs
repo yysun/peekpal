@@ -5,25 +5,25 @@ import { execFileSync } from 'node:child_process'
 import { linkSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 import { storyHome } from './story-home.js'
 
 test('Windows paths and scanner output in Godot', { skip: process.platform === 'win32' && !process.env.GODOT }, t => {
   const { home, env } = storyHome(t)
-  const app = join(home, 'skill')
+  const app = join(home, 'app')
   install(app)
   const out = execFileSync(godot, ['--headless','--path',app,'--script',join(import.meta.dirname,'windows_test.gd')],
     { env, encoding:'utf8', timeout:10000 })
   assert.match(out, /windows protocol passed/)
 })
 
-test('Windows skill deployment, waiting, live activity, switching and mixed accounts',
+test('Windows app deployment, waiting, live activity, switching and mixed accounts',
   { skip: process.platform !== 'win32', timeout:480000 }, async t => {
     const cleanup = []
     const { home, root, chat, user, event, claudeChat, claudeUser, claudeHome } = storyHome({after: fn => cleanup.push(fn)})
     const project = join(home,'my project')
     mkdirSync(project)
-    const app = join(home,'installed skill')
+    const app = join(home,'installed app')
     install(app)
     const env = { ...process.env, LOCALAPPDATA:home, CODEX_HOME:root, CLAUDE_CONFIG_DIR:claudeHome, PEEKPAL_HOME:join(home,'history') }
     const launch = (...args) => execFileSync(process.execPath,[join(app,'scripts/live.mjs'),...args],

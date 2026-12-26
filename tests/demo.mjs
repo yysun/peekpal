@@ -5,9 +5,9 @@ import { once } from 'node:events'
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 import { storyHome } from './story-home.js'
-import { equip, slashes } from '../skills/peekpal/scripts/runtime.mjs'
+import { equip, slashes } from '../app/scripts/runtime.mjs'
 
 // Replay the eight operations from the original Godot E2E through the real session reader.
 function sampleStories({ project, claudeChat, claudeUser, claudeRow, claudeSays }) {
@@ -51,7 +51,7 @@ async function run() {
   const cleanup = []
   const fixture = storyHome({ after: fn => cleanup.push(fn) })
   const { home, project, env } = fixture
-  const app = join(home, 'skill'), log = join(home, 'viewer.log')
+  const app = join(home, 'app'), log = join(home, 'viewer.log')
   const git = (...args) => execFileSync('git', ['-c', 'user.name=Demo', '-c', 'user.email=demo@localhost', ...args], { cwd: project, env })
   let viewer, closed, stopped = false
   const output = () => { try { return readFileSync(log, 'utf8') } catch { return '' } }

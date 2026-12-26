@@ -1,52 +1,64 @@
-# Docs index
+# PeekPal documentation
 
-Code is the truth for behavior. Dated records under `reqs/`, `plans/` and `done/`, and the specs in `tests/`, are history: confirm their rules against the code and the living docs below.
+Run `npx github:yysun/peekpal` in the exact workspace you want to watch. You can ask Codex Desktop or Claude Code to run the same command. It fetches GitHub’s `main`. To try local changes, run `npm run dev:godot` from the checkout.
 
-PeekPal is one Godot app with a Node launcher, in `skills/peekpal/`. It runs as an agent skill or through `npx`.
+All paths below start at the repository root. [tests/](../tests/) contains the executable tests. The records in `.docs/reqs/`, `.docs/plans/`, `.docs/done/` and `.docs/tests/` describe earlier decisions. Check current behavior against the code and guides below.
 
-## Overview
+## Desktop
 
-| Area | Covers | Living doc | Status |
+| Area | Covers | Guide | Status |
 |---|---|---|---|
-| Overview | What PeekPal is, the four views, installation, first use, privacy | [README](../README.md), [简体中文](../README.zh-CN.md) | current |
+| Quick start | Requirements, first launch, four views and privacy | [English](../README.md), [简体中文](../README.zh-CN.md) | current |
+| Launch and packaging | [package.json](../package.json) exposes [app/scripts/live.mjs](../app/scripts/live.mjs). The launcher sets up Godot and opens or focuses the workspace window. | [Run with npx](../docs/guide.md#from-a-terminal), [launcher reference](../docs/reference.md#desktop-launcher) | current |
+| Windows x64 | Native paths, Godot verification and file access · `app/scripts/runtime.mjs`, `app/inventory.cs`, `app/common/windows.gd` | [Windows requirements](../docs/reference.md#windows-x64-preview) | preview, native test pending |
+| Session readers | Workspace and account checks, Codex and Claude Code log translation, shared privacy rules · `app/common/session.gd`, `app/common/codex_log.gd`, `app/common/claude_log.gd`, `app/common/agent_log.gd` | [Eligible chats](../docs/guide.md#what-you-see), [message visibility](../docs/guide.md#your-messages-on-screen) | current |
+| Live views and replay | View switching, Git effects, usage and replay · `app/common/host.gd`, `app/common/commit_watch.gd`, `app/common/usage.gd`, `app/common/replay.gd` | [Views](../docs/guide.md#switch-views), [replay](../docs/guide.md#replay) | current |
+| Flight and sound | Stunts, airshow, engine, wind and event sounds · `app/plane/stunts.gd`, `app/plane/modes.gd`, `app/plane/engine.gd`, `app/plane/cues.gd` | [Plane controls and sound](../docs/guide.md#switch-views) | current |
+| Soundtrack | Nine tracks across three sets. Both other sets play before a set repeats. · `app/plane/music.gd` | [Orchestral](../docs/orchestral.md), [Jazz Funk](../docs/jazz-funk.md), [Retro Synth](../docs/retro-synth.md) | current |
+| Cities | City labels, home selection and time-zone defaults · `app/plane/city_marks.gd`, `app/plane/city.gd`, `app/plane/main.gd` | [Fly home](../docs/guide.md#fly-home), [idle flight](../docs/guide.md#idle-flight) | current |
+| Settings | Controls, volumes, message visibility and saved preferences · `app/common/settings.gd`, `app/common/settings_screen.gd`, `app/common/choice.gd` | [Settings](../docs/guide.md#settings) | current |
+| Local headlines | Optional Ollama summaries, data sent and saved stories by project and account · `app/common/ollama.gd`, `app/common/story*.gd` | [Local headlines](../docs/guide.md#local-headlines) | current |
+| Spoken headlines | System voices, Kokoro, Qwen and the shared voice server · `app/common/speech.gd`, `app/common/voices.gd`, `app/scripts/voice_server.py` | [Voice setup and privacy](../docs/guide.md#spoken-headlines) | current |
 
-## Skill · `skills/peekpal/`, `skill-tests/`
+## Development and release
 
-| Area | Covers | Living doc | Status |
+| Area | Covers | Guide | Status |
 |---|---|---|---|
-| Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `scripts/live.mjs`, `scripts/runtime.mjs`, `inventory.cs` | [Skill](../docs/skill.md) | current |
-| Flight and sound | Plane stunts and airshow, one table for idle, work and show, engine, wind, [four short sounds](done/2026/12/25/plane-sounds.md), scores that follow activity in every live view · `plane/modes.gd`, `plane/stunts.gd`, `plane/engine.gd`, `plane/music.gd`, `plane/cues.gd`, `common/host.gd` | [Switch views](../docs/skill.md#switch-views) | current |
-| Soundtrack | Nine tracks across three sets, equal startup odds and two-set cooldown · `plane/music.gd` | [Orchestral](../docs/orchestral.md), [Jazz Funk](../docs/jazz-funk.md), [Retro Synth](../docs/retro-synth.md) | current |
-| Cities | City dots and labels, home marker, idle flight and Fly home · `plane/city_marks.gd`, `plane/city.gd`, `plane/main.gd` | [Fly home](../docs/skill.md#fly-home) | current |
-| Settings | Home city picker and time-zone default, volumes, headline language, which messages show, key list, what is saved · `common/settings.gd`, `common/settings_screen.gd`, `plane/city.gd` | [Settings](../docs/skill.md#settings) | current |
-| Local headlines | Optional Ollama stories from Codex and Claude Code chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
-| Spoken headlines | Kokoro, Qwen and system voices, the shared voice server, setup, privacy · `common/speech.gd`, `common/served_voice.gd`, `common/streamed_sound.gd`, `common/voices.gd`, `scripts/voice_server.py` | [Spoken headlines](../docs/skill.md#spoken-headlines) | current |
-| Terminal command | `npx github:yysun/peekpal`, versions · root `package.json`, `scripts/live.mjs` | [From a terminal](../docs/skill.md#from-a-terminal) | current |
-| Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests, stunt recording · `skill-tests/` | [Development](../docs/skill.md#development), [Record the Plane stunts](../docs/reference.md#record-the-plane-stunts) | current |
+| Local development | Edit [app/](../app/) directly. Run the demo, restart on save or record Plane stunts. | [Development](../docs/guide.md#development), [stunt recording](../docs/reference.md#record-the-plane-stunts) | current |
+| Verification | `npm test` includes the [packaged npx command](../tests/package.test.mjs) and [reader fixtures](../tests/reader.test.mjs). `npm run test:e2e` checks [all four views](../tests/e2e.mjs). | [Test instructions](../docs/guide.md#development) | current |
+| Release | Versioning, approval, tags and installation checks. Pushing `main` releases the desktop app. | [Release process](../AGENTS.md#release), [changelog](../CHANGELOG.md) | current |
 
-## Experiments
+## iPhone
 
-| Area | Covers | Living doc | Status |
+| Area | Covers | Guide | Status |
 |---|---|---|---|
-| iPhone | Native Wi-Fi trial, manual stunts, flight home, uncommitted changes, music and spoken headlines · `experiments/iphone/`, `common/iphone/` | [Pair iPhone, reconnect and control audio](../docs/iphone.md) | current |
+| Mac pairing | Start PeekPal with `npx`, then choose **Pair iPhone**. Sharing and reconnect logic live in [app/common/iphone/](../app/common/iphone/). | [First flight](../docs/iphone.md#first-flight), [pairing storage](../docs/iphone.md#what-the-code-protects) | current |
+| iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally and receives activity over Wi-Fi. | [Developer setup](../docs/iphone.md#developer-setup), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
 
 ## Older paths
 
-Dated records keep the paths of their time. The server, its CLI and its four viewers were removed after 1.0.0 on 24 December 2026, because the skill does the same work without them. Tag `1.0.0` has their code and documents.
+Dated records keep their original paths. The [unreleased changes](../CHANGELOG.md#unreleased) remove the skill. Existing settings, stories and pairing files still use `~/.peekpal/skills/` by default.
+
+The server, its CLI and its four viewers were removed after 1.0.0 on 24 December 2026, because the desktop app does the same work without them. Tag `1.0.0` has their code and documents.
 
 | In the records | Now |
 |---|---|
-| `skills/peekpal/location/` | macOS and Windows location helpers removed in 3.2.0. See [Home settings](../docs/skill.md#settings) |
-| `skills/peekpal/plane/` tracks `WindowSeat.ogg`, `GreenLights.ogg`, `JazzAirshow.ogg` | retired in 3.2.0. See the [current soundtrack](../docs/skill.md#switch-views) |
+| `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | Ask the agent to [run the npx command](../README.md#use-it-from-your-agent) |
+| `skills/peekpal/` | [app/](../app/). The skill manifest and agent metadata were removed. |
+| `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |
+| `experiments/iphone/finder.sh`, `host.sh`, `pair.sh` | Start the Mac viewer with `npx github:yysun/peekpal` and [reuse a trial pairing](../docs/iphone.md#what-the-code-protects) if needed |
+| `skill-tests/`, `docs/skill.md` | `tests/`, [Guide](../docs/guide.md) |
+| `skills/peekpal/location/` | macOS and Windows location helpers removed in 3.2.0. See [Home settings](../docs/guide.md#settings) |
+| `skills/peekpal/plane/` tracks `WindowSeat.ogg`, `GreenLights.ogg`, `JazzAirshow.ogg` | retired in 3.2.0. See the [current soundtrack](../docs/guide.md#switch-views) |
 | `server/`, or before 1.0.0 `bin/`, `src/`, `prompts/`, `test/`, `e2e/`, `fixtures/` | removed |
-| `clients/`, or before 1.0.0 `godot/`, `godot-space/`, `godot-kart/`, `godot-plane/` | removed. The same views are in `skills/peekpal/` |
+| `clients/`, or before 1.0.0 `godot/`, `godot-space/`, `godot-kart/`, `godot-plane/` | removed. The same views are in `app/` |
 | `serve`, `watch`, `export`, `report`, `/stories`, `/history`, `usage.sqlite` | removed |
-| `docs/terminal.md` | [From a terminal](../docs/skill.md#from-a-terminal) |
+| `docs/terminal.md` | [From a terminal](../docs/guide.md#from-a-terminal) |
 | `npm run test:skill` | `npm test` |
 | `npm run show:godot`, `skill-tests/show.mjs` | `npm run demo`, and `npm run test:e2e` for all four views |
-| `godot-views/`, `godot-common/`, `scripts/build-skill.sh` | `skills/peekpal/`, edited directly |
+| `godot-views/`, `godot-common/`, `scripts/build-skill.sh` | `app/`, edited directly |
 
-## Not yet covered
+## Historical context
 
 - **ChatGPT-hosted chats:** why the integration was removed, and what to prove before trying again. See the [trial record](done/2026/12/23/chatgpt-trial.md).
 - **Product principles:** one project per screen, all workstreams visible, settled text stays still. See the [live project stories requirements](reqs/2026/12/16/req-live-project-stories.md), partly superseded.

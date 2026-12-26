@@ -1,8 +1,8 @@
-// What the skill should send to Ollama for the chats in the story tests, and how it merges replies.
-// Recorded from the server that the skill replaced. After an intended change, edit fixtures/stories.json.
+// What the app should send to Ollama for the chats in the story tests, and how it merges replies.
+// Recorded from the server that the app replaced. After an intended change, edit fixtures/stories.json.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { source } from './skill.js'
+import { source } from './app.js'
 
 export const { merged, ...recorded } = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/stories.json'), 'utf8'))
 

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from './story-home.js'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 
 // Tool, and whether it failed.
 const WORK = [['Edit'], ['Bash', true], ['Edit'], ['Bash']]

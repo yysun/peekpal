@@ -1,12 +1,12 @@
-// Run the skill on the selected project, from a copy, as Godot writes imported assets beside the sources.
+// Run the app on the selected project, from a copy, as Godot writes imported assets beside the sources.
 // It reads the chats itself and opens the view last picked in its menu.
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { equip, slashes } from '../skills/peekpal/scripts/runtime.mjs'
+import { equip, slashes } from '../app/scripts/runtime.mjs'
 import { restartOnSave } from '../tools/restart.mjs'
-import { godot, source } from './skill.js'
+import { godot, source } from './app.js'
 
 const extra = process.argv.slice(2), at = extra.indexOf('--view')
 const view = at < 0 ? '' : extra.splice(at, 2)[1] ?? ''

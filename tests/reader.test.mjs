@@ -1,4 +1,4 @@
-// Regressions of the skill's reader, on disposable homes. No window opens.
+// Regressions of the app's reader, on disposable homes. No window opens.
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
@@ -7,11 +7,11 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
 import { signature, storyHome } from './story-home.js'
-import { godot, install, source } from './skill.js'
+import { godot, install, source } from './app.js'
 
 let built, app
 before(() => {
-  built = mkdtempSync(join(tmpdir(), 'peekpal-skill-test-'))
+  built = mkdtempSync(join(tmpdir(), 'peekpal-reader-test-'))
   app = join(built, 'peekpal')
   install(app)
   cpSync(join(import.meta.dirname, 'reader_test.gd'), join(app, 'reader_test.gd'))

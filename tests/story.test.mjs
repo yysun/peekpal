@@ -4,14 +4,14 @@ import {execFileSync, spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 import {existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs'
 import {storyHome} from './story-home.js'
-import {godot, install} from './skill.js'
+import {godot, install} from './app.js'
 import {merged, requests as recorded} from './expected.js'
 
 // The viewer gets synthetic logs. The expected requests and merged story are recorded.
 test('stories send the recorded request, merge, and come back after a restart', {timeout:155000}, async t => {
   const {home, env, project, chat, event, agent, user, claudeChat, claudeRow, claudeUser} = storyHome(t)
-  const skill = join(home,'peekpal')
-  install(skill)
+  const app = join(home,'peekpal')
+  install(app)
   writeFileSync(join(project,'README.md'),'A second screen for coding projects.\n')
   const ask = 'Keep replay controls aligned when resizing the window.'
   const answer = 'The replay controls and view picker now stay aligned in all four views.'
@@ -46,9 +46,9 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const oracle = join(home,'expected.json')
   writeFileSync(oracle,JSON.stringify({requests,replies,expected:merged,updates,file,later,tool,store,realTurn}))
   const options = {env,timeout:135000,encoding:'utf8'}
-  execFileSync(godot,['--headless','--path',skill,'--import'],options)
+  execFileSync(godot,['--headless','--path',app,'--import'],options)
   const real = process.env.PEEKPAL_TEST_OLLAMA === '1'
-  const run = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'ollama_test.gd'),'--','--project='+project,'--oracle='+oracle,...real ? ['--real'] : []],options)
+  const run = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'ollama_test.gd'),'--','--project='+project,'--oracle='+oracle,...real ? ['--real'] : []],options)
   const result = run.stdout + run.stderr
   assert.equal(run.status,0,result)
   assert.doesNotMatch(result,/SCRIPT ERROR|ERROR:/)
@@ -67,7 +67,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   assert.doesNotMatch(body,/Private|account|user|Checking the layout|quote|messages/)
   assert.equal(JSON.parse(body).headline,replies[1].headline)
   function restart(title,points,workspace=project,probe="") {
-    const result = spawnSync(godot,['--headless','--path',skill,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
+    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
     assert.equal(result.status,0,result.stdout+result.stderr)
     assert.match(result.stdout,/cache restart passed/)
   }
@@ -90,7 +90,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   changeOwner('second','account')
   restart('Push confirmed',4)
   restart('',0,odd)
-  for (const folder of [home,project,odd,skill,process.cwd()]) assert.equal(existsSync(join(folder,'pwned')),false,folder)
+  for (const folder of [home,project,odd,app,process.cwd()]) assert.equal(existsSync(join(folder,'pwned')),false,folder)
   writeFileSync(cache, JSON.stringify({version:1,headline:'Checking playback',context:'',workstreams:[]}))
   restart('Checking playback',0)
   writeFileSync(cache,'{broken')

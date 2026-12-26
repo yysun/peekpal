@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- Removed the PeekPal agent skill. Replace `$peekpal` and `/peekpal` with `npx github:yysun/peekpal` in the workspace you want to watch. You can ask your agent to run the same command. Settings, saved stories and iPhone pairings keep their existing paths.
+- Retired the iPhone trial’s Mac launch scripts. Start the Mac viewer with the same `npx` command. [Reuse a trial pairing](docs/iphone.md#what-the-code-protects) by pointing `PEEKPAL_HOME` at the trial preferences folder.
+
 ## 3.2.0 - 2026-12-26
 
 ### Added
@@ -52,7 +59,7 @@ PeekPal now has sound, spoken headlines, a settings screen and an iPhone compani
 ### Added
 
 - **Music in every live view.** It follows what your agents do and keeps playing when you switch views. Each window starts with a random orchestral or jazz score. Plane also has engine and wind sounds. Sound is on at first: press **M** to mute, **−** and **+** for the volume. Replay has no music.
-- **Spoken headlines.** Press **V** to have new headlines read aloud in English or Mandarin. This is off at first. The computer's own voice needs no setup. On macOS you can [install Kokoro or Qwen](docs/skill.md#spoken-headlines) for more natural voices that run locally, and choose a voice for each language.
+- **Spoken headlines.** Press **V** to have new headlines read aloud in English or Mandarin. This is off at first. The computer's own voice needs no setup. On macOS you can [install Kokoro or Qwen](docs/guide.md#spoken-headlines) for more natural voices that run locally, and choose a voice for each language.
 - **A settings screen.** Press **Escape** or click the gear. Pick your home, set the volumes and the voice, and see the keys that work in each view. Settings last across windows and projects, except **Read headlines**, which is set for each project.
 - **Choose which messages show**, under Messages in settings: your messages (On, Cue or Off), tool labels, and event messages such as "edit" or "command failed". Changes apply at once.
 - **32 plane stunts.** In live Plane, click a plane for a solo stunt, press **Space** for the whole formation, or press **Q** to fly all 32 as an airshow.

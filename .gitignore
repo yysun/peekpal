@@ -11,6 +11,6 @@ npm-debug.log*
 
 # Godot
 .godot/
-# It also writes these beside the skill when its folder is opened in the editor
-/skills/peekpal/**/*.import
-/skills/peekpal/**/*.uid
+# It also writes these beside the app when its folder is opened in the editor
+/app/**/*.import
+/app/**/*.uid

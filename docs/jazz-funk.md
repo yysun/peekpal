@@ -4,9 +4,9 @@
 
 | Activity | Recording | Pulse | Beats | Bars in 4/4 | What to follow |
 |---|---|---:|---:|---:|---|
-| Idle | [Side Street](../skills/peekpal/plane/SideStreet.ogg) | 102 BPM | 144 | 36 | A two-bar groove under a longer bass phrase |
-| Working | [Night Express](../skills/peekpal/plane/NightExpress.ogg) | 128 BPM | 128 | 32 | Two chord entries in each four-bar phrase |
-| Airshow | [Fly By](../skills/peekpal/plane/FlyBy.ogg) | 128 BPM | 64 | 16 | A horn answer every eight beats |
+| Idle | [Side Street](../app/plane/SideStreet.ogg) | 102 BPM | 144 | 36 | A two-bar groove under a longer bass phrase |
+| Working | [Night Express](../app/plane/NightExpress.ogg) | 128 BPM | 128 | 32 | Two chord entries in each four-bar phrase |
+| Airshow | [Fly By](../app/plane/FlyBy.ogg) | 128 BPM | 64 | 16 | A horn answer every eight beats |
 
 Beat 1 is the start of each file. The rows below each listening map show measured energy. **One block is one bar. Four blocks are 16 beats.** Each row scales from its own quietest bar to its loudest. The number at right gives that range. Small changes can look large when the range is narrow.
 

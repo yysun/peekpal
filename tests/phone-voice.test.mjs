@@ -5,7 +5,7 @@ import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { install, godot } from './skill.js'
+import { install, godot } from './app.js'
 import { storyHome } from './story-home.js'
 import { standIn } from './stand-in-voice.js'
 

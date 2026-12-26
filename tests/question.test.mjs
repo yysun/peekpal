@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 
 test('the model is told which question is still open', t => {
   const home = mkdtempSync(join(tmpdir(), 'peekpal-question-')), app = join(home, 'app'), script = join(home, 'ask.gd')
@@ -31,10 +31,10 @@ func _initialize() -> void:
 	quit()
 `)
   const { stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', script], { encoding: 'utf8' })
-  const skill = [...stdout.matchAll(/^> (.*)$/gm)].map(([, text]) => JSON.parse(text))
-  assert.equal(skill.length, cases.length, stdout + stderr)
+  const results = [...stdout.matchAll(/^> (.*)$/gm)].map(([, text]) => JSON.parse(text))
+  assert.equal(results.length, cases.length, stdout + stderr)
   cases.forEach(([list, asks], i) => {
-    assert.equal(skill[i].messages.length, 1 + list.length / 2)
-    assert.equal(skill[i].asks, asks)
+    assert.equal(results[i].messages.length, 1 + list.length / 2)
+    assert.equal(results[i].asks, asks)
   })
 })

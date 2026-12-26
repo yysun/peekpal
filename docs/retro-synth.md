@@ -4,9 +4,9 @@ The melody enters at the same eight points in every loop. **The arpeggio doubles
 
 | Track | Bass attacks per bar | Arpeggio notes per beat | Arpeggio notes per bar | Lead attacks per loop |
 |---|---:|---:|---:|---:|
-| [Idle · Moonrise](../skills/peekpal/plane/Moonrise.ogg) | 2 | 1 | 4 | 16 |
-| [Working · Orbit](../skills/peekpal/plane/Orbit.ogg) | 8 | 2 | 8 | 16 |
-| [Airshow · Supernova](../skills/peekpal/plane/Supernova.ogg) | 8 | 4 (2 on beat 64) | 16 (14 in bar 16) | 28 |
+| [Idle · Moonrise](../app/plane/Moonrise.ogg) | 2 | 1 | 4 | 16 |
+| [Working · Orbit](../app/plane/Orbit.ogg) | 8 | 2 | 8 | 16 |
+| [Airshow · Supernova](../app/plane/Supernova.ogg) | 8 | 4 (2 on beat 64) | 16 (14 in bar 16) | 28 |
 
 ## Three listening timelines
 

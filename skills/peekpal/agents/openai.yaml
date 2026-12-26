@@ -1,4 +1,0 @@
-interface:
-  display_name: "PeekPal"
-  short_description: "Watch project activity and switch between four views"
-  default_prompt: "Use $peekpal to watch this project in Voyage."

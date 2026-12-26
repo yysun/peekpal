@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { signature, storyHome } from './story-home.js'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 import { requests as recorded } from './expected.js'
 
 for (const long of [false, true]) test('a Claude Code chat makes a story by itself' + (long ? ', also when screenshots push its prompt out' : ''), { timeout: 60000 }, async t => {

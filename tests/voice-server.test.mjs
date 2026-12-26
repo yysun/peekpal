@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const skip = process.platform !== 'darwin' || spawnSync('python3', ['--version']).status !== 0
-const server = join(import.meta.dirname, '../skills/peekpal/scripts/voice_server.py')
+const server = join(import.meta.dirname, '../app/scripts/voice_server.py')
 const FAILED = 0xffffffff
 const load = `
 import importlib.util, json, sys, time

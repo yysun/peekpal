@@ -1,4 +1,4 @@
-# Run in a clean copy of the skill via record-stunts.mjs.
+# Run in a clean copy of the app via record-stunts.mjs.
 extends "res://plane/main.gd"
 
 const Activity := preload("res://common/activity.gd")

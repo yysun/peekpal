@@ -6,15 +6,15 @@ import { once } from 'node:events'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 import { storyHome } from './story-home.js'
-import { equip, slashes } from '../skills/peekpal/scripts/runtime.mjs'
+import { equip, slashes } from '../app/scripts/runtime.mjs'
 
 for (const view of ['plane', 'voyage', 'kart', 'live-type']) {
   test(view + ' handles a failed command, retry, commit and completion', { timeout: 90000 }, async t => {
     const cleanup = []
     const { home, project, env, chat, user, agent, event } = storyHome({ after: fn => cleanup.push(fn) })
-    const app = join(home, 'skill')
+    const app = join(home, 'app')
     const git = (...args) => execFileSync('git', ['-c', 'user.name=Demo', '-c', 'user.email=demo@localhost', ...args], { cwd: project, env })
     let viewer, closed, output = ''
     t.after(async () => {

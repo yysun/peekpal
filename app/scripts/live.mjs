@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Launch or reuse one viewer per physical workspace and session home, on macOS and Windows x64.
-// Needs Node 18 and nothing else. Never writes to the skill folder.
+// Needs Node 18 and nothing else. Never writes to the app folder.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -104,9 +104,9 @@ function sources(root, folder = '', files = []) {
   return files
 }
 
-// Import models and textures in the cache, once for each version of the skill.
+// Import models and textures in the cache, once for each version of the app.
 async function build(app, dir) {
-  const files = sources(dirname(dirname(fileURLToPath(import.meta.url)))) // The skill folder is the Godot project.
+  const files = sources(dirname(dirname(fileURLToPath(import.meta.url)))) // The app folder is the Godot project.
   const lines = files.map(({ path, data }) => Buffer.from(`${sha256(data)}  ./${path}\n`)).sort(Buffer.compare)
   const built = join(dir, sha256(Buffer.concat(lines)))
   if (existsSync(built)) return built

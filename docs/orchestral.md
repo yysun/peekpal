@@ -10,9 +10,9 @@ Each loop has **64 beats in 16 bars** at 128 BPM in 4/4. Count the attacks in th
 
 | Track | Strokes per beat | Per two beats | Per bar | What to listen for |
 |---|---:|---:|---:|---|
-| [Idle](../skills/peekpal/plane/Idle.ogg) | Free | — | — | Sustained strings and a short two-note call, with space between calls |
-| [Working](../skills/peekpal/plane/Working.ogg) | 3 | 6 | 12 | Even eighth-note triplets, with a gentle accent on each beat |
-| [Airshow](../skills/peekpal/plane/Airshow.ogg) | 4 | 8 | 16 | Fast, detached sixteenth notes under the lead instruments |
+| [Idle](../app/plane/Idle.ogg) | Free | — | — | Sustained strings and a short two-note call, with space between calls |
+| [Working](../app/plane/Working.ogg) | 3 | 6 | 12 | Even eighth-note triplets, with a gentle accent on each beat |
+| [Airshow](../app/plane/Airshow.ogg) | 4 | 8 | 16 | Fast, detached sixteenth notes under the lead instruments |
 
 Count one bar aloud. Keep the four numbered beats equally spaced in both lines.
 
@@ -129,7 +129,7 @@ The two beats of exposed bows at the start of the next pass give the opening vio
 
 ## Check a replacement
 
-1. Compare the three loops at matched loudness. The [music player](../skills/peekpal/plane/music.gd) trims each recording to −26 LUFS. Measure the finished Ogg file before updating its loudness entry.
+1. Compare the three loops at matched loudness. The [music player](../app/plane/music.gd) trims each recording to −26 LUFS. Measure the finished Ogg file before updating its loudness entry.
 2. Tap four steady beats. Listen for six string attacks across two beats of Working and eight across two beats of Airshow. Check by ear too, since a strong accent can make a meter report half the rate.
 3. Listen through the first violin entry and the first wind reply. The backing pulse should continue through both. Check the second half for a change of lead.
 4. Let the loop wrap, then try Idle → Working → Airshow → Working in Plane. The recordings run together on one clock and crossfade over one bar. Check a change halfway through a phrase as well as at the opening.

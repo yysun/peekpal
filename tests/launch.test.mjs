@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { download, matches, unpack } from '../skills/peekpal/scripts/runtime.mjs'
-import { source } from './skill.js'
+import { download, matches, unpack } from '../app/scripts/runtime.mjs'
+import { source } from './app.js'
 
 // Set LAUNCH_NODE to try the launcher on an older Node than the tests need.
 const node = process.env.LAUNCH_NODE || process.execPath
@@ -39,7 +39,7 @@ done
 
 function setup(t) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'peekpal launch ')))
-  const skill = join(home, 'skill'), app = join(home, 'Fake.app/Contents'), project = join(home, 'my $(project)')
+  const bundle = join(home, 'bundle'), app = join(home, 'Fake.app/Contents'), project = join(home, 'my $(project)')
   const cache = join(home, 'Library/Caches/PeekPal/windows')
   const dir = () => join(cache, readdirSync(cache)[0]), log = () => readFileSync(join(dir(), 'peekpal.log'), 'utf8')
   const pid = () => Number(/^viewer (\d+)/m.exec(log())[1])
@@ -47,21 +47,21 @@ function setup(t) {
     try { process.kill(pid()) } catch {}
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   })
-  for (const folder of [skill, join(app, 'MacOS'), project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
-  for (const file of ['live.mjs', 'runtime.mjs']) cpSync(join(source, 'scripts', file), join(skill, 'scripts', file.replace('runtime', 'real')))
-  writeFileSync(join(skill, 'project.godot'), '')
-  writeFileSync(join(skill, 'scripts/runtime.mjs'), `export * from './real.mjs'\nexport const godot = () => ${JSON.stringify(join(app, 'MacOS/Godot'))}\n`)
+  for (const folder of [bundle, join(app, 'MacOS'), project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
+  for (const file of ['live.mjs', 'runtime.mjs']) cpSync(join(source, 'scripts', file), join(bundle, 'scripts', file.replace('runtime', 'real')))
+  writeFileSync(join(bundle, 'project.godot'), '')
+  writeFileSync(join(bundle, 'scripts/runtime.mjs'), `export * from './real.mjs'\nexport const godot = () => ${JSON.stringify(join(app, 'MacOS/Godot'))}\n`)
   writeFileSync(join(app, 'MacOS/Godot'), FAKE, { mode: 0o755 })
   writeFileSync(join(app, 'Info.plist'), `<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Godot</string>
 <key>CFBundleIdentifier</key><string>test.peekpal.fake</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/></dict></plist>`)
   const launch = (args = [], { cwd = project, env = {} } = {}) => new Promise(done => {
-    const child = spawn(node, [join(skill, 'scripts/live.mjs'), ...args], { cwd, env: { HOME: home, ...env } })
+    const child = spawn(node, [join(bundle, 'scripts/live.mjs'), ...args], { cwd, env: { HOME: home, ...env } })
     let out = '', err = ''
     child.stdout.on('data', data => { out += data })
     child.stderr.on('data', data => { err += data })
     child.on('close', code => done({ code, out, err }))
   })
-  return { home, skill, project, cache, dir, log, pid, launch }
+  return { home, bundle, project, cache, dir, log, pid, launch }
 }
 
 test('one window per project: launched, reused, switched and replaced', { ...mac, timeout: 60000 }, async t => {

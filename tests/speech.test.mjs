@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { standIn } from './stand-in-voice.js'
 import { spawnSync } from 'node:child_process'
 import { storyHome } from './story-home.js'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 
 test('live and replay speech follow the displayed headline, pause, seek and mute', {skip: process.platform !== 'darwin'}, t => {
   const { home, project, env } = storyHome(t)

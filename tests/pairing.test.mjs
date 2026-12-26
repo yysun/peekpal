@@ -6,7 +6,7 @@ import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { storyHome } from './story-home.js'
-import { godot, install } from './skill.js'
+import { godot, install } from './app.js'
 
 test('the viewer stays usable while the iPhone pairs with one tap', { skip: process.platform !== 'darwin', timeout: 90000 }, async t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app')
