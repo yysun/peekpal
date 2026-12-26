@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Plane shows city dots and nearby names. An amber ring and house distinguish home, and other city names dim during Fly home.
+
+### Changed
+
+- Choose a city in Settings → Home. Plane defaults to the main city of your system’s time zone for the map, idle flight and Fly home. PeekPal no longer requests device location on macOS or Windows.
+
 ## 3.2.0 - 2026-12-25
 
 ### Added

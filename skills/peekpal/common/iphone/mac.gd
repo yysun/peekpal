@@ -340,7 +340,7 @@ func sync_audio() -> void:
 	for key in ["main","music","effects","voice"]: levels[key] = mix.read(key)
 	levels.muted = mix.read("phone_muted")
 	if mix.read("phone_voice_muted"): levels.voice = 0
-	levels.home = City.to_tell(mix) # For Fly home on the phone.
+	levels.home = City.home(mix) # For Fly home on the phone.
 	levels.changes = true # The phone may ask for them. An older Mac would hang up.
 	levels.enabled = false # For phones that wait for whole clips. Newer ones go by voice.start.
 	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()

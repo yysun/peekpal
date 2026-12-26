@@ -18,7 +18,7 @@ test('settings work in every view, last for all projects and survive a damaged f
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return stdout.match(/^(start|end|not saved|fixed|language).*$/gm).join(' · ')
   }
-  const fresh = 'start 40 100 100 false auto ', changed = '60 80 90 false city Montreal, Canada'
+  const fresh = 'start 40 100 100 false zone ', changed = '60 80 90 false city Montreal, Canada'
   assert.equal(launch('read'), fresh)
   assert.throws(() => readdirSync(folder), 'nothing is saved without a change')
   assert.equal(launch('use'), fresh + ' · end ' + changed)
@@ -31,13 +31,16 @@ test('settings work in every view, last for all projects and survive a damaged f
   // What the launch asks for wins, and the screen shows that.
   assert.match(launch('fixed', project, '--messages=on'), /fixed true true true true true false$/)
   assert.match(launch('fixed', project, '--messages=off'), /fixed false false true true false false$/)
+  // Old Automatic settings can retain a city that the user deselected.
+  writeFileSync(file, '{"version":1,"home":"auto","city":"Montreal, Canada"}')
+  assert.equal(launch('read'), fresh + 'Montreal, Canada')
   // Each bad value falls back alone.
   writeFileSync(file, '{"version":1,"main":"loud","music":30,"effects":900,"muted":3,"home":"city","city":"Atlantis","headline_language":"klingon","later":true}')
   assert.match(launch('language'), /language auto$/)
   assert.equal(launch('read'), 'start 40 30 100 false city ')
   writeFileSync(file, '{broken')
   assert.equal(launch('read'), fresh)
-  assert.equal(launch('reset'), fresh + ' · end 40 100 100 false auto ')
+  assert.equal(launch('reset'), fresh + ' · end 40 100 100 false zone ')
   assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1 })
   // A folder open to others is not trusted, so nothing is written there.
   if (process.platform !== 'win32') {

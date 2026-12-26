@@ -54,7 +54,7 @@ The two taps also turn the camera back behind the plane.
 
 ## Fly home
 
-While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](skill.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac never sends its location, and the phone does not ask for yours. So with **Home** on automatic, the Mac can fly to a place closer to you than the phone does.
+While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly on**. The Mac tells the phone which one: the city you picked as your home in its [settings](skill.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 

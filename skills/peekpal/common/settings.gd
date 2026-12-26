@@ -1,13 +1,14 @@
 # What the user changed, for all projects on this computer. Keys, screen and views share this one object.
-# The file holds only changed values, so an untouched setting follows a later default. The device's location never gets here.
+# The file holds only changed values, so an untouched setting follows a later default.
 extends "res://common/story_cache.gd"
 signal changed(key: String)
 const Cities := preload("res://plane/cities.gd")
 const Voices := preload("res://common/voices.gd")
-const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "phone_muted":false, "voice_muted":false, "phone_voice_muted":false, "home":"auto", "city":"", "messages":"on", "labels":false, "events":true, "headline_language":"auto"}
+const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "phone_muted":false, "voice_muted":false, "phone_voice_muted":false, "home":"zone", "city":"", "messages":"on", "labels":false, "events":true, "headline_language":"auto"}
 const SPEAKERS := ["kokoro", "system", "qwen"]
 const LANGUAGES := ["auto", "en", "zh"]
-const HOMES := ["auto", "zone", "city"]
+# Older versions can leave an inactive city saved. Only an explicit city choice overrides the zone.
+const HOMES := ["zone", "city"]
 var chosen := {} # Also names this version does not know, for a newer one that shares the file.
 var unsaved := false
 var failed := false

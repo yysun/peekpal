@@ -176,7 +176,7 @@ func run() -> void:
 	press(KEY_LEFT); press(KEY_LEFT)
 	screen.sliders.effects.grab_focus()
 	press(KEY_LEFT)
-	if values() != "50 80 90 false auto ": return fail(13, values())
+	if values() != "50 80 90 false zone ": return fail(13, values())
 	screen.sliders.main.value = 0
 	if not host.settings.read("muted") or screen.plays.muted.button_pressed: return fail(14)
 	screen.sliders.main.value = 60
@@ -205,13 +205,11 @@ func run() -> void:
 	var city = host.view.city
 	city.zone = "Tokyo Standard Time"
 	screen.show_page(0)
-	screen.homes.zone.pressed.emit()
-	if host.settings.read("home") != "zone" or not screen.now.text.contains("never requested"): return fail(16)
-	city.update(true)
-	if city.label != "Tokyo" or not city.request.is_empty(): return fail(17)
-	screen.homes.city.pressed.emit()
-	if host.settings.read("home") != "zone": return fail(18)
-	if screen.homes.zone.button_pressed or not screen.homes.city.button_pressed: return fail(25)
+	if not screen.search.is_visible_in_tree() or host.settings.read("home") != "zone": return fail(16)
+	if not screen.zone.is_empty() and not screen.now.text.contains(screen.zone[0]): return fail(18)
+	city.update(false)
+	if city.label != "Tokyo" or host.view.earth.city != Vector3.ZERO: return fail(17)
+	screen.search.grab_focus(); screen.search.edit()
 	await process_frame
 	for letter in "montre": press(OS.find_keycode_from_string(letter.to_upper()), letter.unicode_at(0))
 	await process_frame
@@ -232,6 +230,16 @@ func run() -> void:
 	if screen.list.item_count != 1: return fail(19, screen.list.item_count)
 	press(KEY_ENTER)
 	if host.settings.read("city") != "Montreal, Canada" or not screen.now.text.contains("Montreal"): return fail(20, values())
+	# Return to the default without resetting any other settings, then pick again.
+	if not screen.zone.is_empty():
+		screen.search.text = ""
+		screen.choose_region("All")
+		screen.pick(0)
+		city.update(false)
+		if city.label != "Tokyo" or host.settings.read("home") != "zone": return fail(25)
+		screen.search.text = "montre"
+		screen.fill_list()
+		screen.pick(0)
 	# The change reaches a flight that already began.
 	city.update(true)
 	if city.label != "Montreal" or not city.target.is_equal_approx(host.view.earth.spot(45.5, -73.6)): return fail(21, city.label)
@@ -241,7 +249,7 @@ func run() -> void:
 	press(KEY_H)
 	host.view._process(0.03)
 	host.receive("turn.started", {"turn":"one", "app":"codex"})
-	if not host.view.homing or host.view.marker.text != "●  Montreal" or not host.view.foot.text.ends_with("flying home to Montreal"): return fail(22, host.view.foot.text)
+	if not host.view.homing or host.view.cities.home_name != "Montreal" or not host.view.foot.text.ends_with("flying home to Montreal"): return fail(22, host.view.foot.text)
 	await process_frame
 	if host.view.foot.get_global_rect().end.x > host.view.controls.title.get_global_rect().position.x or host.view.foot.get_line_count() != 1: return fail(33, host.view.foot.get_line_count())
 	# Another city during the flight changes the words too.

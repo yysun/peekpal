@@ -2,7 +2,6 @@ extends Node3D
 # PeekPal Plane: running turns are small planes on a trip around a small Earth, and stories, events and commits come up on the way. Nobody steers.
 # earth.gd draws the world, plane.gd flies, pops.gd shows what comes up. Watch Claude Code and Codex Desktop in one workspace.
 const TINT := {"claude": Color(1.0, 0.45, 0.13), "codex": Color(0.18, 0.47, 0.98)}
-const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.80, 0.85, 0.93)
 const HAZE := Color(0.45, 0.74, 0.96)
 const LINGER := 90.0 # Without work or a new story for this long, the camera draws back to show the whole Earth.
@@ -15,7 +14,7 @@ var act: Node2D
 var check_headline := false
 var flash := ColorRect.new()
 var city := preload("res://plane/city.gd").new()
-var marker := Label3D.new()
+var cities := preload("res://plane/city_marks.gd").new()
 var idle := 0.0 # Seconds without work or a new story, live only.
 var awake := 0.0
 var awake_to := 0.0
@@ -50,19 +49,9 @@ func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
 	earth = load("res://plane/earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
 	star = hire(first if TINT.has(first) else "codex"); star.join(null, star, true); star.speed = star.now.speed
-	marker.font = bold
-	marker.font_size = 38
-	marker.outline_size = 12
-	marker.modulate = AMBER
-	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	marker.fixed_size = true
-	marker.pixel_size = 0.00055
-	marker.visible = false
-	add_child(marker)
+	cities.prepare(earth, thin, bold)
+	add_child(cities)
 	film(0.0); hud(); connect_stream()
-
-func _exit_tree() -> void:
-	city.cancel()
 
 func air() -> Node3D:
 	var p: Node3D = load("res://plane/pops.gd").new(); p.earth = earth; p.bold = bold; p.thin = thin; add_child(p); return p
@@ -222,9 +211,7 @@ func from_star(at: Vector2) -> Vector3:
 # There, or on again.
 func fly_home() -> void:
 	homing = not homing
-	if homing:
-		city.retry()
-		if pops == live: heard.emit("home")
+	if homing and pops == live: heard.emit("home")
 	lap = 0.0
 	no_home = false
 	idle = 0.0
@@ -401,15 +388,15 @@ func _process(d: float) -> void:
 	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
 	idle = idle + d if quiet else 0.0
-	var before := [city.waiting(), city.label]
+	var before := city.label
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
-	if homing and point == Vector3.ZERO and not city.waiting():
+	if homing and point == Vector3.ZERO:
 		homing = false
 		no_home = true
-		foot.text = "Cannot find your city by location or time zone"
-	elif homing != was_homing or homing and before != [city.waiting(), city.label]: update_count()
+		foot.text = "Choose a home city in Settings → Home"
+	elif homing != was_homing or homing and before != city.label: update_count()
 	was_homing = homing
-	# Wait for the globe before relocating. A late fix can arrive after zooming out.
+	# Wait for the globe before relocating.
 	if not homing and away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO
 	if not homing and point != Vector3.ZERO and point != earth.city:
 		for p in planes:
@@ -428,9 +415,7 @@ func _process(d: float) -> void:
 	# The last move is still flying after the queue empties.
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)
-	marker.visible = point != Vector3.ZERO and (away > 0.7 or homing) and point.dot(eye.position.normalized()) > 0.35
-	marker.text = "●  " + city.label
-	if marker.visible: marker.position = point * (earth.R + maxf(earth.height(point), 0.0) + 5.0)
+	cities.place(eye, city, away, homing)
 	earth.turn_names(eye, away); pops.step(d, clock, star, eye, home, away)
 	if check_headline and not pops.heads.is_empty():
 		var h: Dictionary = pops.heads[-1]

@@ -17,10 +17,8 @@ var gear := Button.new()
 var cover := ColorRect.new()
 var tabs: Array[Button] = []
 var pages: Array[Control] = []
-var homes := {}
 var zone := [] # The time zone's city, read when the screen opens.
 var now := Label.new()
-var picker := VBoxContainer.new()
 var search := LineEdit.new()
 var list := ItemList.new()
 var region := "All"
@@ -128,8 +126,8 @@ func draw_gear() -> void:
 
 func build_home(page: Control) -> void:
 	page.add_child(text("Where H and the idle flight in Plane go.", 24, QUIET))
-	homes = choices(page, "", [["auto", "Automatic"], ["zone", "Time zone"], ["city", "A city"]], choose_home)
-	now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; now.custom_minimum_size.y = 80; page.add_child(now)
+	now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; now.custom_minimum_size.y = 44; page.add_child(now)
+	var picker := VBoxContainer.new()
 	picker.size_flags_vertical = Control.SIZE_EXPAND_FILL; picker.add_theme_constant_override("separation", 12); page.add_child(picker)
 	search.placeholder_text = "Search for a city or country"; search.text_changed.connect(func(_t): fill_list()); picker.add_child(search)
 	search.text_submitted.connect(func(_t):
@@ -256,13 +254,6 @@ func show_page(index: int) -> void:
 
 # --- Home
 
-func choose_home(what: String) -> void:
-	if what != "city" or host.settings.read("city") != "": host.settings.write("home", what)
-	sync()
-	if what == "city":
-		mark(homes, "city"); picker.show(); search.grab_focus(); search.edit()
-		if host.settings.read("city") == "": now.text = "Pick a city below."
-
 func mark(row: Dictionary, what) -> void:
 	for one in row: row[one].set_pressed_no_signal(one == what)
 
@@ -275,36 +266,40 @@ func choose_region(name: String) -> void:
 func fill_list() -> void:
 	list.clear()
 	var wanted := search.text.strip_edges().to_lower()
+	var picked: String = host.settings.read("city") if host.settings.read("home") == "city" else ""
+	if region == "All" and wanted == "" and not zone.is_empty():
+		list.add_item("Default · " + zone[0] + " (time zone)")
+		list.set_item_metadata(0, "zone")
+		if picked == "": list.select(0)
 	for name in host.settings.Cities.CITIES:
 		if region != "All" and host.settings.Cities.CITIES[name][2] != region: continue
 		if wanted != "" and not name.to_lower().contains(wanted): continue
 		list.add_item(name)
-		if name == host.settings.read("city"): list.select(list.item_count - 1); list.ensure_current_is_visible()
+		if name == picked: list.select(list.item_count - 1); list.ensure_current_is_visible()
 
 func pick(index: int) -> void:
-	host.settings.write("city", list.get_item_text(index))
-	host.settings.write("home", "city")
+	if list.get_item_metadata(index) == "zone":
+		host.settings.write("home", "zone")
+	else:
+		host.settings.write("city", list.get_item_text(index))
+		host.settings.write("home", "city")
 	sync()
 
 func home_text() -> String:
-	var by_zone: String = "no city, as your time zone has none" if zone.is_empty() else zone[0] + ", from your time zone"
-	match host.settings.read("home"):
-		"zone": return "Home is %s. Your location is never requested." % by_zone
-		"city": if host.settings.read("city") != "": return "Home is %s." % host.settings.read("city")
-	return "Home is your approximate location, requested when a flight needs it and never saved. Without it: %s." % by_zone
+	if host.settings.read("home") == "city" and host.settings.read("city") != "":
+		return "Home is %s." % host.settings.read("city")
+	if zone.is_empty(): return "Your time zone has no default city. Pick one below."
+	return "Home is %s, from your time zone." % zone[0]
 
 # --- Open, close and keep up
 
 func sync() -> void:
-	var home: String = host.settings.read("home")
-	if home == "city" and host.settings.read("city") == "": home = "auto"
-	mark(homes, home)
 	var fixed: bool = host.fixed()
 	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
 	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events")); mark(languages, host.settings.read("headline_language"))
 	yours_text.text = YOURS[mine]; launched.visible = fixed
 	for b in yours.values() + labels.values(): lock(b, fixed)
-	picker.visible = home == "city"; now.text = home_text()
+	now.text = home_text()
 	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
 	for key in plays: plays[key].set_pressed_no_signal(not host.settings.read(key))
 	if host.settings.read("main") == 0: plays.phone_muted.set_pressed_no_signal(false)

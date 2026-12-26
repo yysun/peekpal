@@ -30,7 +30,9 @@ The first time, press **y** to let `npx` install it. PeekPal opens in **Plane**.
 
 **2. Give your agent a task,** such as running a test, and watch it work.
 
-In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop. Press **H** to fly home, once around your city and on again. Press it again to move on earlier. The first time, your system may ask for location permission. Without it, they fly to the main city of your time zone.
+White dots mark cities in **Plane**. Nearby names fade in as you approach. Zoom out for a few widely spaced names. An amber ring and house mark home when it’s in view. The map uses built-in city coordinates and never requests location access.
+
+In live **Plane** view, click a plane for a solo stunt or press **Space** for a synchronized group stunt. Press **Q** to queue all 32 stunts in random order for the whole formation. Press **Q** again to finish the current stunt and stop. Press **H** to fly home, once around your city and on again. Press it again to move on earlier. Choose a city in **Settings → Home**. By default, both **H** and idle flight use the main city of your system’s time zone. If the zone has no city, the planes keep flying until you choose one.
 
 Music follows your work across all four live views. Orchestral, Jazz Funk and Retro Synth are equally likely at startup. Both other sets play before a set repeats. In Plane, **Q** brings in the airshow score. Short sounds mark manual stunts, the start of a flight home, commits and your messages. **M** mutes or unmutes music and sound effects together. Use **−** and **+** to adjust both. Press **Esc** or click the gear for settings: your home city, separate music and effects volumes, the language of Ollama's headlines, which messages show, and all keys.
 

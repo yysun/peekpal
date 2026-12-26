@@ -127,7 +127,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 
 | Page | What it has |
 | --- | --- |
-| Home | **Automatic** uses your approximate location, or your time zone's main city without it. **Time zone** never requests your location. **A city** is one you pick from an offline list, by search, region or both. |
+| Home | Search the offline city list or filter by region. The default is your system time zone’s main city. To restore it, clear the search, choose **All** and select **Default** at the top. |
 | Sound | **Main**, **Music** and **Sound effects** (engine, wind and the short sounds in Plane), and **Play on**, which picks where they are heard: this Mac, a paired iPhone or both. **M**, **−** and **+** change the mute of the Mac and Main. Main leaves a muted Mac muted, unless it rises from 0. |
 | Voice | **Read headlines** turns [spoken headlines](#spoken-headlines) on or off for this project only. **Voice** picks Kokoro, the system voice or Qwen. **English** and **Mandarin** pick one of its voices, or one of those installed on your computer for the system voice. **Volume** sets how loud it is. **Play on** picks where the voice is heard, apart from the one on the Sound page. These hold for all projects. |
 | Headlines | **Language** for the headlines and topics that Ollama writes: Automatic, English or Chinese. See [Local headlines](#local-headlines). |
@@ -140,13 +140,13 @@ For each project it also saves whether Claude Code or Codex started work last, s
 
 ## Fly home
 
-Press **H** in live Plane to fly home. Unless you chose another home in [Settings](#settings), the planes turn toward your approximate location, speed up on the way and lean into a wide circle around **Your city**. This looks and sounds like work, also when no agent does any. The far side of the globe takes about 40 seconds. They circle it once and fly on by themselves. Press **H** again to leave earlier. A replay ends the flight too. Each flight requests one approximate location, under the same rules as idle flight below. If no location is available, they fly to the main city of your system’s time zone instead, such as **Toronto**, and the marker shows its name. That needs no permission and no network. If the time zone has no city, such as UTC, the bottom line says so and the planes keep to their route.
+Press **H** in live Plane to fly to the city shown in [Settings → Home](#settings). An amber ring and house mark home. City dots stay bright while other city names dim during the flight. The planes speed up, circle home once and fly on. The far side of the globe takes about 40 seconds. Press **H** again to leave early. Replay also ends the flight.
+
+PeekPal never requests device location. If you haven’t picked a city and your time zone has none, as with UTC, **H** prompts you to pick one and the planes stay on course.
 
 ## Idle flight
 
-After 90 quiet seconds in live Plane, the camera pulls back. With the home set to **Automatic**, PeekPal requests a single approximate device location for that idle period. With permission, the plane appears over **Your city** as the globe comes into view, then circles the marker until activity resumes. If the location arrives later, the plane moves there as soon as it is available. Replay never requests a location.
-
-The location helper rounds latitude and longitude to one decimal place. PeekPal keeps the destination in memory for the idle flight and does no city-name or IP lookup. If permission is denied, the fix is stale or inaccurate, or the helper is unavailable, the plane goes to the main city of your system’s time zone, as with **H**. If the zone has no city, it continues its usual flight. Building the optional helper on macOS requires Xcode or its Command Line Tools.
+After 90 quiet seconds in live Plane, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route.
 
 ## Replay
 

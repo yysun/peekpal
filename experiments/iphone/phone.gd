@@ -58,6 +58,8 @@ func _ready() -> void:
 	# iOS system fallback lacks glyph outlines for the 3D letters.
 	view.bold.fallbacks = [preload("res://fonts/NotoSansSC.ttf")]
 	view.thin.fallbacks = view.bold.fallbacks
+	# At phone viewing distance the city names need the same scale as the footer.
+	view.cities.scale = Vector2(2, 2)
 	view.controls.hide()
 	view.controls.set_process(false)
 	view.awake_to = 1.0

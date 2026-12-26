@@ -78,6 +78,8 @@ func run() -> void:
 	phone = Phone.new()
 	phone.retry = Time.get_ticks_msec() + 60000 # Not before it has the pairing.
 	root.add_child(phone)
+	var marks = phone.view.cities
+	assert(marks.SIZE * marks.scale.y >= phone.view.foot.get_theme_font_size("font_size"))
 	await until(func(): return phone.is_processing() and mac.address != "")
 	await connect_phone()
 	if OS.get_environment("OLD_PHONE") != "":
@@ -154,7 +156,7 @@ func run() -> void:
 	assert(phone.go_home.text == "Fly on" and phone.view.city.target != Vector3.ZERO)
 	var City = load("res://plane/city.gd")
 	var near: Array = City.zone_city(City.system_zone())
-	settings.write("home", "auto")
+	settings.write("home", "zone")
 	# The numbers lose their last digits on the way.
 	await until(func(): return phone.view.city.given.slice(0, 1) == near.slice(0, 1))
 	for i in range(1, near.size()): assert(absf(phone.view.city.given[i] - near[i]) < 0.001)

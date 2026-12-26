@@ -2,7 +2,7 @@
 // curl and tar come with macOS and Windows 10. curl follows the proxy and certificates of the system.
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -94,27 +94,8 @@ export const godot = () => win ? onWindows(cache()) : onMac(cache())
 // The viewer compares paths with forward slashes.
 export const slashes = path => win ? path.replace(/\\/g, '/') : path
 
-// Build only in the staged copy. Missing developer tools leave ordinary flight intact.
-function cityHelper(folder) {
-  const source = join(folder, 'location')
-  if (win) {
-    const exe = join(source, 'city.exe')
-    if (!existsSync(exe)) run(join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),
-      '/nologo', '/reference:System.Device.dll', '/out:' + exe, join(source, 'city.cs'))
-    return
-  }
-  if (!passes('/usr/bin/xcode-select', '-p')) return
-  const app = join(source, 'PeekPal.app'), contents = join(app, 'Contents')
-  const exe = join(contents, 'MacOS/PeekPal')
-  mkdirSync(join(contents, 'MacOS'), { recursive: true })
-  copyFileSync(join(source, 'Info.plist'), join(contents, 'Info.plist'))
-  if (passes('/usr/bin/clang', '-framework', 'CoreLocation', '-framework', 'Foundation',
-      join(source, 'city.m'), '-o', exe)) passes('/usr/bin/codesign', '--force', '--sign', '-', app)
-}
-
 // On Windows the viewer reads file owners and links through a small helper.
 export function equip(folder) {
-  cityHelper(folder)
   if (!win) return {}
   const { SystemRoot, ProgramFiles, LOCALAPPDATA } = process.env
   const helper = join(folder, 'inventory.exe')

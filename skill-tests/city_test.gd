@@ -11,17 +11,40 @@ func run() -> void:
 	var scene = host.view
 	var earth = scene.earth
 	var plane = scene.star
-	scene.city.zone = "UTC" # No city, so only a location counts.
+	# A dense region on the globe, then a close pass with the same camera axis.
+	var marks = scene.cities
+	var paris := City.Earth.spot(48.9, 2.4)
+	var original: Transform3D = scene.eye.transform
+	scene.city.given = ["Paris", 48.9, 2.4]
+	scene.city.reset()
+	scene.city.update(false)
+	for zoom in [1.0, 0.0]:
+		scene.eye.look_at_from_position(paris * (792 if zoom else 245), Vector3.ZERO, Vector3.UP)
+		marks.place(scene.eye, scene.city, zoom, false)
+		if not marks.home_visible or marks.home_name != "Paris" or earth.city != Vector3.ZERO: quit(13); return
+		if marks.labels.is_empty() or marks.labels.size() > (5 if zoom else 7) or marks.dots.size() < marks.labels.size(): quit(14); return
+		var boxes := [marks.home_box]
+		for p in marks.labels:
+			var box: Rect2 = marks.labels[p].box
+			if p.title == "Paris" or boxes.any(func(other): return box.intersects(other)): quit(15); return
+			boxes.append(box)
+		marks.place(scene.eye, scene.city, zoom, true)
+		if marks.strength >= 1.0: quit(16); return
+	scene.eye.look_at_from_position(-paris * 792, Vector3.ZERO, Vector3.UP)
+	marks.place(scene.eye, scene.city, 1.0, false)
+	if marks.home_visible: quit(17); return
+	scene.eye.transform = original
+	scene.city.given = []
+	scene.city.reset()
+	scene.city.zone = "UTC" # No time-zone city.
 	scene.awake = 1.0
 	scene.awake_to = 1.0
-	for bad in ["", "denied", "91 0", "0 -181", "bad 1"]:
-		if City.destination(bad) != Vector3.ZERO: quit(1); return
 	scene.idle = 91
 	scene._process(0.1)
 	if not scene.city.idle or earth.city != Vector3.ZERO: quit(2); return
-	var city := City.destination("43.7 -79.4")
-	if not city.is_equal_approx(earth.spot(43.7, -79.4)): quit(3); return
+	var city := City.Earth.spot(43.7, -79.4)
 	for point in [city, -earth.at(plane.s).normalized(), Vector3.UP, Vector3.DOWN]:
+		scene.city.idle = true
 		scene.city.target = point
 		for i in 75:
 			scene._process(0.1)
@@ -33,22 +56,22 @@ func run() -> void:
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		print("idle orbit ",radius," speed ",plane.speed)
 		if absf(radius - earth.ORBIT) > 3.0 or not scene.eye.transform.is_finite(): quit(4); return
-		if not scene.marker.visible: quit(10); return
+		if not scene.cities.home_visible: quit(10); return
 	scene.display_headline("Work resumed")
 	scene._process(0.1)
-	if earth.city != Vector3.ZERO or scene.marker.visible or scene.city.idle: quit(5); return
-	# A new idle period with no fix still shows the globe and keeps flying.
+	if earth.city != Vector3.ZERO or scene.city.idle: quit(5); return
+	# A new idle period without a city still shows the globe and keeps flying.
 	scene.idle = 91
 	var start: float = plane.s
 	for i in 80: scene._process(0.1)
-	if scene.away < 0.95 or plane.s <= start or scene.marker.visible or earth.city != Vector3.ZERO: quit(11); return
-	# Without a fix, the time zone gives idle flight its city.
+	if scene.away < 0.95 or plane.s <= start or scene.cities.home_visible or earth.city != Vector3.ZERO: quit(11); return
+	# The time zone gives idle flight its city.
 	scene.display_headline("Work resumed")
 	scene._process(0.1)
 	scene.city.zone = "Tokyo Standard Time"
 	scene.idle = 91
 	for i in 80: scene._process(0.1)
-	if earth.city != earth.spot(35.6, 139.7) or scene.marker.text != "●  Tokyo" or not scene.marker.visible: quit(12); return
+	if earth.city != earth.spot(35.6, 139.7) or scene.cities.home_name != "Tokyo" or not scene.cities.home_visible: quit(12); return
 	scene.switch_view(true)
 	scene.idle = 100
 	scene._process(0.1)

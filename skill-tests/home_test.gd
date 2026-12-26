@@ -33,17 +33,17 @@ func run() -> void:
 	scene.city.zone = "UTC"
 	press()
 	scene._process(0.03)
-	if scene.homing or earth.city != Vector3.ZERO or not scene.foot.text.begins_with("Cannot find your city"): quit(1); return
+	if scene.homing or earth.city != Vector3.ZERO or not scene.foot.text.begins_with("Choose a home city"): quit(1); return
 	scene.city.zone = ""
 	var here_zone := City.zone_city(City.system_zone())
 	print("system zone city ", here_zone)
 	press()
 	scene._process(0.03)
 	if not here_zone.is_empty():
-		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.marker.text != "●  " + here_zone[0] or not scene.foot.text.ends_with("flying home to " + here_zone[0]): quit(13); return
+		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.cities.home_name != "" + here_zone[0] or not scene.foot.text.ends_with("flying home to " + here_zone[0]): quit(13); return
 		press()
 		scene._process(0.03)
-		if scene.city.label != City.HERE or earth.city != Vector3.ZERO: quit(14); return
+		if scene.city.label != here_zone[0] or earth.city != Vector3.ZERO: quit(14); return
 	# Each moment has its sound once. A turn that was already running, and a replay, stay silent.
 	var heard := []
 	for player in scene.cues.players.values(): if player.stream == null or player.stream.loop or player.stream.get_length() < 0.2: quit(17); return
@@ -114,7 +114,7 @@ func run() -> void:
 		press()
 		var last: Vector3 = plane.position
 		scene._process(STEP)
-		if scene.homing or earth.city != Vector3.ZERO or scene.marker.visible or scene.foot.text.contains("home") or plane.position.distance_to(last) > 1.0: quit(6); return
+		if scene.homing or earth.city != Vector3.ZERO or scene.foot.text.contains("home") or plane.position.distance_to(last) > 1.0: quit(6); return
 		for i in 100: scene._process(STEP)
 	# One whoosh for the whole formation on Space, none for the show on Q.
 	heard.clear()
