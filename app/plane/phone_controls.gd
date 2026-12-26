@@ -46,6 +46,7 @@ func finger(index: int) -> Vector2:
 func cancel_tap(view) -> void:
 	view.clicked = null
 	view.sky_pending = false
+	view.sky_tap = false
 	view.hit_object = false
 	view.hit_plane = null
 

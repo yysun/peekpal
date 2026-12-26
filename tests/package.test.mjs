@@ -35,6 +35,7 @@ test('every view opens, and the plane flies its stunts under a steady camera', {
   assert.match(run('--script', join(import.meta.dirname, 'city_test.gd'), '--', '--project=' + project, '--view=plane'), /idle flight passed/)
   assert.match(run('--script', join(import.meta.dirname, 'home_test.gd'), '--', '--project=' + project, '--view=plane'), /flight home passed/)
   assert.match(run('--script', join(import.meta.dirname, 'speaker_test.gd'), '--', '--project=' + project, '--view=plane'), /headline speaker passed/)
+  assert.match(run('--script', join(import.meta.dirname, 'instruments_test.gd'), '--', '--project=' + project, '--view=plane'), /flight instruments passed/)
   assert.match(run('--script', join(import.meta.dirname, 'headline_test.gd'), '--', '--project=' + project), /ordered headlines passed/)
   // Each controls run ends muted. Give the next score a fresh settings file.
   for (const style of ['--test-orchestra', '--test-jazz']) {

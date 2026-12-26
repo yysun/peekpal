@@ -13,6 +13,7 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
+| Tap the sky | Show the flight instruments, or hide them again. The buttons also appear for five seconds. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
 Touch down away from the buttons. Drag farther from that point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Lift to level the wings and continue on the new heading. The plane then slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.

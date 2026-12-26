@@ -66,6 +66,7 @@ func light() -> void:
 	sky.shader = load("res://plane/sky.gdshader"); sky.render_priority = -128; dome.mesh = earth.ball(1500.0); dome.material_override = sky; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(dome)
 
 var layer := CanvasLayer.new()
+var instruments := preload("res://plane/instruments.gd").new()
 var photo := false
 signal photo_changed(active: bool)
 
@@ -97,6 +98,8 @@ func hud() -> void:
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -90 if low else 0; r.offset_bottom = 0 if low else 150
 	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for Claude Code or Codex"; layer.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
+	instruments.font = thin
+	layer.add_child(instruments)
 	act = load("res://common/pulse.gd").new()
 	act.font = thin
 	layer.add_child(act)
@@ -188,6 +191,7 @@ var home_warning := 0.0 # Seconds left to show the missing-city hint.
 var can_pop_balloons := false
 var clicked: Node3D
 var sky_pending := false
+var sky_tap := false # One tap on the empty sky, which shows or hides the instruments.
 var pressed_at: Vector2
 var hit_object := false # The first click may already have popped a balloon or left Photo mode.
 var hit_plane: Node3D # A quick second click goes to the same plane, which may have moved.
@@ -219,10 +223,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMagnifyGesture or e is InputEventPanGesture:
 		clicked = null
+		sky_tap = false
 		sky_pending = false
-	elif e is InputEventMouseMotion and (clicked != null or sky_pending):
+	elif e is InputEventMouseMotion and (clicked != null or sky_pending or sky_tap):
 		if slipped(e):
 			clicked = null
+			sky_tap = false
 			sky_pending = false
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
@@ -230,6 +236,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			hit_object = false
 			clicked = null
 			sky_pending = false
+			sky_tap = false
 			pressed_at = e.position
 			if photo:
 				sky_pending = true
@@ -257,10 +264,14 @@ func _unhandled_input(e: InputEvent) -> void:
 					clicked = balloon
 					hit_plane = null
 			hit_object = clicked != null
+			sky_tap = not hit_object and not e.double_click
 			if e.double_click:
 				sky_pending = clicked == null
+				if sky_pending: instruments.tap() # Its first click was no tap of its own.
 				clicked = null
 		else:
+			if sky_tap and not slipped(e): instruments.tap()
+			sky_tap = false
 			if sky_pending and not slipped(e):
 				if photo:
 					set_photo(false)
@@ -634,6 +645,7 @@ func _process(d: float) -> void:
 	film(d)
 	cities.shine(d, flight == Flight.HOME and lap > 0.0)
 	cities.place(eye, city, away, homing)
+	instruments.step(d, star, earth.R, past.visible)
 	earth.turn_names(eye, away)
 	earth.thin_clouds(away)
 	pops.step(d, clock, star, eye, home, away)

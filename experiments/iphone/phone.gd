@@ -71,6 +71,8 @@ func _ready() -> void:
 	view.thin.fallbacks = view.bold.fallbacks
 	# At phone viewing distance the city names need the same scale as the footer.
 	view.cities.scale = Vector2(2, 2)
+	view.instruments.scale = Vector2(1.6, 1.6)
+	view.instruments.margin = Vector2(160, 130) # Beside the camera cutout and above the status bar.
 	view.controls.hide()
 	view.controls.set_process(false)
 	view.awake_to = 1.0

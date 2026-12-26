@@ -26,6 +26,7 @@ func connect_stream() -> void:
 
 const ToolLabel := preload("res://common/tool_label.gd")
 var last_edit := ""
+var hdr := preload("res://plane/hdr.gd").new()
 
 func show_changes(counts: Dictionary) -> void:
 	if live.gift.is_empty(): return
@@ -84,6 +85,10 @@ func _ready() -> void:
 	act.happened.connect(func(_event, data):
 		if ToolLabel.on and data.get("kind") == "edit" and data.has("label"): last_edit = data.label)
 	act.cleared.connect(func(): last_edit = "")
+	layer.add_child(hdr) # Over the words too, as light runs along them. Only the instruments come after it.
+	layer.move_child(instruments, -1)
+	hdr.z_index = act.z_index + 1
+	instruments.z_index = hdr.z_index + 1
 	add_child(dashes)
 	add_child(engine)
 	add_child(cues)
@@ -106,6 +111,7 @@ func speaking() -> Node3D:
 
 func _process(d: float) -> void:
 	super(d)
+	instruments.light = hdr.step(instruments.is_visible_in_tree())
 	dashes.step(d, speaking(), eye)
 	sample_in -= d
 	if sample_in <= 0.0:
