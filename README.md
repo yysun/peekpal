@@ -10,7 +10,7 @@ Watch your agents on a second screen. Choose from four views, replay missed upda
 
 [Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Ollama summaries and TTS](#ollama-summaries-and-tts)
 
-![An orange plane and two blue planes fly over the Mediterranean past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
+![An orange plane and two blue planes fly toward the Mediterranean past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
 
 *Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit. In live Plane, click a commit balloon on desktop or tap it on iPhone to pop it.*
 
@@ -53,9 +53,11 @@ PeekPal shows agent updates directly by default. Both features are optional and 
 
 **[Ollama summaries](docs/guide.md#local-headlines)** — Select a local model from the model picker. Ollama turns each agent update into a short headline about what just changed. Up to four recent topics stay in view across updates. In Plane, the topics that changed light up.
 
-![Ollama summarizes PeekPal development. “Replay waits for spoken headlines” appears beside four topics — offline map display, photo mode, commit balloons and spoken replay.](docs/ollama-headline.png)
+![Ollama summarizes PeekPal development. “Voice settings are now simpler” appears beside four topics — offline map, photo mode, balloons and voice settings. The last one is lit.](docs/ollama-headline.png)
 
 **[Text-to-speech (TTS)](docs/guide.md#spoken-headlines)** — Press **V**, or turn on **Read aloud** in **Settings → Headlines**, to hear updates aloud. Choose how they sound in **Settings → Voice**.
+
+![Headlines settings, where Read aloud turns speech on or off, with the Ollama model and headline language above it](docs/headlines-settings.png)
 
 ![Voice settings with Kokoro selected, English and Mandarin voice menus, and volume controls](docs/voice-settings.png)
 

@@ -10,7 +10,7 @@
 
 [快速上手](#快速上手) · [在编程助手中使用](#在编程助手中使用) · [Ollama 摘要与 TTS 朗读](#ollama-摘要与-tts-朗读)
 
-![一架橙色飞机和两架蓝色飞机飞过地中海上空的热气球，上方标题写着“Agents at work · 看得见”](docs/plane.jpg)
+![一架橙色飞机和两架蓝色飞机经过一个热气球，飞向地中海，上方标题写着“Agents at work · 看得见”](docs/plane.jpg)
 
 *Plane 视图，画面使用示例数据。橙色代表 Claude Code，蓝色代表 Codex，热气球代表一次 Git 提交。实时观看时，在桌面端点击或在 iPhone 上轻点代表提交的热气球，就能戳破它。*
 
@@ -53,9 +53,11 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 **[Ollama 摘要](docs/guide.md#local-headlines)** — 从模型选择器中选择本地模型。Ollama 会把助手的每条更新概括成一句标题，告诉你刚刚发生了什么变化。标题更新时，画面会保留最多四个近期主题。在 Plane 视图中，有变化的主题会亮起。
 
-![Ollama 总结 PeekPal 的开发进展。标题为“回放会等待标题朗读完毕”，旁边列出离线地图、拍照模式、提交气球和回放朗读四个主题。](docs/ollama-headline.png)
+![Ollama 总结 PeekPal 的开发进展。标题为“语音设置现在更简单”，旁边列出离线地图、拍照模式、气球和语音设置四个主题，其中语音设置亮起。](docs/ollama-headline.png)
 
 **[语音朗读（TTS）](docs/guide.md#spoken-headlines)** — 按 **V** 键，或在 **Settings → Headlines** 中开启 **Read aloud**，即可收听最新进展。音色和音量可在 **Settings → Voice** 中调整。
+
+![标题设置中，可开启或关闭 Read aloud 朗读，上方显示 Ollama 模型和标题语言](docs/headlines-settings.png)
 
 ![语音设置中，已选中 Kokoro，可选择英语和普通话音色并调节音量](docs/voice-settings.png)
 
