@@ -4,18 +4,26 @@ extends AudioStreamPlayer
 
 const BAR := 4.0 * 60.0 / 128.0
 enum { IDLE, WORKING, AIRSHOW }
-const NAMES := ["Idle", "Working", "Airshow", "WindowSeat", "GreenLights", "JazzAirshow", "SideStreet", "NightExpress", "Moonrise", "Orbit", "Supernova"]
-const SETS := [[0, 1, 2], [3, 4, 5], [6, 7, 5], [8, 9, 10]]
-# Keep the initial style odds even and retain the current set across view switches.
-static var score: int = [0, [1, 2].pick_random(), 3].pick_random()
+const NAMES := [
+	"Idle", "Working", "Airshow",
+	"SideStreet", "NightExpress", "FlyBy",
+	"Moonrise", "Orbit", "Supernova",
+]
+const SETS := [
+	[0, 1, 2], # Orchestral
+	[3, 4, 5], # Jazz Funk
+	[6, 7, 8], # Retro Synth
+]
+# Kart seeds Godot's global generator for scenery. Keep playback independent.
+static var rng := RandomNumberGenerator.new()
+static var score := rng.randi_range(0, SETS.size() - 1)
 static var queue: Array = []
 # Integrated LUFS measured over each complete Ogg loop with FFmpeg ebur128.
 # Match the quietest track before the user's volume control, without boosting peaks.
 const TARGET_LUFS := -26.0
 const LOUDNESS := {
 	"Idle": -25.9, "Working": -22.1, "Airshow": -24.3,
-	"WindowSeat": -26.0, "GreenLights": -24.5, "JazzAirshow": -22.2,
-	"SideStreet": -19.5, "NightExpress": -24.4,
+	"SideStreet": -19.5, "NightExpress": -24.4, "FlyBy": -17.3,
 	"Moonrise": -22.0, "Orbit": -22.0, "Supernova": -22.0,
 }
 var tracks := AudioStreamSynchronized.new()
@@ -32,9 +40,11 @@ static func _static_init() -> void:
 	start_shuffle()
 
 static func start_shuffle() -> void:
+	# Three sets and a two-set cooldown fix the order after the first two draws.
 	queue = range(SETS.size())
 	queue.erase(score)
-	queue.shuffle()
+	if rng.randi_range(0, 1) == 1:
+		queue.reverse()
 
 func _ready() -> void:
 	tracks.stream_count = NAMES.size()
@@ -69,19 +79,14 @@ func follow(mood: int, gain: float, delta: float) -> void:
 	target = mood
 	var step := delta
 	if target != AIRSHOW:
-		if queue.is_empty():
-			queue = range(SETS.size())
-			queue.shuffle()
-			if queue.back() == score:
-				queue.push_front(queue.pop_back())
 		var incoming: int = SETS[queue.back()][target]
 		var overlap := fade_time(selected[target], incoming)
 		remaining[target] -= delta
 		if remaining[target] <= overlap:
-			# Carry the overlap into the next countdown so the beat stays
-			# aligned over successive 128 BPM loops.
+			# Carry the overlap into the next countdown so each set gets its full duration.
 			var tail: float = remaining[target]
 			step = overlap - tail
+			queue.push_front(score)
 			score = queue.pop_back()
 			select_score()
 			remaining[target] += tail

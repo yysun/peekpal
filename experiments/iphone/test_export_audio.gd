@@ -9,7 +9,8 @@ func _initialize() -> void:
 	root.add_child(music)
 	await process_frame
 	assert(music.playing)
-	assert(music.tracks.stream_count == 8)
+	assert(music.tracks.stream_count == 9)
+	assert(music.NAMES.slice(3, 6) == ["SideStreet", "NightExpress", "FlyBy"])
 	for index in music.tracks.stream_count:
 		var track = music.tracks.get_sync_stream(index)
 		assert(track is AudioStreamOggVorbis and track.loop and track.get_length() > 0)
@@ -28,5 +29,5 @@ func _initialize() -> void:
 		player.stop()
 	cues.queue_free()
 	await create_timer(0.25).timeout
-	print("Both exported scores verified")
+	print("All nine exported tracks verified")
 	quit()

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- Retro Synth adds Moonrise, Orbit and Supernova. Jazz Funk gets its own airshow track, Fly By.
+
+### Changed
+
+- The soundtrack now has nine tracks across Orchestral, Jazz Funk and Retro Synth. Each set is equally likely to start, and both others play before it repeats.
+- Jazz Funk keeps the original Side Street, adds a quiet keyboard reply to Night Express and leaves more space before the final horn phrase in Fly By. Orchestral and Retro Synth share a theme that builds from Idle to Airshow.
+
 ### Fixed
 
 - Ollama headlines now appear when a Claude Code session starts with a slash command.
