@@ -274,8 +274,10 @@ func run() -> void:
 	for one in [[{"uncommitted":{"files":3,"added":120,"deleted":45},"untracked":2,"path":"private"}, "3 files +120 −45  ·  2 new\nlast edit wings.gd"],
 			[{"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}, "all committed"], [{}, "no Git here"]]:
 		reader.now = one[0]
+		phone.view.eye.turn(Vector2(20, 0))
 		tap.call(sky)
 		tap.call(sky, true)
+		assert(not phone.view.eye.moved) # Two taps also bring the camera back here.
 		assert(not air.gift.is_empty() and air.gift.words == null)
 		await until(func(): return air.gift.text == one[1])
 		assert(air.gift.size == (0.52 if one[1].begins_with("3") else 0.4))
@@ -304,7 +306,8 @@ func run() -> void:
 	await until(func(): return star.stunt != "")
 	phone.view.eye.turn(Vector2(10, 0))
 	tap.call(plane_at, true)
-	assert(phone.view.eye.moved and not star.requested)
+	assert(phone.view.eye.moved and star.requested) # The quick second tap keeps one more.
+	star.requested = false
 	phone.view.eye.home()
 	assert(cues == ["whoosh"] and phone.view.cues.players.whoosh.playing)
 	assert(named.call() == [star.stunt.replace("_", " ") + "!"])

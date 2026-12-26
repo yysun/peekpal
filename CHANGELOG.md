@@ -9,7 +9,7 @@
 - Quick replies Claude gives to messages you send while it works now become headlines. They show once Claude Code logs them, when its next step starts.
 
 - In Plane, press **H** to send the formation through a **Victory Roll** that flows into the turn toward home.
-- Double-click the sky in live Plane to bring up a balloon. Click it to see the current Git changes.
+- Double-click the sky in live Plane to bring up a balloon. Click it to see the current Git changes. Up close the camera stays where you turned it. Press **R** to bring it back.
 - Click a plane to see the stunt name above it when the move starts.
 - In live desktop Plane, click a commit balloon to pop it with confetti and a short sound.
 

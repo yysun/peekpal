@@ -242,7 +242,8 @@ func fill_keys() -> void:
 	var rows := []
 	if host.selected == "plane": rows += PLANE
 	rows += SOUND
-	if host.selected in ["plane", "voyage"]: rows += CAMERA
+	if host.selected == "voyage": rows += CAMERA
+	if host.selected == "plane": rows += CAMERA.slice(0, 2) + [["R", CAMERA[2][1]]] # A double click there is for Git.
 	if host.speech.choice: rows += VOICE
 	for row in rows + REPLAY:
 		var key := text(row[0], 26, AMBER); key.custom_minimum_size.x = 250; keys.add_child(key)

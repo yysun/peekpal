@@ -1,4 +1,4 @@
-# The camera, with Voyage's own controls: drag to look around, scroll or pinch to zoom, R or a double click to go back behind the plane.
+# The camera, with Voyage's own controls: drag to look around, scroll or pinch to zoom, R to go back behind the plane.
 # main.gd decides where it is when nobody touches it. This only holds how far it is turned and moved away from there.
 extends "res://common/chase.gd"
 const WHOLE := HOME.z * 79.2 # The whole Earth is in view, so there is nothing further out.

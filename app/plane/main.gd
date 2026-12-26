@@ -180,7 +180,8 @@ var can_pop_balloons := false
 var clicked: Node3D
 var sky_pending := false
 var pressed_at: Vector2
-var hit_object := false # The first click may already have popped a balloon.
+var hit_object := false # The first click may already have popped a balloon or left Photo mode.
+var hit_plane: Node3D # A quick second click goes to the same plane, which may have moved.
 
 # A finger drifts more than a mouse. Godot marks the clicks it makes from touches.
 func slipped(e: InputEventMouse) -> bool:
@@ -224,7 +225,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			if photo:
 				sky_pending = true
 				return
-			if double_on_object: return
+			if double_on_object:
+				hit_object = true
+				clicked = hit_plane
+				return
+			hit_plane = null
 			var ray := eye.project_ray_normal(pressed_at)
 			if live.holds(eye.global_position, ray):
 				hit_object = true
@@ -236,18 +241,27 @@ func _unhandled_input(e: InputEvent) -> void:
 				if distance < nearest:
 					nearest = distance
 					clicked = plane
+			hit_plane = clicked
 			if can_pop_balloons:
 				var balloon: Node3D = live.balloon_hit(eye.global_position, ray, nearest)
-				if balloon != null: clicked = balloon
+				if balloon != null:
+					clicked = balloon
+					hit_plane = null
 			hit_object = clicked != null
 			if e.double_click:
 				sky_pending = clicked == null
 				clicked = null
 		else:
 			if sky_pending and not slipped(e):
-				if photo: set_photo(false)
+				if photo:
+					set_photo(false)
+					# A double click also only leaves, so the camera keeps its place.
+					hit_object = true
+					hit_plane = null
 				else:
-					eye.home()
+					# A phone has no R key. From far away the balloon could not be read.
+					if e.device == InputEvent.DEVICE_ID_EMULATION or away > 0.2: eye.home()
+					idle = 0.0
 					sky_tapped.emit(pressed_at)
 			elif is_instance_valid(clicked) and clicked.is_visible_in_tree() and not slipped(e):
 				if clicked in planes:
@@ -260,17 +274,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			clicked = null
 			sky_pending = false
 
-# A place on the screen, from the plane: right, up and back, a little ahead of it. The camera may still be on its way back,
-# so this goes by where it will be. From far away that says nothing, and the answer is zero.
+# A place on the screen, from the plane: right, up and back, a little further away than it. The camera may still be on its
+# way back, so then this goes by where it will be. From far away that says nothing, and the answer is zero.
 func from_star(at: Vector2) -> Vector3:
 	if away > 0.2: return Vector3.ZERO
 	var screen := get_viewport().get_visible_rect().size
 	# Whole in the picture, with its words, and above the buttons.
 	at = Vector2(clampf(at.x, 380.0, screen.x - 380.0), clampf(at.y, 190.0, screen.y - 330.0))
-	var ray: Vector3 = home.basis * (eye.global_basis.inverse() * eye.project_ray_normal(at))
-	var way: Basis = earth.frame(star.s)
-	var far: float = (3.0 - (home.origin - star.position).dot(-way.z)) / ray.dot(-way.z)
-	return way.inverse() * (home.origin + ray * far - star.position)
+	var seen := eye.global_transform if eye.moved else home
+	var ray: Vector3 = seen.basis * (eye.global_basis.inverse() * eye.project_ray_normal(at))
+	var far: float = (3.0 + (star.position - seen.origin).dot(-seen.basis.z)) / ray.dot(-seen.basis.z)
+	return earth.frame(star.s).inverse() * (seen.origin + ray * far - star.position) / star.scale.x
 
 # There, or on again.
 func fly_home() -> void:

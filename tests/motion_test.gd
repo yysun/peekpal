@@ -317,13 +317,14 @@ func fades(host) -> bool:
 	host.narrator.model = ""; host.narrator.reset()
 	return true
 
-func click_at(point: Vector2, drag := Vector2.ZERO, device := 0) -> void:
+func click_at(point: Vector2, drag := Vector2.ZERO, device := 0, twice := false) -> void:
 	for down in [true, false]:
 		var button := InputEventMouseButton.new()
 		button.device = device
 		button.position = point if down else point + drag
 		button.button_index = MOUSE_BUTTON_LEFT
 		button.pressed = down
+		button.double_click = down and twice
 		root.push_input(button, true)
 
 func balloon_click(scene) -> bool:
@@ -338,6 +339,9 @@ func balloon_click(scene) -> bool:
 	if live.balloons.size() != 2 or scene.cues.players.pop.playing: return false
 	click_at(point)
 	if not first.node.is_queued_for_deletion() or not scene.cues.players.pop.playing: return false
+	# The second half of a double click does nothing more.
+	click_at(point, Vector2.ZERO, 0, true)
+	if scene.star.requested or not live.gift.is_empty(): return false
 	if live.balloons != [second] or scene.earth.stops != [second.node.position]: return false
 	if second.plane != scene.star or scene.star.requested: return false
 	# A marker can also be popped after the plane has passed.
