@@ -116,10 +116,13 @@ func perform(move: String) -> void:
 	if move == stunt or pending == "loop": return
 	if move == "loop" or pending == "": pending = move
 
-func start_manual(move: String) -> void:
+func start_stunt(move: String) -> void:
 	stunt = move
-	requested = false
 	elapsed = 0.0
+
+func start_manual(move: String) -> void:
+	requested = false
+	start_stunt(move)
 
 func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 	body.position = Vector3.ZERO
@@ -133,9 +136,8 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 			answered.emit(stunt)
 		else:
 			if pending == "" or (cooldown > 0.0 and not requested): return
-			stunt = pending
+			start_stunt(pending)
 			pending = ""
-			elapsed = 0.0
 		print("stunt ", stunt)
 	elapsed += d
 	var duration: float = 1.65 if stunt == "waggle" else Stunts.DURATION[stunt]

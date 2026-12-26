@@ -62,7 +62,7 @@ The phone shows the country under its own lead plane, for example **Over Japan Â
 
 White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
 
-While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. The planes fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To leave earlier, tap the screen and **Fly freely**. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. After any current stunt, the planes perform a 3.6-second side loop together. They then fly to your city with the engine and music of working flight, even when no agent works. They circle it once, then fly on by themselves. To cancel, tap the screen and **Fly freely**. If the loop has started, the planes finish it and continue on their original route. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Macâ€™s messages
 

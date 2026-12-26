@@ -39,14 +39,14 @@ func run() -> void:
 	scene.city.zone = "UTC"
 	press()
 	scene._process(0.03)
-	if scene.homing or earth.city != Vector3.ZERO or not scene.foot.text.begins_with("Choose a home city"): quit(1); return
+	if scene.homing or scene.star.stunt != "" or earth.city != Vector3.ZERO or not scene.foot.text.begins_with("Choose a home city"): quit(1); return
 	scene.city.zone = ""
 	var here_zone := City.zone_city(City.system_zone())
 	print("system zone city ", here_zone)
 	press()
 	scene._process(0.03)
 	if not here_zone.is_empty():
-		if not scene.homing or earth.city != City.Earth.spot(here_zone[1], here_zone[2]) or scene.cities.home_name != "" + here_zone[0] or not scene.foot.text.ends_with("Flying home to " + here_zone[0]): quit(13); return
+		if not scene.homing or scene.star.stunt != "side_loop" or earth.city != Vector3.ZERO or scene.city.target != City.Earth.spot(here_zone[1], here_zone[2]) or scene.cities.home_name != "" + here_zone[0] or not scene.foot.text.ends_with("Flying home to " + here_zone[0]): quit(13); return
 		press()
 		scene._process(0.03)
 		if scene.city.label != here_zone[0] or earth.city != Vector3.ZERO: quit(14); return
@@ -75,17 +75,33 @@ func run() -> void:
 		press()
 		press(true)
 		if not scene.homing or heard.count("home") != 1: quit(2); return
+		# An existing move finishes first. Every visible plane then loops together.
+		if toward == 0.02:
+			plane.start_manual("barrel")
+			scene._process(STEP)
+			if plane.stunt != "barrel" or earth.city != Vector3.ZERO: return quit(40)
 		var seconds := 0.0
+		var loop_frames := 0
 		var top := 0.0
 		var most := 0.0
 		while seconds < 90.0:
 			var before: Array = scene.planes.map(func(p): return p.position)
 			scene._process(STEP)
 			seconds += STEP
+			if plane.stunt == "side_loop":
+				loop_frames += 1
+				if earth.city != Vector3.ZERO or scene.lap != 0.0: return quit(41)
+				for other in scene.planes:
+					if other.visible and (other.stunt != plane.stunt or other.elapsed != plane.elapsed): return quit(42)
+			elif earth.city != Vector3.ZERO and loop_frames == 0: return quit(43)
 			top = maxf(top, plane.speed)
 			for i in before.size(): if scene.planes[i].visible: most = maxf(most, scene.planes[i].position.distance_to(before[i]))
-			if absf(earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH) - earth.ORBIT) < 4.0 and plane.speed < 8.0: break
+			if earth.city == point and absf(earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH) - earth.ORBIT) < 4.0 and plane.speed < 8.0: break
 		print("home from ", toward, " in ", snappedf(seconds, 0.1), " s, top speed ", snappedf(top, 0.1), ", largest step ", snappedf(most, 0.01))
+		# The last frame levels the plane and clears stunt before we count it.
+		if not is_equal_approx((loop_frames + 1) * STEP, scene.show_moves.DURATION.side_loop):
+			print("Side loop frames including level flight ", loop_frames + 1)
+			return quit(44)
 		if seconds >= 90.0: quit(3); return
 		if most > 3.0: quit(4); return
 		if heard.count("home") != 1: print("heard ", heard); quit(17); return
@@ -131,6 +147,15 @@ func run() -> void:
 		root.push_input(event, true)
 		for i in 90: scene._process(STEP)
 		if heard != ["whoosh"]: print("stunt sounds ", heard); quit(19); return
+	# Fly home during a show leaves the show in control of the choreography.
+	scene.city.idle = true
+	scene.city.target = Vector3.UP
+	scene.airshow = true
+	scene.queued_stunts = 2
+	press()
+	scene._process(STEP)
+	if earth.city != Vector3.UP or scene.queued_stunts != 1: return quit(45)
+	press()
 	# A replay ends the flight, and H does nothing there.
 	scene.city.idle = true
 	scene.city.target = Vector3.UP

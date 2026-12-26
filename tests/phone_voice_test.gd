@@ -168,6 +168,10 @@ func run() -> void:
 	assert(bar.track.get_global_rect().end.x <= phone.view.foot.get_global_rect().position.x)
 	phone.view.star.position = saved_position
 	assert(phone.go_home.text == "Fly freely" and phone.view.city.target != Vector3.ZERO)
+	await until(func(): return phone.view.star.stunt == "side_loop")
+	assert(phone.view.earth.city == Vector3.ZERO)
+	await until(func(): return phone.view.earth.city == phone.view.city.target)
+	assert(phone.view.star.stunt != "side_loop")
 	var City = load("res://plane/city.gd")
 	var near: Array = City.zone_city(City.system_zone())
 	settings.write("home", "zone")
@@ -179,13 +183,15 @@ func run() -> void:
 	if phone.view.homing: phone.go_home.pressed.emit()
 	await until(func(): return not phone.view.homing and not phone.view.foot.text.contains("home"))
 	assert(not home_sound.playing)
-	# A flight that ends by itself after its lap is not a lost one.
+	# Cancel during the departure loop. Level out without starting the route.
 	phone.view.city.given = ["Montreal", 45.5, -73.6]
 	phone.go_home.pressed.emit()
 	assert(home_sound.playing)
 	await until(func(): return phone.view.foot.text.contains("Flying home to Montreal"))
-	phone.view.fly_home()
-	for i in 5: await process_frame
+	await until(func(): return phone.view.star.stunt == "side_loop")
+	phone.go_home.pressed.emit()
+	await until(func(): return phone.view.star.stunt == "")
+	assert(phone.view.earth.city == Vector3.ZERO and not phone.view.homing)
 	assert(phone.go_home.text == "Fly home" and not phone.view.foot.text.contains("city") and not phone.view.foot.text.contains("home"))
 	phone.view.city.given = []
 	phone.view.city.zone = "UTC"

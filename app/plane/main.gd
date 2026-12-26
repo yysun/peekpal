@@ -147,7 +147,10 @@ func display_headline(text: String, points := [], _about := "") -> void:
 var show_moves := preload("res://plane/stunts.gd").new()
 var queued_stunts := 0
 var airshow := false
-var homing := false # H: fly to the user's city, once around it, and on again. H ends it early.
+enum Flight { FREE, WAITING, LOOPING, HOME }
+var flight := Flight.FREE
+var homing: bool:
+	get: return flight != Flight.FREE
 var lap := 0.0 # How far they have come around it.
 var no_home := false # The last flight home found no city.
 var can_pop_balloons := false
@@ -217,16 +220,31 @@ func from_star(at: Vector2) -> Vector3:
 
 # There, or on again.
 func fly_home() -> void:
-	homing = not homing
+	# Cancel the route immediately, but let any airborne stunt finish smoothly.
+	if homing: flight = Flight.FREE
+	elif airshow: flight = Flight.HOME
+	else: flight = Flight.WAITING
 	if homing and pops == live: heard.emit("home")
 	lap = 0.0
 	no_home = false
 	idle = 0.0
 
-# Wait for ongoing moves to finish, then start everyone on the same frame.
-func formation_stunt() -> void:
+func formation_ready() -> bool:
 	for p in planes:
-		if p.visible and (p.stunt != "" or p.spin > 0.0): return
+		if p.visible and (p.stunt != "" or p.spin > 0.0): return false
+	return true
+
+# Keep steering on the free route until the last wing comes level.
+func departure() -> void:
+	if flight == Flight.WAITING and formation_ready():
+		for p in planes:
+			if p.visible: p.start_stunt("side_loop")
+		flight = Flight.LOOPING
+	elif flight == Flight.LOOPING and formation_ready():
+		flight = Flight.HOME
+
+func formation_stunt() -> void:
+	if not formation_ready(): return
 	# A full show starts a fresh shuffle, even after a few solo tricks.
 	if queued_stunts == show_moves.DURATION.size(): show_moves.remaining.clear()
 	var move := show_moves.draw()
@@ -237,7 +255,7 @@ func formation_stunt() -> void:
 	queued_stunts -= 1
 
 func switch_view(back: bool) -> void:
-	homing = false
+	flight = Flight.FREE
 	airshow = false
 	queued_stunts = 0
 	clicked = null
@@ -406,11 +424,16 @@ func _process(d: float) -> void:
 	var before := city.label
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
 	if homing and point == Vector3.ZERO:
-		homing = false
+		flight = Flight.FREE
 		no_home = true
 		foot.text = "Choose a home city in Settings → Home"
-	elif homing != was_homing or homing and before != city.label: update_count()
+	elif homing != was_homing or homing and before != city.label:
+		if homing and not was_homing and (away >= 0.9 or (rest > 0.0 and not eye.moved)): eye.home()
+		update_count()
 	was_homing = homing
+	departure()
+	var departing := flight == Flight.WAITING or flight == Flight.LOOPING
+	if departing: point = Vector3.ZERO
 	# Wait for the globe before relocating.
 	if not homing and away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO
 	if not homing and point != Vector3.ZERO and point != earth.city:
@@ -420,11 +443,12 @@ func _process(d: float) -> void:
 		lap = 0.0
 		earth.set_city(point, star.s, settled(), not homing)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
-	if queued_stunts > 0: formation_stunt()
+	if not departing and queued_stunts > 0: formation_stunt()
+	var wait_for_group := departing or queued_stunts > 0
 	var how := mode()
-	star.step(d, awake, pops.unmet(star), null, how, queued_stunts > 0)
-	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, queued_stunts > 0)
-	if homing and earth.circling(star.s):
+	star.step(d, awake, pops.unmet(star), null, how, wait_for_group)
+	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, wait_for_group)
+	if flight == Flight.HOME and earth.circling(star.s):
 		lap += star.speed * d
 		if lap > TAU * earth.ORBIT: fly_home()
 	# The last move is still flying after the queue empties.
