@@ -2,7 +2,7 @@
 name: peekpal
 description: Open or focus PeekPal for this project on macOS or Windows x64, or switch its live visualization between Plane, Voyage, Kart and Living Type. Use when the user requests PeekPal, watching project activity or changing a PeekPal view. Reads local Claude Code and Codex Desktop chats.
 metadata:
-  version: "3.1.0"
+  version: "3.2.0"
 ---
 
 # Watch a project with PeekPal

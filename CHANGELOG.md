@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.0 - 2026-12-25
 
 ### Added
 
@@ -8,8 +8,9 @@
 
 ### Changed
 
-- The soundtrack now has nine tracks across Orchestral, Jazz Funk and Retro Synth. Each set is equally likely to start, and both others play before it repeats.
-- Jazz Funk keeps the original Side Street, adds a quiet keyboard reply to Night Express and leaves more space before the final horn phrase in Fly By. Orchestral and Retro Synth share a theme that builds from Idle to Airshow.
+- Window Seat, Green Lights and Jazz Airshow have left the rotation. The soundtrack now has nine tracks across Orchestral, Jazz Funk and Retro Synth. Each set is equally likely to start, and both others play before it repeats.
+- Jazz Funk keeps the original Side Street, adds a quiet keyboard reply to Night Express and leaves more space before the final horn phrase in Fly By.
+- Orchestral now builds from a softer Idle through triplet strings in Working to sixteenth notes in Airshow. Retro Synth follows the same theme.
 
 ### Fixed
 

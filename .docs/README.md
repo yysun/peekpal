@@ -16,8 +16,9 @@ PeekPal is one Godot app with a Node launcher, in `skills/peekpal/`. It runs as 
 |---|---|---|---|
 | Use | Switching views, installation, exact workspace, which chats count, commit effects, replay, usage · `SKILL.md`, `scripts/live.mjs`, `scripts/runtime.mjs`, `inventory.cs` | [Skill](../docs/skill.md) | current |
 | Flight and sound | Plane stunts and airshow, one table for idle, work and show, engine, wind, [four short sounds](done/2026/12/25/plane-sounds.md), scores that follow activity in every live view · `plane/modes.gd`, `plane/stunts.gd`, `plane/engine.gd`, `plane/music.gd`, `plane/cues.gd`, `common/host.gd` | [Switch views](../docs/skill.md#switch-views) | current |
+| Soundtrack | Nine tracks across three sets, equal startup odds and two-set cooldown · `plane/music.gd` | [Orchestral](../docs/orchestral.md), [Jazz Funk](../docs/jazz-funk.md), [Retro Synth](../docs/retro-synth.md) | current |
 | Settings | Home, volumes, headline language, which messages show, key list, what is saved · `common/settings.gd`, `common/settings_screen.gd`, `plane/city.gd` | [Settings](../docs/skill.md#settings) | current |
-| Local headlines | Optional Ollama stories from Codex chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
+| Local headlines | Optional Ollama stories from Codex and Claude Code chats, what is sent, storage per project and account · `common/ollama.gd`, `common/story*.gd` | [Local headlines](../docs/skill.md#local-headlines) | current |
 | Spoken headlines | Kokoro, Qwen and system voices, the shared voice server, setup, privacy · `common/speech.gd`, `common/served_voice.gd`, `common/streamed_sound.gd`, `common/voices.gd`, `scripts/voice_server.py` | [Spoken headlines](../docs/skill.md#spoken-headlines) | current |
 | Terminal command | `npx github:yysun/peekpal`, versions · root `package.json`, `scripts/live.mjs` | [From a terminal](../docs/skill.md#from-a-terminal) | current |
 | Development | Direct editing without a build, shared scripts in `common/`, demo, view check, tests, stunt recording · `skill-tests/` | [Development](../docs/skill.md#development), [Record the Plane stunts](../docs/reference.md#record-the-plane-stunts) | current |
@@ -34,6 +35,7 @@ Dated records keep the paths of their time. The server, its CLI and its four vie
 
 | In the records | Now |
 |---|---|
+| `skills/peekpal/plane/` tracks `WindowSeat.ogg`, `GreenLights.ogg`, `JazzAirshow.ogg` | retired in 3.2.0. See the [current soundtrack](../docs/skill.md#switch-views) |
 | `server/`, or before 1.0.0 `bin/`, `src/`, `prompts/`, `test/`, `e2e/`, `fixtures/` | removed |
 | `clients/`, or before 1.0.0 `godot/`, `godot-space/`, `godot-kart/`, `godot-plane/` | removed. The same views are in `skills/peekpal/` |
 | `serve`, `watch`, `export`, `report`, `/stories`, `/history`, `usage.sqlite` | removed |
