@@ -48,7 +48,7 @@ Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds w
 
 ## Photo mode
 
-While live, tap the screen and choose **Photo** above **Reconnect**. The controls, status bar and small activity labels disappear. Live headlines, country names, cities and the home marker stay visible. Drag or zoom to frame the shot and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
+While live, tap the screen and choose **Photo** above **Reconnect**. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. Drag or zoom to frame the shot and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
 
 ## Pop a commit balloon
 
@@ -62,7 +62,7 @@ The two taps also turn the camera back behind the plane.
 
 ## Fly home
 
-The phone shows the country under its own lead plane, for example **Over Japan · Flying home to Montreal**. The country disappears over water. In the close view, a new country’s name floats up for three seconds as you cross a border. The lookup uses the simulated flight path and works offline.
+The phone shows the country under its own lead plane, for example **Over Japan · Flying home to Montreal**. The country disappears over water. The lookup uses the simulated flight path and works offline.
 
 White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
 
