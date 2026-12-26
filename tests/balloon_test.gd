@@ -35,6 +35,14 @@ func run() -> void:
 	var scene = load("res://main.tscn").instantiate()
 	root.add_child(scene)
 	while not scene.client.up: await process_frame
+	var view = scene.view
+	view.eye.turn(Vector2(30, 0))
+	var plane_at = view.eye.unproject_position(view.star.body.global_position)
+	click(plane_at)
+	if not view.star.requested: return quit(6)
+	view.star.requested = false
+	click(plane_at, true)
+	if view.star.requested or not view.eye.moved or not view.live.gift.is_empty(): return quit(7)
 	for step in ["start", "advance", "amend", "other", "linked", "sync", "detach", "detached", "switch", "sibling", "rewrite", "replay", "idle"]:
 		if step in ["start", "advance", "amend"]:
 			var expected = {"start":"no Git here", "advance":"1 file +1 −1  ·  1 new", "amend":"all committed"}

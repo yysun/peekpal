@@ -4,6 +4,11 @@ extends "res://common/chase.gd"
 const WHOLE := HOME.z * 79.2 # The whole Earth is in view, so there is nothing further out.
 var homed := false
 
+# Plane checks what was clicked before resetting the camera.
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.double_click: return
+	super(e)
+
 func zoom(by: float) -> void:
 	super(by); want.z = minf(want.z, WHOLE)
 

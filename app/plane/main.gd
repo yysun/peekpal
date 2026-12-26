@@ -155,6 +155,7 @@ var lap := 0.0 # How far they have come around it.
 var no_home := false # The last flight home found no city.
 var can_pop_balloons := false
 var clicked: Node3D
+var sky_pending := false
 var pressed_at: Vector2
 var hit_object := false # The first click may already have popped a balloon.
 
@@ -163,7 +164,10 @@ func slipped(e: InputEventMouse) -> bool:
 	return e.position.distance_to(pressed_at) > (30.0 if e.device == InputEvent.DEVICE_ID_EMULATION else 6.0)
 
 func _unhandled_input(e: InputEvent) -> void:
-	if past.visible or OS.has_feature("movie"): return
+	if OS.has_feature("movie"): return
+	if past.visible:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and e.double_click: eye.home()
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_SPACE:
 			queued_stunts = maxi(1, queued_stunts)
@@ -176,13 +180,16 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 		idle = 0.0
 		get_viewport().set_input_as_handled()
-	elif e is InputEventMouseMotion and clicked != null:
-		if slipped(e): clicked = null
+	elif e is InputEventMouseMotion and (clicked != null or sky_pending):
+		if slipped(e):
+			clicked = null
+			sky_pending = false
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			var double_on_object: bool = e.double_click and hit_object
 			hit_object = false
 			clicked = null
+			sky_pending = false
 			pressed_at = e.position
 			if double_on_object: return
 			var ray := eye.project_ray_normal(pressed_at)
@@ -201,16 +208,20 @@ func _unhandled_input(e: InputEvent) -> void:
 				if balloon != null: clicked = balloon
 			hit_object = clicked != null
 			if e.double_click:
-				if clicked == null: sky_tapped.emit(e.position)
+				sky_pending = clicked == null
 				clicked = null
 		else:
-			if is_instance_valid(clicked) and clicked.is_visible_in_tree() and not slipped(e):
+			if sky_pending and not slipped(e):
+				eye.home()
+				sky_tapped.emit(pressed_at)
+			elif is_instance_valid(clicked) and clicked.is_visible_in_tree() and not slipped(e):
 				if clicked in planes:
 					clicked.requested = true
 					idle = 0.0
 				elif live.pop_balloon(clicked):
 					heard.emit("pop")
 			clicked = null
+			sky_pending = false
 
 # A place on the screen, from the plane: right, up and back, a little ahead of it. The camera may still be on its way back,
 # so this goes by where it will be. From far away that says nothing, and the answer is zero.
@@ -269,6 +280,8 @@ func switch_view(back: bool) -> void:
 	airshow = false
 	queued_stunts = 0
 	clicked = null
+	sky_pending = false
+	hit_object = false
 	if pops != live: pops.queue_free()
 	pops = air() if back else live
 	live.visible = not back
