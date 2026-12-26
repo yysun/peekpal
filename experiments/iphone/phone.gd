@@ -49,6 +49,7 @@ func _ready() -> void:
 	add_child(replay)
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
+	view.can_pop_balloons = true
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
 	view.sky_tapped.connect(func(at):
 		if state != "watching" or not can_count: return

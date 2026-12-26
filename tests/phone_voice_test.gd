@@ -211,15 +211,30 @@ func run() -> void:
 	mac.forward("turn.finished", {"app":"codex", "turn":"sounds", "outcome":"completed", "total":total})
 	await until(func(): return phone.view.act.turns.is_empty())
 	phone.view.heard.disconnect(hear)
-	phone.view.live.balloons.clear()
 
-	# Two taps on the sky bring a balloon. A tap on it tells what is not committed yet, with the last file if tool labels show.
-	var tap := func(at: Vector2, twice := false):
+	var tap := func(at: Vector2, twice := false, drift := Vector2.ZERO):
 		for down in [true, false]:
 			var e := InputEventMouseButton.new()
-			e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.double_click = twice and down; e.position = at; e.global_position = at
+			e.device = InputEvent.DEVICE_ID_EMULATION
+			e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.double_click = twice and down
+			e.position = at if down else at + drift
+			e.global_position = e.position
 			root.push_input(e, true)
+	# Dragging leaves the commit alone. A tap with a little finger drift pops it.
 	var air = phone.view.live
+	var marker = air.balloons[0]
+	await until(func(): return marker.node.scale.x >= 0.9)
+	var center = marker.bag.to_global(Vector3.UP * 3.0)
+	var point = phone.view.eye.unproject_position(center)
+	var pop_sound = phone.view.cues.players.pop
+	tap.call(point, false, Vector2(45, 0))
+	assert(air.balloons.size() == 1 and not pop_sound.playing)
+	tap.call(point, false, Vector2(12, 0))
+	assert(air.balloons.is_empty() and phone.view.earth.stops.is_empty())
+	assert(pop_sound.playing and pop_sound.volume_linear > 0.0)
+	assert(air.get_children().any(func(n): return n is CPUParticles3D and n.emitting and n.global_position.is_equal_approx(center)))
+
+	# Two taps on the sky bring a balloon. A tap on it tells what is not committed yet, with the last file if tool labels show.
 	var sky := Vector2(200, 300)
 	var ToolLabel = load("res://common/tool_label.gd")
 	reader.labels = true; ToolLabel.on = true

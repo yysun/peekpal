@@ -46,6 +46,10 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. If it is already mid-stunt, one more tap is kept and flown next. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
 
+## Pop a commit balloon
+
+Tap a commit balloon to pop it with confetti and a short sound. Dragging moves the camera and leaves the balloon in place. Popping a balloon on the phone leaves the Mac’s balloon and the Git commit untouched. The pop follows the phone’s **Sound effects** volume.
+
 ## See your current changes
 
 Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. The Mac counts only when you ask, and sends numbers, never names of files. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the Mac.
