@@ -1,8 +1,8 @@
 # Short sounds for live Plane events.
 extends Node
 
-const LEVEL := {"commit": 0.5, "home": 0.45, "message": 0.22, "whoosh": 0.32}
-const GAP := {"commit": 3.0, "home": 0.0, "message": 0.6, "whoosh": 0.82} # Seconds until the same one can sound again.
+const LEVEL := {"pop": 0.48, "commit": 0.5, "home": 0.45, "message": 0.22, "whoosh": 0.32}
+const GAP := {"pop": 0.0, "commit": 3.0, "home": 0.0, "message": 0.6, "whoosh": 0.82} # Seconds until the same one can sound again.
 var settings: RefCounted
 var reading := func() -> bool: return false # Whether a headline is read aloud now. The cues step back then.
 var players := {}
