@@ -65,6 +65,74 @@ func touch(at: Vector2) -> void:
 		event.position = at
 		root.push_input(event, true)
 
+func finger(index: int, at: Vector2, down: bool, canceled := false) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = at
+	e.pressed = down
+	e.canceled = canceled
+	root.push_input(e, true)
+
+func drag(index: int, at: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = at
+	root.push_input(e, true)
+
+func swipe(by: Vector2, start := Vector2(500, 500), canceled := false) -> void:
+	finger(0, start, true)
+	drag(0, start + by)
+	finger(0, start + by, false, canceled)
+
+func gestures() -> void:
+	var eye = phone.view.eye
+	var controls = phone.flight_controls
+	var up := Vector2(0, -200)
+	swipe(up)
+	assert(phone.view.flight_speed == 2.0)
+	swipe(-up, phone.faster.get_global_rect().get_center() + up)
+	assert(phone.view.flight_speed == 1.0)
+	swipe(Vector2(25, 0))
+	swipe(Vector2(180, 170))
+	swipe(up, Vector2(500, 500), true)
+	assert(phone.view.flight_speed == 1.0 and not eye.moved and controls.remaining == 0.0)
+	# Hold the distance fixed to compare the route heading against automatic flight.
+	var earth = phone.view.earth
+	var distance: float = phone.view.star.s
+	var initial: Vector3 = earth.frame(distance).x
+	var normal: Vector3 = earth.at(distance).normalized()
+	var air = phone.view.live
+	air.balloon(10, phone.view.star)
+	var offset: Vector3 = earth.frame(distance).inverse() * air.balloons[0].node.position
+	var left := Vector2(-240, 0)
+	swipe(left)
+	swipe(left)
+	for i in 15: controls.step(phone.view, 1.0 / 30)
+	assert(phone.view.star.bank < 0 and absf(rad_to_deg(initial.signed_angle_to(earth.frame(distance).x, normal)) - 10.0) < 0.05)
+	for i in 46: controls.step(phone.view, 1.0 / 30)
+	assert(absf(rad_to_deg(initial.signed_angle_to(earth.frame(distance).x, normal)) - 40.0) < 0.05)
+	swipe(-left)
+	for i in 31: controls.step(phone.view, 1.0 / 30)
+	assert(absf(rad_to_deg(initial.signed_angle_to(earth.frame(distance).x, normal)) - 20.0) < 0.05)
+	assert(not eye.moved)
+	assert(earth.stops[0] == air.balloons[0].node.position)
+	assert(offset.distance_to(earth.frame(distance).inverse() * earth.stops[0]) < 0.01)
+	air.remove_balloon(0)
+	var before: Vector3 = eye.view
+	finger(0, Vector2(400,500), true)
+	finger(1, Vector2(600,500), true)
+	drag(0, Vector2(500,500))
+	drag(1, Vector2(700,500))
+	await process_frame
+	assert(eye.moved and eye.want.x < before.x and is_equal_approx(eye.want.z, before.z))
+	drag(0, Vector2(400,500))
+	drag(1, Vector2(800,500))
+	finger(1, Vector2(800,500), false)
+	drag(0, Vector2(400,100))
+	finger(0, Vector2(400,100), false)
+	assert(eye.want.z < before.z and controls.remaining == 0.0 and phone.view.flight_speed == 1.0)
+	eye.home()
+
 func run() -> void:
 	root.add_child(reader)
 	settings = load("res://common/settings.gd").new(reader.store_home, reader.uid)
@@ -104,6 +172,7 @@ func run() -> void:
 		await until(func(): return phone.view.star.speed > 1.5)
 		assert(phone.view.music.pitch_scale == 1.0)
 		touch(phone.slower.get_global_rect().get_center())
+		await gestures()
 		phone.peek = 0
 	await connect_phone()
 	if OS.get_environment("OLD_PHONE") != "":
@@ -218,7 +287,11 @@ func run() -> void:
 	assert(home_sound.playing)
 	await until(func(): return phone.view.foot.text.contains("Flying home to Montreal"))
 	await until(func(): return phone.view.star.stunt == "victory_roll")
-	phone.go_home.pressed.emit()
+	swipe(Vector2(0, -200))
+	assert(phone.view.homing and phone.view.flight_speed == 2.0)
+	swipe(Vector2(0, 200))
+	swipe(Vector2(200, 0))
+	assert(not phone.view.homing and phone.flight_controls.remaining > 0)
 	await until(func(): return phone.view.star.stunt == "")
 	assert(phone.view.earth.city == Vector3.ZERO and not phone.view.homing)
 	assert(phone.go_home.text == "Fly home" and not phone.view.foot.text.contains("city") and not phone.view.foot.text.contains("home"))
@@ -262,6 +335,9 @@ func run() -> void:
 	phone.peek = Time.get_ticks_msec() + 5000
 	await until(func(): return phone.photo.is_visible_in_tree())
 	phone.photo.pressed.emit()
+	swipe(Vector2(200, 0))
+	assert(phone.view.eye.moved and phone.flight_controls.remaining == 0.0)
+	phone.view.eye.home()
 	assert(phone.view.photo and not phone.go_home.is_visible_in_tree() and not bar.is_visible_in_tree())
 	mac.headline("Still watching", [])
 	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Still watching"))

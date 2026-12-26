@@ -4,7 +4,17 @@ Run `npx github:yysun/peekpal` in your workspace on the Mac and open **PeekPal**
 
 ## Fly offline
 
-Open PeekPal to fly and hear music even before pairing. Tap the screen to reveal **−** and **+** for five seconds. They change flight speed on this phone between **0.5×**, **1×** and **2×**, online or offline. Music and stunts keep their timing. Each launch starts at **1×**.
+Open PeekPal to fly and hear music even before pairing. These controls work online and offline.
+
+| Gesture | What happens |
+|---|---|
+| Swipe up or down | Speed up or slow down one step. Tap to show **−**, **+** and your current speed for five seconds. |
+| Swipe left or right | Bank and turn 20° in that direction. Swipe again for a wider turn. Steering cancels **Fly home**. |
+| Drag with two fingers | Look around without steering. |
+| Pinch or spread two fingers | Zoom out or in. |
+| Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
+
+Start a swipe away from the buttons and lift your finger to complete it. Speed changes affect only this phone. Choose **0.5×**, **1×** or **2×**. Each launch starts at **1×**. Music and stunts keep their timing.
 
 Pair once to bring over your home city and phone sound settings. Until a city arrives, the disabled home button reads **Set on Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and sound settings.
 
@@ -54,11 +64,11 @@ Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds w
 
 ## Photo mode
 
-While live, tap the screen and choose **Photo** above **Reconnect**. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. Drag or zoom to frame the shot and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
+While live, tap the screen and choose **Photo** above **Reconnect**. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. In Photo mode, drag with one finger to frame the shot or pinch to zoom and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
 
 ## Pop a commit balloon
 
-Tap a commit balloon to pop it with confetti and a short sound. Dragging moves the camera and leaves the balloon in place. Popping a balloon on the phone leaves the Mac’s balloon and the Git commit untouched. The pop follows the phone’s **Sound effects** volume.
+Tap a commit balloon to pop it with confetti and a short sound. Drag with two fingers to look around without popping it. Popping a balloon on the phone leaves the Mac’s balloon and the Git commit untouched. The pop follows the phone’s **Sound effects** volume.
 
 ## See your current changes
 

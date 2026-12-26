@@ -15,6 +15,7 @@ var pairing := Label.new()
 var confirm := Button.new()
 var forget := Button.new()
 var reconnect := Button.new()
+var flight_controls := preload("res://plane/phone_controls.gd").new()
 var go_home := Button.new()
 const SPEEDS := [0.5, 1.0, 2.0]
 var speed_index := 1
@@ -60,6 +61,7 @@ func _ready() -> void:
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
 	add_child(view)
+	view.eye.set_process_unhandled_input(false) # Native phone touches own orbit and pinch.
 	view.cues.reading = func(): return voice.started
 	# iOS system fallback lacks glyph outlines for the 3D letters.
 	view.bold.fallbacks = [preload("res://fonts/NotoSansSC.ttf")]
@@ -262,6 +264,7 @@ func forget_mac() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		suspended = true
+		flight_controls.cancel()
 		if is_node_ready(): lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		suspended = false
@@ -347,6 +350,15 @@ func _input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT)) and e.pressed:
 		peek = Time.get_ticks_msec() + 5000
 
+	if e is InputEventScreenDrag:
+		flight_controls.drag(e, view)
+	elif e is InputEventScreenTouch and not e.pressed:
+		flight_controls.release(e, self)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.pressed and candidate == "":
+		flight_controls.press(e, view)
+
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status() -> void:
 	status_bar.live.visible = state == "watching"
@@ -355,7 +367,8 @@ func show_status() -> void:
 	var message: String = STATUS.get(state, "")
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	flight_controls.step(view, dt)
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
