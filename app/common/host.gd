@@ -17,6 +17,8 @@ var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
 var iphone
 var view
+const StatusBar := preload("res://common/status.gd")
+var status_bar: StatusBar
 var settings: RefCounted
 var screen := preload("res://common/settings_screen.gd").new()
 var selected := ""
@@ -149,10 +151,7 @@ func select_view(key: String, force := false) -> void:
 		add_child(view)
 		move_child(screen, -1) # The last child gets input first.
 		screen.fill_keys()
-		view.foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		view.foot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		view.foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		Controls.bottom_row(view.foot, Control.PRESET_BOTTOM_LEFT, 48, 438)
+		status_bar = StatusBar.new(view.foot, music)
 		view.act.turns.assign(previous)
 		view.awake_to = 1.0 if client.up else 0.0
 		replay.past = view.past
@@ -210,19 +209,20 @@ func tune_voice() -> void:
 	for key in speech.picked: speech.picked[key] = settings.read(key)
 
 func footer() -> void:
-	view.foot.offset_right = 438 if replay.playing or replay.waiting else 690 # The replay controls are shorter while live.
-	var count := "%d session%s" % [session_count,"" if session_count == 1 else "s"]
-	view.foot.text = message if message != "" else "LIVE   ·   %s   ·   %d active" % [count,view.act.turns.size()]
-	if message == "" and codex_paused: view.foot.text += "   ·   Codex paused, two accounts"
-	if message == "" and selected in ["plane","kart"] and view.act.turns.size() > 8:
-		view.foot.text += "   ·   %d waiting" % (view.act.turns.size() - 8)
-
-	if message == "" and not replay.playing and narrator.model != "" and live_text() != "":
-		view.foot.text += "   ·   Ollama"
-	if view.has_method("flight_note") and view.flight_note() != "": view.foot.text += "   ·   " + view.flight_note()
-
-	if message == "" and not replay.playing and speech.enabled:
-		view.foot.text += "   ·   Voice off on this Mac" if speech.muted else "   ·   V to stop reading"
+	if not is_instance_valid(status_bar): return
+	var busy: bool = replay.playing or replay.waiting
+	var live := message == "" and not busy
+	status_bar.offset_right = 438 if busy else 690
+	status_bar.live.visible = live
+	var notes := PackedStringArray()
+	if live:
+		var running: int = view.act.turns.size()
+		if codex_paused: notes.append("Codex paused, two accounts")
+		if selected in ["plane","kart"] and running > 8: notes.append("%d waiting" % (running - 8))
+	elif message != "": notes.append(message)
+	if view.has_method("flight_note") and view.flight_note() != "": notes.append(view.flight_note())
+	if live and speech.enabled and speech.muted: notes.append("Voice off on this Mac")
+	view.foot.text = "  ·  ".join(notes)
 
 func receive(event: String, data: Dictionary) -> void:
 	if event == "user.words":

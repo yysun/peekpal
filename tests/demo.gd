@@ -48,7 +48,7 @@ func display_live() -> void:
 
 func footer() -> void:
 	super()
-	view.foot.text += "   ·   Sample stories"
+	view.foot.text += ("  ·  " if view.foot.text != "" else "") + "Sample stories"
 
 # Keep the sample on the viewer's clock, including fixed-frame movie captures.
 func _process(delta: float) -> void:

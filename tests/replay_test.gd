@@ -9,6 +9,31 @@ func run() -> void:
 	var panel = scene.view.controls
 	var replay = scene.replay
 	while not panel.visible or not scene.client.up: await process_frame
+	var titles := ["Reverie", "Momentum", "Crescendo", "Side Street", "Night Express", "Fly By", "Moonrise", "Orbit", "Supernova"]
+	for index in titles.size():
+		if scene.music.track_title(index) != titles[index]: return quit(37)
+	var reading = scene.speech.enabled
+	scene.speech.enabled = true
+	scene.footer()
+	await process_frame
+	await process_frame
+	var initial = scene.status_bar
+	if not shows_track(scene) or scene.view.foot.text != "" or initial.find_children("*", "Label", true, false).size() != 3:
+		return quit(33)
+	if initial.track.get_line_count() != 1 or initial.track.get_global_rect().end.x > panel.title.get_global_rect().position.x:
+		return quit(34)
+	scene.settings.set_muted(true)
+	await process_frame
+	await process_frame
+	if initial.track.visible: return quit(35)
+	scene.settings.set_muted(false)
+	scene.music.remaining[scene.music.target] = 0.1
+	var previous = initial.track.text
+	await process_frame
+	await process_frame
+	if not shows_track(scene) or initial.track.text == previous: return quit(36)
+	scene.speech.enabled = reading
+	scene.footer()
 	for i in 3:
 		panel.back[i].pressed.emit()
 		while replay.waiting: await process_frame
@@ -33,7 +58,8 @@ func run() -> void:
 				await process_frame
 				var picker = scene.picker.get_global_rect()
 				var models = scene.models.get_global_rect()
-				for item in [scene.view.foot, scene.view.controls, scene.models]:
+				if scene.status_bar.live.visible: return quit(30)
+				for item in [scene.status_bar, scene.view.controls, scene.models]:
 					if absf(item.get_global_rect().get_center().y - picker.get_center().y) > 1.0 or item.anchor_bottom != 1.0:
 						print("misaligned bottom row ", item, item.get_global_rect(), picker)
 						quit(15)
@@ -82,6 +108,10 @@ func run() -> void:
 		await process_frame
 		var v = scene.view
 		await process_frame
+		var bar = scene.status_bar
+		if not shows_track(scene) or v.foot.text != "":
+			return quit(31)
+		if bar.get_global_rect().end.x > v.controls.title.get_global_rect().position.x: return quit(32)
 		if not valid_meter(v.act):
 			quit(12)
 			return
@@ -114,3 +144,7 @@ func valid_meter(activity) -> bool:
 	if text.contains("15.0k tokens") and text.contains("200 thinking") and text.contains("$0.24"): return true
 	print("unexpected meter ", text)
 	return false
+
+func shows_track(scene) -> bool:
+	var track = scene.status_bar.track
+	return track.is_visible_in_tree() and track.text == "♪ " + scene.music.track_title(scene.music.current)

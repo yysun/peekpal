@@ -247,7 +247,7 @@ func run() -> void:
 	for app in ["codex","claude"]:
 		tell.call("turn.started",app)
 		tell.call("progress",app,"Painting the wings")
-		if not leads.call(headline) or not host.view.foot.text.contains("Ollama"): return quit(32)
+		if not leads.call(headline) or host.view.foot.text.contains("Ollama"): return quit(32)
 	var topics: Array = host.view.pops.heads[-1].parts.get_children()
 	tell.call("progress","claude","Painting the nose")
 	if topics.is_empty() or host.view.pops.heads[-1].parts.get_children() != topics: return quit(40) # They stay as they are.
