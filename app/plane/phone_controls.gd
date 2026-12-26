@@ -52,13 +52,11 @@ func cancel_tap(view) -> void:
 
 func drag(e: InputEventScreenDrag, view) -> void:
 	if not fingers.has(e.index): return
-	var by: Vector2 = e.position - fingers[e.index]
 	fingers[e.index] = e.position
 	if not multi and origin.distance_to(e.position) > TAP: flying = true
 	if multi or flying: cancel_tap(view)
 	# The neutral point follows a finger that goes too far, so turning back works at once.
 	origin = origin.clamp(e.position - Vector2(FULL, FULL), e.position + Vector2(FULL, FULL))
-	if view.photo and not multi: view.eye.turn(by)
 
 # Sample both fingers together so parallel drags don't briefly zoom the camera.
 func camera(view) -> void:
@@ -91,7 +89,7 @@ func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
 	var stick := Vector2.ZERO # Right and up.
-	if flying and not multi and fingers.size() == 1 and not view.photo:
+	if flying and not multi and fingers.size() == 1:
 		var offset := finger(0) - origin
 		stick = Vector2(axis(offset.x), -axis(offset.y))
 	var speed := pow(DIVE, -stick.y)

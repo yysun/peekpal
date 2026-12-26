@@ -74,7 +74,7 @@ func near(value: float, wanted: float) -> bool: return absf(value - wanted) < 0.
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
-	assert(phone.gear.visible and phone.pair.visible and not phone.photo.visible)
+	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")
 	assert(root.get_visible_rect().encloses(panel.done.get_global_rect()) and root.get_visible_rect().encloses(panel.amounts.voice.get_global_rect()))
@@ -89,8 +89,8 @@ func run() -> void:
 	assert(not phone.gear.visible and not phone.pair.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.3) and near(phone.voice.level, 0.7))
 	await tap(Vector2(1300, 300))
-	assert(phone.photo.visible and phone.go_home.visible and phone.gear.visible)
-	assert(phone.status_bar.get_global_rect().end.x < phone.photo.get_global_rect().position.x)
+	assert(phone.gauges.visible and phone.go_home.visible and phone.gear.visible)
+	assert(phone.status_bar.get_global_rect().end.x < phone.gauges.get_global_rect().position.x)
 	await press(phone.gear)
 	assert(panel.visible and panel.link.text == "Connected" and panel.forget.visible and panel.amounts.music.text == "40%")
 

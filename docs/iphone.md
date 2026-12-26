@@ -13,16 +13,25 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
-| Tap the sky | Show the flight instruments, or hide them again. The buttons also appear for five seconds. |
+| Tap the sky | Show the buttons for five seconds. If they or the flight instruments show, hide them all. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
 Touch down away from the buttons. Drag farther from that point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Lift to level the wings and continue on the new heading. The plane then slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
 
 The plane sets its own speed: slow when nothing is running and fast while an agent works. While you steer, it flies faster than it does when nothing is running. About 30 seconds later it slows down again. In a dive, wind streaks past, the wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
 
-A tap shows the buttons for five seconds. Steering hides them.
+The buttons are icons:
 
-Pair once to bring over your home city and the sound levels of the Mac. Until a city arrives, the disabled home button reads **Set on Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and every sound level that you have not set on the phone.
+| Button | What it does |
+|---|---|
+| Horizon in a circle | Show the [flight instruments](guide.md) in green, or hide them. They stay while you steer. |
+| House | **Fly home**. Faint until a home city arrives from the Mac. |
+| Plane | **Fly freely**, in place of the house during a flight home. |
+| Gear | Phone settings. |
+
+Steering hides the buttons.
+
+Pair once to bring over your home city and the sound levels of the Mac. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and every sound level that you have not set on the phone.
 
 ## Phone settings
 
@@ -83,10 +92,6 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows the buttons for five seconds. Group stunts and the airshow need a keyboard on the Mac.
 
-## Photo mode
-
-While live, tap the screen and choose **Photo**, next to **Fly home**. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. In Photo mode, drag with one finger to frame the shot or pinch to zoom and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
-
 ## Pop a commit balloon
 
 Tap a commit balloon to pop it with confetti and a short sound. Drag with two fingers to look around without popping it. Popping a balloon on the phone leaves the Mac’s balloon and the Git commit untouched. The pop follows the phone’s **Sound effects** volume.
@@ -103,7 +108,7 @@ The phone shows the country under its own lead plane, for example **Over Japan �
 
 White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
 
-Once the phone knows your city, tap the screen online or offline and then **Fly home**, next to the gear. A quick rising flourish plays as soon as you tap **Fly home**. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and **Fly freely**. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and then the plane. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 

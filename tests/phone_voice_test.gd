@@ -209,9 +209,9 @@ func run() -> void:
 	assert(marks.SIZE * marks.scale.y >= phone.view.foot.get_theme_font_size("font_size"))
 	await until(func(): return phone.is_processing() and mac.address != "")
 	if OS.get_environment("OLD_PHONE") == "":
-		touch(Vector2(400, 350))
+		click(Vector2(400, 350))
 		await until(func(): return phone.go_home.visible and phone.view.music.volume_linear > 0 and phone.view.music.playing)
-		assert(phone.go_home.disabled and phone.go_home.text == "Set on Mac" and not bar.live.visible)
+		assert(phone.go_home.disabled and phone.gauges.visible and not bar.live.visible)
 		# A dive speeds the plane up, with wind and trails. A climb slows it down, and level flight is as before.
 		var middle := Vector2(1300, 500)
 		finger(0, middle, true)
@@ -318,7 +318,7 @@ func run() -> void:
 	settings.write("city", "Montreal, Canada")
 	settings.write("home", "city")
 	phone.peek = Time.get_ticks_msec() + 5000
-	await until(func(): return phone.go_home.visible and phone.go_home.text == "Fly home" and phone.view.city.given == ["Montreal", 45.5, -73.6])
+	await until(func(): return phone.go_home.visible and phone.go_home.tooltip_text == "Fly home" and phone.view.city.given == ["Montreal", 45.5, -73.6])
 	var home_sound = phone.view.cues.players.home
 	phone.go_home.pressed.emit()
 	assert(home_sound.playing)
@@ -333,7 +333,7 @@ func run() -> void:
 	assert(phone.view.foot.text == "Over Canada  ·  Flying home to Montreal")
 	assert(bar.track.get_global_rect().end.x <= phone.view.foot.get_global_rect().position.x)
 	phone.view.star.position = saved_position
-	assert(phone.go_home.text == "Fly freely" and phone.view.city.target != Vector3.ZERO)
+	assert(phone.go_home.tooltip_text == "Fly freely" and phone.view.city.target != Vector3.ZERO)
 	await until(func(): return phone.view.star.stunt == "victory_roll")
 	assert(phone.view.earth.city == Vector3.ZERO)
 	await until(func(): return phone.view.earth.city == phone.view.city.target)
@@ -365,7 +365,7 @@ func run() -> void:
 	finger(0, Vector2(740, 500), false)
 	await until(func(): return phone.view.star.stunt == "")
 	assert(phone.view.earth.city == Vector3.ZERO and not phone.view.homing)
-	assert(phone.go_home.text == "Fly home" and not phone.view.foot.text.contains("city") and not phone.view.foot.text.contains("home"))
+	assert(phone.go_home.tooltip_text == "Fly home" and not phone.view.foot.text.contains("city") and not phone.view.foot.text.contains("home"))
 	phone.view.city.given = []
 	phone.view.city.zone = "UTC"
 	phone.view.city.reset()
@@ -404,24 +404,32 @@ func run() -> void:
 			e.global_position = e.position
 			root.push_input(e, true)
 	phone.peek = Time.get_ticks_msec() + 5000
-	await until(func(): return phone.photo.is_visible_in_tree())
-	phone.photo.pressed.emit()
-	finger(0, Vector2(500, 500), true)
-	drag(0, Vector2(700, 300))
-	hold(15)
-	finger(0, Vector2(700, 300), false)
-	assert(phone.view.eye.moved and phone.view.star.stick == Vector2.ZERO)
-	phone.view.eye.home()
-	assert(phone.view.photo and not phone.go_home.is_visible_in_tree() and not bar.is_visible_in_tree())
-	mac.headline("Still watching", [])
-	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Still watching"))
-	var headline = phone.view.live.heads[-1].words.get_child(0)
-	assert(phone.view.cities.visible and (headline.layers & phone.view.eye.cull_mask) != 0)
+	await until(func(): return phone.gauges.is_visible_in_tree())
+	# A tap on the sky only shows the buttons. The instruments have their own, and the next tap hides everything.
+	var blank := Vector2(280, 380)
+	var hud = phone.view.instruments
+	assert(not hud.on)
+	phone.gauges.pressed.emit()
+	await until(func(): return hud.is_visible_in_tree() and phone.gauges.visible)
+	tap.call(blank, false, Vector2(80, 0))
+	assert(hud.on and phone.peek > 0)
+	tap.call(blank); tap.call(blank, true)
+	assert(hud.on and phone.peek > 0) # A double tap has its own meaning.
+	phone.view.live.take_back()
+	tap.call(blank)
+	await until(func(): return not hud.visible and not phone.gauges.visible and not phone.go_home.visible)
+	assert(bar.is_visible_in_tree())
+	tap.call(blank)
+	await until(func(): return phone.gauges.visible and phone.go_home.visible)
+	assert(not hud.on)
+	# They leave by themselves, and the instruments stay until a tap.
+	phone.gauges.pressed.emit()
+	phone.peek = 1
+	await until(func(): return not phone.gauges.visible and hud.visible)
+	tap.call(blank)
+	await until(func(): return not hud.visible)
+	assert(not phone.gauges.visible)
 	mac.headline("", [])
-	tap.call(Vector2(280, 380), false, Vector2(80, 0))
-	assert(phone.view.photo)
-	tap.call(Vector2(280, 380))
-	assert(not phone.view.photo and bar.is_visible_in_tree() and phone.go_home.is_visible_in_tree())
 	# Dragging leaves the commit alone. A tap with a little finger drift pops it.
 	var air = phone.view.live
 	var marker = air.balloons[0]

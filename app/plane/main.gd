@@ -191,7 +191,8 @@ var home_warning := 0.0 # Seconds left to show the missing-city hint.
 var can_pop_balloons := false
 var clicked: Node3D
 var sky_pending := false
-var sky_tap := false # One tap on the empty sky, which shows or hides the instruments.
+var sky_tap := false # One tap on the empty sky.
+var on_sky := func(_undo: bool): instruments.tap() # The phone shows its buttons instead. `undo` takes back the tap that began a double one.
 var pressed_at: Vector2
 var hit_object := false # The first click may already have popped a balloon or left Photo mode.
 var hit_plane: Node3D # A quick second click goes to the same plane, which may have moved.
@@ -267,10 +268,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			sky_tap = not hit_object and not e.double_click
 			if e.double_click:
 				sky_pending = clicked == null
-				if sky_pending: instruments.tap() # Its first click was no tap of its own.
+				if sky_pending: on_sky.call(true) # Its first click was no tap of its own.
 				clicked = null
 		else:
-			if sky_tap and not slipped(e): instruments.tap()
+			if sky_tap and not slipped(e): on_sky.call(false)
 			sky_tap = false
 			if sky_pending and not slipped(e):
 				if photo:

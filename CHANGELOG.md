@@ -5,7 +5,7 @@
 ### Added
 
 - **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for six seconds after its headline appears. Replays and the iPhone show them too.
-- **Flight instruments in Plane.** Click the empty sky, or tap it on iPhone, for a green head-up display with speed, altitude, heading, pitch and roll. It follows the plane through stunts too. On a Mac with an HDR screen its green lines are brighter than white. Click or tap again to hide it.
+- **Flight instruments in Plane.** Click the empty sky, or tap it on iPhone and then the horizon button, for a green head-up display with speed, altitude, heading, pitch and roll. It follows the plane through stunts too. On a Mac with an HDR screen its green lines are brighter than white. Click or tap the sky again to hide it.
 - **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
 - **Choose the plane to follow.** Click another working plane in live Plane, or tap it on iPhone. It becomes the lead, does a solo stunt and keeps the camera while it works.
 - **Climb and dive on iPhone.** Drag up or down to raise or lower the nose. A dive speeds the plane up, with wind rushing past and a louder engine. A climb slows it down. This replaces the **−** and **+** speed buttons.
@@ -13,6 +13,7 @@
 
 ### Changed
 
+- **Icon buttons on iPhone.** Tap the sky for the buttons: flight instruments, a house to fly home or a plane to fly freely, and the gear. Tap again to hide them all, instruments included. The instruments button replaces **Photo**.
 - **Steering on iPhone responds faster.** The planes bank more, and turning back works at once. Buttons no longer appear while you steer.
 - When a message arrives in Plane, the light that crosses the headline is now a slanted white glint with a gold edge.
 - In Plane, clouds fade out as you zoom away, so nothing covers the globe from space.

@@ -23,13 +23,12 @@ var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
 var go_home := Button.new()
 var wind := preload("res://plane/phone_wind.gd").new()
-var photo := Button.new()
+var gauges := Button.new() # The flight instruments.
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
 var can_count := false # The Mac answers "changes".
 var peek := 0 # Until then the buttons show, after a tap.
-var pressed_at := Vector2.INF
 var cache := ""
 var token := ""
 var ping := 0
@@ -87,7 +86,6 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
-	view.photo_changed.connect(func(active): layer.visible = not active)
 	layer.add_child(pairing)
 	pairing.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pairing.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -126,19 +124,25 @@ func _ready() -> void:
 	row.offset_right = -160
 	row.offset_top = -48
 	row.offset_bottom = -48
-	for button in [photo,go_home,pair,gear]:
+	for button in [gauges,go_home,pair,gear]:
 		row.add_child(button)
-		button.custom_minimum_size = Vector2(122 if button in [pair,gear] else 340,122)
-		button.add_theme_font_size_override("font_size",38)
+		button.custom_minimum_size = Vector2(122,122)
 		button.hide()
-	photo.text = "Photo"
+	gauges.tooltip_text = "Flight instruments"
+	gauges.draw.connect(draw_gauges)
+	go_home.draw.connect(draw_home)
 	pair.tooltip_text = "Connect"
 	pair.draw.connect(draw_links)
 	gear.draw.connect(draw_gear)
 	gear.pressed.connect(open_settings)
 	pair.pressed.connect(retry_now)
-	photo.pressed.connect(func(): view.set_photo(true))
-	go_home.pressed.connect(view.fly_home)
+	gauges.pressed.connect(func():
+		view.instruments.tap()
+		show_buttons())
+	go_home.pressed.connect(func():
+		view.fly_home()
+		show_buttons())
+	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if state != "": go_offline() else: retry_now())
 	panel.settings = settings
 	panel.changed.connect(set_voice_level)
@@ -219,9 +223,23 @@ func set_voice_level() -> void:
 func open_settings() -> void:
 	flight_controls.cancel()
 	flight_controls.cancel_tap(view)
-	pressed_at = Vector2.INF
 	peek = 0
 	panel.open()
+
+func show_buttons() -> void: peek = Time.get_ticks_msec() + 5000
+
+# A tap on the empty sky shows the buttons. When they or the instruments show, it hides them all.
+var before := [0, false] # What the last tap changed, as a double tap changes nothing.
+func tap_sky(undo: bool) -> void:
+	if undo:
+		peek = before[0]
+		view.instruments.on = before[1]
+		return
+	before = [peek, view.instruments.on]
+	if Time.get_ticks_msec() < peek or view.instruments.on:
+		peek = 0
+		view.instruments.on = false
+	else: show_buttons()
 
 # Drawn, as not every system font has a gear.
 func draw_gear() -> void:
@@ -230,6 +248,30 @@ func draw_gear() -> void:
 		var out := Vector2.from_angle(TAU * i / 8.0)
 		gear.draw_line(c + out * 20.0, c + out * 31.0, Color.WHITE, 11.0, true)
 	gear.draw_arc(c, 17.0, 0, TAU, 40, Color.WHITE, 10.0, true)
+
+# An artificial horizon, green while the instruments show.
+func draw_gauges() -> void:
+	var c := gauges.size / 2.0
+	var ink: Color = view.instruments.GREEN if view.instruments.on else Color.WHITE
+	gauges.draw_arc(c, 31.0, 0, TAU, 48, ink, 6.0, true)
+	for side in [-1.0, 1.0]: gauges.draw_line(c + Vector2(side * 21.0, 0), c + Vector2(side * 9.0, 0), ink, 6.0, true)
+	gauges.draw_circle(c, 4.5, ink, true, -1, true)
+	for y in [-13.0, 13.0]: gauges.draw_line(c + Vector2(-8, y), c + Vector2(8, y), ink, 4.0, true)
+
+# A house to fly home, and a plane to fly freely again. Faint until the Mac gives a city.
+func draw_home() -> void:
+	var c := go_home.size / 2.0
+	var ink := Color(1, 1, 1, 0.35 if go_home.disabled else 1.0)
+	var shape: PackedVector2Array
+	if view.homing:
+		shape = [Vector2(0, -33), Vector2(5, -24), Vector2(5, -10), Vector2(33, 8), Vector2(33, 15), Vector2(5, 7), Vector2(4, 22), Vector2(13, 29), Vector2(13, 34), Vector2(0, 30)]
+		for i in range(8, 0, -1): shape.append(shape[i] * Vector2(-1, 1))
+		shape = Transform2D(PI / 4.0, c) * shape
+	else:
+		shape = Transform2D(0.0, c) * PackedVector2Array([Vector2(0, -31), Vector2(34, 0), Vector2(24, 0), Vector2(24, 28), Vector2(8, 28), Vector2(8, 9), Vector2(-8, 9), Vector2(-8, 28), Vector2(-24, 28), Vector2(-24, 0), Vector2(-34, 0)])
+	go_home.draw_colored_polygon(shape, ink)
+	shape.append(shape[0])
+	go_home.draw_polyline(shape, ink, 2.0, true)
 
 # Two links of a chain, for Connect.
 func draw_links() -> void:
@@ -302,7 +344,6 @@ func _notification(what: int) -> void:
 
 func lost() -> void:
 	if state != "": clear_activity()
-	view.set_photo(false)
 	if query >= 0: IP.erase_resolve_item(query)
 	query = -1
 	probe = null
@@ -373,16 +414,9 @@ func discover(now: int) -> void:
 func footer() -> void:
 	pass
 
-# A tap shows the buttons, a drag does not. They appear in the next frame, so this tap cannot press them.
 func _input(e: InputEvent) -> void:
 	if panel.visible: return
-	if e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
-		if e.pressed: pressed_at = e.position
-		elif e.position.distance_to(pressed_at) <= flight_controls.TAP: peek = Time.get_ticks_msec() + 5000
-
-	if e is InputEventScreenDrag:
-		if e.position.distance_to(pressed_at) > flight_controls.TAP: pressed_at = Vector2.INF # No tap, even if it comes back.
-		flight_controls.drag(e, view)
+	if e is InputEventScreenDrag: flight_controls.drag(e, view)
 	elif e is InputEventScreenTouch and not e.pressed:
 		flight_controls.release(e, view)
 
@@ -401,6 +435,7 @@ func show_status() -> void:
 	status_bar.live.visible = state == "watching"
 	var flight: String = view.flight_note(state == "watching")
 	if view.home_warning > 0.0: flight = "cannot find your city"
+	elif go_home.visible and go_home.disabled: flight = "Pick a home city on the Mac"
 	var message: String = STATUS.get(state, "")
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
@@ -413,11 +448,14 @@ func _process(dt: float) -> void:
 	gear.visible = candidate == "" and (state != "watching" or now < peek)
 	go_home.visible = candidate == "" and now < peek
 	go_home.disabled = view.city.given.is_empty() and not view.homing
-	photo.visible = state == "watching" and now < peek
+	gauges.visible = candidate == "" and now < peek
+	if gauges.visible:
+		gauges.queue_redraw()
+		go_home.queue_redraw()
 	# With no replay strip, the footer can use the space left by the hidden buttons.
 	var used := row.get_combined_minimum_size().x
 	status_bar.offset_right = -160 - (used + 40 if used > 0 else 0.0)
-	go_home.text = "Fly freely" if view.homing else ("Set on Mac" if go_home.disabled else "Fly home")
+	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
 	if state != "": show_status()
 	elif offline:
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
@@ -515,7 +553,6 @@ func _process(dt: float) -> void:
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
 			state = packet
 			if state != "watching":
-				view.set_photo(false)
 				clear_activity()
 			print("Source ",state)
 			if started == 0: started = now
