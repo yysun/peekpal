@@ -4,7 +4,7 @@
 
 ### Added
 
-- **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for as long as its headline is up. Replays and the iPhone show them too.
+- **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for six seconds after its headline appears. Replays and the iPhone show them too.
 - **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
 - **Choose the plane to follow.** Click another working plane in live Plane, or tap it on iPhone. It becomes the lead, does a solo stunt and keeps the camera while it works.
 - **Climb and dive on iPhone.** Drag up or down to raise or lower the nose. A lever at the left edge now sets the speed and replaces the **−** and **+** buttons. You can use it while another finger steers. Above **1×**, wind rushes past the plane and the engine gets louder.

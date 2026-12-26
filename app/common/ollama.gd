@@ -18,6 +18,7 @@ var model := ""
 var revision := 0
 var restore_pending := false
 var asked_at := 0 # When the story was asked for.
+var by := {"turn":"","app":""} # Whose message the headline is about. Others may have spoken since. Ollama never gets this.
 var pending: HTTPRequest
 var writer := Thread.new()
 var unsafe: RegEx:
@@ -100,6 +101,7 @@ func reset() -> void:
 	revision += 1
 	restore_pending = false
 	asked_at = 0
+	by = {"turn":"","app":""}
 	if pending != null:
 		pending.cancel_request()
 		pending.queue_free()
@@ -147,6 +149,7 @@ func generate_one(evidence: Dictionary) -> void:
 	var open: Array = evidence.sessions.filter(func(s): return s.has("asks"))
 	if story.merge(reply, "" if open.is_empty() else open[0].asks):
 		asked_at = asked
+		by = evidence.get("by", {"turn":"","app":""})
 		if evidence.has("cache"):
 			var points := story.streams.duplicate(true)
 			for point in points:

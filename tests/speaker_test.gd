@@ -5,6 +5,16 @@ class Share extends "res://common/iphone/mac.gd":
 	func current() -> bool: return true
 	func send_event(event: String, clean: Dictionary) -> void: sent.append([event, clean])
 
+# A summary takes as long as the test wants.
+class Slow extends "res://common/ollama.gd":
+	signal written
+	var title := ""
+	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
+		http.queue_free()
+		if route == "show": return {"capabilities":["completion"],"model_info":{"size":42}}
+		await written
+		return {"message":{"content":JSON.stringify({"meaningful":false,"headline":title,"workstreams":[]})}}
+
 func _initialize() -> void: run.call_deferred()
 
 func tell(host, events: Array) -> void:
@@ -21,6 +31,7 @@ func check(ok: bool, what: String) -> void:
 
 func run() -> void:
 	var host = load("res://main.tscn").instantiate()
+	host.narrator.free(); host.narrator = Slow.new()
 	root.add_child(host)
 	for i in 5: await process_frame
 	Engine.time_scale = 30.0
@@ -47,20 +58,38 @@ func run() -> void:
 		if order.is_empty() or order[-1][0] != h: order.append([h, v.speaker])
 	order = order.filter(func(one): return not one[0].contains("First"))
 	check(order.size() == 2 and order[0][0].ends_with("Then from Codex") and order[0][1] == "b" and order[1][0].ends_with("Claude again") and order[1][1] == "a", "wrong speakers " + str(order))
-	check(v.dashes.visible and v.dashes.plane == v.pilot("a"), "the dashes left before the headline")
+	check(not v.dashes.visible and v.pops.heads[-1].held, "the dashes stay too long")
+	tell(host, [["progress", {"turn":"a","app":"claude","session":1,"text":"A last word"}]])
+	host.advance_delivery(); await fly(v, 1.0)
+	check(v.dashes.visible and v.dashes.plane == v.pilot("a"), "no dashes above the speaker")
 	var sizes := {}
 	for i in 12: await fly(v, 0.05); sizes[snappedf(v.dashes.dashes[0].scale.x, 0.1)] = true
-	check(sizes.size() > 3, "the dashes stopped flashing")
+	check(sizes.size() > 3, "the dashes do not flash")
+	v.set_photo(true); await fly(v, 0.5)
+	check(not v.dashes.visible, "dashes in a photo")
+	v.set_photo(false); await fly(v, 0.5)
+	check(v.dashes.visible, "no dashes after the photo")
 	v.pops.cue(v.pilot("a"), "Hello"); await fly(v, 0.5)
 	check(not v.dashes.visible, "the dashes cover the words above the plane")
-	tell(host, [["progress", {"turn":"a","app":"claude","session":1,"text":"A last word"}]])
-	host.advance_delivery(); await fly(v, 2.0)
 	for l in v.pilot("a").get_children(): if l.has_meta("cue"): l.free()
-	await fly(v, 1.0)
+	await fly(v, 0.7)
 	check(v.dashes.visible, "the dashes did not come back")
-	v.set_photo(true); await fly(v, 1.0)
-	check(not v.dashes.visible, "dashes in a photo")
-	v.set_photo(false); await fly(v, 1.0)
+	# Ollama writes about Claude's message while Codex speaks. Then about Codex's while Claude does.
+	var n = host.narrator; n.models.assign(["m"]); n.model = "m"
+	for one in [["a","claude","b","codex"],["b","codex","a","claude"]]:
+		n.title = "Summary of " + one[0]
+		n.generate({"sessions":[{"messages":[]}], "by":{"turn":one[0],"app":one[1]}})
+		tell(host, [["progress", {"turn":one[2],"app":one[3],"session":1,"text":"Meanwhile"}]])
+		await process_frame
+		n.written.emit()
+		for i in 60:
+			await fly(v, 0.2); host.advance_delivery()
+			if v.pops.heads[-1].name == n.title: break
+		await fly(v, 2.0)
+		check(v.pops.heads[-1].name == n.title and v.speaker == one[0] and v.dashes.plane == v.pilot(one[0]), "the summary of %s is marked on %s" % [one[0], v.speaker])
+		host.display_live() # As after a change of view.
+		check(v.speaker == one[0], "showing it again marks " + v.speaker)
+	n.model = ""
 	tell(host, [["turn.finished", {"turn":"b","app":"codex","session":2,"outcome":"completed","total":{"elapsedMs":2000,"tools":{"finished":0}}}]])
 	await fly(v, 2.0)
 	check(v.speaking() == null and not v.dashes.visible, "the dashes stay with one plane")

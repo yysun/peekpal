@@ -15,6 +15,7 @@ var owners: Array
 var offset: int
 var initial_end: int
 var turn := ""
+var flown := "" # The last turn that began. A story can go on in a new one, so its own name may be older.
 var latest := ""
 var latest_id := ""
 var seen := {}
@@ -58,6 +59,7 @@ func total() -> Dictionary:
 # A turn. Work that goes on without a new message is part of the same story.
 func begin(id: String, out: Array, new_story := true) -> void:
 	turn = id
+	flown = id
 	usage.reset_turn()
 	commands = 0
 	started = at

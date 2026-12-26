@@ -336,8 +336,8 @@ func scan(epoch: int, restore: bool) -> Dictionary:
 	if not requests.is_empty():
 		batch.epoch = epoch
 		batch.requests = []
-		for sessions in requests:
-			batch.requests.append({"cache":cache_file,"owners":owners,"sessions":sessions})
+		for one in requests:
+			batch.requests.append({"cache":cache_file,"owners":owners,"sessions":one.sessions,"by":one.by})
 	return batch
 
 # Everything up to here has been offered for a story.
@@ -375,7 +375,8 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			var result: Dictionary = chat.digest(reader.number,now,initial,12288,owners,target.id)
 			if result.is_empty(): continue
 			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
-			jobs.append({"at":target.date,"order":jobs.size(),"result":result})
+			var by := {"turn":str(reader.number) + "-" + (reader.flown if target.turn == chat.turn and reader.flown != "" else target.turn), "app":reader.app} # As in its events.
+			jobs.append({"at":target.date,"order":jobs.size(),"result":result,"by":by})
 		told(entry)
 	jobs.sort_custom(func(a,b): return a.at < b.at if a.at != b.at else a.order < b.order)
 	var requests := []
@@ -387,5 +388,5 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			if cost <= remaining:
 				sessions.append(other.chat)
 				remaining -= cost
-		requests.append(sessions)
+		requests.append({"sessions":sessions,"by":job.by})
 	return requests

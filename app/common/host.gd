@@ -277,8 +277,13 @@ func clear_delivery() -> void:
 	headlines.clear()
 	showing = {}
 
+# Who said what the live headline tells.
+func source() -> Dictionary:
+	return {"turn":client.telling, "app":client.speaker} if narrator.model == "" else narrator.by
+
 func enqueue_headline(text: String, yours := false) -> void:
-	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":client.speaker if not yours and client.speaker != "" else worked, "turn":client.telling})
+	var by := source()
+	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn})
 	advance_delivery()
 
 # Plane shows which of several planes said it.
@@ -286,7 +291,7 @@ func tell(turn: String) -> void:
 	if "speaker" in view: view.speaker = turn
 
 # One live display decision. Replays and typed messages never become reconnect snapshots.
-func present_headline(text: String, points := [], app := worked, turn: String = client.telling) -> void:
+func present_headline(text: String, points := [], app := worked, turn: String = source().turn) -> void:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	tell(turn)

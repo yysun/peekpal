@@ -95,11 +95,12 @@ func _ready() -> void:
 
 # The turn that said the headline. The host sets it with each one.
 var speaker := ""
+const TELL := 6.0 # How long it is marked, from when the headline appears.
 var dashes := preload("res://plane/speaker.gd").new()
 
 # With one plane there is nothing to tell apart. Far away and in a photo it would only be in the way.
 func speaking() -> Node3D:
-	if speaker == "" or photo or away > 0.2 or pops.heads.is_empty() or not pops.heads[-1].held: return null
+	if speaker == "" or photo or away > 0.2 or pops.heads.is_empty() or not pops.heads[-1].held or pops.heads[-1].age > TELL: return null
 	if planes.filter(func(p): return p.visible and p.turn != null).size() < 2: return null
 	return pilot(speaker)
 

@@ -1,4 +1,4 @@
-# Short dashes above the cockpit of the plane that said the headline, when several planes fly. They flash as if it talks, as long as the headline is up.
+# Short dashes above the cockpit of the plane that said the headline, when several planes fly. They flash as if it talks.
 extends Node3D
 const Solid := preload("res://common/solid_text.gd")
 const COUNT := 4
