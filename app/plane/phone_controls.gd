@@ -1,15 +1,18 @@
 # Phone-only controls. Start on unhandled touches so an overlay button owns its
-# whole press. Once a second finger joins, neither release can be a swipe.
+# whole press. Once a second finger joins, flight stays neutral until both lift.
 extends RefCounted
 
-const STEP := deg_to_rad(20.0)
-const SWIPE := 96.0 # Logical pixels on the 1200-high landscape canvas.
+# Logical pixels on the 1200-high phone canvas. Separate axes let a nearly
+# vertical drag adjust speed without breaking the route home.
+const DEAD := 36.0
+const FULL := 240.0
+const TURN_RATE := deg_to_rad(36.0)
+const SPEED_RATE := 0.6
 var fingers := {}
 var origin := Vector2.ZERO
 var multi := false
 var center := Vector2.ZERO
 var span := 0.0
-var remaining := 0.0
 
 func cancel() -> void:
 	fingers.clear()
@@ -53,31 +56,30 @@ func camera(view) -> void:
 	center = middle
 	span = width
 
-func release(e: InputEventScreenTouch, phone) -> void:
+func release(e: InputEventScreenTouch, view) -> void:
 	if not fingers.has(e.index): return
-	var view = phone.view
 	if not e.canceled: camera(view)
 	fingers.erase(e.index)
-	if multi or e.canceled or view.photo:
-		if multi or e.canceled: cancel_tap(view)
-		if fingers.is_empty(): cancel()
-		return
-	var delta := e.position - origin
-	if delta.length() < SWIPE: return
-	cancel_tap(view)
-	if absf(delta.y) > absf(delta.x) * 1.5:
-		phone.change_speed(1 if delta.y < 0 else -1)
-	elif absf(delta.x) > absf(delta.y) * 1.5:
-		if view.homing: view.fly_home()
-		view.idle = 0.0
-		remaining += signf(delta.x) * STEP
+	if multi or e.canceled: cancel_tap(view)
+	if fingers.is_empty(): cancel()
 
-func step(view, dt: float) -> void:
+func axis(distance: float) -> float:
+	return signf(distance) * clampf((absf(distance) - DEAD) / (FULL - DEAD), 0.0, 1.0)
+
+func step(phone, dt: float) -> void:
+	var view = phone.view
 	camera(view)
-	if view.homing: remaining = 0.0
-	if remaining == 0.0: return
-	var angle := clampf(remaining, -STEP * dt, STEP * dt)
-	remaining -= angle
+	if multi or fingers.size() != 1 or view.photo: return
+	var offset := finger(0) - origin
+	var steer := axis(offset.x)
+	var throttle := -axis(offset.y)
+	if steer == 0.0 and throttle == 0.0: return
+	phone.peek = Time.get_ticks_msec() + 5000
+	view.idle = 0.0
+	if throttle != 0.0: phone.set_speed(view.flight_speed + throttle * SPEED_RATE * dt)
+	if steer == 0.0: return
+	if view.homing: view.fly_home()
+	var angle := steer * TURN_RATE * dt
 	var earth = view.earth
 	# Pivot the route about the lead's local vertical. Unlike a future bend,
 	# this starts now even at idle, without displacing the lead along the globe.

@@ -8,13 +8,16 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 
 | Gesture | What happens |
 |---|---|
-| Swipe up or down | Speed up or slow down one step. Tap to show **−**, **+** and your current speed for five seconds. |
-| Swipe left or right | Bank and turn 20° in that direction. Swipe again for a wider turn. Steering cancels **Fly home**. |
+| Drag up or down and hold | Gradually speed up or slow down between **0.5×** and **2×**. |
+| Drag left or right and hold | Bank and keep turning. Steering cancels **Fly home**. |
+| Drag diagonally | Turn and change speed together. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
-Start a swipe away from the buttons and lift your finger to complete it. Speed changes affect only this phone. Choose **0.5×**, **1×** or **2×**. Each launch starts at **1×**. Music and stunts keep their timing.
+Touch down away from the buttons. Drag farther from that point for a stronger response. Move back to the starting point or lift to level the wings and continue from the new heading at your chosen speed. The plane resumes following its route automatically.
+
+Tap to show **−**, **+** and your current speed. The buttons step to the next preset (**0.5×**, **1×** or **2×**). Speed changes affect only this phone. Each launch starts at **1×**. Music and stunts keep their timing.
 
 Pair once to bring over your home city and phone sound settings. Until a city arrives, the disabled home button reads **Set on Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and sound settings.
 

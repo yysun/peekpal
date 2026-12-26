@@ -18,7 +18,6 @@ var reconnect := Button.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
 var go_home := Button.new()
 const SPEEDS := [0.5, 1.0, 2.0]
-var speed_index := 1
 var speed_row := HBoxContainer.new()
 var slower := Button.new()
 var faster := Button.new()
@@ -147,7 +146,7 @@ func _ready() -> void:
 	faster.text = "+"
 	slower.pressed.connect(change_speed.bind(-1))
 	faster.pressed.connect(change_speed.bind(1))
-	change_speed(0)
+	set_speed(1.0)
 	speed_row.hide()
 	layer.add_child(photo)
 	photo.text = "Photo"
@@ -174,11 +173,17 @@ func _ready() -> void:
 	set_process(true)
 
 func change_speed(delta: int) -> void:
-	speed_index = clampi(speed_index + delta, 0, SPEEDS.size() - 1)
-	view.flight_speed = SPEEDS[speed_index]
-	rate.text = String.num(view.flight_speed, 1).trim_suffix(".0") + "×"
-	slower.disabled = speed_index == 0
-	faster.disabled = speed_index == SPEEDS.size() - 1
+	# Step from the displayed speed, including between presets after a drag.
+	var current := snappedf(view.flight_speed, 0.01)
+	if delta > 0: set_speed(1.0 if current < 1.0 else SPEEDS.back())
+	else: set_speed(1.0 if current > 1.0 else SPEEDS.front())
+
+func set_speed(value: float) -> void:
+	view.flight_speed = clampf(value, SPEEDS.front(), SPEEDS.back())
+	var current := snappedf(view.flight_speed, 0.01)
+	rate.text = String.num(current, 2).trim_suffix(".0") + "×"
+	slower.disabled = current <= SPEEDS.front()
+	faster.disabled = current >= SPEEDS.back()
 
 # Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
 func restore() -> void:
@@ -353,7 +358,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenDrag:
 		flight_controls.drag(e, view)
 	elif e is InputEventScreenTouch and not e.pressed:
-		flight_controls.release(e, self)
+		flight_controls.release(e, view)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and e.pressed and candidate == "":
@@ -368,7 +373,7 @@ func show_status() -> void:
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
 func _process(dt: float) -> void:
-	flight_controls.step(view, dt)
+	flight_controls.step(self, dt)
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
