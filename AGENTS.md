@@ -2,7 +2,11 @@
 
 Treat Codex and Claude Code as equal sources of workspace activity. Translate differences in their log formats at the reader boundary. After translation, use one path for display, message settings, privacy, pairing and streaming. Preserve the reader’s existing workspace and account checks. Test the same user-visible behavior with fixtures from both sources.
 
-## Test window cleanup
+## Debugging, previews and test cleanup
+
+Start debugging and previews with the least state needed to demonstrate the behavior. Prefer in-memory fixtures or temporary data. Use persistent state only when required and keep test data separate from user data.
+
+After debugging, remove temporary data you created and stop dev servers you started. If the user still needs a preview, keep only the servers and data it requires. Clean them up when the preview ends.
 
 Run Godot headless when the check does not need a visible window. Track the processes each test starts and close its temporary windows on success, failure, timeout or cancellation. Verify cleanup before reporting completion. Leave the user's live viewer and unrelated development sessions running. Never quit every Godot process by name.
 
