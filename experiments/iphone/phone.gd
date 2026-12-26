@@ -276,7 +276,7 @@ func _input(e: InputEvent) -> void:
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status() -> void:
 	status_bar.live.visible = state == "watching"
-	var flight: String = view.flight_note()
+	var flight: String = view.flight_note(state == "watching")
 	if view.no_home:
 		view.no_home = false
 		lost_way = Time.get_ticks_msec() + 5000

@@ -18,6 +18,12 @@ func run() -> void:
 	root.add_child(host)
 	var scene = host.view
 	var earth = scene.earth
+	# A polygon hole, a mainland, an island and open water.
+	for point in [[-29.5,28.3,"Lesotho"], [-25,135,"Australia"], [36,139,"Japan"], [0,-145,""]]:
+		var found = scene.Countries.at(earth.spot(point[0],point[1]), earth)
+		if found != point[2]:
+			print("Unexpected country ", point, " got ", found)
+			return quit(39)
 	scene.awake = 1.0
 	scene.awake_to = 1.0
 	# No location: the time zone names a city. Without one of those, H says so and the planes fly on.

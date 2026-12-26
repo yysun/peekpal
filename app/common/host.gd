@@ -220,7 +220,9 @@ func footer() -> void:
 		if codex_paused: notes.append("Codex paused, two accounts")
 		if selected in ["plane","kart"] and running > 8: notes.append("%d waiting" % (running - 8))
 	elif message != "": notes.append(message)
-	if view.has_method("flight_note") and view.flight_note() != "": notes.append(view.flight_note())
+	if view.has_method("flight_note"):
+		var flight: String = view.flight_note(live)
+		if flight != "": notes.append(flight)
 	if live and speech.enabled and speech.muted: notes.append("Voice off on this Mac")
 	view.foot.text = "  ·  ".join(notes)
 

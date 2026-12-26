@@ -21,8 +21,24 @@ func connect_stream() -> void:
 func update_count() -> void:
 	get_parent().footer()
 
-func flight_note() -> String:
-	return "" if not homing else "Flying home to " + city.label
+const Countries := preload("res://plane/countries.tres")
+var country := ""
+var candidate_country := ""
+var sample_in := 0.0
+
+# Two consecutive samples keep a brief border crossing from flashing a label.
+func sample_country() -> void:
+	var found: String = Countries.at(star.position, earth)
+	if found == candidate_country and found != country:
+		country = found
+		if not no_home: update_count()
+	candidate_country = found
+
+func flight_note(include_country := true) -> String:
+	var notes := PackedStringArray()
+	if include_country and country != "": notes.append("Over " + country)
+	if homing: notes.append("Flying home to " + city.label)
+	return "  ·  ".join(notes)
 
 const Activity := preload("res://common/activity.gd")
 
@@ -52,6 +68,10 @@ func _ready() -> void:
 
 func _process(d: float) -> void:
 	super(d)
+	sample_in -= d
+	if sample_in <= 0.0:
+		sample_in = 0.15
+		sample_country()
 	engine.fly(star, away if not past.visible else 1.0, d)
 	cues.step(d)
 	music.follow(Modes.ALL[mode()].music, 0.0 if past.visible else engine.settings.gain("music"), d)

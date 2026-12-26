@@ -158,6 +158,13 @@ func run() -> void:
 	home_sound.stop()
 	await until(func(): return phone.view.city.label == "Montreal" and phone.view.foot.text.contains("Flying home to Montreal"))
 	assert(bar.get_global_rect().end.x <= phone.go_home.get_global_rect().position.x)
+	var saved_position = phone.view.star.position
+	phone.view.star.position = phone.view.earth.spot(51, -110) * 239
+	phone.view.sample_country()
+	phone.view.sample_country()
+	phone.show_status()
+	assert(phone.view.foot.text == "Over Canada  ·  Flying home to Montreal")
+	phone.view.star.position = saved_position
 	assert(phone.go_home.text == "Fly freely" and phone.view.city.target != Vector3.ZERO)
 	var City = load("res://plane/city.gd")
 	var near: Array = City.zone_city(City.system_zone())

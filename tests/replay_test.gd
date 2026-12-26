@@ -18,10 +18,27 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	var initial = scene.status_bar
-	if not shows_track(scene) or scene.view.foot.text != "" or initial.find_children("*", "Label", true, false).size() != 3:
+	if not shows_track(scene) or scene.view.foot.text != scene.view.flight_note() or initial.find_children("*", "Label", true, false).size() != 3:
 		return quit(33)
 	if initial.track.get_line_count() != 1 or initial.track.get_global_rect().end.x > panel.title.get_global_rect().position.x:
 		return quit(34)
+	# Cross the 49th parallel, briefly double back, then fly over the Pacific.
+	var plane = scene.view
+	var saved = plane.star.position
+	# Fiji is in the boundary data but absent from the hand-drawn globe.
+	if plane.Countries.at(plane.earth.spot(-17.8,178), plane.earth) != "": return quit(39)
+	plane.star.position = plane.earth.spot(0,-145) * 239
+	plane.sample_country()
+	plane.sample_country()
+	for point in [[51,-110,""], [51,-110,"Over Canada"], [47,-110,"Over Canada"],
+			[51,-110,"Over Canada"], [47,-110,"Over Canada"], [47,-110,"Over United States"],
+			[0,-145,"Over United States"], [0,-145,""]]:
+		plane.star.position = plane.earth.spot(point[0],point[1]) * 239
+		plane.sample_country()
+		if plane.foot.text != point[2]:
+			print("Country ", point, " got ", plane.foot.text)
+			return quit(38)
+	plane.star.position = saved
 	scene.settings.set_muted(true)
 	await process_frame
 	await process_frame
@@ -109,7 +126,7 @@ func run() -> void:
 		var v = scene.view
 		await process_frame
 		var bar = scene.status_bar
-		if not shows_track(scene) or v.foot.text != "":
+		if not shows_track(scene) or v.foot.text != (v.flight_note() if index == 0 else ""):
 			return quit(31)
 		if bar.get_global_rect().end.x > v.controls.title.get_global_rect().position.x: return quit(32)
 		if not valid_meter(v.act):
