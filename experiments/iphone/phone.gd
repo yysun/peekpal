@@ -267,7 +267,7 @@ func _input(e: InputEvent) -> void:
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status() -> void:
-	var song: String = "   ·   ♪ " + view.music.NAMES[view.music.current].capitalize() if settings.gain("music") > 0.0 else ""
+	var song: String = "   ·   ♪ " + view.music.track_title(view.music.current) if view.music.current >= 0 and settings.gain("music") > 0.0 else ""
 	var flight: String = view.flight_note()
 	if view.no_home:
 		view.no_home = false

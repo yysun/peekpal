@@ -21,7 +21,7 @@ The live engine follows the plane in focus. It revs as the plane speeds up or st
 
 | Set | Idle | Working | Airshow |
 |---|---|---|---|
-| Orchestral | Idle | Working | Airshow |
+| Orchestral | Reverie | Momentum | Crescendo |
 | [Jazz Funk](jazz-funk.md) | Side Street | Night Express | Fly By |
 | Retro Synth | Moonrise | Orbit | Supernova |
 

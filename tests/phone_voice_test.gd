@@ -95,7 +95,7 @@ func run() -> void:
 	# The bottom line names the track that plays on the phone, also after a change of track.
 	var music = phone.view.music
 	for i in 2:
-		await until(func(): return phone.view.foot.text == "Live · Workspace   ·   ♪ " + music.NAMES[music.current].capitalize())
+		await until(func(): return phone.view.foot.text == "Live · Workspace   ·   ♪ " + music.track_title(music.current))
 		var was: int = music.current
 		music.remaining[music.IDLE] = 0.0
 		if i == 0: await until(func(): return music.current != was)

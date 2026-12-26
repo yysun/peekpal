@@ -9,6 +9,8 @@ const NAMES := [
 	"SideStreet", "NightExpress", "FlyBy",
 	"Moonrise", "Orbit", "Supernova",
 ]
+# Keep the recordings and loudness keys stable across title changes.
+const TITLES := {"Idle": "Reverie", "Working": "Momentum", "Airshow": "Crescendo"}
 const SETS := [
 	[0, 1, 2], # Orchestral
 	[3, 4, 5], # Jazz Funk
@@ -59,6 +61,11 @@ func _ready() -> void:
 	stream = tracks
 	volume_db = -80.0
 	play()
+
+func track_title(index: int) -> String:
+	if index < 0: return ""
+	var recording: String = NAMES[index]
+	return TITLES.get(recording, recording.capitalize())
 
 func select_score() -> void:
 	selected = SETS[score]
