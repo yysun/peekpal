@@ -268,7 +268,7 @@ func hire(app: String) -> Node3D:
 		stunt_answered.emit(p, move))
 	p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
 
-# While nobody works, the plane has the color of the agent whose headline shows.
+# An idle lead can take the color of a headline or the next turn.
 func wear(app: String) -> void:
 	if star.app == app or not TINT.has(app) or star.spin > 0.0 or planes.any(func(p): return p.turn != null): return
 	star.recolor(app, TINT[app])
@@ -283,6 +283,11 @@ func crew() -> void:
 	for id in a.turns:
 		var t: Dictionary = a.turns[id]
 		if a.clock - t.touched > 900.0 or pilot(id) != null: continue
+		# Start the first waggle in frame instead of chasing a new plane in from the side.
+		wear(t.app)
+		if star.turn == null and star.spin <= 0.0 and star.app == t.app:
+			star.join(id, star, false)
+			continue
 		var spare := planes.filter(func(p): return p.turn == null and p.app == t.app and p.spin <= 0.0)
 		if spare.is_empty() and planes.size() >= MOST: continue
 		var p: Node3D = hire(t.app) if spare.is_empty() else spare[0]
@@ -317,6 +322,9 @@ func files(d: Dictionary) -> String:
 	return "  ·  ".join(out)
 
 func react(event: String, d: Dictionary) -> void:
+	# A drag on the globe pins manual zoom until the camera goes home.
+	if event == "turn.started" and pops == live and (away >= 0.9 or (rest > 0.0 and not eye.moved)):
+		eye.home()
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
 	if event == "turn.finished" and d.outcome == "stopped" and p != null: p.spin = 1.6
 	crew()

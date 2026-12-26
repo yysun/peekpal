@@ -72,6 +72,17 @@ func run() -> void:
 	scene.idle = 91
 	for i in 80: scene._process(0.1)
 	if earth.city != earth.spot(35.6, 139.7) or scene.cities.home_name != "Tokyo" or not scene.cities.home_visible: quit(12); return
+	# Looking around the idle globe must not pin the camera there when work starts.
+	for source in ["codex", "claude"]:
+		scene.idle = 91
+		for i in 80: scene._process(0.1)
+		if scene.away < 0.95: quit(18); return
+		scene.eye.turn(Vector2(80, 20))
+		host.receive("turn.started", {"turn":source, "app":source})
+		for i in 30: scene._process(0.1)
+		if scene.star != plane or plane.app != source or plane.tint != scene.TINT[source]: quit(20); return
+		if scene.away > 0.02 or scene.eye.moved or scene.city.idle: quit(19); return
+		host.receive("turn.finished", {"turn":source, "app":source, "outcome":"completed", "total":{"elapsedMs":3000, "tools":{"finished":0}}})
 	scene.switch_view(true)
 	scene.idle = 100
 	scene._process(0.1)

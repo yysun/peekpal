@@ -11,6 +11,8 @@ func run() -> void:
 	var scene = host.view
 	seed(42)
 	scene.awake_to = 1.0
+	# Reproduce a Codex turn after Claude Code was last active.
+	scene.wear("claude")
 	var data := {"turn":"test","app":"codex","kind":"command","tool":"test","ok":true}
 	scene.act.receive("turn.started", data)
 	var first = scene.pilot("test")
