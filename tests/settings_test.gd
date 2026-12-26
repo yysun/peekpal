@@ -260,8 +260,14 @@ func run() -> void:
 	host.view._process(0.03)
 	host.receive("turn.started", {"turn":"one", "app":"codex"})
 	if not host.view.homing or host.view.cities.home_name != "Montreal" or not host.view.foot.text.ends_with("Flying home to Montreal"): return fail(22, host.view.foot.text)
-	await process_frame
-	if host.view.foot.get_global_rect().end.x > host.view.controls.title.get_global_rect().position.x or host.view.foot.get_line_count() != 1: return fail(33, host.view.foot.get_line_count())
+	# With the longest country the line may wrap once. It stays in the window and beside the replay buttons.
+	host.view.sample_in = 99.0
+	host.view.country = "Central African Republic"
+	host.footer()
+	for i in 2: await process_frame
+	var foot: Rect2 = host.view.foot.get_global_rect()
+	if foot.end.x > host.view.controls.title.get_global_rect().position.x or foot.end.y > root.get_visible_rect().end.y or host.view.foot.get_line_count() > 2: return fail(33, [foot, host.view.foot.get_line_count()])
+	host.view.sample_in = 0.0
 	# Another city during the flight changes the words too.
 	host.settings.write("city", "Osaka, Japan")
 	host.view._process(0.03)
