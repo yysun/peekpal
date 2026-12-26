@@ -13,7 +13,7 @@ static var queue: Array = []
 # Match the quietest track before the user's volume control, without boosting peaks.
 const TARGET_LUFS := -26.0
 const LOUDNESS := {
-	"Idle": -25.9, "Working": -24.4, "Airshow": -22.1,
+	"Idle": -25.9, "Working": -22.1, "Airshow": -24.3,
 	"WindowSeat": -26.0, "GreenLights": -24.5, "JazzAirshow": -22.2,
 	"SideStreet": -19.5, "NightExpress": -24.4,
 }
