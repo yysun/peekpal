@@ -19,10 +19,11 @@ func _ready() -> void:
 		players[kind] = player
 		since[kind] = INF
 
-func cue(kind: String) -> void:
+func cue(kind: String, pitch := 1.0) -> void:
 	if since[kind] < GAP[kind]: return
 	since[kind] = 0.0
 	step(0.0)
+	players[kind].pitch_scale = pitch
 	players[kind].play()
 
 func step(delta: float) -> void:

@@ -86,7 +86,7 @@ func _ready() -> void:
 	act.cleared.connect(func(): last_edit = "")
 	add_child(engine)
 	add_child(cues)
-	heard.connect(cues.cue)
+	heard.connect(func(kind): cues.cue(kind, whistle if kind == "whoosh" else 1.0))
 	# The iPhone runs Plane without a desktop host and mixes its own audio.
 	if music == null:
 		music = Music.new()

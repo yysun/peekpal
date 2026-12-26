@@ -44,7 +44,7 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 ## Tap a plane for a stunt
 
-Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn gold. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
+Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
 
 ## Photo mode
 

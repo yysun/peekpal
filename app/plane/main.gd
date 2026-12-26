@@ -322,6 +322,7 @@ func formation_stunt() -> void:
 	idle = 0.0
 	for p in planes:
 		if p.visible: p.start_manual(move)
+	whistle = 1.0
 	if not airshow and pops == live: heard.emit("whoosh")
 	queued_stunts -= 1
 
@@ -361,6 +362,7 @@ func now() -> Node2D: return past if past.visible else act
 # --- Who flies
 
 signal heard(kind: String) # Live sounds only.
+var whistle := 1.0 # The pitch of the next whoosh. It rises a whole tone with each move of a chain.
 signal sky_tapped(at: Vector2) # Twice, beside the planes.
 
 func hire(app: String) -> Node3D:
@@ -368,8 +370,16 @@ func hire(app: String) -> Node3D:
 	p.answered.connect(func(move):
 		if pops != live: return
 		live.trick(p, move)
+		if p.combo == 3: join_in(p, move)
+		whistle = pow(2.0, clampi(p.combo - 1, 0, 6) / 6.0)
 		heard.emit("whoosh"))
 	p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
+
+# The two nearest planes with nothing else to fly copy the first big finish of a chain.
+func join_in(lead: Node3D, move: String) -> void:
+	var free := planes.filter(func(p): return p != lead and p.visible and p.here >= 0.95 and p.stunt == "" and p.pending == "" and not p.requested and p.spin <= 0.0)
+	free.sort_custom(func(a, b): return a.position.distance_squared_to(lead.position) < b.position.distance_squared_to(lead.position))
+	for p in free.slice(0, 2): p.start_stunt(move)
 
 # An idle lead can take the color of a headline or the next turn.
 func wear(app: String) -> void:

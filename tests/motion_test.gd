@@ -396,18 +396,36 @@ func manual_moves(host) -> bool:
 	var last_move = seen.back()
 	# Continue a solo through two queued clicks. Never spend the same move twice.
 	seen.clear()
+	other.pending = "" # Its waggle from the start of the turn.
 	for i in 3:
 		if i == 0: click_at(scene.eye.unproject_position(plane.body.global_position))
 		scene._process(0.01)
 		if plane.combo != i + 1 or plane.stunt in seen or (i == 0 and plane.stunt == last_move): return false
 		if i == 1 and not plane.stunt in scene.show_moves.TWISTS: return false
 		if i == 2 and not plane.stunt in scene.show_moves.FINISHES: return false
+		# The wingman copies the big finish, and only that. Each whistle is higher.
+		if other.stunt != (plane.stunt if i == 2 else "") or (i == 2 and absf(other.elapsed - plane.elapsed) > 0.011): return false
+		if not is_equal_approx(scene.whistle, pow(2.0, i / 6.0)): return false
 		seen.append(plane.stunt)
 		if i < 2: click_at(scene.eye.unproject_position(plane.body.global_position))
 		for frame in 60:
 			scene._process(0.1)
 			if plane.stunt == "": break
 	if plane.combo != 0 or scene.show_moves.remaining.size() != total - 3: return false
+	# A command milestone goes between two moves without ending the chain.
+	plane.requested = true
+	scene._process(0.01)
+	plane.requested = true
+	plane.perform("loop")
+	var chain := []
+	for frame in 300:
+		var before: String = plane.stunt
+		scene._process(0.1)
+		if plane.stunt != "" and plane.stunt != before: chain.append([plane.stunt == "loop", plane.combo])
+		if chain.size() == 2 and plane.stunt == "": break
+	if chain != [[true, 1], [false, 2]] or plane.stunt != "" or plane.combo != 0:
+		print("Chain around a milestone ", chain)
+		return false
 	var queue := InputEventKey.new()
 	queue.keycode = KEY_Q
 	queue.pressed = true

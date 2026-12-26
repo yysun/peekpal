@@ -145,7 +145,9 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 			answered.emit(stunt)
 		else:
 			if pending == "" or (cooldown > 0.0 and not requested): return
+			var chain := combo if requested else 0 # A milestone goes first, then the chain continues.
 			start_stunt(pending)
+			combo = chain
 			pending = ""
 		print("stunt ", stunt)
 	elapsed += d
@@ -205,9 +207,9 @@ func trail(d: float) -> void:
 		c = Color(colors[0].color, 1.0); wide = 0.09; colors[0].left -= speed * d * (1.0 + 0.5 * (colors.size() - 1)) # Shorter when others wait.
 		if colors[0].left <= 0.0: colors.pop_front()
 	if stunt != "":
-		c = Color(1.0, 0.88, 0.42) if stunt == "loop" else Color(0.34, 0.92, 1.0)
+		c = Color(0.34, 0.92, 1.0)
 		if combo == 2: c = Color(1.0, 0.53, 0.81)
-		if combo >= 3: c = Color(1.0, 0.84, 0.35)
+		if combo >= 3: c = Color(0.74, 0.50, 1.0)
 		wide = 0.085
 	if golden > 0.0:
 		golden = maxf(0.0, golden - d)
