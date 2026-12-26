@@ -21,6 +21,7 @@ var leader_s := 0.0
 var items: Array[Dictionary] = [] # Storm clouds that a plane still flies to.
 var balloons: Array[Dictionary] = []
 var gift := {} # The balloon that was asked for.
+var aside := 0.0 # How far the camera looks away from the route, at a city. The headline comes along.
 
 func pop(n: Node3D, late: float, size := 1.0) -> void:
 	n.scale = Vector3.ONE * 0.001
@@ -34,10 +35,10 @@ func burst(where: Vector3, a: Color, b: Color, count: int, power: float, mesh: M
 	var g := Gradient.new(); g.set_color(0, a); g.set_color(1, b); p.color_initial_ramp = g; add_child(p); p.position = where; p.emitting = true
 	p.create_tween().tween_callback(p.queue_free).set_delay(2.5)
 
-# On the tangent the city is usually offscreen. Keep the bursts on its side
-# of the approach, then leave them in world space as the camera moves on.
-func homecoming(city: Vector3, eye: Camera3D) -> void:
-	var center: Vector3 = city * (earth.R + earth.HIGH + 3.0)
+# Over the city once the camera faces it. Otherwise it is usually offscreen on the tangent. Then
+# keep the bursts on its side of the approach and leave them in world space as the camera moves on.
+func homecoming(city: Vector3, eye: Camera3D, facing := false) -> void:
+	var center: Vector3 = city * (earth.R + (9.0 if facing else earth.HIGH + 3.0))
 	var side := eye.global_basis.x
 	if not eye.is_position_in_frustum(center):
 		var toward := signf(side.dot(center - eye.global_position))
@@ -175,6 +176,7 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 		if h.held:
 			if heads.size() == 1: h.hold = lerpf(h.hold, HOLD, 1.0 - exp(-d * 1.0))
 			var spot: Vector3 = earth.at(star.s) + course * Vector3(sin(clock * 0.37) * 0.8, HIGH + sin(clock * 0.6) * 0.7, -h.hold)
+			spot = spot.lerp(home * Vector3(sin(clock * 0.37) * 0.8, HIGH, -h.hold - 9.0), aside)
 			# It drifts, but never out of the picture or under the lines at the top. Looking around does not move it.
 			var seen: Vector3 = home.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size
 			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.77 - h.half.y); spot = home * seen

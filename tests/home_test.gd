@@ -73,6 +73,10 @@ func run() -> void:
 	scene.act.receive("turn.finished", {"turn": "old", "app": "claude", "outcome": "completed", "total": {"elapsedMs": 9000, "tools": {"finished": 0}}})
 	if heard != ["commit"]: print("heard ", heard); quit(17); return
 	for i in 200: scene._process(0.03)
+	# Whether each arrival had its fireworks in the picture.
+	var fired := []
+	scene.heard.connect(func(kind):
+		if kind == "arrive": fired.append(scene.live.get_children().any(func(n): return n is CPUParticles3D and n.amount == 64 and scene.eye.is_position_in_frustum(n.position))))
 	for toward in [0.02, 0.5, 1.5, 3.1]:
 		var plane = scene.star
 		var here: Vector3 = earth.at(plane.s).normalized()
@@ -93,16 +97,29 @@ func run() -> void:
 		var arrived := false
 		var top := 0.0
 		var most := 0.0
+		var turn := 0.0
+		var middle: Vector2 = root.get_visible_rect().size / 2.0
 		while seconds < 90.0:
 			var before: Array = scene.planes.map(func(p): return p.position)
+			var looked: Quaternion = scene.eye.quaternion
 			scene._process(STEP)
 			seconds += STEP
+			turn = maxf(turn, rad_to_deg(looked.angle_to(scene.eye.quaternion)))
+			# The camera turns at once, not only on arrival. Home stays in the middle, or the way to it over the horizon.
+			if not scene.facing or (seconds > 1.0 and scene.arrival < 0.25): return quit(63)
+			if scene.arrival == 1.0 and seconds > 6.0:
+				var there: Vector3 = plane.position + (point - plane.position.normalized() * point.dot(plane.position.normalized())).normalized() * 50.0
+				var seen: Vector3 = point * (earth.R + 2.0) if point.angle_to(plane.position) < 0.3 else there
+				var off: float = absf(scene.eye.unproject_position(seen).x - middle.x)
+				if scene.eye.is_position_behind(seen) or off > 130.0 or not scene.eye.is_position_in_frustum(plane.position): print("home off by ", off, " at ", point.angle_to(plane.position)); return quit(64)
 			if scene.lap > 0.0 and not arrived:
 				arrived = true
-				if plane.golden != 3.0: return quit(53)
-				if not scene.live.get_children().any(func(n): return n is CPUParticles3D and n.amount == 64 and scene.eye.is_position_in_frustum(n.position)): return quit(54)
+				if toward > 0.02 and plane.golden != 0.0: return quit(53)
+				if scene.cities.lit <= 0.0: return quit(58)
 			if plane.stunt == "victory_roll":
 				roll_frames += 1
+				# Gold from the first moment of the way home.
+				if roll_frames == 1 and scene.planes.any(func(p): return p.visible and p.golden < 3.4): return quit(57)
 				if earth.city == point and turning_at == 0.0:
 					turning_at = plane.elapsed - STEP
 				if plane.elapsed >= 1.8 and absf(angle_difference(-plane.bank, plane.body.rotation.z)) > 0.041: return quit(47)
@@ -127,7 +144,20 @@ func run() -> void:
 		heard.clear()
 		# News and work do not call it away.
 		scene.display_headline("Work goes on")
-		for i in 300: scene._process(STEP)
+		for i in 300:
+			var looked: Quaternion = scene.eye.quaternion
+			scene._process(STEP)
+			turn = maxf(turn, rad_to_deg(looked.angle_to(scene.eye.quaternion)))
+			# The camera has come round: the city is in the middle, with the plane and the headline in the picture.
+			if i in [100, 200] and scene.lap > 0.0:
+				var town: Vector2 = scene.eye.unproject_position(point * (earth.R + 2.0))
+				if town.distance_to(middle) > 60.0 or not scene.cities.home_visible or not scene.eye.is_position_in_frustum(plane.body.global_position) or not scene.eye.is_position_in_frustum(scene.pops.heads[-1].root.position):
+					print("city at ", town, " middle ", middle)
+					return quit(61)
+		print("camera turn ", snappedf(turn, 0.1), " degrees a frame at most")
+		if turn > 9.0: print("camera turn ", turn); return quit(62)
+		if fired != [true]: print("fireworks ", fired); return quit(59)
+		fired.clear()
 		if plane.golden != 0.0: return quit(56)
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
@@ -150,6 +180,7 @@ func run() -> void:
 				there = plane.position
 				scene._process(STEP)
 				if plane.position.distance_to(there) > 1.0: quit(15); return
+			if scene.cities.lit != 0.0: return quit(60)
 			if scene.homing or earth.city != Vector3.ZERO or scene.foot.text.contains("home") or scene.foot.text.contains("Cannot") or plane.speed > 1.2 or scene.music.target != scene.music.IDLE: print("no rest ", plane.speed, " ", scene.foot.text); quit(16); return
 			press() # Away again, for the end that H brings below.
 			scene._process(STEP)

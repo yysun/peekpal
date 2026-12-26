@@ -16,6 +16,8 @@ var home_name := ""
 var home_at := Vector2.ZERO
 var home_box := Rect2()
 var strength := 1.0
+var lit := 0.0 # Home lights up while the planes circle it.
+var pulse := 0.0
 
 func prepare(earth: Node3D, regular: Font, heavy: Font) -> void:
 	font = regular
@@ -26,6 +28,10 @@ func prepare(earth: Node3D, regular: Font, heavy: Font) -> void:
 		var title: String = key.get_slice(",", 0)
 		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
 		places.append({dir=dir, world=dir * (Earth.R + maxf(earth.height(dir), 0.0) + 0.5), title=title, width=width})
+
+func shine(d: float, arrived: bool) -> void:
+	lit = move_toward(lit, 1.0 if arrived else 0.0, d * 0.8)
+	pulse = fmod(pulse + d * 0.55, 1.0) if lit > 0.0 else 0.0
 
 func place(eye: Camera3D, city: RefCounted, away: float, homing: bool) -> void:
 	var screen := Rect2(Vector2.ZERO, get_viewport_rect().size / scale)
@@ -104,6 +110,11 @@ func _draw() -> void:
 		var item: Dictionary = labels[p]
 		caption(font, item.box.position + Vector2(0, 18), p.title, SIZE, Color(Color.WHITE, item.alpha * strength))
 	if not home_visible: return
+	if lit > 0.0:
+		for i in 4: draw_circle(home_at, 58 - 11 * i, Color(AMBER, 0.09 * lit), true, -1, true)
+		for i in 2: # Two rings going out, one after the other.
+			var out := fmod(pulse + i * 0.5, 1.0)
+			draw_circle(home_at, 14 + 50 * out, Color(AMBER, 0.8 * lit * (1.0 - out)), false, 2.5, true)
 	draw_circle(home_at, 16, Color(AMBER, 0.24), true, -1, true)
 	draw_circle(home_at, 12, INK, true, -1, true)
 	draw_circle(home_at, 10, AMBER, false, 2, true)

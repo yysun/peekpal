@@ -19,7 +19,7 @@ func _initialize() -> void:
 	var cues = load("res://plane/cues.gd").new()
 	cues.settings = load("res://common/settings.gd").new("", "")
 	root.add_child(cues)
-	for kind in ["whoosh", "commit", "home", "message", "pop"]:
+	for kind in ["whoosh", "commit", "home", "arrive", "message", "pop"]:
 		var player = cues.players[kind]
 		assert(player.stream is AudioStreamOggVorbis and not player.stream.loop)
 		cues.cue(kind)

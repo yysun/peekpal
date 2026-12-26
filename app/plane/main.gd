@@ -175,6 +175,12 @@ var flight := Flight.FREE
 var homing: bool:
 	get: return flight != Flight.FREE
 var lap := 0.0 # How far they have come around it.
+var facing := false # The camera looks towards home, unless it was already turned by hand.
+var greeted := false
+var arrival := 0.0 # How far the camera has come round to it.
+var city_at := Vector3.ZERO
+var city_turn := 0.0 # How far home is to the side of the route.
+var city_way := Vector3.ZERO # The way to it over the ground.
 var home_warning := 0.0 # Seconds left to show the missing-city hint.
 var can_pop_balloons := false
 var clicked: Node3D
@@ -290,7 +296,9 @@ func from_star(at: Vector2) -> Vector3:
 func fly_home() -> void:
 	# Cancel the route immediately, but let any airborne stunt finish smoothly.
 	if homing: flight = Flight.FREE
-	elif airshow: flight = Flight.HOME
+	elif airshow:
+		flight = Flight.HOME
+		gild()
 	else: flight = Flight.WAITING
 	if homing and pops == live: heard.emit("home")
 	lap = 0.0
@@ -302,12 +310,18 @@ func formation_ready() -> bool:
 		if p.visible and (p.stunt != "" or p.spin > 0.0): return false
 	return true
 
+# Gold trails mark the start of the way home and nothing else.
+func gild() -> void:
+	for p in planes:
+		if p.visible: p.golden = show_moves.DURATION.victory_roll
+
 # At the crest, let the route bank the planes through the descent.
 func departure() -> void:
 	if flight == Flight.WAITING and formation_ready():
 		for p in planes:
 			if p.visible: p.start_stunt("victory_roll", true)
 		flight = Flight.ROLLING
+		gild()
 	elif flight == Flight.ROLLING:
 		var crest: float = show_moves.DURATION.victory_roll * show_moves.ROLL_CREST
 		for p in planes:
@@ -336,6 +350,8 @@ func switch_view(back: bool) -> void:
 	sky_pending = false
 	hit_object = false
 	home_warning = 0.0
+	facing = false
+	arrival = 0.0
 	if pops != live: pops.queue_free()
 	pops = air() if back else live
 	live.visible = not back
@@ -482,6 +498,7 @@ func film(d: float) -> void:
 	var e := 1.0 if glide > 2.5 or d == 0.0 else 1.0 - exp(-d * (1.2 + glide * glide * 5.0)); from = from.lerp(base, e) if d > 0.0 else base; look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
 	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
+	if facing or arrival > 0.0: near = toward_city(near, ahead, d)
 	var side: Vector3 = (up * 0.72 - ahead * 0.62 + way.x * 0.30).normalized(); var there: Vector3 = side * earth.R * 3.6; var above: Vector3 = (up - side * up.dot(side)).normalized()
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
 	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
@@ -490,6 +507,32 @@ func film(d: float) -> void:
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r * r) # A toy plane that can be seen from space. It grows no faster than the camera leaves, so zooming out never enlarges it.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
+
+# From H until the end of the lap the camera looks towards home. From far away that is the way over the horizon, with
+# the plane below as usual. Closer in it rises and moves aside, so the city is in the middle and nothing covers it.
+func toward_city(near: Transform3D, ahead: Vector3, d: float) -> Transform3D:
+	var up := from.normalized()
+	var flat := ahead.slide(up).normalized()
+	var toward := (city_at - from).slide(up).normalized()
+	if arrival == 0.0: city_way = toward; city_turn = flat.signed_angle_to(toward, up)
+	# Turning at a steady pace when the plane passes over it, and never the long way round halfway.
+	city_way = city_way.slide(up).normalized()
+	city_way = city_way.rotated(up, clampf(city_way.signed_angle_to(toward, up), -d * 0.9, d * 0.9))
+	city_turn += angle_difference(city_turn, flat.signed_angle_to(city_way, up))
+	if arrival == 1.0: city_turn = wrapf(city_turn, -PI, PI)
+	arrival = move_toward(arrival, 1.0 if facing else 0.0, d * 0.3)
+	var t := smoothstep(0.0, 1.0, arrival)
+	pops.aside = t
+	if t == 0.0: return near
+	var far := up.angle_to(city_at)
+	var close := smoothstep(0.42, 0.16, far) * t
+	var way := flat.rotated(up, city_turn * t)
+	var there := from - way * 9.2 + up * lerpf(3.3, 8.5, close) + up.cross(way) * 6.0 * close
+	var sight := (from + up * 0.9 + way * 14.0 - there).normalized().slerp((city_at - there).normalized(), smoothstep(0.55, 0.3, far) * t)
+	# The usual view comes round first, so the two never add up to a fast swing.
+	var round_it := Basis(up, city_turn * t)
+	var usual := Transform3D(round_it * near.basis, from + round_it * (near.origin - from))
+	return usual.interpolate_with(Transform3D(Basis.looking_at(sight, up), there), t)
 
 const Modes := preload("res://plane/modes.gd")
 
@@ -524,8 +567,10 @@ func _process(d: float) -> void:
 		foot.text = "Choose a home city in Settings → Home"
 	elif homing != was_homing or homing and before != city.label:
 		if homing and not was_homing and (away >= 0.9 or (rest > 0.0 and not eye.moved)): eye.home()
+		if homing and not was_homing: facing = not eye.moved
 		update_count()
 	was_homing = homing
+	if homing: city_at = point * (earth.R + 2.0) if arrival == 0.0 else city_at.slerp(point * (earth.R + 2.0), 1.0 - exp(-d * 3.0))
 	var rolling := flight == Flight.ROLLING
 	departure()
 	var departing := flight == Flight.WAITING or flight == Flight.ROLLING
@@ -546,14 +591,19 @@ func _process(d: float) -> void:
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, wait_for_group)
 	if flight == Flight.HOME and star.speed * d > 0.0 and earth.circling(star.s):
 		if lap == 0.0:
-			live.homecoming(point, eye)
-			for p in planes:
-				if p.visible: p.golden = 3.0
+			greeted = false
+		# The fireworks wait until the city is in the picture.
+		if not greeted and (not facing or arrival > 0.7):
+			greeted = true
+			live.homecoming(point, eye, facing)
+			heard.emit("arrive")
 		lap += star.speed * d
 		if lap > TAU * earth.ORBIT: fly_home()
+	if not homing: facing = false
 	# The last move is still flying after the queue empties.
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)
+	cities.shine(d, flight == Flight.HOME and lap > 0.0)
 	cities.place(eye, city, away, homing)
 	earth.turn_names(eye, away)
 	pops.step(d, clock, star, eye, home, away)

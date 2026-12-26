@@ -4,7 +4,7 @@
 
 - Press **P** in live Plane or tap **Photo** on iPhone to hide controls and activity labels while keeping live headlines and the map visible.
 - Click or tap a plane during its solo stunt to chain moves. Pink and violet wing trails mark longer combos, the whistle rises with each move, and at **×3** the two nearest free planes copy the finish.
-- Fireworks and gold trails celebrate arrival at home.
+- Gold trails mark the start of a flight home, and fireworks, a soft chime and a glowing home city celebrate the arrival. The camera turns toward home as the flight starts and keeps it in the middle of the screen.
 - An agent’s final answer is now a headline too, for Claude Code and Codex, so it also reaches a paired iPhone, replay and the voice. Text that looks like a credential is still held back.
 - Quick replies Claude gives to messages you send while it works now become headlines. They show once Claude Code logs them, when its next step starts.
 
