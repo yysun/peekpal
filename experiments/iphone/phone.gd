@@ -16,6 +16,7 @@ var confirm := Button.new()
 var forget := Button.new()
 var reconnect := Button.new()
 var go_home := Button.new()
+var photo := Button.new()
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
@@ -75,6 +76,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
+	view.photo_changed.connect(func(active): layer.visible = not active)
 	layer.add_child(pairing)
 	pairing.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pairing.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -118,6 +120,16 @@ func _ready() -> void:
 		one[0].offset_right = one[1] + 340
 		one[0].offset_top = -170
 		one[0].offset_bottom = -48
+	layer.add_child(photo)
+	photo.text = "Photo"
+	photo.add_theme_font_size_override("font_size",38)
+	photo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	photo.offset_left = -500
+	photo.offset_right = -160
+	photo.offset_top = -316
+	photo.offset_bottom = -194
+	photo.hide()
+	photo.pressed.connect(func(): view.set_photo(true))
 	go_home.pressed.connect(view.fly_home)
 	reconnect.pressed.connect(retry_now)
 	if OS.get_name() == "iOS":
@@ -191,6 +203,7 @@ func _notification(what: int) -> void:
 		retry = 0
 
 func lost() -> void:
+	view.set_photo(false)
 	if query >= 0: IP.erase_resolve_item(query)
 	query = -1
 	probe = null
@@ -282,6 +295,7 @@ func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
 	go_home.visible = state != "" and now < peek
+	photo.visible = state == "watching" and now < peek
 	# With no replay strip, the footer can use the space left by the hidden buttons.
 	status_bar.offset_right = -900 if go_home.visible else (-520 if reconnect.visible else -160)
 	go_home.text = "Fly freely" if view.homing else "Fly home"
@@ -381,7 +395,9 @@ func _process(_dt: float) -> void:
 				socket.send_text("mirror1")
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
 			state = packet
-			if state != "watching": clear_activity()
+			if state != "watching":
+				view.set_photo(false)
+				clear_activity()
 			print("Source ",state)
 			if started == 0: started = now
 			continue

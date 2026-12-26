@@ -76,6 +76,7 @@ var heard := "" # The last message of its agent.
 
 func write() -> void:
 	var under := Node3D.new(); add_child(under); tool_text.lift = -1.3; under.add_child(tool_text) # Its own node, apart from the labels above.
+	tool_text.layers = Solid.TEXT_LAYER
 	tool_text.font = font; tool_text.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); tool_text.fit(0.35, 10.0, VERTICAL_ALIGNMENT_TOP)
 
 # True for a message that has not been heard yet.

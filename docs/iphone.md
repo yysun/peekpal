@@ -46,6 +46,10 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 Tap a plane to make it fly a random solo stunt. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn gold. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows **Reconnect** for five seconds while the phone is live. Group stunts and the airshow need a keyboard on the Mac.
 
+## Photo mode
+
+While live, tap the screen and choose **Photo** above **Reconnect**. The controls, status bar and small activity labels disappear. Live headlines, country names, cities and the home marker stay visible. Drag or zoom to frame the shot and take a screenshot as usual. Tap once to bring the controls back. Check the headline before sharing.
+
 ## Pop a commit balloon
 
 Tap a commit balloon to pop it with confetti and a short sound. Dragging moves the camera and leaves the balloon in place. Popping a balloon on the phone leaves the Mac’s balloon and the Git commit untouched. The pop follows the phone’s **Sound effects** volume.
@@ -153,7 +157,7 @@ sequenceDiagram
 
 Use either device if the display looks stuck, even when it says **Live**. You only need one of these actions.
 
-- **iPhone** — While **Live**, tap the screen to show **Fly home** and **Reconnect** for five seconds. Tap **Reconnect** at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
+- **iPhone** — While **Live**, tap the screen to show **Photo**, **Fly home** and **Reconnect** for five seconds. Tap **Reconnect** at bottom right. This drops the connection and searches for the Mac again. Before pairing, the button says **Connect**.
 - **Mac** — Click **iPhone connected** or **iPhone waiting** at the top, then **Reconnect**. This restarts the Wi-Fi listener and advertises the workspace again. Leave the phone open. If sharing is paused, resume it first.
 
 Both actions keep your saved pairing. Look for the mint **LIVE** badge and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the Mac and **Forget Mac** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.

@@ -2,6 +2,7 @@
 # It lies along the wings. Only when you look from further aside does it turn after you, so you see its sides and can still read it.
 extends MeshInstance3D
 const EM := 64
+const TEXT_LAYER := 1 << 2 # Plane can hide labels through the camera mask.
 var text := "":
 	set(value):
 		if value == text: return

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Press **P** in live Plane or tap **Photo** on iPhone to hide controls and activity labels while keeping live headlines and the map visible.
 - Click or tap a plane during its solo stunt to chain moves. Pink and gold wing trails mark longer combos.
 - Fireworks and gold trails celebrate arrival at home.
 

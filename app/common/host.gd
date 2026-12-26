@@ -12,6 +12,7 @@ var music := preload("res://plane/music.gd").new()
 var speech := preload("res://common/speech.gd").new()
 var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
+var ui := CanvasLayer.new()
 var picker := OptionButton.new()
 var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
@@ -45,7 +46,6 @@ func _ready() -> void:
 	add_child(client)
 	add_child(replay)
 	add_child(music)
-	var ui := CanvasLayer.new()
 	ui.layer = 10
 	add_child(ui)
 	narrator.unsafe = client.pattern
@@ -139,6 +139,7 @@ func select_view(key: String, force := false) -> void:
 			for t in previous.values():
 				t.since -= view.act.clock
 				t.touched -= view.act.clock
+			if selected == "plane": view.set_photo(false)
 			view.free()
 		selected = key
 		for button in [picker, models]:
@@ -146,6 +147,9 @@ func select_view(key: String, force := false) -> void:
 				button.add_theme_color_override(state,Color.WHITE)
 		view = script.new()
 		if key == "plane":
+			view.photo_changed.connect(func(active):
+				ui.visible = not active
+				screen.visible = not active)
 			view.music = music
 			view.can_pop_balloons = true
 			view.first = worked

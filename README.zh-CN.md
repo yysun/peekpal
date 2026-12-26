@@ -14,6 +14,8 @@
 
 *Plane 视图，画面使用示例数据。橙色代表 Claude Code，蓝色代表 Codex，热气球代表一次 Git 提交。实时观看时，在桌面端点击或在 iPhone 上轻点代表提交的热气球，就能戳破它。*
 
+在 Plane 实时视图中，桌面端按 **P**，iPhone 上轻点 **Photo**，即可隐藏控件，继续观看地图上方的实时标题。点击或轻点画面即可恢复控件。
+
 ## 快速上手
 
 需要 [Node.js 18 或更高版本](https://nodejs.org/) 和 [Git](https://git-scm.com/)。PeekPal 支持 macOS。[Windows x64 预览版](docs/reference.md#windows-x64-preview) 尚未在 Windows 真机上测试。

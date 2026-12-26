@@ -58,7 +58,7 @@ func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> So
 	var rows: Array = plane.get_children().filter(func(n): return n is Solid and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
 	for other in rows: if other != upper: other.queue_free()
 	if upper != null: upper.lift = 2.75
-	var l := Solid.new(); l.font = bold; l.tall = 0.53; l.text = text; l.paint(c, Color(0.16, 0.20, 0.46) if edge == INK else edge)
+	var l := Solid.new(); l.layers = Solid.TEXT_LAYER; l.font = bold; l.tall = 0.53; l.text = text; l.paint(c, Color(0.16, 0.20, 0.46) if edge == INK else edge)
 	if stay > 2.0: l.set_meta("long", true)
 	plane.add_child(l); l.lift = 2.1; pop(l, 0.0)
 	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "alpha", 0.0, 0.5); t.tween_callback(l.queue_free); return l
@@ -315,7 +315,7 @@ func holds(origin: Vector3, ray: Vector3) -> bool:
 func open() -> void:
 	burst(gift.node.position + gift.node.basis.y * 1.8 * gift.size, GOLD, Color(1.0, 0.45, 0.80), 50, 6.0, paper())
 	gift.bag.queue_free(); gift.left = 7.0
-	var l := Solid.new(); l.font = bold; l.text = gift.text; l.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); l.fit(0.46)
+	var l := Solid.new(); l.layers = Solid.TEXT_LAYER; l.font = bold; l.text = gift.text; l.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); l.fit(0.46)
 	gift.node.add_child(l); gift.words = l; pop(l, 0.0)
 
 func carry(d: float, clock: float, star: Node3D) -> void:

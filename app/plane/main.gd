@@ -62,8 +62,31 @@ func light() -> void:
 	sun.light_color = Color(1.0, 0.93, 0.80); sun.light_energy = 0.95; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 130; add_child(sun)
 	sky.shader = load("res://plane/sky.gdshader"); sky.render_priority = -128; dome.mesh = earth.ball(1500.0); dome.material_override = sky; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(dome)
 
+var layer := CanvasLayer.new()
+var photo := false
+signal photo_changed(active: bool)
+
+func set_photo(active: bool) -> void:
+	if photo == active: return
+	photo = active
+	layer.visible = not photo
+	# Hide small activity labels while the live headline and map stay in shot.
+	const TEXT_LAYER := preload("res://common/solid_text.gd").TEXT_LAYER
+	if photo: eye.cull_mask &= ~TEXT_LAYER
+	else: eye.cull_mask |= TEXT_LAYER
+	if not live.gift.is_empty(): live.gift.node.visible = not photo
+	clicked = null
+	sky_pending = false
+	hit_object = false
+	photo_changed.emit(photo)
+
+func _input(e: InputEvent) -> void:
+	if photo and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		set_photo(false)
+		get_viewport().set_input_as_handled()
+
 func hud() -> void:
-	var layer := CanvasLayer.new(); add_child(layer)
+	add_child(layer)
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT); flash.color = Color(1.0, 0.98, 0.92, 0.0); flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(flash)
 	for low in [false, true]: # The words are light, so the sky and the sea darken behind them.
 		var g := Gradient.new(); g.set_color(0, Color(0.03, 0.05, 0.12, 0.85)); g.set_color(1, Color(0.03, 0.05, 0.12, 0.0)); var t := GradientTexture2D.new(); t.gradient = g
@@ -169,7 +192,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and e.double_click: eye.home()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_SPACE:
+		if e.keycode == KEY_P and e.get_modifiers_mask() == 0:
+			set_photo(not photo)
+			get_viewport().set_input_as_handled()
+			return
+		elif e.keycode == KEY_SPACE:
 			queued_stunts = maxi(1, queued_stunts)
 		elif e.keycode == KEY_Q and e.get_modifiers_mask() == 0:
 			airshow = not airshow
@@ -180,6 +207,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 		idle = 0.0
 		get_viewport().set_input_as_handled()
+	elif e is InputEventMagnifyGesture or e is InputEventPanGesture:
+		clicked = null
+		sky_pending = false
 	elif e is InputEventMouseMotion and (clicked != null or sky_pending):
 		if slipped(e):
 			clicked = null
@@ -191,6 +221,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			clicked = null
 			sky_pending = false
 			pressed_at = e.position
+			if photo:
+				sky_pending = true
+				return
 			if double_on_object: return
 			var ray := eye.project_ray_normal(pressed_at)
 			if live.holds(eye.global_position, ray):
@@ -212,8 +245,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				clicked = null
 		else:
 			if sky_pending and not slipped(e):
-				eye.home()
-				sky_tapped.emit(pressed_at)
+				if photo: set_photo(false)
+				else:
+					eye.home()
+					sky_tapped.emit(pressed_at)
 			elif is_instance_valid(clicked) and clicked.is_visible_in_tree() and not slipped(e):
 				if clicked in planes:
 					clicked.requested = true
@@ -277,6 +312,7 @@ func formation_stunt() -> void:
 	queued_stunts -= 1
 
 func switch_view(back: bool) -> void:
+	set_photo(false)
 	live.take_back()
 	flight = Flight.FREE
 	airshow = false

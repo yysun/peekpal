@@ -14,6 +14,8 @@ Glance at a second screen to see what your agents are working on, what changed a
 
 *Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit. In live Plane, click a commit balloon on desktop or tap it on iPhone to pop it.*
 
+In live Plane, press **P** on desktop or tap **Photo** on iPhone to hide the controls and keep watching live headlines over the map. Click or tap once to restore the controls.
+
 ## Quick start
 
 You’ll need [Node.js 18 or later](https://nodejs.org/) and [Git](https://git-scm.com/). PeekPal runs on macOS. The [Windows x64 preview](docs/reference.md#windows-x64-preview) hasn’t been tested on a Windows PC yet.

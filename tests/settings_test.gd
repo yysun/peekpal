@@ -113,6 +113,16 @@ func run() -> void:
 	for view in host.VIEWS:
 		host.select_view(view)
 		await process_frame
+		if view == "plane":
+			press(KEY_P)
+			if not host.view.photo or host.ui.visible or screen.visible or not host.view.cities.visible or host.view.foot.is_visible_in_tree(): return fail(80)
+			host.view.display_headline("A headline while framing the shot")
+			var word = host.view.live.heads[-1].words.get_child(0)
+			if not (word.layers & host.view.eye.cull_mask) or host.view.star.tool_text.layers & host.view.eye.cull_mask: return fail(82)
+			press(KEY_ESCAPE)
+			if not (host.view.star.tool_text.layers & host.view.eye.cull_mask): return fail(83)
+			host.view.display_headline("")
+			if host.view.photo or not host.ui.visible or not screen.visible or screen.cover.visible: return fail(81)
 		press(KEY_ESCAPE)
 		await process_frame
 		if not screen.cover.visible: return fail(1, view)
@@ -122,7 +132,7 @@ func run() -> void:
 		for i in screen.tabs.size(): screen.show_page(i); await process_frame
 		if root.gui_get_focus_owner() not in screen.tabs: return fail(2, view)
 		if screen.tabs[2].visible: return fail(25) # No Kokoro here and a headless system has no voice, so no Voice tab.
-		for code in [KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
+		for code in [KEY_P, KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
 		for at in [Vector2(30, 600), Vector2(960, 640)]: click(at)
 		var wheel := InputEventMouseButton.new()
 		wheel.button_index = MOUSE_BUTTON_WHEEL_UP; wheel.pressed = true; wheel.position = Vector2(30, 600); root.push_input(wheel, true)
@@ -132,14 +142,14 @@ func run() -> void:
 		pan.position = Vector2(30, 600); pan.delta = Vector2(0, 5); root.push_input(pan, true)
 		if values() != before or host.replay.waiting or host.replay.playing: return fail(3, view)
 		if eye != null and "moved" in eye and eye.moved: return fail(4, view)
-		if view == "plane" and (host.view.homing or host.view.queued_stunts > 0 or host.view.star.requested): return fail(5)
+		if view == "plane" and (host.view.photo or host.view.homing or host.view.queued_stunts > 0 or host.view.star.requested): return fail(5)
 		# Tab goes round inside the screen, and what has the focus can be seen.
 		for i in 30:
 			press(KEY_TAB)
 			var at := root.gui_get_focus_owner()
 			if at == null or not screen.cover.is_ancestor_of(at) or not at.is_visible_in_tree(): return fail(6, at)
 		var rows: int = screen.keys.get_child_count() / 2
-		if rows != {"plane":13, "voyage":8, "kart":5, "live-type":5}[view]: return fail(7, rows)
+		if rows != {"plane":14, "voyage":8, "kart":5, "live-type":5}[view]: return fail(7, rows)
 		var window := Rect2(Vector2.ZERO, screen.cover.size)
 		for i in screen.tabs.size():
 			screen.show_page(i); await process_frame; await process_frame

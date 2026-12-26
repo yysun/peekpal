@@ -231,6 +231,19 @@ func run() -> void:
 			e.position = at if down else at + drift
 			e.global_position = e.position
 			root.push_input(e, true)
+	phone.peek = Time.get_ticks_msec() + 5000
+	await until(func(): return phone.photo.is_visible_in_tree())
+	phone.photo.pressed.emit()
+	assert(phone.view.photo and not phone.go_home.is_visible_in_tree() and not bar.is_visible_in_tree())
+	mac.headline("Still watching", [])
+	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Still watching"))
+	var headline = phone.view.live.heads[-1].words.get_child(0)
+	assert(phone.view.cities.visible and (headline.layers & phone.view.eye.cull_mask) != 0)
+	mac.headline("", [])
+	tap.call(Vector2(280, 380), false, Vector2(80, 0))
+	assert(phone.view.photo)
+	tap.call(Vector2(280, 380))
+	assert(not phone.view.photo and bar.is_visible_in_tree() and phone.go_home.is_visible_in_tree())
 	# Dragging leaves the commit alone. A tap with a little finger drift pops it.
 	var air = phone.view.live
 	var marker = air.balloons[0]
