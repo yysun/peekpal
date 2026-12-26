@@ -2,6 +2,12 @@
 
 Run `npx github:yysun/peekpal` in your workspace on the Mac and open **PeekPal** on your iPhone. The Mac window watches one workspace. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
 
+## Fly offline
+
+Open PeekPal to fly and hear music even before pairing. Tap the screen to reveal **−** and **+** for five seconds. They change flight speed on this phone between **0.5×**, **1×** and **2×**, online or offline. Music and stunts keep their timing. Each launch starts at **1×**.
+
+Pair once to bring over your home city and phone sound settings. Until a city arrives, the disabled home button reads **Set on Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and sound settings.
+
 ## First flight
 
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
@@ -66,7 +72,7 @@ The phone shows the country under its own lead plane, for example **Over Japan �
 
 White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
 
-While the phone is connected, tap the screen and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and **Fly freely**. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+Once the phone knows your city, tap the screen online or offline and then **Fly home**, next to **Reconnect**. A quick rising flourish plays as soon as you tap **Fly home**. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and **Fly freely**. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 
@@ -92,7 +98,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. While disconnected the phone stays quiet.
+In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them. **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. Offline, music and effects use the last synced levels and phone mute setting, even after restarting the app.
 
 The bottom line shows the genre and track playing on the phone, for example **LIVE　♪ Jazz · Side Street**. Both disappear when the phone's music is muted or its volume is zero. The [track table](guide.md#switch-views) lists all nine names.
 
@@ -131,7 +137,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. A separate file there remembers the paired home city and its coordinates, main, music and effects levels, and phone mute. **Forget Mac** clears these preferences and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 

@@ -16,6 +16,12 @@ var confirm := Button.new()
 var forget := Button.new()
 var reconnect := Button.new()
 var go_home := Button.new()
+const SPEEDS := [0.5, 1.0, 2.0]
+var speed_index := 1
+var speed_row := HBoxContainer.new()
+var slower := Button.new()
+var faster := Button.new()
+var rate := Label.new()
 var photo := Button.new()
 var warning := ConfirmationDialog.new()
 var candidate := ""
@@ -44,7 +50,6 @@ var check_mix_at := 0
 func _ready() -> void:
 	set_process(false)
 	add_child(voice)
-	settings.chosen.muted = true
 	add_child(replay)
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
@@ -96,6 +101,11 @@ func _ready() -> void:
 	confirm.text = "Codes match"
 	confirm.pressed.connect(approve)
 	forget.text = "Forget Mac"
+	forget.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	forget.offset_left = -610
+	forget.offset_right = -160
+	forget.offset_top = 48
+	forget.offset_bottom = 174
 	layer.add_child(warning)
 	warning.title = "Forget Mac?"
 	warning.dialog_text = "This removes the saved pairing. To reconnect without a new code, cancel and tap Reconnect."
@@ -120,6 +130,23 @@ func _ready() -> void:
 		one[0].offset_right = one[1] + 340
 		one[0].offset_top = -170
 		one[0].offset_bottom = -48
+	layer.add_child(speed_row)
+	speed_row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	speed_row.offset_left = -880
+	speed_row.offset_right = -540
+	speed_row.offset_top = -316
+	speed_row.offset_bottom = -194
+	for control in [slower, rate, faster]:
+		speed_row.add_child(control)
+		control.add_theme_font_size_override("font_size", 38)
+		control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slower.text = "−"
+	faster.text = "+"
+	slower.pressed.connect(change_speed.bind(-1))
+	faster.pressed.connect(change_speed.bind(1))
+	change_speed(0)
+	speed_row.hide()
 	layer.add_child(photo)
 	photo.text = "Photo"
 	photo.add_theme_font_size_override("font_size",38)
@@ -144,6 +171,13 @@ func _ready() -> void:
 		view.display_headline("")
 	set_process(true)
 
+func change_speed(delta: int) -> void:
+	speed_index = clampi(speed_index + delta, 0, SPEEDS.size() - 1)
+	view.flight_speed = SPEEDS[speed_index]
+	rate.text = String.num(view.flight_speed, 1).trim_suffix(".0") + "×"
+	slower.disabled = speed_index == 0
+	faster.disabled = speed_index == SPEEDS.size() - 1
+
 # Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
 func restore() -> void:
 	if not FileAccess.file_exists(cache): return
@@ -157,9 +191,33 @@ func restore() -> void:
 		if cert.load_from_string(saved.pem) == OK and cert.save_to_string() == saved.pem:
 			token = saved.key
 			pem = saved.pem
+			restore_flight()
 			view.foot.text = "Reconnecting to paired Mac…"
 			forget.show()
 			reconnect.text = "Reconnect"
+
+# Disposable local preferences. Never rewrite the credential on slider changes.
+const MIX := ["main", "music", "effects", "muted"]
+
+func restore_flight() -> void:
+	if not FileAccess.file_exists(cache + ".flight"): return
+	var file := FileAccess.open(cache + ".flight", FileAccess.READ)
+	if file == null or file.get_length() > 2048: return
+	var saved = JSON.parse_string(file.get_as_text())
+	if not saved is Dictionary or saved.get("pair") != token.sha256_text(): return
+	if saved.get("home") != [] and not view.city.valid(saved.get("home")): return
+	for key in MIX:
+		if not settings.valid_value(key, saved.get(key)): return
+	view.city.given = saved.home
+	view.city.reset()
+	for key in MIX: settings.chosen[key] = saved[key]
+
+func save_flight() -> void:
+	if cache == "" or token == "" or not FileAccess.file_exists(cache): return
+	var saved := {"pair":token.sha256_text(), "home":view.city.given}
+	for key in MIX: saved[key] = settings.read(key)
+	var file := FileAccess.open(cache + ".flight", FileAccess.WRITE)
+	if file: file.store_string(JSON.stringify(saved))
 
 func save_pair() -> bool:
 	if cache == "": return OS.get_name() != "iOS"
@@ -191,6 +249,12 @@ func forget_mac() -> void:
 	if cache != "" and FileAccess.file_exists(cache) and DirAccess.remove_absolute(cache) != OK:
 		view.foot.text = "Cannot forget Mac. Check storage."
 		return
+	if cache != "" and FileAccess.file_exists(cache + ".flight"):
+		DirAccess.remove_absolute(cache + ".flight")
+	if view.homing: view.fly_home()
+	view.city.given = []
+	view.city.reset()
+	settings.chosen.clear()
 	token = ""
 	lost()
 
@@ -203,6 +267,7 @@ func _notification(what: int) -> void:
 		retry = 0
 
 func lost() -> void:
+	if state != "": clear_activity()
 	view.set_photo(false)
 	if query >= 0: IP.erase_resolve_item(query)
 	query = -1
@@ -220,10 +285,8 @@ func lost() -> void:
 	frames = 0
 	state = ""
 	status_bar.live.hide()
-	settings.chosen.muted = true
 	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
-	clear_activity()
 	if token.is_empty():
 		pem = ""
 		ip = ""
@@ -280,7 +343,8 @@ func footer() -> void:
 
 # The buttons appear in the next frame, so this tap cannot press them.
 func _input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: peek = Time.get_ticks_msec() + 5000
+	if (e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT)) and e.pressed:
+		peek = Time.get_ticks_msec() + 5000
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status() -> void:
@@ -294,12 +358,16 @@ func _process(_dt: float) -> void:
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if state == "watching": reconnect.visible = now < peek
-	go_home.visible = state != "" and now < peek
+	speed_row.visible = candidate == "" and now < peek
+	go_home.visible = speed_row.visible
+	go_home.disabled = view.city.given.is_empty() and not view.homing
 	photo.visible = state == "watching" and now < peek
 	# With no replay strip, the footer can use the space left by the hidden buttons.
 	status_bar.offset_right = -900 if go_home.visible else (-520 if reconnect.visible else -160)
-	go_home.text = "Fly freely" if view.homing else "Fly home"
+	go_home.text = "Fly freely" if view.homing else ("Set on Mac" if go_home.disabled else "Fly home")
 	if state != "": show_status()
+	elif candidate == "" and (view.homing or view.foot.text.begins_with("Offline")):
+		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Reconnecting…")
 	if suspended or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
@@ -437,8 +505,12 @@ func apply_audio(levels) -> bool:
 	# iOS does not tell the time zone, so home comes from the Mac. An older one sends none.
 	var home: Array = levels.home if view.city.valid(levels.get("home")) else []
 	var moved: bool = home != view.city.given
+	var changed := moved or not settings.chosen.has("main")
+	for key in MIX:
+		if settings.read(key) != mix[key]: changed = true
 	view.city.given = home
 	settings.chosen = mix
+	if changed: save_flight()
 	can_count = levels.get("changes") == true
 	if moved: view.city.reset()
 	check_mix_at = Time.get_ticks_msec() + 2200

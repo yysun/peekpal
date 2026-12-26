@@ -18,6 +18,7 @@ var cities := preload("res://plane/city_marks.gd").new()
 var idle := 0.0 # Seconds without work or a new story, live only.
 var awake := 0.0
 var awake_to := 0.0
+var flight_speed := 1.0 # Scale travel only. The formation follows the lead at its actual speed.
 var earth: Node3D
 var planes: Array[Node3D] = []
 var star: Node3D # The plane the camera follows.
@@ -607,7 +608,7 @@ func _process(d: float) -> void:
 	if not departing and queued_stunts > 0: formation_stunt()
 	var wait_for_group := departing or queued_stunts > 0
 	var how := mode()
-	star.step(d, awake, pops.unmet(star), null, how, wait_for_group)
+	star.step(d, awake, pops.unmet(star), null, how, wait_for_group, flight_speed)
 	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, wait_for_group)
 	if flight == Flight.HOME and star.speed * d > 0.0 and earth.circling(star.s):
 		if lap == 0.0:

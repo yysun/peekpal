@@ -58,6 +58,13 @@ func connect_phone() -> void:
 	phone.retry = 0
 	await until(func(): return mac.audio and phone.state == "watching")
 
+func touch(at: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.pressed = down
+		event.position = at
+		root.push_input(event, true)
+
 func run() -> void:
 	root.add_child(reader)
 	settings = load("res://common/settings.gd").new(reader.store_home, reader.uid)
@@ -83,6 +90,21 @@ func run() -> void:
 	var marks = phone.view.cities
 	assert(marks.SIZE * marks.scale.y >= phone.view.foot.get_theme_font_size("font_size"))
 	await until(func(): return phone.is_processing() and mac.address != "")
+	if OS.get_environment("OLD_PHONE") == "":
+		touch(Vector2(250, 350))
+		await until(func(): return phone.speed_row.visible and phone.slower.size.x > 90 and phone.view.music.volume_linear > 0 and phone.view.music.playing)
+		assert(phone.go_home.disabled and phone.go_home.text == "Set on Mac")
+		assert(phone.rate.text == "1×" and not bar.live.visible)
+		touch(phone.slower.get_global_rect().get_center())
+		assert(phone.slower.disabled and phone.rate.text == "0.5×", str(phone.slower.get_global_rect(), phone.rate.text))
+		await until(func(): return phone.view.star.speed < 0.46 and phone.view.awake > 0.98)
+		touch(phone.faster.get_global_rect().get_center())
+		touch(phone.faster.get_global_rect().get_center())
+		assert(phone.faster.disabled and phone.rate.text == "2×")
+		await until(func(): return phone.view.star.speed > 1.5)
+		assert(phone.view.music.pitch_scale == 1.0)
+		touch(phone.slower.get_global_rect().get_center())
+		phone.peek = 0
 	await connect_phone()
 	if OS.get_environment("OLD_PHONE") != "":
 		say("Nothing for an old phone.")
@@ -450,5 +472,55 @@ func run() -> void:
 	assert(phone.state == "watching" and phone.voice.sound.is_empty())
 	mac.socket.send(PackedByteArray([1, 0, 1]))
 	await until(func(): return phone.state == "")
+	await offline_flight()
 	print("Phone voice passed")
 	quit()
+
+func offline_flight() -> void:
+	settings.write("city", "Montreal, Canada")
+	settings.write("home", "city")
+	settings.write("music", 65)
+	await connect_phone()
+	phone.cache = reader.store_home.path_join("phone.json")
+	assert(phone.save_pair())
+	await until(func(): return phone.settings.read("music") == 65 and phone.view.city.given.size() == 3)
+	phone.peek = Time.get_ticks_msec() + 5000
+	await until(func(): return phone.speed_row.visible and not phone.go_home.disabled)
+	touch(phone.faster.get_global_rect().get_center())
+	assert(phone.view.flight_speed == 2.0)
+	phone.lost()
+	assert(not phone.status_bar.live.visible and not phone.voice.opened)
+	await until(func(): return phone.go_home.visible and not mac.paired)
+	touch(phone.go_home.get_global_rect().get_center())
+	await until(func(): return phone.view.star.stunt == "victory_roll")
+	phone.lost()
+	assert(phone.view.homing and phone.view.city.label == "Montreal" and phone.view.music.volume_linear > 0)
+	assert(phone.view.flight_speed == 2.0)
+	touch(phone.go_home.get_global_rect().get_center())
+	assert(not phone.view.homing)
+	settings.write("phone_muted", true)
+	await until(func(): return phone.state == "watching" and phone.settings.gain("music") == 0)
+	var path: String = phone.cache
+	phone.lost()
+	phone.free()
+	phone = Phone.new()
+	phone.retry = Time.get_ticks_msec() + 60000
+	root.add_child(phone)
+	phone.cache = path
+	phone.restore()
+	assert(phone.view.city.given[0] == "Montreal" and phone.settings.read("music") == 65)
+	assert(phone.settings.read("muted") and phone.view.flight_speed == 1.0)
+	phone.view.city.given = []
+	phone.token = "b".repeat(64)
+	phone.restore_flight()
+	assert(phone.view.city.given.is_empty())
+	phone.restore()
+	var file := FileAccess.open(path + ".flight", FileAccess.WRITE)
+	file.store_string(JSON.stringify({"pair":phone.token.sha256_text(),"home":["Bad",100,0],"muted":false}))
+	file.close()
+	phone.restore_flight()
+	assert(phone.settings.read("muted") and phone.view.city.given[0] == "Montreal")
+	phone.forget_mac()
+	assert(phone.token == "" and phone.view.city.given.is_empty() and not FileAccess.file_exists(path + ".flight"))
+	assert(phone.settings.gain("music") > 0)
+	print("Offline flight passed")
