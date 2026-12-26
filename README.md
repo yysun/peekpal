@@ -51,7 +51,7 @@ The top line shows who’s working and what they’re doing.
 
 PeekPal shows agent updates directly by default. Both features are optional and work independently.
 
-**[Ollama summaries](docs/guide.md#local-headlines)** — Select a local model from **No Ollama** beside the view picker to see recent changes and topics.
+**[Ollama summaries](docs/guide.md#local-headlines)** — Select a local model from the model picker. Ollama turns each agent update into a short headline about what just changed. Up to four recent topics stay in view across updates. In Plane, the topics that changed light up.
 
 ![Ollama summarizes PeekPal development. “Replay waits for spoken headlines” appears beside four topics — offline map display, photo mode, commit balloons and spoken replay.](docs/ollama-headline.png)
 

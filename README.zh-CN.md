@@ -51,7 +51,7 @@ npx github:yysun/peekpal
 
 PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单独开启。
 
-**[Ollama 摘要](docs/guide.md#local-headlines)** — 从视图选择器旁的 **No Ollama** 菜单选择本地模型，查看最新变化和近期主题。
+**[Ollama 摘要](docs/guide.md#local-headlines)** — 从模型选择器中选择本地模型。Ollama 会把助手的每条更新概括成一句标题，告诉你刚刚发生了什么变化。标题更新时，画面会保留最多四个近期主题。在 Plane 视图中，有变化的主题会亮起。
 
 ![Ollama 总结 PeekPal 的开发进展。标题为“回放会等待标题朗读完毕”，旁边列出离线地图、拍照模式、提交气球和回放朗读四个主题。](docs/ollama-headline.png)
 
