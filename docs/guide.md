@@ -23,15 +23,16 @@ Press **P** in live Plane for photo mode. The controls, status bar and small act
 
 Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. Press **Q** again to cancel the remaining stunts without interrupting the current one. During replay, **Space** pauses or resumes playback.
 
-The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window starts with a random order of three sets. Each has a one-in-three chance of playing first. When a track nears its end, the next set fades in. Both other sets must play before a set returns, so the same order repeats within that window.
+The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles the four sets once. Each has a one-in-four chance of playing first. When a track nears its end, the next set fades in. All four sets play before the order repeats.
 
 | Set | Idle | Working | Airshow |
 |---|---|---|---|
 | Orchestral | Reverie | Momentum | Crescendo |
 | [Jazz Funk](jazz-funk.md) | Side Street | Night Express | Fly By |
 | Retro Synth | Moonrise | Orbit | Supernova |
+| [Ambient](ambient.md) | Cedar Pool | Open Sky | Sunward |
 
-Activity changes stay within the same row. Each activity counts down only while it plays. The player matches all nine tracks to −26 LUFS before applying the volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
+Activity changes stay within the same row. Each activity counts down only while it plays. The player matches all twelve tracks to −26 LUFS before applying the volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient fits 28, 40 and 48 measures into three loops of 96 seconds each. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
 
 In Plane, speed, engine, propeller and music change together between idle, work and the stunt show. Flying home counts as work. **Q** pauses the shuffle and crossfades to the matching Airshow track for all 32 stunts. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
 

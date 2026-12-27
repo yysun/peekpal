@@ -29,7 +29,7 @@ func level_matched(music, index: int) -> bool:
 
 func check_rotation(music, working: bool, gain: float) -> bool:
 	var mood: int = music.WORKING if working else music.IDLE
-	var choices := [1, 4, 7] if working else [0, 3, 6]
+	var choices := [1, 4, 7, 10] if working else [0, 3, 6, 9]
 	var recent := []
 	# Start a fresh shuffle with the current set and exercise its wrap.
 	var script = music.get_script()
@@ -43,9 +43,9 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			if index not in choices or index in seen or index in recent: return false
 			seen.append(index)
 			recent.append(index)
-			if recent.size() > 2: recent.pop_front()
+			if recent.size() >= choices.size(): recent.pop_front()
 			if not level_matched(music, index): return false
-			if index == 0: music.seek(29.9)
+			music.seek(music.tracks.get_sync_stream(index).get_length() - 0.4)
 			if await peak(0.6) < 0.0005: return false
 			print("Rotation ", mood, " ", music.NAMES[index])
 			# Sample just before the join, halfway through it, and at the
@@ -53,7 +53,7 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			music.follow(mood, gain, music.remaining[mood] - music.BAR - 0.1)
 			if music.current != index: return false
 			var incoming: int = music.SETS[script.queue.back()][mood]
-			var fade: float = music.BAR / 4.0 if 3 in [index, incoming] and 6 in [index, incoming] else music.BAR
+			var fade: float = music.BAR / 4.0 if 3 in [index, incoming] and 0 not in [index, incoming] else music.BAR
 			music.follow(mood, gain, music.remaining[mood] - fade * 0.5)
 			if music.current != incoming or not is_equal_approx(music.weights[index], 0.5): return false
 			for track in [index, incoming]:
@@ -66,10 +66,16 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 
 func check_shuffle(music) -> bool:
 	var script = music.get_script()
-	var shows := [2, 5, 8]
+	var shows := [2, 5, 8, 11]
+	# Every other set can follow each starting set, including Ambient.
+	script.rng.seed = 42
 	for start in shows.size():
 		script.score = start
-		script.start_shuffle()
+		var orders := []
+		for draw in 100:
+			script.start_shuffle()
+			if script.queue not in orders: orders.append(script.queue.duplicate())
+		if orders.size() != 6: return false
 		music.select_score()
 		music.follow(music.AIRSHOW, 0.0, music.BAR)
 		if music.current != shows[start] or not level_matched(music, music.current): return false
@@ -81,7 +87,7 @@ func check_shuffle(music) -> bool:
 				if index in recent or index in seen: return false
 				seen.append(index)
 				recent.append(index)
-				if recent.size() > 2: recent.pop_front()
+				if recent.size() >= shows.size(): recent.pop_front()
 				var mood := (cycle + slot) % 2
 				music.follow(mood, 0.0, music.remaining[mood])
 	return true
@@ -91,8 +97,9 @@ func run() -> void:
 	if "--test-jazz" in OS.get_cmdline_user_args(): score_script.score = 1
 	elif "--test-orchestra" in OS.get_cmdline_user_args(): score_script.score = 0
 	score_script.start_shuffle()
-	var expected := ["Idle", "Working", "Airshow", "SideStreet", "NightExpress", "FlyBy", "Moonrise", "Orbit", "Supernova"]
-	var lengths := [30.0, 30.0, 30.0, 84.706, 60.0, 30.0, 30.0, 30.0, 30.0]
+	var expected := ["Idle", "Working", "Airshow", "SideStreet", "NightExpress", "FlyBy",
+		"Moonrise", "Orbit", "Supernova", "CedarPool", "OpenSky", "Sunward"]
+	var lengths := [30.0, 30.0, 30.0, 84.706, 60.0, 30.0, 30.0, 30.0, 30.0, 96.0, 96.0, 96.0]
 	capture.buffer_length = 1.0
 	AudioServer.add_bus_effect(0, capture)
 	var host = load("res://main.tscn").instantiate()
@@ -104,6 +111,13 @@ func run() -> void:
 	var music = view.music
 	var initial: int = score_script.score
 	if not check_shuffle(music): quit(34); return
+	# Listen across the long Airshow loop with rotation paused.
+	score_script.score = 3
+	score_script.start_shuffle()
+	music.select_score()
+	music.follow(music.AIRSHOW, host.settings.gain("music"), music.BAR)
+	music.seek(95.6)
+	if music.current != 11 or await peak(0.6) < 0.0005: quit(36); return
 	score_script.score = initial
 	score_script.start_shuffle()
 	music.select_score()

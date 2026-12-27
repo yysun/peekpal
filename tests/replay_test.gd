@@ -9,9 +9,10 @@ func run() -> void:
 	var panel = scene.view.controls
 	var replay = scene.replay
 	while not panel.visible or not scene.client.up: await process_frame
-	var titles := ["Reverie", "Momentum", "Crescendo", "Side Street", "Night Express", "Fly By", "Moonrise", "Orbit", "Supernova"]
+	var titles := ["Reverie", "Momentum", "Crescendo", "Side Street", "Night Express", "Fly By",
+		"Moonrise", "Orbit", "Supernova", "Cedar Pool", "Open Sky", "Sunward"]
 	for index in titles.size():
-		var genre: String = ["Orchestral", "Jazz", "Synth"][index / 3]
+		var genre: String = ["Orchestral", "Jazz", "Synth", "Ambient"][index / 3]
 		if scene.music.track_caption(index) != "♪ %s  ·  %s" % [genre, titles[index]]: return quit(37)
 	var reading = scene.speech.enabled
 	scene.speech.enabled = true

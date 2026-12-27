@@ -8,14 +8,16 @@ const NAMES := [
 	"Idle", "Working", "Airshow",
 	"SideStreet", "NightExpress", "FlyBy",
 	"Moonrise", "Orbit", "Supernova",
+	"CedarPool", "OpenSky", "Sunward",
 ]
 # Keep the recordings and loudness keys stable across title changes.
 const TITLES := {"Idle": "Reverie", "Working": "Momentum", "Airshow": "Crescendo"}
-const GENRES := ["Orchestral", "Jazz", "Synth"]
+const GENRES := ["Orchestral", "Jazz", "Synth", "Ambient"]
 const SETS := [
 	[0, 1, 2], # Orchestral
 	[3, 4, 5], # Jazz Funk
 	[6, 7, 8], # Retro Synth
+	[9, 10, 11], # Ambient
 ]
 # Kart seeds Godot's global generator for scenery. Keep playback independent.
 static var rng := RandomNumberGenerator.new()
@@ -28,6 +30,7 @@ const LOUDNESS := {
 	"Idle": -25.9, "Working": -22.1, "Airshow": -24.3,
 	"SideStreet": -19.5, "NightExpress": -24.4, "FlyBy": -17.3,
 	"Moonrise": -22.0, "Orbit": -22.0, "Supernova": -22.0,
+	"CedarPool": -25.9, "OpenSky": -26.0, "Sunward": -26.0,
 }
 var tracks := AudioStreamSynchronized.new()
 var selected: Array = SETS[score]
@@ -43,11 +46,14 @@ static func _static_init() -> void:
 	start_shuffle()
 
 static func start_shuffle() -> void:
-	# Three sets and a two-set cooldown fix the order after the first two draws.
+	# Shuffle the remaining sets once per window with the player's own RNG.
 	queue = range(SETS.size())
 	queue.erase(score)
-	if rng.randi_range(0, 1) == 1:
-		queue.reverse()
+	for i in range(queue.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var next: int = queue[j]
+		queue[j] = queue[i]
+		queue[i] = next
 
 func _ready() -> void:
 	tracks.stream_count = NAMES.size()
