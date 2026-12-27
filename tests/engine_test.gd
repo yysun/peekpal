@@ -23,9 +23,10 @@ func peak(seconds := 0.12) -> float:
 	for pair in capture.get_buffer(samples): result = maxf(result, absf(pair.x))
 	return result
 
-func level_matched(music, index: int) -> bool:
+func level_matched(music, index: int, power := 1.0) -> bool:
 	var db: float = music.tracks.get_sync_stream_volume(index)
-	return is_equal_approx(db + music.LOUDNESS[music.NAMES[index]], -26.0) and db <= 0.0
+	var target := -24.0 if music.NAMES[index] in ["OpenSky", "Sunward"] else -26.0
+	return is_equal_approx(db + music.LOUDNESS[music.NAMES[index]], target + linear_to_db(sqrt(power)))
 
 func check_rotation(music, working: bool, gain: float) -> bool:
 	var mood: int = music.WORKING if working else music.IDLE
@@ -57,8 +58,7 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			music.follow(mood, gain, music.remaining[mood] - fade * 0.5)
 			if music.current != incoming or not is_equal_approx(music.weights[index], 0.5): return false
 			for track in [index, incoming]:
-				var db: float = music.tracks.get_sync_stream_volume(track)
-				if absf(db + music.LOUDNESS[music.NAMES[track]] + 29.01) > 0.01: return false
+				if not level_matched(music, track, 0.5): return false
 			music.follow(mood, gain, fade * 0.5)
 			if not level_matched(music, incoming) or music.weights[index] > 0.0001: return false
 			if not is_equal_approx(music.remaining[mood], music.tracks.get_sync_stream(incoming).get_length()): return false
@@ -98,7 +98,7 @@ func run() -> void:
 	elif "--test-orchestra" in OS.get_cmdline_user_args(): score_script.score = 0
 	score_script.start_shuffle()
 	var expected := ["Idle", "Working", "Airshow", "SideStreet", "NightExpress", "FlyBy",
-		"Moonrise", "Orbit", "Supernova", "CedarPool", "OpenSky", "Sunward"]
+		"Moonrise", "Orbit", "Supernova", "OpenSky", "Sunward", "Updraft"]
 	var lengths := [30.0, 30.0, 30.0, 84.706, 60.0, 30.0, 30.0, 30.0, 30.0, 96.0, 96.0, 96.0]
 	capture.buffer_length = 1.0
 	AudioServer.add_bus_effect(0, capture)
@@ -111,11 +111,15 @@ func run() -> void:
 	var music = view.music
 	var initial: int = score_script.score
 	if not check_shuffle(music): quit(34); return
-	# Listen across the long Airshow loop with rotation paused.
+	# Check the Ambient gain on both sides of the Working to Airshow fade.
 	score_script.score = 3
 	score_script.start_shuffle()
 	music.select_score()
-	music.follow(music.AIRSHOW, host.settings.gain("music"), music.BAR)
+	music.follow(music.WORKING, host.settings.gain("music"), music.BAR)
+	music.follow(music.AIRSHOW, host.settings.gain("music"), music.BAR * 0.5)
+	if not level_matched(music, 10, 0.5) or not level_matched(music, 11, 0.5): quit(37); return
+	music.follow(music.AIRSHOW, host.settings.gain("music"), music.BAR * 0.5)
+	if music.tracks.get_sync_stream_volume(10) > -80.0: quit(38); return
 	music.seek(95.6)
 	if music.current != 11 or await peak(0.6) < 0.0005: quit(36); return
 	score_script.score = initial

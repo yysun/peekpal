@@ -8,7 +8,7 @@ const NAMES := [
 	"Idle", "Working", "Airshow",
 	"SideStreet", "NightExpress", "FlyBy",
 	"Moonrise", "Orbit", "Supernova",
-	"CedarPool", "OpenSky", "Sunward",
+	"OpenSky", "Sunward", "Updraft",
 ]
 # Keep the recordings and loudness keys stable across title changes.
 const TITLES := {"Idle": "Reverie", "Working": "Momentum", "Airshow": "Crescendo"}
@@ -24,14 +24,16 @@ static var rng := RandomNumberGenerator.new()
 static var score := rng.randi_range(0, SETS.size() - 1)
 static var queue: Array = []
 # Integrated LUFS measured over each complete Ogg loop with FFmpeg ebur128.
-# Match the quietest track before the user's volume control, without boosting peaks.
+# Normalize before applying listening adjustments and the user's volume control.
 const TARGET_LUFS := -26.0
 const LOUDNESS := {
 	"Idle": -25.9, "Working": -22.1, "Airshow": -24.3,
 	"SideStreet": -19.5, "NightExpress": -24.4, "FlyBy": -17.3,
 	"Moonrise": -22.0, "Orbit": -22.0, "Supernova": -22.0,
-	"CedarPool": -25.9, "OpenSky": -26.0, "Sunward": -26.0,
+	"OpenSky": -26.0, "Sunward": -26.0, "Updraft": -25.9,
 }
+# These two mixes sound quieter alongside the other sets at matched LUFS.
+const GAIN_DB := {"OpenSky": 2.0, "Sunward": 2.0}
 var tracks := AudioStreamSynchronized.new()
 var selected: Array = SETS[score]
 var remaining := [0.0, 0.0]
@@ -121,6 +123,7 @@ func follow(mood: int, gain: float, delta: float) -> void:
 		for i in weights.size():
 			# Interpolate power so unrelated tracks don't dip at the midpoint.
 			weights[i] = lerpf(previous[i], 1.0 if i == current else 0.0, blend)
-			var trim_db: float = TARGET_LUFS - LOUDNESS[NAMES[i]]
-			tracks.set_sync_stream_volume(i, linear_to_db(maxf(0.0001, sqrt(weights[i]))) + trim_db)
+			var recording: String = NAMES[i]
+			var trim_db: float = TARGET_LUFS - LOUDNESS[recording] + GAIN_DB.get(recording, 0.0)
+			tracks.set_sync_stream_volume(i, maxf(-80.0, linear_to_db(sqrt(weights[i])) + trim_db))
 	volume_linear = gain

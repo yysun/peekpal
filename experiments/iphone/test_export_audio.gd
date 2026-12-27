@@ -11,10 +11,19 @@ func _initialize() -> void:
 	assert(music.playing)
 	assert(music.tracks.stream_count == 12)
 	assert(music.NAMES.slice(3, 6) == ["SideStreet", "NightExpress", "FlyBy"])
-	assert(music.NAMES.slice(9, 12) == ["CedarPool", "OpenSky", "Sunward"])
+	assert(music.NAMES.slice(9, 12) == ["OpenSky", "Sunward", "Updraft"])
 	for index in music.tracks.stream_count:
 		var track = music.tracks.get_sync_stream(index)
 		assert(track is AudioStreamOggVorbis and track.loop and track.get_length() > 0)
+	var score = music.get_script()
+	score.score = 3
+	score.start_shuffle()
+	music.select_score()
+	for mood in [music.IDLE, music.WORKING, music.AIRSHOW]:
+		music.follow(mood, 1.0, music.BAR)
+		var db: float = music.tracks.get_sync_stream_volume(music.current)
+		assert(is_equal_approx(db, -0.1 if mood == music.AIRSHOW else 2.0))
+		print(music.track_caption(music.current), " gain ", db, " dB")
 	music.stop()
 	music.queue_free()
 	var cues = load("res://plane/cues.gd").new()

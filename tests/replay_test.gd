@@ -10,7 +10,7 @@ func run() -> void:
 	var replay = scene.replay
 	while not panel.visible or not scene.client.up: await process_frame
 	var titles := ["Reverie", "Momentum", "Crescendo", "Side Street", "Night Express", "Fly By",
-		"Moonrise", "Orbit", "Supernova", "Cedar Pool", "Open Sky", "Sunward"]
+		"Moonrise", "Orbit", "Supernova", "Open Sky", "Sunward", "Updraft"]
 	for index in titles.size():
 		var genre: String = ["Orchestral", "Jazz", "Synth", "Ambient"][index / 3]
 		if scene.music.track_caption(index) != "♪ %s  ·  %s" % [genre, titles[index]]: return quit(37)
