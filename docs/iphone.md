@@ -97,7 +97,7 @@ Tap a plane to make it fly a random solo stunt. If it is another plane that is w
 
 Tap the sky, then tap **three planes** beside the home button. The formation performs all 32 stunts in random order. Each name appears in gold above the lead plane. The planes fly level for 1.5 seconds between moves while the Airshow track plays. The phone runs its own show, even offline.
 
-To stop, tap the **gold square**. If the controls have disappeared, tap the sky to bring them back. The planes finish the current stunt and skip the remaining ones. The music returns to Idle or Working.
+To stop, tap the **gold square**. If the controls have disappeared, tap the sky to bring them back. The planes finish the current stunt and skip the remaining ones. The music follows the active turns again. With two or more turns still running, you keep hearing Airshow tracks as the sets rotate.
 
 ## Pop a commit balloon
 

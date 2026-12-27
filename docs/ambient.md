@@ -1,6 +1,6 @@
 # PeekPal’s Ambient score
 
-**Open Sky glides, Sunward picks up a drumbeat and Updraft races through the full airshow.** Each piece lasts 96 seconds in 4/4. The quicker the beat, the more measures fit into the loop.
+**Open Sky glides, Sunward picks up a drumbeat and Updraft takes over when two or more turns run together or you start an airshow.** Each piece lasts 96 seconds in 4/4. The quicker the beat, the more measures fit into the loop.
 
 | Activity | Recording | Quarter notes per minute | Measures | What to listen for |
 |---|---|---:|---:|---|

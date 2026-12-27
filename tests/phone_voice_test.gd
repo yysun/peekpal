@@ -289,6 +289,7 @@ func run() -> void:
 	assert(incoming != original and phone.view.star == original and incoming.visible)
 	await until(func(): return phone.view.star == incoming)
 	assert(incoming.app == next_agent and original.visible and original.app == color)
+	assert(music.target == music.WORKING) # Two visible planes, only one active turn.
 	mac.headline("Said by the other", [], color)
 	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Said by the other"))
 	assert(phone.view.star == incoming and incoming.app == next_agent)
@@ -296,6 +297,7 @@ func run() -> void:
 	# A tap on another working plane follows it through a stunt, and the lead before it stays in the formation.
 	mac.forward("turn.started", {"app":color, "turn":"second"})
 	await until(func(): return phone.view.act.turns.size() == 2 and phone.view.planes.any(func(p): return p != incoming and p.turn != null and p.here == 1.0))
+	assert(music.target == music.AIRSHOW and not phone.view.airshow)
 	var wing = phone.view.planes.filter(func(p): return p != incoming and p.turn != null)[0]
 	assert(phone.view.star == incoming)
 	await until(func(): return incoming.stunt == "" and wing.stunt == "" and wing.pending == "" and absf(wing.s - phone.view.star.s) > 3.0)
@@ -307,9 +309,10 @@ func run() -> void:
 	assert(phone.view.star == wing and incoming.visible and incoming.turn != null)
 	mac.forward("turn.finished", {"app":color, "turn":"second", "outcome":"completed"})
 	await until(func(): return phone.view.star == incoming)
+	assert(music.target == music.WORKING)
 	mac.forward("turn.finished", {"app":next_agent, "turn":"busy", "outcome":"completed"})
 	phone.peek = 0
-	await until(func(): return phone.view.act.turns.is_empty())
+	await until(func(): return phone.view.act.turns.is_empty() and music.target == music.IDLE)
 	mac.headline("", [])
 
 	# Fly home is there after a tap. It goes to the city picked on the Mac, or that of its time zone, and on again.

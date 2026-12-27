@@ -88,7 +88,7 @@ func check_shuffle(music) -> bool:
 				seen.append(index)
 				recent.append(index)
 				if recent.size() >= shows.size(): recent.pop_front()
-				var mood := (cycle + slot) % 2
+				var mood := (cycle + slot) % 3
 				music.follow(mood, 0.0, music.remaining[mood])
 	return true
 
@@ -147,7 +147,7 @@ func run() -> void:
 	music.follow(music.AIRSHOW, host.settings.gain("music"), music.BAR)
 	if music.current != show_track or not level_matched(music, show_track) or await peak(0.6) < 0.0005: quit(26); return
 	var frozen = music.remaining.duplicate()
-	music.follow(music.AIRSHOW, host.settings.gain("music"), 125.0)
+	music.follow(music.IDLE, host.settings.gain("music"), 125.0, true)
 	if music.current != show_track or music.remaining != frozen: quit(27); return
 	music.follow(music.IDLE, 0.0, music.BAR)
 	if music.current != idle_track or music.volume_linear != 0.0: quit(21); return
@@ -220,6 +220,34 @@ func run() -> void:
 	if await peak() != 0.0: quit(18); return
 	view.switch_view(false)
 	press(KEY_M)
+	# Concurrent turns use the rotating Airshow tracks without queuing any stunts.
+	for id in ["one", "two", "three"]:
+		host.receive("turn.started", {"turn":id, "app":"codex"})
+		view._process(0.1)
+		if music.target != (music.WORKING if id == "one" else music.AIRSHOW): quit(39); return
+		if view.airshow or view.queued_stunts != 0 or view.mode() != view.Modes.WORK: quit(40); return
+	var track: int = music.current
+	music.remaining[music.AIRSHOW] = 0.1
+	press(KEY_Q)
+	view._process(0.2)
+	if not view.airshow or music.current != track: quit(41); return
+	press(KEY_Q)
+	view._process(0.2)
+	if view.airshow or music.target != music.AIRSHOW or music.current == track: quit(42); return
+	view.act.turns.three.touched = view.act.clock - 901.0
+	view._process(0.1)
+	if music.target != music.AIRSHOW: quit(43); return
+	press(KEY_Q)
+	host.receive("turn.finished", {"turn":"two","app":"codex","outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}})
+	view._process(0.1)
+	if music.target != music.AIRSHOW: quit(44); return
+	press(KEY_Q)
+	view._process(0.1)
+	if music.target != music.WORKING: quit(45); return
+	host.receive("turn.finished", {"turn":"one","app":"codex","outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}})
+	view._process(0.1)
+	if music.target != music.IDLE: quit(46); return
+	host.receive("turn.finished", {"turn":"three","app":"codex","outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}})
 	var before_switch = music.selected.duplicate()
 	host.select_view("voyage")
 	host.select_view("plane")
@@ -237,10 +265,11 @@ func run() -> void:
 		for app in ["codex", "claude"]:
 			host.receive("turn.started", {"turn":app,"app":app})
 			host._process(0.1)
-			if music.target != music.WORKING: quit(30); return
+			if music.target != (music.WORKING if app == "codex" else music.AIRSHOW): quit(30); return
+		for app in ["codex", "claude"]:
 			host.receive("turn.finished", {"turn":app,"app":app,"outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}})
 			host._process(0.1)
-			if music.target != music.IDLE: quit(31); return
+			if music.target != (music.WORKING if app == "codex" else music.IDLE): quit(31); return
 		host.view.switch_view(true)
 		host._process(0.1)
 		if music.volume_linear != 0.0: quit(32); return

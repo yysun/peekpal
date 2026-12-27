@@ -372,7 +372,8 @@ func manual_moves(host) -> bool:
 	for i in total:
 		scene._process(0.01)
 		var move: String = plane.stunt
-		if scene.music.target != scene.music.WORKING: return false
+		# Two active turns raise the music without starting the show.
+		if scene.airshow or scene.music.target != scene.music.AIRSHOW: return false
 		print("Manual ", i, " ", move)
 		if not scene.show_moves.DURATION.has(move) or seen.has(move): return false
 		seen.append(move)
@@ -450,7 +451,7 @@ func manual_moves(host) -> bool:
 			if plane.stunt != other.stunt: return false
 			if plane.stunt == "": break
 		if plane.stunt != "": return false
-	if scene.music.target != scene.music.WORKING: return false
+	if scene.airshow or scene.music.target != scene.music.AIRSHOW: return false
 	# Cancel during level flight. Restarting must not inherit the old pause.
 	root.push_input(queue, true)
 	scene._process(0.01)
@@ -461,13 +462,13 @@ func manual_moves(host) -> bool:
 	if plane.stunt != "" or scene.queued_stunts != total - 1: return false
 	root.push_input(queue, true)
 	scene._process(0.01)
-	if scene.queued_stunts != 0 or scene.music.target != scene.music.WORKING: return false
+	if scene.airshow or scene.queued_stunts != 0 or scene.music.target != scene.music.AIRSHOW: return false
 	root.push_input(queue, true)
 	scene._process(0.01)
 	var active: String = plane.stunt
 	root.push_input(queue, true)
 	scene._process(0.01)
-	if scene.music.target != scene.music.WORKING: return false
+	if scene.airshow or scene.music.target != scene.music.AIRSHOW: return false
 	if scene.queued_stunts != 0 or active == "" or plane.stunt != active: return false
 	root.push_input(queue, true)
 	var was_up: bool = host.client.up

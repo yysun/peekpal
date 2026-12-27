@@ -119,4 +119,5 @@ func _process(d: float) -> void:
 		sample_country()
 	engine.fly(star, away if not past.visible else 1.0, d)
 	cues.step(d)
-	music.follow(Modes.ALL[mode()].music, 0.0 if past.visible else engine.settings.gain("music"), d)
+	var mood := music.for_turns(act.live_turns().size(), homing)
+	music.follow(mood, 0.0 if past.visible else engine.settings.gain("music"), d, airshow)

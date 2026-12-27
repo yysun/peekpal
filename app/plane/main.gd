@@ -596,7 +596,7 @@ func toward_city(near: Transform3D, ahead: Vector3, d: float) -> Transform3D:
 
 const Modes := preload("res://plane/modes.gd")
 
-# Speed, engine, propeller, turns and music all go by this.
+# Flight and engine behavior stay the same for one or several active turns.
 func mode() -> int:
 	return Modes.SHOW if airshow else Modes.WORK if homing or planes.any(func(p): return p.turn != null) else Modes.FLY if piloted > 0.0 else Modes.IDLE
 

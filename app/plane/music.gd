@@ -1,5 +1,5 @@
 # Run all loops on one clock. Activity changes stay in the same set.
-# Begin the next set during the outgoing track’s last bar. Shows pause rotation.
+# Begin the next set during the outgoing track’s last bar. Only manual shows pause rotation.
 extends AudioStreamPlayer
 
 const BAR := 4.0 * 60.0 / 128.0
@@ -36,7 +36,7 @@ const LOUDNESS := {
 const GAIN_DB := {"OpenSky": 2.0, "Sunward": 2.0}
 var tracks := AudioStreamSynchronized.new()
 var selected: Array = SETS[score]
-var remaining := [0.0, 0.0]
+var remaining := [0.0, 0.0, 0.0]
 var target := IDLE
 var current := -1
 var weights := PackedFloat32Array()
@@ -84,7 +84,7 @@ func track_caption(index: int) -> String:
 
 func select_score() -> void:
 	selected = SETS[score]
-	for mood in [IDLE, WORKING]:
+	for mood in [IDLE, WORKING, AIRSHOW]:
 		remaining[mood] = tracks.get_sync_stream(selected[mood]).get_length()
 
 func fade_time(outgoing: int, incoming: int) -> float:
@@ -97,10 +97,14 @@ func fade_time(outgoing: int, incoming: int) -> float:
 			return BAR / 4.0
 	return BAR
 
-func follow(mood: int, gain: float, delta: float) -> void:
-	target = mood
+func for_turns(count: int, homing := false) -> int:
+	if count >= 2: return AIRSHOW
+	return WORKING if count == 1 or homing else IDLE
+
+func follow(mood: int, gain: float, delta: float, manual_show := false) -> void:
+	target = AIRSHOW if manual_show else mood
 	var step := delta
-	if target != AIRSHOW:
+	if not manual_show:
 		var incoming: int = SETS[queue.back()][target]
 		var overlap := fade_time(selected[target], incoming)
 		remaining[target] -= delta

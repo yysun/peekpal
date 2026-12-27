@@ -1,6 +1,6 @@
 # PeekPal’s Orchestral score
 
-The player shows **Reverie** when idle, **Momentum** during work and **Crescendo** during an airshow. The notes below use the activity names printed on the recording files.
+The player shows **Reverie** when idle, **Momentum** for one active turn and **Crescendo** for two or more active turns or a manual airshow. The notes below use the activity names printed on the recording files.
 
 You should be able to hear an agent start work without looking up. Idle leaves room for quiet. Working adds a steady pulse you can live with for a long session. Airshow gets the fastest bowing and the widest gestures.
 

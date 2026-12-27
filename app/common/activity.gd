@@ -178,12 +178,15 @@ func show_meter(total: Dictionary) -> void:
 	parts.append(cost(total) if cost(total) != "" else "cost unavailable")
 	meter.text = "    ".join(parts)
 
+# A closed app never reports its end. Keep quiet turns for late results,
+# but leave them out of both the activity display and music after 15 minutes.
+func live_turns() -> Array:
+	return turns.values().filter(func(t): return clock - t.touched < 900.0)
+
 func _process(d: float) -> void:
 	clock += d
 	var current = null
-	# A closed app never reports its end, so hide a turn after 15 quiet minutes.
-	# Keep its start time, because a long command can still finish.
-	var live := turns.values().filter(func(t): return clock - t.touched < 900.0)
+	var live := live_turns()
 	for t in live:
 		if current == null or t.touched >= current.touched: current = t
 	var holding: bool = clock < held_until and live.any(func(t): return is_same(t, held))

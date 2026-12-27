@@ -5,7 +5,7 @@
 ### Added
 
 - **Airshow on iPhone.** Tap the sky, then the three planes to start all 32 stunts. Tap the gold square to stop after the current move. It works offline too.
-- **Ambient joins the music rotation.** Open Sky plays while idle, Sunward while working and Updraft during the full airshow. Each window shuffles all four sets once, then repeats that order.
+- **Ambient joins the music rotation.** Open Sky, Sunward and Updraft play as activity picks up. Each window shuffles all four sets once, then repeats that order.
 - **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for six seconds after its headline appears. Replays and the iPhone show them too.
 - **Flight instruments in Plane.** Press **I** on desktop to show or hide the green head-up display. On iPhone, tap the sky and then the horizon button. Tap the sky again to hide it. The display tracks speed, altitude, heading, pitch and roll through stunts. On a Mac with an HDR screen its green lines are brighter than white.
 - **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
@@ -15,6 +15,7 @@
 
 ### Changed
 
+- **Two or more active turns play Airshow music** in every live view and on iPhone. The sets keep rotating. Starting a show with **Q** or the three planes holds the current Airshow track until the show ends.
 - **The airshow on desktop and iPhone** shows each stunt’s name in gold above the lead plane. The formation flies level for 1.5 seconds between moves while the music continues.
 - PeekPal opens with a centered Plane scene on desktop and iPhone. The sample messages disappear when your view loads.
 - **Releases now come from version tags.** Run `npx "github:yysun/peekpal#semver:*"` to get the newest release. The old command, `npx github:yysun/peekpal`, still works but now runs the development version from `main`.

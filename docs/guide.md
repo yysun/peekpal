@@ -34,7 +34,9 @@ The live engine follows the plane in focus. It revs as the plane speeds up or st
 
 Activity changes stay within the same row. Each activity counts down only while it plays. The player matches tracks to −26 LUFS, then raises Open Sky and Sunward by 2 dB before applying your volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient fits 40, 48 and 60 measures into three loops of 96 seconds each. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
 
-In Plane, speed, engine, propeller and music change together between idle, work and the stunt show. Flying home counts as work. **Q** pauses the shuffle and crossfades to the matching Airshow track for all 32 stunts. When the show ends or you cancel it, the music returns to the current activity. Clicking a plane or pressing **Space** keeps the current score.
+In every live view, you hear **Idle** with no active turns, **Working** with one, and **Airshow** with two or more. A turn stops counting when it ends or goes quiet for 15 minutes. Multiple tools in one turn still count as one turn. The music keeps rotating across sets, and the planes keep flying normally.
+
+In Plane, flying home also plays Working when no turn is active. **Q** takes priority over the turn count and holds the current set’s Airshow track for the full show. When you stop the show or it ends, rotation resumes using the current turn count. Clicking a plane or pressing **Space** keeps the current score.
 
 Click a plane or press **Space** for a cartoon slide whistle when the stunt starts. A formation gets one whistle. Automatic stunts and the **Q** airshow keep their usual engine and wind.
 

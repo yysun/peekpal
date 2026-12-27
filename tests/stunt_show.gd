@@ -58,5 +58,5 @@ func _process(delta: float) -> void:
 		next_frame = frame + roundi(seconds * 30) + (36 if index == moves.size() else 21)
 	super(delta)
 	engine.fly(star, away, delta)
-	music.follow(music.AIRSHOW, engine.settings.gain("music"), delta)
+	music.follow(music.AIRSHOW, engine.settings.gain("music"), delta, true)
 	frame += 1
