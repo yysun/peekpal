@@ -40,6 +40,13 @@ func run():
 		assert(not snap.voice.has("volume") and snap.voice.line.chunks.size() == 2)
 		assert(Marshalls.base64_to_raw(snap.voice.line.chunks[0]).size()==24000)
 		assert(not snap.voice.line.end)
+		# Local settings must leave the browser's current stream intact.
+		var id = snap.voice.line.id
+		host.settings.write("voice", 60)
+		host.settings.write("play_voice", true)
+		host.settings.write("play_voice", false)
+		host.settings.write("voice", 0)
+		assert(sites.voice.listening() and sites.voice.line.id == id)
 		sites.voice.next = 0
 		snap = sites.snapshot()
 		assert(snap.voice.line.end and snap.voice.line.chunks.size() == 4)

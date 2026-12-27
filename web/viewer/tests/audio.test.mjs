@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { narration } from '../src/voice.js'
 import { fetchTrack, soundtrack } from '../src/music.js'
+import { playback } from '../src/playback.js'
 
 function environment(t) {
   const sources = []
@@ -167,6 +168,28 @@ test('failed or mismatched responses do not overwrite music and unavailable stor
   assert.equal(await load(1), 'second')
 })
 
+test('updating music preserves the live Voice choice and the current speech cursor', async t => {
+  const { button } = environment(t)
+  const { tracks, load } = musicStorage(t)
+  const saved = new Map()
+  window.localStorage = {
+    getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key),
+  }
+  button.id = 'voice'
+  const voice = narration(button, null, () => {})
+  await button.onclick()
+  await load(0)
+  const output = playback()
+  const next = narration({ ...button }, null, () => {}, output)
+  await output.restore()
+  assert.equal(next.header(), '0.0')
+  next.accept({ run: 'a', snapshot: { voice: { state: 'listening', line: { id: 7, first: 0, chunks: ['AQI='] } } } }, next.header())
+  tracks[0] = 'updated'
+  await load(0)
+  assert.equal(next.header(), '7.1')
+  assert.equal(saved.get('peekpal.audio.live.voice'), '1')
+  assert.equal(voice.header(), '0.0')
+})
 
 test('music fetches on tap and crosses between idle, work and airshow in the same set', async (t) => {
   const { button, sources, ctx } = environment(t)
