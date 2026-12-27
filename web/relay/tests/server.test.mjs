@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os'
 import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
 import WebSocket from 'ws'
-import { start } from './server.mjs'
-import { lifetime } from './schema.mjs'
+import { start } from '../server.mjs'
+import { lifetime } from '../src/schema.mjs'
 
 const totals = { active: 0, failed: 0, tools: 0, questions: 0 }
 const snapshot = {
@@ -32,7 +32,7 @@ test(
     const file = join(dir, 'db.sqlite')
     let server
     const admin = (name) =>
-      execFileSync(process.execPath, [join(import.meta.dirname, 'server.mjs'), name], {
+      execFileSync(process.execPath, [join(import.meta.dirname, '../server.mjs'), name], {
         env: { ...process.env, PEEKPAL_DB: file },
         encoding: 'utf8',
         stdio: 'pipe',

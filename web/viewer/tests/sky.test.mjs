@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { solid, clear } from './lettering.js'
-import { speaker } from './sky.js'
-import { effects } from './effects.js'
-import { maneuver } from './motion.js'
+import { solid, clear } from '../src/lettering.js'
+import { speaker } from '../src/sky.js'
+import { effects } from '../src/effects.js'
+import { maneuver } from '../src/motion.js'
 
 test('a closed letter has real front and side geometry and an open counter', (t) => {
   const ctx = {
@@ -130,4 +130,38 @@ test('audio is off until enabled, respects cooldown, pauses and stops on hide', 
   assert.equal(playing.size, 0)
   await button.onclick()
   assert.equal(button['aria-pressed'], 'false')
+})
+
+import { layout } from '../src/layout.js'
+import { wallFit, placeWall, orientWall, PASS } from '../src/path.js'
+test('letters approach down the route, stay ahead when orbiting, then pass the lead', () => {
+  for (const [w, h, top] of [
+    [390, 844, 102],
+    [1280, 800, 66],
+    [844, 390, 49],
+  ]) {
+    const home = layout(w, h, top, h - 70)
+    const fit = wallFit(home, 63, 14)
+    const root = new T.Group()
+    const camera = new T.PerspectiveCamera(home.fov, home.aspect, 0.1, 450)
+    camera.position.set(0, home.target + home.radius * Math.sin(home.angle), home.radius * Math.cos(home.angle))
+    camera.lookAt(0, home.target, 0)
+    camera.updateMatrixWorld()
+    placeWall(root.position, home, fit, 0, 0)
+    assert.equal(root.position.z, -150)
+    const start = root.position.clone().project(camera)
+    placeWall(root.position, home, fit, 20, 0)
+    assert.ok(Math.abs(root.position.z + 40) < 0.1)
+    const ahead = root.position.clone()
+    const settled = ahead.clone().project(camera)
+    assert.ok(settled.y > start.y + 0.1)
+    assert.ok(settled.y < 1)
+    camera.position.set(home.radius, home.target, 0)
+    camera.lookAt(0, home.target, 0)
+    camera.updateMatrixWorld()
+    orientWall(root, camera, 0, 0.02, false)
+    assert.deepEqual(root.position, ahead)
+    assert.ok(Math.abs(root.position.clone().project(camera).x) > 1)
+    assert.ok(root.position.z + PASS > 12)
+  }
 })

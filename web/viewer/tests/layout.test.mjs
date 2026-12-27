@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { layout } from './layout.js'
+import { layout } from '../src/layout.js'
 
 // The measured banner bottom and dock top are the limits of the flight area.
 for (const [width, height, top, bottom] of [

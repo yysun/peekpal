@@ -1,8 +1,11 @@
+import { playback } from './playback.js'
 // Only the five short live cues and the two Godot engine loops are included.
-export function effects(button, { audio }) {
+export function effects(button, { audio }, output = playback()) {
   let context,
     enabled = false,
     paused = false,
+    master,
+    ducked = false,
     motor,
     wind
   const buffers = {},
@@ -29,7 +32,7 @@ export function effects(button, { audio }) {
     source.loop = loop
     source.playbackRate.value = pitch
     gain.gain.value = level
-    source.connect(gain).connect(context.destination)
+    source.connect(gain).connect(master)
     playing.get(name)?.stop()
     playing.set(name, source)
     source.onended = () => {
@@ -52,24 +55,34 @@ export function effects(button, { audio }) {
     }
   }
   document.addEventListener('visibilitychange', sync)
-  button.hidden = !window.AudioContext
+  button.hidden = !output.supported
   button.onclick = async () => {
     try {
       if (!enabled) {
-        context ??= new AudioContext()
-        await context.resume()
+        context = await output.open(button)
+        if (!master) {
+          master = context.createGain()
+          master.gain.value = ducked ? 0.3 : 1
+          master.connect(output.destination)
+        }
       }
       enabled = !enabled
       sync()
-      if (!enabled) await context.suspend()
+      if (active() && audio.message) start('message', audio.levels.message, 1)
+      if (!enabled) output.close(button)
     } catch {
       enabled = false
       stop()
+      output.close(button)
       button.title = 'Sound unavailable'
     }
     button.setAttribute('aria-pressed', String(enabled))
   }
   return {
+    duck(on) {
+      ducked = on
+      master?.gain.setTargetAtTime(on ? 0.3 : 1, context.currentTime, 0.1)
+    },
     cue(name, pitch = 1) {
       if (!active() || context.currentTime - (since[name] ?? -Infinity) < (audio.gaps[name] ?? 0)) return
       since[name] = context.currentTime

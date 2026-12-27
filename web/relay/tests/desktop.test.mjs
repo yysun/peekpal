@@ -6,11 +6,11 @@ import { once } from 'node:events'
 import { join } from 'node:path'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { godot, install } from '../../tests/app.js'
-import { storyHome } from '../../tests/story-home.js'
-import { start } from './server.mjs'
-import { openStore } from './store.mjs'
-import { watch } from '../live.js'
+import { godot, install } from '../../../tests/app.js'
+import { storyHome } from '../../../tests/story-home.js'
+import { start } from '../server.mjs'
+import { openStore } from '../src/store.mjs'
+import { watch } from '../../viewer/src/live.js'
 import WebSocket from 'ws'
 
 test(
@@ -61,7 +61,7 @@ test(
     install(app)
     const cx = chat(user('DO_NOT_FORWARD'))
     const cl = claudeChat(claudeUser('DO_NOT_FORWARD'), project.replace(/[^a-zA-Z0-9]/g, '-'))
-    execFileSync('/bin/sh', [join(import.meta.dirname, 'authorize.sh'), relay.origin], {
+    execFileSync('/bin/sh', [join(import.meta.dirname, '../authorize.sh'), relay.origin], {
       input: db.publisher() + '\n',
       cwd: project,
       env,

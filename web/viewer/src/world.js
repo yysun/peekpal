@@ -89,15 +89,7 @@ function terrain(root) {
             : h < 0.64
               ? 'beach'
               : (ground?.[4] ?? (noise > 0.52 ? 'pine' : 'meadow'))
-      if (
-        lat > 13 &&
-        lat < 68 &&
-        abs(lon - 9) < 48 &&
-        h > 0.98 &&
-        h < 2.65 &&
-        tone !== 'sand' &&
-        random() < 0.33
-      ) {
+      if (lat > 13 && lat < 68 && abs(lon - 9) < 48 && h > 0.98 && h < 2.65 && tone !== 'sand' && random() < 0.33) {
         object.quaternion.setFromUnitVectors(up, v)
         object.scale.setScalar(0.5 + random() * 0.74)
         object.position.copy(v).multiplyScalar(R + h + 0.52 * object.scale.x)
@@ -190,12 +182,23 @@ function clouds(root) {
       banks.push(puff.matrix.clone())
     }
   }
-  instance(
-    root,
-    new T.SphereGeometry(1, 12, 8),
-    new T.MeshLambertMaterial({ color: 0xf5faff, emissive: 0x586c94 }),
-    banks,
-  )
+  const material = new T.MeshLambertMaterial({ color: 0xf5faff, emissive: 0x586c94 })
+  // Keep the light faces of Plane's letters legible over high cloud banks.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying float skyHeight;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nskyHeight=gl_Position.y/max(0.01,gl_Position.w);',
+      )
+    shader.fragmentShader =
+      'varying float skyHeight;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'outgoingLight=mix(outgoingLight,vec3(.046,.16,.46),.88*smoothstep(.16,.47,skyHeight));\n#include <opaque_fragment>',
+      )
+  }
+  instance(root, new T.SphereGeometry(1, 12, 8), material, banks)
 }
 
 export function world(scene) {
@@ -223,8 +226,7 @@ export function world(scene) {
       lon = Math.atan2(here.x, here.z) / rad
     return {
       city,
-      coords:
-        abs(lat).toFixed(1) + (lat > 0 ? '° N' : '° S') + '  ' + abs(lon).toFixed(1) + (lon > 0 ? '° E' : '° W'),
+      coords: abs(lat).toFixed(1) + (lat > 0 ? '° N' : '° S') + '  ' + abs(lon).toFixed(1) + (lon > 0 ? '° E' : '° W'),
     }
   }
 }

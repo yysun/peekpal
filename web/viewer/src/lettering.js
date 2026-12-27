@@ -5,19 +5,19 @@ import { contours } from 'd3-contour'
 // Nothing is drawn as a sprite. The contours form the caps and walls of a mesh.
 const em = 56
 let brush
-function context() {
+function context(weight = 800) {
   if (!brush) {
     const paper = document.createElement('canvas')
     paper.width = 2048
     paper.height = em * 2
     brush = paper.getContext('2d', { willReadFrequently: true })
-    brush.font = '1000 ' + em + 'px Nunito,system-ui,sans-serif'
     brush.fillStyle = 'white'
   }
+  brush.font = weight + ' ' + em + 'px "Avenir Next","Helvetica Neue",Nunito,system-ui,sans-serif'
   return brush
 }
-export function measure(text) {
-  return context().measureText(text).width / em
+export function measure(text, weight) {
+  return context(weight).measureText(text).width / em
 }
 
 function simplify(points) {
@@ -48,9 +48,9 @@ function simplify(points) {
   return path
 }
 
-export function solid(letters, face = 0xfff5dc, edge = 0x191f4d) {
-  const ctx = context()
-  const width = measure(letters)
+export function solid(letters, face = 0xfff5dc, edge = 0x191f4d, weight = 800) {
+  const ctx = context(weight)
+  const width = measure(letters, weight)
   const w = Math.min(ctx.canvas.width, Math.ceil(width * em) + 24),
     h = ctx.canvas.height
   ctx.clearRect(0, 0, w, h)
@@ -84,8 +84,7 @@ export function solid(letters, face = 0xfff5dc, edge = 0x191f4d) {
         vec3 p=position;
         front=step(.8,normal.z);
         back=.5-p.z/.30;
-        p.xy+=vec2(.23,-.37)*back*.25;
-        p.z*=.62;
+
         along=p.x-p.y*.5;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
@@ -95,7 +94,7 @@ export function solid(letters, face = 0xfff5dc, edge = 0x191f4d) {
       uniform float beam,fade;
       void main(){
         if(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>=fade)discard;
-        vec3 c=mix(edge*(1.6-back),face,front);
+        vec3 c=mix(edge,face,front);
         float d=along-beam;
         c=mix(c,vec3(1.15,.58,.04)*mix(.7,1.,front),.95*exp(-d*d/.34));
         c=mix(c,vec3(1.,.97,.88)*mix(.9,1.3,front),exp(-d*d/.018));

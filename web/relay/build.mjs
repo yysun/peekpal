@@ -1,14 +1,14 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import { Script } from 'node:vm'
-let page = readFileSync('plane.html', 'utf8')
+let page = readFileSync('public/plane.html', 'utf8')
 if (process.argv.includes('--push')) {
   page = page
     .replace('<html lang="en">', '<html lang="en" data-relay-stream>')
     .replace("connect-src 'self';", "connect-src 'self' wss://*.chatgpt.site;")
 }
 new Script(page.split('<script>')[1].split('</script>')[0])
-const schema = readFileSync('schema.mjs', 'utf8')
-const worker = readFileSync('worker.mjs', 'utf8').replace(
+const schema = readFileSync('src/schema.mjs', 'utf8')
+const worker = readFileSync('src/worker.mjs', 'utf8').replace(
   "import { lifetime, packet } from './schema.mjs'",
   () => schema,
 )

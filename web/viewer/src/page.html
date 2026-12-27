@@ -48,6 +48,13 @@ dialog button{background:#2272cd;width:100%;margin-top:20px}
 #notice{position:fixed;inset:42% 5% auto;text-align:center;font-size:20px;text-shadow:0 1px 4px #123}
 .in-sky{display:block;overflow:hidden;color:transparent!important;text-shadow:none!important;white-space:nowrap}
 .in-sky>*{opacity:0}
+h1.in-sky, h1:has(#headline.in-sky){margin:0!important;height:0}
+#headline.in-sky,h1.in-sky{position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none}
+.banner:has(.in-sky),.banner:has(h1.in-sky){top:calc(var(--top) + 10px);inset-inline:calc(var(--edge) + 200px)}
+@media(max-width:900px) and (min-height:521px){.banner:has(.in-sky){top:calc(var(--top) + 53px);inset-inline:var(--edge)}}
+@media(max-height:520px){.banner:has(.in-sky){top:calc(var(--top) + 12px);inset-inline:calc(var(--edge) + 145px)}}
+@media(max-height:520px) and (max-width:560px){.banner:has(.in-sky){top:calc(var(--top) + 44px);inset-inline:var(--edge)}}
+
 [hidden]{display:none!important}
 @media(max-width:940px),(pointer:coarse){.hint{display:none}}
 @media(max-width:760px),(max-height:620px){

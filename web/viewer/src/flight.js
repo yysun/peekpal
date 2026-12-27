@@ -7,6 +7,7 @@ import { layout } from './layout.js'
 import { world } from './world.js'
 import { aircraft, balloon } from './models.js'
 import { maneuver, shuffle } from './motion.js'
+import { playback } from './playback.js'
 import { watch } from './live.js'
 import { agents, formation } from './demo.js'
 
@@ -32,10 +33,16 @@ function start() {
   sun.position.set(-6, 9, 3)
   scene.add(sun)
   const sky = new T.Scene()
-  const words = headlines(sky, camera, HOSTED ? $('headline') : $('title'))
+  const words = headlines(scene, camera, HOSTED ? $('headline') : $('title'))
   const talking = speaker(sky, camera)
-  const sound = HOSTED ? effects($('sound'), STUNTS) : null
-  const travel = world(scene)
+  const output = HOSTED ? playback($('audioNote')) : null
+  const sound = HOSTED ? effects($('sound'), STUNTS, output) : null
+  // Clouds and terrain form the backdrop. The aircraft and route lettering
+  // still share a depth buffer, so a plane can cross in front of a word.
+  const backdrop = new T.Scene()
+  backdrop.fog = scene.fog
+  for (const light of scene.children) if (light.isLight) backdrop.add(light.clone())
+  const travel = world(backdrop)
   const fleet = formation()
   const deck = HOSTED ? shuffle(STUNTS) : null
   const colors = {
@@ -215,6 +222,7 @@ function start() {
   const bars = pauseIcon.getAttribute('d')
   function pause(value) {
     paused = value
+    output?.pause(value)
     sound?.pause(value)
     pauseIcon.setAttribute('d', paused ? 'M6 4 19 12 6 20Z' : bars)
     $('play').setAttribute('aria-label', paused ? 'Play' : 'Pause')
@@ -277,7 +285,7 @@ function start() {
     const targets = planes.map((craft) => craft.plane).filter((plane) => plane.visible)
     if (commit.group.visible) targets.push(commit.group)
     let hit = ray.intersectObjects(targets)[0]?.object
-    if (!hit) return -1
+    if (!hit) return HOSTED && words.hit(ray.ray) ? 'headline' : -1
     while (hit.parent !== scene) hit = hit.parent
     return hit === commit.group ? 'balloon' : planes.findIndex((craft) => craft.plane === hit)
   }
@@ -321,6 +329,7 @@ function start() {
     if (dragged) return
     const id = pick(e)
     if (id === -1) return
+    if (id === 'headline') return $('reading').showModal()
     pause(false)
     if (id === 'balloon') {
       sound?.cue('pop')
@@ -384,6 +393,7 @@ function start() {
     camera.position.set(sin(az) * cos(angle), sin(angle), cos(az) * cos(angle)).multiplyScalar(radius)
     camera.position.y += framing.target
     camera.lookAt(0, framing.target, 0)
+    camera.rotateZ(0.014 * sin(t * 0.99))
     camera.updateMatrixWorld()
     state.slots.forEach((id, slot) => {
       const craft = planes[id],
@@ -423,7 +433,7 @@ function start() {
       const progress = T.MathUtils.smoothstep(craft.roll, 0, 2.34)
       plane.rotation.set(
         0.045 + 0.037 * cos(t * 1.1 + id) + (pose?.[3] ?? 0),
-        -0.32 + 0.12 * sin(t * 0.69 + id) - turn * 0.07 + (pose?.[4] ?? 0),
+        -0.125 + 0.105 * sin(t * 0.69 + id) - turn * 0.07 + (pose?.[4] ?? 0),
         0.12 * sin(t * 0.99 + id) - turn * 0.073 + (pose?.[5] ?? 0) + progress * PI * 2,
         'YXZ',
       )
@@ -443,13 +453,15 @@ function start() {
     commit.group.rotation.set(0.03 * sin(t), t * 0.23, 0.08 * cos(t * 0.51))
     commit.group.scale.setScalar(1.43 * Math.max(0.53, width))
     commit.update(dt)
-    words.step(delta, t, resized, az)
+    words.step(delta, t, resized, framing)
     const speaking = HOSTED ? state.story?.turn : state.pilot
     const multiple = HOSTED ? state.crew?.length > 1 : state.slots.length > 1
     const show = multiple && words.age < 6 && range < 1.5 && speaking != null
     talking(dt, t, show ? (HOSTED ? planes.find((p) => p.turn === speaking) : planes[speaking]) : null)
-    renderer.render(scene, camera)
+    renderer.render(backdrop, camera)
     renderer.autoClear = false
+    renderer.clearDepth()
+    renderer.render(scene, camera)
     renderer.clearDepth()
     renderer.render(sky, camera)
     renderer.autoClear = true

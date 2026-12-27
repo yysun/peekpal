@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
-import { activity, agents, formation } from './demo.js'
+import { activity, agents, formation } from '../src/demo.js'
 
 test('sample updates hand the lead to both sources and loop after a commit', () => {
   const fleet = formation()
@@ -34,7 +34,7 @@ for (const [id, agent] of agents.entries()) {
 }
 
 test('the delivered HTML embeds the renderer, font, map and licenses without external resources', () => {
-  const html = readFileSync(new URL('PeekPal.html', import.meta.url), 'utf8')
+  const html = readFileSync(new URL('../../dist/offline/PeekPal.html', import.meta.url), 'utf8')
   assert.ok(Buffer.byteLength(html) < 2_000_000)
   assert.match(html, /default-src 'none'/)
   assert.match(html, /data:font\/woff2;base64,[a-z0-9+/]{5000}/i)

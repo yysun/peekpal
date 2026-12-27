@@ -1,3 +1,4 @@
+import { wallFit, placeWall, orientWall, PASS } from './path.js'
 import * as T from 'three'
 import { clear, measure, pop, solid } from './lettering.js'
 
@@ -7,11 +8,11 @@ const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : 
 function letters(text) {
   return segmenter ? Array.from(segmenter.segment(text), (p) => p.segment) : Array.from(text)
 }
-function clip(text, room, size) {
-  if (measure(text) * size <= room) return text
+function clip(text, room, size, weight = 800) {
+  if (measure(text, weight) * size <= room) return text
   let result = ''
   for (const c of letters(text)) {
-    if (measure(result + c + '…') * size > room) break
+    if (measure(result + c + '…', weight) * size > room) break
     result += c
   }
   return result.trimEnd() + '…'
@@ -20,7 +21,7 @@ function fold(text, room, size, max) {
   const rows = []
   let row = ''
   for (const word of text.split(/\s+/)) {
-    if (measure(row + ' ' + word) * size <= room) {
+    if (measure(row ? row + ' ' + word : word) * size <= room) {
       row += (row ? ' ' : '') + word
       continue
     }
@@ -40,172 +41,180 @@ function fold(text, room, size, max) {
   return rows.slice(0, max)
 }
 
-// Size and wrap before building any geometry. The button above the canvas
-// stays available for keyboard navigation, screen readers and the full text.
+// Same fixed world-unit thresholds and word breaks as plane/pops.gd.
+// Scale the combined block once to keep it within the phone's safe area.
+export function composition(text, topics, width, height) {
+  let rows, size
+  const compact = width < 620 && height > 480
+  const labelSize = compact ? 2.35 : 1.9
+  for (const [tall, wide] of [
+    [5.6, 46],
+    [4.7, 46],
+    [3.8, 50],
+    [2.9, 56],
+  ]) {
+    size = tall
+    rows = fold(text.trim().replace(/\s+/g, ' '), compact ? Math.min(38, wide) : wide, tall, 5)
+    if ((compact && tall <= 3.8) || rows.length <= 2 || (rows.length === 3 && tall < 4)) break
+  }
+  if (rows.length > 4) {
+    rows.length = 4
+    rows[3] = letters(rows[3]).slice(0, -2).join('').trimEnd() + '…'
+  }
+  const wide = Math.max(...rows.map((r) => measure(r) * size), 0)
+  const labels = topics.map((name) => clip(name, compact ? 14 : 24, labelSize, 600))
+  const side = labels.length ? 7.7 + Math.max(...labels.map((name) => measure(name, 600) * labelSize)) : 0
+  const high = Math.max(rows.length * size * 1.12, labels.length * 3.5)
+  return { rows, size, labels, wide, side, high, labelSize }
+}
+
 export function headlines(scene, camera, button) {
-  const root = new T.Group()
+  let root = new T.Group(),
+    departing,
+    passed = 0
   scene.add(root)
   let speakerTurn,
     title = '',
     topics = [],
     age = 0,
     spacing = 0,
-    span = 0,
     stamp = '',
     dirty = true,
-    story = false
-  let previous = [],
-    ready = false
-  document.fonts.load('1000 56px Nunito').then(() => {
+    story = false,
+    previous = [],
+    ready = false,
+    beam = 0
+  document.fonts.load('800 56px Nunito').then(() => {
     ready = true
     dirty = true
   })
-  function layout() {
-    const w = button.clientWidth,
+  function layout(home) {
+    const w = innerWidth,
       h = innerHeight
     if (!w || !title || !ready) return
-    const key = JSON.stringify([title, topics, w, h])
+    const key = JSON.stringify([title, topics, w, h, story, home.ceiling])
     if (key === stamp) return
     stamp = key
     clear(root)
-    const beside = w >= 800 && h > 600 && topics.length > 0
-    const room = w * 0.935
-    const namesize = clamp(Math.min(w * 0.035, h * 0.027), h < 521 ? 11 : 13, 26)
-    const side = beside ? Math.min(room * 0.3, Math.max(...topics.map((n) => measure(n) + 1.8)) * namesize) : 0
-    const gutter = beside ? Math.min(w * 0.045, 52) : 0
-    const wide = Math.min(room - side - gutter, 1600)
-    const maxLines = h <= 420 ? 2 : h <= 650 ? 2 : 3
-    const minSize = h < 521 ? 15 : 18
-    let size = Math.max(minSize, Math.min(w * (story ? 0.085 : 0.092), h * (story ? 0.073 : 0.083), 90))
-    let rows
-    const text = title.trim().replace(/\s+/g, ' ')
-    for (;;) {
-      rows = fold(text, Math.min(wide, 31 * size), size, maxLines + 1)
-      if (rows.length <= maxLines || size <= minSize) break
-      size = Math.max(minSize, size * 0.9)
-    }
-    if (rows.length > 1 && rows.length <= maxLines) {
-      // Avoid leaving one short word alone on the last line.
-      let high = Math.min(wide, 31 * size),
-        low = high / rows.length
-      for (let i = 0; i < 6; i++) {
-        const mid = (low + high) / 2
-        const balanced = fold(text, mid, size, maxLines + 1)
-        if (balanced.length <= rows.length) {
-          rows = balanced
-          high = mid
-        } else low = mid
-      }
-    }
-    if (rows.length > maxLines) {
-      rows.length = maxLines
-      rows[maxLines - 1] = clip(rows[maxLines - 1] + '…', wide, size)
-    }
-    const titleWidth = Math.max(0, ...rows.map((line) => measure(line) * size))
-    span = titleWidth
-    const titleHeight = rows.length * size * 1.12
-    let cols = topics.length
-    if (!beside && topics.length > 2 && topics.reduce((n, t) => n + (measure(t) + 1.7) * namesize, 0) > room) cols = 2
-    const rowHeight = namesize * (beside ? 1.52 : 1.42)
-    const topicHeight = topics.length ? (beside ? topics.length : Math.ceil(topics.length / cols)) * rowHeight : 0
-    const block = beside ? Math.max(topicHeight, titleHeight) : titleHeight + topicHeight
-    button.style.height = Math.ceil(block + size * 0.13) + 'px'
-    let delay = story ? 0.12 : 0
-    const center = (root.userData.center = -(side + gutter) / 2)
-    function place(mesh, x, y, scale, late, sweep = false) {
+    let { rows, size, labels, wide, side, high, labelSize } = composition(title, topics, w, h)
+    root.userData = { fit: wallFit(home, wide + side, high), wide, side, high }
+    root.scale.setScalar(root.userData.fit.scale)
+    const left = -(wide + side) / 2
+    let delay = story ? 0.15 : 0
+    function place(mesh, x, y, tall, late, sweep = false, topic = false) {
       mesh.position.set(x, y, 0)
-      Object.assign(mesh.userData, { scale, late, sweep })
+      Object.assign(mesh.userData, { tall, late, sweep, topic })
       root.add(mesh)
     }
     rows.forEach((line, i) => {
-      let x = center - (beside ? titleWidth : measure(line) * size) / 2
-      const y = ((rows.length - 1) / 2 - i) * size * 1.12 + (beside ? 0 : topicHeight / 2)
+      let x = left
+      const y = ((rows.length - 1) / 2 - i) * size * 1.12
       for (const word of line.split(' ')) {
         if (!word) continue
         const length = measure(word) * size
         place(solid(word), x + length / 2, y, size, delay, story)
-        x += length + measure(' ') * size
+        x += measure(word + ' ') * size
         if (story) delay += 0.055
       }
     })
     spacing = delay
-    topics.forEach((name, i) => {
-      const s = namesize,
-        changed = previous.length && !previous.includes(name)
-      const cell = beside ? side : room / cols
-      const label = clip(name, cell - s * 1.45, s)
-      const length = measure(label) * s
-      const x = beside
-        ? center + titleWidth / 2 + gutter
-        : ((i % cols) - (cols - 1) / 2) * cell - (length + s * 0.95) / 2
-      const y = beside
-        ? ((topics.length - 1) / 2 - i) * rowHeight
-        : block / 2 - titleHeight - (Math.floor(i / cols) + 0.5) * rowHeight
+    labels.forEach((label, i) => {
+      const changed = previous.length && !previous.includes(topics[i])
       const late = delay + 0.3 + i * 0.3
+      const x = left + wide + 5,
+        y = ((labels.length - 1) / 2 - i) * 3.5
       const star = new T.Mesh(
-        new T.SphereGeometry(0.5, 12, 8),
-        new T.MeshBasicMaterial({ color: new T.Color(palette[i]).lerp(new T.Color(0xffffff), 0.32) }),
+        new T.SphereGeometry(1, 16, 10),
+        new T.MeshBasicMaterial({ color: new T.Color(palette[i]).lerp(new T.Color(0xffffff), 0.3) }),
       )
-      place(star, x + s * 0.24, y, s * (changed ? 0.84 : 0.55), late)
-      place(solid(label, palette[i]), x + s * 0.95 + length / 2, y, s, late, changed)
+      place(star, x + 1.2, y, changed ? 0.9 : 0.5, late)
+      place(
+        solid(label, palette[i], 0x191f4d, 600),
+        x + 2.7 + (measure(label, 600) * labelSize) / 2,
+        y,
+        labelSize,
+        late,
+        changed,
+        true,
+      )
     })
+    root.visible = !departing
     button.classList.add('in-sky')
-    root.userData.area = null
+  }
+  function release() {
+    if (!departing) return
+    clear(departing)
+    scene.remove(departing)
+    departing = null
   }
   return {
     set(text, names, isStory, turn) {
-      if (title === text && JSON.stringify(names) === JSON.stringify(topics) && story === isStory) {
-        if (turn !== undefined && turn !== speakerTurn) age = 0
+      const same = title === text && story === isStory
+      if (same && JSON.stringify(names) === JSON.stringify(topics)) {
+        if (turn !== undefined && turn !== speakerTurn) beam = age
         speakerTurn = turn
         return
       }
+      if (!same) {
+        release()
+        if (story && isStory && root.children.length && age > 0.4) {
+          departing = root
+          passed = 0
+          root = new T.Group()
+          scene.add(root)
+        }
+        age = 0
+        stamp = ''
+      }
+      beam = Math.max(age, 1.2)
       speakerTurn = turn
       previous = topics
       title = text
       topics = names
       story = isStory
-      age = 0
       dirty = true
     },
     get age() {
       return age
     },
     get animating() {
-      return dirty || age < spacing + 2.7
+      return dirty || age < Math.max(spacing + 4.4, beam + 1.4)
     },
-    step(dt, time, resize, orbit) {
+    hit(ray) {
+      if (!root.visible || !story || !root.children.length) return false
+      const local = ray.clone().applyMatrix4(root.matrixWorld.clone().invert())
+      const at = local.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3())
+      const { wide, side, high } = root.userData
+      return !!at && Math.abs(at.x) < (wide + side) / 2 + 1 && Math.abs(at.y) < high / 2 + 1
+    },
+    step(dt, time, resize, home) {
       if (dirty || resize) {
-        layout()
+        layout(home)
         dirty = !ready
       }
+      if (departing) {
+        passed += dt
+        departing.position.z += PASS * dt
+        if (departing.position.distanceTo(camera.position) > 24) orientWall(departing, camera, time, dt, false)
+        if (departing.position.z > 12 || passed > 1) release()
+        else return
+      }
       if (!root.children.length) return
+      root.visible = true
+      const { fit, wide } = root.userData
+      const first = age === 0
       age += dt
-      if (resize || !root.userData.area) root.userData.area = button.getBoundingClientRect()
-      const area = root.userData.area
-      const depth = 48 + 6 * Math.exp(-age * 1.6)
-      const unit = (2 * depth * Math.tan((camera.fov * Math.PI) / 360)) / innerHeight
-      root.position
-        .set(
-          (area.left + area.width / 2 - innerWidth / 2 + Math.sin(time * 0.37) * Math.min(7, area.width * 0.01)) * unit,
-          (innerHeight / 2 - area.top - area.height / 2 + Math.sin(time * 0.6) * 2) * unit,
-          -depth,
-        )
-        .applyMatrix4(camera.matrixWorld)
-      root.quaternion.copy(camera.quaternion)
-      root.rotateY(0.035 * Math.sin(time * 0.38) - 0.14 * Math.sin(orbit))
-      root.rotateZ(Math.sin(time * 0.45) * 0.014)
-      root.scale.setScalar((unit * 48) / depth)
+      placeWall(root.position, home, fit, age, time, story)
+      orientWall(root, camera, time, dt, first)
       for (const mesh of root.children) {
-        const { scale, late, sweep } = mesh.userData
-        mesh.scale.setScalar(scale * pop(age - late))
+        const { tall, late, sweep, topic, width } = mesh.userData
+        mesh.scale.setScalar(tall * pop(age - late))
         if (sweep) {
-          const pos = mesh.material.uniforms.beam
-          const offset = late > spacing ? late + 0.5 : 1.2
-          const topic = late > spacing
-          const center = topic ? mesh.position.x : root.userData.center
-          pos.value =
-            ((age - offset) / 1.3 - 0.5) * ((topic ? mesh.userData.width : span / scale) + 4) -
-            (mesh.position.x - center) / scale
+          const span = topic ? width * tall : wide
+          const start = topic ? mesh.position.x - span / 2 : -(wide + (topics.length ? root.userData.side : 0)) / 2
+          const travel = (age - (topic ? late + 0.5 : beam)) / 1.3
+          mesh.material.uniforms.beam.value =
+            (start - 8 + travel * (span + 16) - mesh.position.x + mesh.position.y * 0.5) / tall
         }
       }
     },

@@ -49,3 +49,5 @@
   .banner{inset-inline:calc(var(--edge) + 146px)}
   .tools{gap:1px}
 }
+#audioNote:not(:empty){position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;border-radius:18px;padding:.52em 1em;background:#082750df;color:white;font-size:14px;font-weight:800;pointer-events:none}
+@media(max-width:365px){nav button{width:37px}#show{width:auto}}

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { Script } from 'node:vm'
-import { relayOrigin } from './pages.js'
+import { relayOrigin } from '../src/pages.js'
 
 test('Watch live accepts only an explicit HTTPS origin', () => {
   assert.equal(relayOrigin(' https://My.Relay.example:9443/ '), 'https://my.relay.example:9443')
@@ -24,7 +24,7 @@ test('Watch live accepts only an explicit HTTPS origin', () => {
     assert.equal(relayOrigin(input), null, input)
 })
 test('only an inert sample feed and the Watch live handoff ship to Pages', () => {
-  const dir = new URL('dist/pages/', import.meta.url)
+  const dir = new URL('../../dist/pages/', import.meta.url)
   assert.deepEqual(readdirSync(dir), ['index.html'])
   const html = readFileSync(new URL('index.html', dir), 'utf8')
   assert.match(html, />DEMO</)

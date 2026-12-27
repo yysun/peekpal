@@ -4,13 +4,13 @@ export function layout(width, height, top, bottom) {
   const aspect = width / height
   const spread = Math.min(1, aspect / 1.45)
   const narrow = Math.max(0, Math.min(1, (1.35 - aspect) / 0.85))
-  const fov = 48 + 10 * narrow
+  const fov = 64
   const field = 2 * Math.tan((fov * Math.PI) / 360)
-  const radius = 12.3 / Math.min(1, Math.sqrt(spread), aspect * 1.4)
-  const angle = 0.29
+  const radius = 9.8 / Math.min(1, Math.sqrt(spread), aspect * 1.4)
+  const angle = Math.atan2(2.4, 23.2)
   const cos = Math.cos(angle),
     sin = Math.sin(angle)
-  const first = Math.max(0.31, top / height + 0.065)
+  const first = Math.max(0.385, top / height + 0.065)
   const lead = Math.min(0.62 - narrow * 0.045, bottom / height - 0.14)
   const offset = (lead - 0.5) * field
   const target = (radius * offset) / (cos - sin * offset)
@@ -33,5 +33,15 @@ export function layout(width, height, top, bottom) {
     for (const side of [-1, 1]) wing(side * x, y, depth)
   }
   wing(0, first + (lead - first) * 0.35, 26)
-  return { aspect, spread, fov, radius, angle, target, positions, wingScale: 1 + (spread - 1) * 0.65 }
+  return {
+    ceiling: Math.min(0.77, 1 - (2 * (top + 8)) / height),
+    aspect,
+    spread,
+    fov,
+    radius,
+    angle,
+    target,
+    positions,
+    wingScale: 1 + (spread - 1) * 0.65,
+  }
 }

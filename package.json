@@ -8,8 +8,8 @@
   "bin": { "peekpal": "./app/scripts/live.mjs" },
   "files": ["app", "!app/**/.godot/**", "!app/**/*.uid", "!app/**/*.import"],
   "scripts": {
-    "build:pages": "npm --prefix web run build:pages",
-    "test:web": "npm --prefix web test && npm --prefix web/relay test",
+    "build:pages": "npm --prefix web/viewer run build:pages",
+    "test:web": "npm --prefix web/viewer test && npm --prefix web/relay test",
     "demo": "node tests/demo.mjs",
     "dev:godot": "node tests/dev.mjs",
     "test:e2e": "node --test tests/e2e.mjs",

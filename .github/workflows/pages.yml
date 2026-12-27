@@ -15,9 +15,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: npm ci --prefix web
+      - run: npm ci --prefix web/viewer
       - run: npm run build:pages
-      - run: node --test web/pages.test.mjs
+      - run: node --test web/viewer/tests/pages.test.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist/pages

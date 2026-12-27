@@ -14,7 +14,7 @@ export function openStore(file) {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA busy_timeout=3000; PRAGMA secure_delete=ON;')
   db.exec(
-    readFileSync(new URL('./drizzle/0000_flight.sql', import.meta.url), 'utf8').replace(
+    readFileSync(new URL('../drizzle/0000_flight.sql', import.meta.url), 'utf8').replace(
       'CREATE TABLE flight',
       'CREATE TABLE IF NOT EXISTS flight',
     ),

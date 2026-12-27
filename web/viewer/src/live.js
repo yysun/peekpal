@@ -1,5 +1,5 @@
 // One ordered activity stream for push and HTTP recovery.
-import { packet } from './relay/schema.mjs'
+import { packet } from '../../relay/src/schema.mjs'
 
 const activities = {
   read: 'Reading files',

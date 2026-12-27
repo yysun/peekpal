@@ -7,18 +7,18 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
-import { storyHome } from '../tests/story-home.js'
-import { godot, install } from '../tests/app.js'
-import { flight } from './relay/worker.mjs'
-import { capture } from './capture.mjs'
-import { maneuver, sample as poseAt, shuffle } from './motion.js'
-import { update, watch } from './live.js'
-import { valid, lifetime } from './relay/schema.mjs'
+import { storyHome } from '../../../tests/story-home.js'
+import { godot, install } from '../../../tests/app.js'
+import { flight } from '../../relay/src/worker.mjs'
+import { capture } from '../capture.mjs'
+import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
+import { update, watch } from '../src/live.js'
+import { valid, lifetime } from '../../relay/src/schema.mjs'
 
 function database(t) {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
-  db.exec(readFileSync(new URL('relay/drizzle/0000_flight.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../../relay/drizzle/0000_flight.sql', import.meta.url), 'utf8'))
   return {
     prepare(sql) {
       const statement = db.prepare(sql)
@@ -81,7 +81,7 @@ test('new commits produce one balloon, reconnect starts clean, no sample activit
 test(
   'the iPhone Plane scene and the relay agree for parallel turns from both sources',
   { timeout: 45000, skip: process.platform !== 'darwin' },
-  (t) => {
+  async (t) => {
     const { home, project, env } = storyHome(t)
     const app = join(home, 'app')
     install(app)
@@ -101,11 +101,17 @@ test(
       '--view=plane',
     ])
     assert.doesNotMatch(readFileSync(join(home, 'flight.log'), 'utf8'), /SCRIPT ERROR|ERROR:/)
-    const snapshot = JSON.parse(result.match(/^FLIGHT (.*)$/m)[1])
+    const published = JSON.parse(result.match(/^FLIGHT (.*)$/m)[1])
+    // Check the viewer's snapshot after the relay removes optional publisher voice status.
+    const db = database(t)
+    assert.equal((await flight(write({ ...message(), snapshot: published }), db)).status, 200)
+    const { snapshot } = await (await flight(new Request(url + '?events=4'), db)).json()
+    const { voice, ...activity } = published
+    assert.deepEqual(snapshot, activity)
     assert.ok(valid(snapshot))
     assert.equal(snapshot.flight.cursor, 34)
     assert.equal(snapshot.flight.recent.length, 32)
-    assert.doesNotMatch(JSON.stringify(snapshot), /codex-one|claude-two|test|project|tokens/)
+    assert.doesNotMatch(JSON.stringify(published), /codex-one|claude-two|test|project|tokens/)
   },
 )
 
@@ -337,7 +343,7 @@ test(
       ),
     )
     mkdirSync(folder, { mode: 0o700 })
-    execFileSync('/bin/sh', [join(import.meta.dirname, 'relay/authorize.sh'), 'https://fixture.owner.chatgpt.site'], {
+    execFileSync('/bin/sh', [join(import.meta.dirname, '../../relay/authorize.sh'), 'https://fixture.owner.chatgpt.site'], {
       env,
       cwd: project,
       input: 'fixture-only\n',

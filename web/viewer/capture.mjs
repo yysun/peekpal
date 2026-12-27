@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { godot } from '../tests/app.js'
+import { godot } from '../../tests/app.js'
 
 // Godot only runs in a disposable directory during a hosted build.
-export function capture(source = join(import.meta.dirname, '../app/plane')) {
+export function capture(source = join(import.meta.dirname, '../../app/plane')) {
   const root = mkdtempSync(join(tmpdir(), 'peekpal-poses-'))
   try {
     for (const file of ['crosswind.gd', 'stunts.gd', 'engine.gd', 'cues.gd'])

@@ -1,6 +1,6 @@
 # PeekPal Plane for the browser
 
-Run `npm ci` and `npm run build` in this directory. Open **PeekPal.html** in a WebGL 2 browser. That single file contains the renderer, map, flight, sample activity and font. It runs offline and reads no local sessions.
+From the repository root, run `npm ci --prefix web/viewer` and `npm --prefix web/viewer run build`. Open **web/dist/offline/PeekPal.html** in a WebGL 2 browser. That single file contains the renderer, map, flight, sample activity and font. It runs offline and reads no local sessions.
 
 A six-step demo loops every 48 seconds over the Mediterranean. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it. Both the offline and live viewers reframe the planes when the window changes size or the phone rotates. Short landscape screens place the activity beside the status badge. The map coordinates and mouse hint appear when there is room beside the flight controls.
 
@@ -15,7 +15,7 @@ A six-step demo loops every 48 seconds over the Mediterranean. Blue planes repre
 
 ## Public Pages demo
 
-Run `npm ci --prefix web` and `npm run build:pages` from the repository root. Serve just `web/dist/pages/index.html` on GitHub Pages, a static Site or any HTTPS host. The manual GitHub Pages workflow uses this file alone. Never upload a workspace, SQLite database, local configuration or publisher key as public content.
+Run `npm ci --prefix web/viewer` and `npm run build:pages` from the repository root. Serve just `web/dist/pages/index.html` on GitHub Pages, a static Site or any HTTPS host. The manual GitHub Pages workflow uses this file alone. Never upload a workspace, SQLite database, local configuration or publisher key as public content.
 
 Visitors see a sample flight. **Watch live** takes them to a private relay they specify. Enter the HTTPS origin only, for example `https://relay.example.org`. Check the destination before entering a pairing code. The public demo collects no credentials and never requests a private feed.
 
@@ -33,7 +33,7 @@ The Mac footer shows **Sites live** or **Relay live** once the server accepts an
 
 The current headline comes from the same display snapshot as the iPhone, even without a paired phone. When a local summary is available, the browser shows its headline and up to four topic names. With summaries off, the Mac sends the visible agent update. Tap the headline for its full display text and topic names. While there is no headline, the browser shows activity status. Reopening the page restores the current update. Brief intermediate updates between snapshots may be skipped.
 
-The lettering uses solid WebGL meshes made from fonts available on the viewer. Topic names sit beside the headline on wide screens and below it on phones. When several tasks fly, four pulsing dashes mark the plane that spoke the current headline for up to six seconds. A question or another label takes priority. The speaker uses the existing temporary task number.
+The lettering uses solid WebGL meshes made from fonts available on the viewer. The headline and topics approach along the flight path and scale together to fit the screen. Tap the lettering to open the full text. When several tasks fly, four pulsing dashes mark the plane that spoke the current headline for up to six seconds. A question or another label takes priority. The speaker uses the existing temporary task number.
 
 ### Sound effects
 
@@ -61,10 +61,20 @@ Each relay supports one active Mac feed. Keep the Site owner-only. The desktop v
 
 ### Private Sites deployment
 
-Create an owner-private Worker Site with a new project ID and the D1 binding `"d1": "DB"`. Copy `relay/plane.html`, `relay/schema.mjs`, `relay/worker.mjs`, `relay/build.mjs` and `relay/drizzle/` into its checkout. Build there with `node build.mjs --push` and publish privately. Sites uses its own sign-in and database. Its Worker reads D1 during each bounded WebSocket subscription and pushes changes to the browser. The browser renews the connection and falls back to HTTP when an upgrade fails. Keep the Node server and local authorization helper out of that checkout.
+Create an owner-private Worker Site with a new project ID and the D1 binding `"d1": "DB"`. From `web/relay/`, copy `build.mjs`, `public/plane.html`, `src/schema.mjs`, `src/worker.mjs` and `drizzle/` into its checkout, preserving those paths. Build there with `node build.mjs --push` and publish privately. Sites uses its own sign-in and database. Its Worker reads D1 during each bounded WebSocket subscription and pushes changes to the browser. The browser renews the connection and falls back to HTTP when an upgrade fails. Keep the Node server and local authorization helper out of that checkout.
 
 Ask Codex to authorize the specific workspace and Site. Verify the sole owner and exact live URL with Sites get_site. Run `/bin/sh /path/to/web/relay/authorize.sh https://YOUR-SITE.YOUR-ACCOUNT.chatgpt.site` from that folder in a TTY. Send only that Site’s existing service token on hidden stdin followed by a newline. Never save or display the token. Reopen PeekPal for that workspace. The in-memory authorization lasts up to 24 hours or until a reboot or stop. Authorize again when needed.
 
-### Development
+## Development
 
-For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. From the repository root run `npm ci --prefix web`, `npm ci --prefix web/relay`, `npm --prefix web run build:live` and `npm run test:web`. The checked-in `web/relay/plane.html` lets Node hosts run without the Godot build tools. Rebuild and include it after changing live rendering, transports or embedded assets. Only the live build needs Godot and FFmpeg.
+The [viewer](viewer/src/) and [relay](relay/src/) each have their own package, lockfile and tests. Edit the HTML template in `viewer/src/page.html` and the rendering entry point in `viewer/src/flight.js`. The browser and server use the same packet validation in `relay/src/schema.mjs`. The Node CLI stays at `relay/server.mjs`. Only authenticated requests can retrieve the live page through the relay. Keep its `public/` directory behind the relay.
+
+Run these commands from the repository root after installing the viewer dependencies.
+
+| Build | Command | Generated file |
+| --- | --- | --- |
+| Offline demo | `npm --prefix web/viewer run build` | `web/dist/offline/PeekPal.html` |
+| Public demo | `npm run build:pages` | `web/dist/pages/index.html` |
+| Private viewer | `npm --prefix web/viewer run build:live` | `web/relay/public/plane.html` |
+
+For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. Run `npm ci --prefix web/viewer`, `npm ci --prefix web/relay`, `npm --prefix web/viewer run build:live` and `npm run test:web`. Only the live build needs Godot and FFmpeg. Rebuild and commit the live HTML when changing rendering, transports or embedded assets so Node hosts can run without the viewer build tools.
