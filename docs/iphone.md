@@ -46,7 +46,7 @@ Pair once to bring over your home city and the sound levels of the Mac. Until a 
 
 ## Phone settings
 
-Tap the screen, then tap the gear at the bottom right. Until the phone is live, the gear stays on screen. The panel also opens offline.
+Tap the sky, then tap the gear at the bottom right. While live, the gear hides with the other controls after five seconds. It stays visible offline. The label beside **LIVE** shows **Wi-Fi** for a direct connection to your Mac or **Relay** for remote viewing, even when the phone itself is on Wi-Fi.
 
 | Section | What you can do |
 |---|---|
@@ -61,14 +61,13 @@ Messages, headlines, the choice of voice and the home city are set on the Mac.
 
 ## Watch away from Wi-Fi
 
-Use a build that includes relay support on both devices. In the Mac viewer choose **Settings → Relay** and save a trusted HTTPS server with its publisher credential. Pair as usual and let the phone connect on Wi-Fi once after setup or a server change. The Mac shares the address through the authenticated link. It keeps its publisher credential.
+Keep PeekPal running on the Mac. Ask Codex to [connect your private Site](../web/README.md#private-sites-deployment) and connect the paired iPhone on Wi-Fi once after setup or a change of address or token. The Mac sends the viewing credential over the authenticated, encrypted link. No code or address entry is needed on an already paired phone.
 
-If the Mac disappears, PeekPal keeps trying direct Wi-Fi. After four seconds it can use the last paired relay.
+After four seconds without a direct connection, the foreground app requests the current roster, pending questions, headline and topics every two seconds. The app keeps trying Wi-Fi and switches back automatically. Remote viewing does not carry voice, detailed event playback or Mac controls.
 
-- **Private Sites**. Tap the gear and **Open relay**. Safari or your default browser opens the private viewer. Sign in with ChatGPT if asked. The native app receives no Sites credential.
-- **Self-hosted Node**. The phone automatically reads the latest roster, pending questions, headline and topics every two seconds while in the foreground. Direct viewing takes over when Wi-Fi returns. The phone stores a read-only key beside the pairing in its private application data. Voice, detailed event playback and Mac controls require the direct link.
+A private Site requires the separate Mac publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 
-**Disconnect** pauses native viewing. **Forget Mac** removes the saved address and read key. To revoke a lost phone, stop iPhone sharing or forget the iPhone on the Mac. The next published update withdraws its Node access. If the Mac goes offline, the last feed expires after 15 seconds. Sites access follows the signed-in browser account. Sign it out separately on a shared device.
+**Disconnect** pauses viewing. **Forget Mac** on the phone removes its saved access. **If the phone is lost, rotate the Sites service token.** Forgetting a phone on the Mac alone cannot revoke an existing copy of that token. After **Sites sign-in needed** appears, ask Codex to [refresh Site access](../web/README.md#private-sites-deployment) and reconnect a trusted phone over Wi-Fi. Sign out of any separate browser sessions on shared devices. The live feed expires after 15 seconds without a Mac update.
 
 ## First flight
 
@@ -166,7 +165,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them, except for a sound that you set in the [phone settings](#phone-settings). **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. Offline, music and effects use the levels set on the phone, or else the last synced ones, and the last synced mute, even after restarting the app.
 
-The bottom line shows the genre and track playing on the phone, for example **LIVE　♪ Ambient · Open Sky**. Both disappear when the phone's music is muted or its volume is zero. The [track table](guide.md#switch-views) lists all twelve names.
+The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Muting the music hides the track while the connection stays visible. The [track table](guide.md#switch-views) lists all twelve names.
 
 Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read aloud** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
 

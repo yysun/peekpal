@@ -1,6 +1,12 @@
 # PeekPal Plane for the browser
 
-From the repository root, run `npm ci --prefix web/viewer` and `npm --prefix web/viewer run build`. Open **web/dist/offline/PeekPal.html** in a WebGL 2 browser. That single file contains the renderer, map, flight, sample activity and font. It runs offline and reads no local sessions.
+One Three.js viewer produces three HTML builds. Use a WebGL 2 browser. [Build commands and output paths](#development) are below.
+
+| To do this | Open | What happens |
+|---|---|---|
+| Try Plane offline | `web/dist/offline/PeekPal.html` | One file contains the renderer, map, font and sample flight. No Mac connection is needed. |
+| Share a demo | `web/dist/pages/index.html` on a static host | The same sample flight offers **Watch live**. Each visitor chooses a private destination. |
+| Watch a workspace | Your private relay’s HTTPS address | The relay authenticates viewers and serves `public/plane.html` with current activity, 3D headlines and optional audio. |
 
 A six-step demo loops every 48 seconds over the Mediterranean. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it. Both the offline and live viewers reframe the planes when the window changes size or the phone rotates. Short landscape screens place the activity beside the status badge. The map coordinates and mouse hint appear when there is room beside the flight controls.
 
@@ -15,33 +21,58 @@ A six-step demo loops every 48 seconds over the Mediterranean. Blue planes repre
 
 ## Public Pages demo
 
+This step is optional. For live viewing, open the private relay URL directly.
+
 Run `npm ci --prefix web/viewer` and `npm run build:pages` from the repository root. Serve just `web/dist/pages/index.html` on GitHub Pages, a static Site or any HTTPS host. The manual GitHub Pages workflow uses this file alone. Never upload a workspace, SQLite database, local configuration or publisher key as public content.
 
-Visitors see a sample flight. **Watch live** takes them to a private relay they specify. Enter the HTTPS origin only, for example `https://relay.example.org`. Check the destination before entering a pairing code. The public demo collects no credentials and never requests a private feed. It saves only the validated origin in localStorage when you select **Open relay**. Confirm it each visit, enter a different address or choose **Forget address**. Browsing still works if storage is blocked.
+Visitors see a sample flight. **Watch live** takes them to a private relay they specify. Enter the HTTPS origin only, for example `https://your-site.your-account.chatgpt.site`. Check the destination before signing in. The public demo collects no credentials and never requests a private feed. It saves the validated origin in localStorage when you select **Open relay**. Confirm it each visit, enter a different address or choose **Forget address**. Browsing still works if storage is blocked.
 
 ## Live preview on a phone
 
-[Run your own Node relay](relay/README.md) or deploy a private Site. Open the relay in the phone browser. A self-hosted relay asks for a one-time code from its administrator. A private Site uses the owner's ChatGPT sign-in. Keep the Mac awake and online. The two devices can use different networks.
+[Ask Codex to connect your private Site](#private-sites-deployment) from the Mac workspace. In a browser, open the link Codex gives you and sign in with the owning ChatGPT account. For the iPhone app, pair with the Mac over Wi-Fi once. Both can watch the same workspace.
 
-On the Mac open **Settings → Relay**. Enter your HTTPS origin and the corresponding publisher key or Sites service token. Choose **Save and connect**. If this workspace is already sharing temporarily, keep its address and leave the key blank to remember the current authorization. A different address needs its own credential. Never paste the publisher key into a browser.
+```mermaid
+flowchart LR
+    Demo["Static demo"] -->|"Watch live opens a new origin"| Browser["Private HTML viewer"]
+    Mac["Godot on the Mac"] -->|"HTTPS snapshots"| Relay["Owner's relay"]
+    Relay -->|"WebSocket or HTTPS"| Browser
+    Mac -->|"Preferred direct Wi-Fi"| Phone["Paired iPhone"]
+    Relay -->|"HTTPS when direct Wi-Fi fails"| Phone
+```
 
-The private workspace preference under `~/.peekpal/skills/` stores the origin and an identifier. macOS Keychain holds the credential. Reopening the same workspace restores it after login, until the service revokes it or you stop sharing. No login item starts. Stop sharing also removes saved access. A paired iPhone learns the destination on its next direct connection. See [Watch away from Wi-Fi](../docs/iphone.md#watch-away-from-wi-fi).
+Keep the Mac awake and PeekPal running. The [iPhone app](../docs/iphone.md#watch-away-from-wi-fi) tries the relay after four seconds without a direct connection. It reads a snapshot about every two seconds while in the foreground and returns to Wi-Fi automatically. **Wi-Fi** and **Relay** beside **LIVE** identify the active connection. Native voice requires the direct link.
 
-The visible Mac viewer sends updates directly over HTTPS. Leave it running in the authorized workspace. Any desktop view works. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage. The private Node relay sets an HttpOnly session cookie.
+### Approve the Mac once
 
-The Mac footer shows **Sites live** or **Relay live** once the server accepts an update. Switching to another folder pauses sharing and requests removal of the last sample. Return to the original folder to resume, or lock the desktop viewer to that project. **Settings → Stop Sites sharing** or **Stop Relay sharing** clears the session authorization and requests deletion. Closing the window stops updates. After 15 seconds without an update, the browser shows **OFFLINE**.
+Codex sets up publishing for the selected workspace. You can leave Settings closed. A running viewer picks up the connection automatically. The private preference under `~/.peekpal/skills/` records the destination, an identifier and your Stop choice. macOS Keychain holds the credentials. Opening the same workspace restores the connection. No login item starts.
+
+**Settings → Relay** shows **Sites live** after the first accepted update. **Stop** requests a clear and keeps sharing off across restarts and credential changes until **Start**. **Advanced → Forget** also deletes the local credentials, including the publishing key. It opens an empty address field. Enter a replacement URL or leave it blank for Codex. Reconnecting a forgotten Site requires authorizing a new publishing key.
+
+If automatic setup is unavailable, use **Advanced**, enter your Site’s HTTPS origin and choose **Connect**. Send **Copy request** to Codex on this Mac and keep Settings open for up to five minutes. Editing the address, closing Settings or choosing **Cancel** cancels the request. The old destination remains active until the replacement is verified and saved.
+
+The visible Mac viewer sends updates directly over HTTPS. Leave it running in the authorized workspace. Any desktop view works. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage.
+
+Switching folders pauses an active feed and requests removal of the last sample. Return to the original folder to resume, or lock the viewer to that project. Closing the window stops updates. After 15 seconds without an update, the browser shows **OFFLINE**.
 
 **LIVE** means the reader is available. Standing by means no active work. **PAUSED** means the reader is unavailable. Each active task or unanswered question keeps its own plane, up to eight planes. A single agent can have two tasks in flight. During standby, a single plane cruises.
 
 ### Headlines and topics
 
+The agent and activity stay fixed on the left and follow the same turn as Godot, even when a different chat supplied the headline. Elapsed time, tokens, thinking tokens and estimated cost scroll only when they exceed the remaining space. Thinking tokens already count toward the total. With reduced motion enabled, swipe the figures to read them.
+
 The current headline comes from the same display snapshot as the iPhone, even without a paired phone. When a local summary is available, the browser shows its headline and up to four topic names. With summaries off, the Mac sends the visible agent update. Tap the headline for its full display text and topic names. While there is no headline, the browser shows activity status. Reopening the page restores the current update. Brief intermediate updates between snapshots may be skipped.
 
 The lettering uses solid WebGL meshes made from fonts available on the viewer. The headline and topics approach along the flight path and scale together to fit the screen. Tap the lettering to open the full text. When several tasks fly, four pulsing dashes mark the plane that spoke the current headline for up to six seconds. A question or another label takes priority. The speaker uses the existing temporary task number.
 
-### Sound effects
+### Audio
 
-Tap the speaker button to hear the Godot engine, wind, start, manual stunt, gust, commit and balloon effects. Sound starts off on each page load and stops when you pause or leave the tab. The live viewer includes no music or spoken audio.
+Tap the speaker in the bottom bar to open the audio controls. Tap it again, tap outside or press Escape to close them. Each starts off on your first visit and turns yellow when selected. The viewer remembers those switches in localStorage for this browser and site. Demo and live choices are separate. If storage is blocked, your choices last for this visit. If the browser blocks autoplay, tap **Tap to resume audio** once for all selected channels. The waveform turns green while a headline plays. Pause the flight or leave the tab to silence playback.
+
+- **Propeller** plays Godot’s engine, wind and event sounds.
+- **Music note** plays Plane’s soundtrack. The private viewer loads tracks on demand and rotates through four sets. One active task selects Working, two or more select Airshow. The offline and Pages demos include a Working track and an Airshow track for formation rolls.
+- **Waveform** plays new spoken headlines in the private viewer. On the Mac, turn on **Read aloud** and choose Kokoro or Qwen. Check that phone voice is unmuted and the voice volume is above zero. Tap the waveform and wait for the next headline. The browser lowers music and effects while a line plays.
+
+While a browser listens, the Mac sends the relay up to 2.5 seconds of audio at a time for the displayed headline. These chunks can contain private replies. Listening permission expires within 12 seconds of the last request. The browser skips lines already in progress when it joins or reconnects.
 
 ### How the planes react
 
@@ -61,19 +92,25 @@ Tap a plane for a stunt. Tap again while it flies to queue another. On the third
 
 ### Privacy and authorization
 
-Each relay supports one active Mac feed. Keep the Site owner-only. The desktop viewer uses its existing reader, including its Git worktree and account checks. It sends reader availability, agent and tool categories, counts of active tasks, pending questions, starts and endings, questions asked and cleared, tool starts and completions, successful edits, failures, model replies, follow-ups and commits, a random run ID and a sequence number. The headline and topic names can reveal agent replies and private project details. User messages, tool labels, command arguments, project paths, topic evidence and account IDs are never added as separate fields. The Worker overwrites one D1 row. A five-second heartbeat keeps it current. Each sample includes up to eight temporary task numbers and the latest 32 ordered event types, categories and stunt cues. Original session IDs stay on the Mac. The browser starts at the current position when opening or reconnecting. It can miss earlier events after a gap of more than 32 events. Like the native view, each plane queues one follow-up maneuver and gives a loop priority. After 15 seconds the API hides the stale row and accepts a new run. A restarted viewer retries while the previous run expires.
+Godot publishes one workspace through its existing Codex and Claude Code reader. The same workspace and account checks apply. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
+
+- **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser can also receive short clips of spoken replies. Treat the relay and its backups as private.
+- **Identifiers.** Original chat IDs, account IDs and project paths stay on the Mac. The feed uses a random run ID, a sequence number and up to eight temporary task numbers. Typed messages, tool arguments and topic evidence are excluded as separate fields. Displayed text can still disclose project details.
+- **Continuity.** The relay keeps one current snapshot with up to 32 recent animation cues. Reconnecting starts at the current flight. Older actions can be missed. The Mac refreshes an unchanged snapshot every five seconds. After 15 seconds of silence, the API hides it and a new publisher can take over. On Sites the stale D1 row may remain until cleared or overwritten.
 
 ### Private Sites deployment
 
-Create an owner-private Worker Site with a new project ID and the D1 binding `"d1": "DB"`. From `web/relay/`, copy `build.mjs`, `public/plane.html`, `src/schema.mjs`, `src/worker.mjs` and `drizzle/` into its checkout, preserving those paths. Build there with `node build.mjs --push` and publish privately. Sites uses its own sign-in and database. Its Worker reads D1 during each bounded WebSocket subscription and pushes changes to the browser. The browser renews the connection and falls back to HTTP when an upgrade fails. Keep the Node server and local authorization helper out of that checkout.
+Use the [private Sites runbook for Codex](relay/SITES.md) for a new installation or to reconnect an existing Site.
 
-Ask Codex to authorize the specific workspace and Site. Verify the sole owner and exact live URL with Sites get_site. Run `/bin/sh /path/to/web/relay/authorize.sh https://YOUR-SITE.YOUR-ACCOUNT.chatgpt.site` from that folder in a TTY. Send only that Site’s existing service token on hidden stdin followed by a newline. Never save or display the token. Reopen PeekPal for that workspace. This helper starts a temporary session lasting up to 24 hours or until a reboot or stop. To keep it, choose **Settings → Relay → Save and connect** on the Mac. A remembered destination takes precedence. Stop it before running the helper for another server.
+> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+
+Browser viewers sign in with the owning ChatGPT account. The Site requires a separate publishing key for every write. The iPhone receives a Site-wide viewing token after the Worker confirms the guard. Use a dedicated Site, rotate that token if the phone is lost and repeat the handoff on trusted devices.
 
 ## Development
 
-The [viewer](viewer/src/) and [relay](relay/src/) each have their own package, lockfile and tests. Edit the HTML template in `viewer/src/page.html` and the rendering entry point in `viewer/src/flight.js`. The browser and server use the same packet validation in `relay/src/schema.mjs`. The Node CLI stays at `relay/server.mjs`. Only authenticated requests can retrieve the live page through the relay. Keep its `public/` directory behind the relay.
+The [viewer](viewer/src/) and [relay](relay/src/) each have their own package, lockfile and tests. Edit the HTML template in `viewer/src/page.html` and the rendering entry point in `viewer/src/flight.js`. The browser and server use the same packet validation in `relay/src/schema.mjs`. [Technical notes for self-hosting](relay/README.md) cover the Node CLI, SQLite, owner approval and browser pairing. Only authenticated requests can retrieve the live page through the relay. Keep its `public/` directory behind the relay.
 
-Run these commands from the repository root after installing the viewer dependencies.
+From the repository root, run `npm ci --prefix web/viewer` once. Choose a build below. The offline HTML and Pages builds use the checked-in assets.
 
 | Build | Command | Generated file |
 | --- | --- | --- |
@@ -81,4 +118,4 @@ Run these commands from the repository root after installing the viewer dependen
 | Public demo | `npm run build:pages` | `web/dist/pages/index.html` |
 | Private viewer | `npm --prefix web/viewer run build:live` | `web/relay/public/plane.html` |
 
-For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. Run `npm ci --prefix web/viewer`, `npm ci --prefix web/relay`, `npm --prefix web/viewer run build:live` and `npm run test:web`. Only the live build needs Godot and FFmpeg. Rebuild and commit the live HTML when changing rendering, transports or embedded assets so Node hosts can run without the viewer build tools.
+For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. Run `npm ci --prefix web/viewer`, `npm ci --prefix web/relay`, `npm --prefix web/viewer run build:live` and `npm run test:web`. Only the live build needs Godot and FFmpeg. The live build also refreshes `web/viewer/cues.json` and the 12 MP3s in `web/relay/public/music/` from the Godot project. Commit these assets with the live HTML so static builds and relay hosts can run without the capture tools.

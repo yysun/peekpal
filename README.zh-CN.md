@@ -6,6 +6,8 @@
 
 在副屏上跟进编程助手的工作。你可以切换四种视图，回放错过的进展，也可以听本地模型用普通话或英语解说最新变化。
 
+**在浏览器中观看。** 用另一台设备[体验 HTML 演示或实时查看 Mac 上的动态](#远程观看)。
+
 **在 iPhone 上观看。** [将 iPhone 与 Mac 配对](docs/iphone.md)，即可通过 Wi-Fi 实时观看 Plane 画面，还能[亲自驾驶飞机](#在-iphone-上驾驶)。需要用 Xcode [自行构建应用](docs/iphone.md#developer-setup)。
 
 [快速上手](#快速上手) · [在编程助手中使用](#在编程助手中使用) · [Ollama 摘要与 TTS 朗读](#ollama-摘要与-tts-朗读)
@@ -49,6 +51,24 @@ npx "github:yysun/peekpal#semver:*"
 
 屏幕顶部显示哪个助手正在工作、正在做什么。在 Plane 视图中，助手打开[提问表单](docs/guide.md#questions-in-plane)时，对应的飞机上方会出现一个跳动的金色 **?**。填完表单或在同一对话中发送消息，问号就会消失。
 
+## 远程观看
+
+[Three.js 查看器](web/README.md)可以在支持 WebGL 2 的浏览器里运行 Plane。[离线 HTML 演示](web/README.md#development)使用示例数据。在[公开演示页](web/README.md#public-pages-demo)选择 **Watch live**，即可打开自己的私有中继。也可以直接收藏中继网址。
+
+在要共享的工作区打开 PeekPal。保持 Mac 唤醒，让 PeekPal 继续运行。
+
+**发布前试用**：`4.2.0` 还没有 Relay 选项卡。请使用 Node.js 22.13 或更高版本，在包含此功能的仓库根目录运行 `npm run dev:godot -- --project /path/to/workspace`，将路径替换为要共享的工作区。
+
+在这台 Mac 的同一工作区中，[请 Codex 完成一次设置](web/relay/SITES.md)。
+
+> 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台 Mac 的当前工作区。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
+
+看到 **Sites live** 后，打开 Codex 提供的链接，用自己的 ChatGPT 账号登录。若要在应用中观看，请让[已配对的 iPhone](docs/iphone.md#watch-away-from-wi-fi) 先通过 Wi-Fi 直连一次。应用会在 **LIVE · Wi-Fi** 和 **LIVE · Relay** 之间自动切换。轻点天空即可显示设置齿轮，五秒后自动隐藏。
+
+在 **Settings → Relay** 中查看状态。**Stop** 保留连接并暂停共享，重启后仍会暂停，直到选择 **Start**。**Advanced → Forget** 会移除保存的连接并显示空白地址栏。可以输入另一个 Site 的网址，也可以留空，让 Codex 重新连接。
+
+[私有 HTML 查看器](web/README.md#audio)将代理名称和当前活动固定在左侧。右侧的耗时、令牌用量和预估费用仅在空间不足时自动滚动。轻点底部的扬声器可打开音频选项，浏览器会记住你的选择。音效、音乐和标题朗读首次访问时均关闭。轻点波形图标即可收听 Kokoro 或 Qwen 朗读的新标题。Mac 上的手机语音静音设置同样有效。
+
 ## 在 iPhone 上驾驶
 
 助手工作时，你可以亲自操控飞机。不连接 Mac 也能离线飞行。横握手机，保持平稳约一秒，当前角度就会成为平飞基准。屏幕顶部的薄荷绿色小机翼会跟着手机倾斜，恢复平飞时消失。
@@ -87,9 +107,9 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段、活动统计和上一次的摘要。PeekPal 不会为生成摘要而读取 README。[iPhone 共享](docs/guide.md#iphone)默认关闭。手机会在实时动态旁显示已配对的文件夹名称。重新打开该文件夹时会自动恢复共享。
 
-[在浏览器中观看 Plane](web/README.md)。公开演示使用示例数据。选择 **Watch live** 打开自己的私有 HTTPS 中继，在那里完成浏览器配对。可以[用 Node.js 和 SQLite 自行部署](web/relay/README.md)，也可以使用私有 Sites 站点。Mac 仅在授权后才会共享。活动、当前标题和主题名称可能包含项目隐私信息。选择 **Settings → Stop Relay sharing** 或 **Stop Sites sharing** 即可断开。
+中继共享默认关闭。[活动、用量、标题和主题](web/README.md#privacy-and-authorization)可能透露项目隐私。浏览器收听时，中继还会收到标题朗读的短音频片段。**Stop** 会请求站点清除当前动态。**Forget** 还会移除 Mac 上这个工作区的凭据。**Forget address** 只会清除演示页记住的网址。
 
-在 Mac 的 **Settings → Relay** 中保存当前工作区的中继地址，发布凭据保存在 macOS 钥匙串。重启后打开 PeekPal 即可自动重连。[已配对的 iPhone](docs/iphone.md#watch-away-from-wi-fi) 通过 Wi-Fi 接收地址。离开本地网络时，私有 Sites 提供 **Open relay** 按钮，自托管中继则会在应用内自动连接。浏览器的 **Watch live** 只记住地址，选择 **Forget address** 即可清除。
+发布密钥保留在 Mac 上。iPhone 会将 Sites 服务令牌保存在 iOS 钥匙串中。该令牌可以读取整个站点。**如果手机丢失，请轮换 Sites 服务令牌。**
 
 ## 更多文档
 

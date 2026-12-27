@@ -1,20 +1,49 @@
-# PeekPal Relay
+# Technical notes for the self-hosted PeekPal relay
 
 Host one private Plane feed for your Mac. The self-hosted version runs on Node.js 22.13 or newer with built-in SQLite and the `ws` package. Use one server process and a persistent local disk. No Cloudflare account, external database, Godot installation or build tools are needed on the server.
 
+This guide covers the **self-hosted Node server**. For a ChatGPT Site, follow [private Sites deployment](../README.md#private-sites-deployment). Both serve the same [HTML viewer](../README.md), so the public demo is optional.
+
+## Cloud hosting
+
+1. Deploy **one instance** of `web/relay/` as a Node web service. If you use the cloud source archive, extract it and use the folder containing `server.mjs`. Set the build command to `npm ci --ignore-scripts --omit=dev` and the start command to `node server.mjs`. The viewer is included.
+2. Assign a dedicated HTTPS address and mount a writable **persistent disk** at `/data`. Forward the original Host, Origin and WebSocket upgrade headers through the HTTPS proxy. Keep the backend port private. Your host must retain the disk across restarts and deployments.
+3. Set the following environment variables. Substitute the actual public origin without a trailing slash and your disk path. Use the provider’s assigned `PORT` if available. Otherwise route traffic to port 8787. Leave `PEEKPAL_APPROVE` unset for now.
+
+   ```dotenv
+   HOST=0.0.0.0
+   PEEKPAL_ORIGIN=https://relay.example.org
+   PEEKPAL_DB=/data/peekpal.sqlite
+   ```
+
+4. Start the service and open the HTTPS address in a fresh browser. **Pair this browser** confirms the viewer is reachable. Approve the Mac before attempting browser pairing.
+
+## Approve the Mac on the server
+
+In the workspace on your Mac, open **Settings → Relay → Advanced**, enter that HTTPS origin and choose **Connect**. Keep Settings open. Within five minutes, approve the code shown on your own Mac using either method.
+
+- **Cloud dashboard** — For the first Mac, choose **Copy code** and set `PEEKPAL_APPROVE` to just that value. Restart on the same disk. Once **Relay live** appears you can remove this setting. A consumed or expired value grants nothing. To load a local `.env`, use `node --env-file=.env server.mjs`.
+- **Shell** — Run the displayed command, for example `node server.mjs approve A12B-34CD-56EF`, in the relay directory with the same `PEEKPAL_DB`. For Docker use `docker exec peekpal node server.mjs approve A12B-34CD-56EF` with your actual code.
+
+Keychain restores access when you reopen this workspace. If a restart takes too long, request a fresh code. An unknown request can also mean the service and command used different databases. Rate-limit `/api/publisher/request` at the proxy on exposed hosts.
+
+**Recovery.** Replacing a publisher requires shell access. Append `--replace` to the approval command only to authorize a replacement, including after a successful claim that Keychain failed to save. The previous key and any unused browser code stop working and the feed clears when the new Mac claims approval. The legacy `publisher` command rotates the key immediately.
+
+## Pair a browser
+
+1. Once **Relay live** appears on your Mac, choose **Settings → Relay → Advanced → Pair browser**.
+2. Open the same HTTPS address in the browser. Enter the displayed browser code there. The approval code from initial Mac setup serves a different purpose.
+3. The browser receives a read-only session for 30 days. For another browser, request a fresh code. Each code works once for five minutes. A new code replaces the previous unused one.
+
+An approved Mac can invite viewers. Only share codes with people who should see this relay’s activity. Hiding the code on the Mac does not revoke it. To revoke all browser sessions and unused codes, run `node server.mjs forget` on the server with the same database. Existing sessions survive publisher changes, so revoke them before changing who should see the feed.
+
+For older servers or terminal use, `node server.mjs pair` still issues a browser code. Never run `publisher` to add a browser. An already paired iPhone learns viewing access on its [next direct Wi-Fi connection](../../docs/iphone.md#watch-away-from-wi-fi). **Forget iPhone** withdraws the phone grant on the next published update.
+
 ## Try it on the Mac
 
-From this directory in the repository, run `npm ci --ignore-scripts` and then `node server.mjs`. If you unpacked the release archive, enter its `package` directory and run `node server.mjs` directly. The archive includes the viewer and its runtime dependency.
+For a loopback-only trial, run `npm ci --ignore-scripts` and `node server.mjs` from this directory. If using the bundled npm archive, run `node server.mjs` directly in its `package` directory. Visit [the local viewer](http://127.0.0.1:8787) and run `node server.mjs pair` in another terminal in that directory. An idle relay shows **Waiting for Mac**.
 
-Open [the local viewer](http://127.0.0.1:8787). In another terminal in the same directory, run the following and type the returned code into the viewer.
-
-```sh
-node server.mjs pair
-```
-
-The code is valid once for five minutes. Generating a new code replaces the previous unused code. Each paired browser gets a 30-day, read-only session. Use `node server.mjs forget` to revoke all browsers and pending codes. An idle relay shows **Waiting for Mac**.
-
-## Connect the desktop viewer
+## Temporary loopback test
 
 Use a Mac running the PeekPal desktop code that supports self-hosting. From the relay directory on that Mac, set the workspace to the exact folder you want to share.
 
@@ -24,9 +53,9 @@ workspace="$HOME/Projects/example"
 node server.mjs publisher | (cd "$workspace" && /bin/sh "$relay/authorize.sh" http://127.0.0.1:8787)
 ```
 
-The publisher command creates a new key and invalidates the previous publisher. Pipe it directly to the Mac. Keep it out of URLs, shell arguments and browser code. Only a digest is kept in SQLite. The shell helper uses a private, in-memory Git credential cache for up to 24 hours. Loopback HTTP is for temporary local tests. For remote access use HTTPS and **Settings → Relay → Save and connect** on the Mac to persist a publisher key in Keychain. Stop an existing remembered connection before using the temporary helper.
+The publisher command creates a new key and invalidates the previous publisher. Pipe it directly to the Mac. Keep it out of URLs, shell arguments and browser code. Only a digest is kept in SQLite. The shell helper uses a private, in-memory Git credential cache for up to 24 hours. Loopback HTTP is for temporary local tests. For remote use follow the approval steps above. Stop an existing remembered connection before using the temporary helper.
 
-Open or reopen PeekPal for that workspace. Look for **Relay live**. Use **Settings → Stop Relay sharing** before switching servers. A workspace uses one destination at a time. Switching folders pauses sharing. Returning resumes it. This is separate from native iPhone pairing.
+Open or reopen PeekPal for that workspace. Look for **Relay live**. **Settings → Relay → Stop** ends this temporary grant. For a saved connection, **Stop** pauses across restarts until **Start**. Use **Advanced → Forget** to remove it and enter a replacement URL. A forgotten publisher needs fresh approval with `--replace` if the server still has its old key. A workspace uses one destination at a time. Switching folders pauses sharing. Returning resumes it. This is separate from native iPhone pairing.
 
 ## Reach the relay from a phone
 
@@ -48,12 +77,7 @@ relay.example.org {
 }
 ```
 
-From the workspace on the Mac, use the same database for both admin commands. Replace the SSH host and paths with your own. Enter the output of the second command at your relay URL in the phone browser.
-
-```sh
-ssh myserver 'cd /srv/peekpal && node server.mjs publisher' | /bin/sh /path/to/relay/authorize.sh https://relay.example.org
-ssh myserver 'cd /srv/peekpal && node server.mjs pair'
-```
+[Approve the Mac](#approve-the-mac-on-the-server), then pair each browser on the private viewer. Connect the native iPhone directly over Wi-Fi after setup or key rotation. It will [switch to the relay automatically](../../docs/iphone.md#watch-away-from-wi-fi).
 
 The default database is `data/peekpal.sqlite` relative to the working directory. Set `PEEKPAL_DB` consistently for the server and CLI if you change it. `HOST` and `PORT` default to `127.0.0.1` and `8787`. Only the local loopback setup accepts plain HTTP from Godot.
 
@@ -63,14 +87,15 @@ The default database is `data/peekpal.sqlite` relative to the working directory.
 docker build -t peekpal-relay .
 docker run -d --name peekpal -p 127.0.0.1:8787:8787 \
   -v peekpal-data:/data -e PEEKPAL_ORIGIN=https://relay.example.org peekpal-relay
-docker exec peekpal node server.mjs pair
 ```
 
-Run `docker exec peekpal node server.mjs publisher` through the same private pipe to the Mac. Use a reverse proxy as above. Do not expose the internal HTTP port publicly.
+Use the Docker approval command and a reverse proxy as above. Do not expose the internal HTTP port publicly.
 
 ## Data and lifecycle
 
 Godot posts filtered snapshots to `/api/flight` using a publisher bearer key. Browsers receive the current snapshot on `/api/stream` and subsequent changes over a same-origin WebSocket. If the network blocks the upgrade, the browser falls back to authenticated HTTP reads and periodically retries. Slow clients reconnect to the latest state.
+
+Paired browsers load music from `/music/0` through `/music/11` on demand. While spoken headlines are enabled, the viewer switches to authenticated HTTP reads with an audio cursor. The Mac can then include up to five half-second audio chunks in the current SQLite snapshot. Ordinary WebSocket updates and older feeds omit audio. Muting restores the WebSocket. The Mac stops sending audio within 12 seconds of the last listener request.
 
 A paired native iPhone gets separate read-only access when sharing is enabled. The Mac sends the phone key only to the paired phone, and its digest with authenticated updates to Node. The running relay accepts the phone key only for a matching live snapshot. Restarting the relay discards this grant until the Mac updates it. **Forget iPhone** or stopping iPhone sharing on the Mac revokes access on the next update. The CLI `forget` command clears browser sessions and pending pairing codes.
 

@@ -6,6 +6,8 @@
 
 Watch your agents on a second screen. Choose from four views, replay missed updates, or listen to a local model narrate changes in your language (English or Mandarin).
 
+**Watch in a browser.** [Try the HTML demo or watch your Mac live](#watch-away-from-your-mac) from another device.
+
 **Watch on iPhone.** [Pair your iPhone with your Mac](docs/iphone.md) to watch Plane live over Wi-Fi, and [fly the plane yourself](#fly-on-iphone). You’ll need Xcode to [build the app](docs/iphone.md#developer-setup).
 
 [Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Ollama summaries and TTS](#ollama-summaries-and-tts)
@@ -49,6 +51,24 @@ To switch the open window to Kart, ask it to run `npx "github:yysun/peekpal#semv
 
 The top line shows who’s working and what they’re doing. When an agent opens a [question form](docs/guide.md#questions-in-plane), a gold **?** pulses above its plane. Answer the form or send a message in that chat to clear it.
 
+## Watch away from your Mac
+
+The [Three.js viewer](web/README.md) runs Plane in a WebGL 2 browser. Open the [offline HTML demo](web/README.md#development) for sample activity. On the [public demo](web/README.md#public-pages-demo), **Watch live** opens your own private relay. You can also bookmark the relay directly.
+
+Open PeekPal in the workspace you want to share. Keep it running and the Mac awake.
+
+**Until the next release**, the `4.2.0` tag lacks the Relay tab. To try it now with Node.js 22.13 or newer, run `npm run dev:godot -- --project /path/to/workspace` from a checkout containing this feature instead of launching the tagged build.
+
+In that workspace on your Mac, [ask Codex](web/relay/SITES.md) once.
+
+> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+
+When **Sites live** appears, open the link from Codex and sign in with your ChatGPT account. To watch in the app, [connect your paired iPhone](docs/iphone.md#watch-away-from-wi-fi) once over Wi-Fi. It switches between **LIVE · Wi-Fi** and **LIVE · Relay** automatically. Tap the sky to show the gear for five seconds.
+
+**Settings → Relay** shows the status. **Stop** keeps the connection and pauses sharing across restarts until you choose **Start**. **Advanced → Forget** removes the saved connection and opens a blank address field. You can enter another Site or leave it blank and ask Codex to reconnect.
+
+The [private HTML viewer](web/README.md#audio) keeps the agent and activity fixed on the left. Elapsed time, token counts and estimated cost scroll only when space runs out. Tap the speaker in the bottom bar to change audio settings. The browser remembers your choices. Effects, music and spoken headlines start off. Tap the waveform to hear new Kokoro or Qwen headlines. The Mac’s phone voice mute setting applies.
+
 ## Fly on iPhone
 
 Take the controls while your agents work, or fly offline without a Mac. Hold the phone steady in landscape for about a second to set the neutral angle. Small mint wings at the top bank with the phone and disappear when you level out.
@@ -87,9 +107,9 @@ By default, PeekPal checks local chats across projects for new turns. Lock the w
 
 [Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. Sharing resumes when you reopen that folder.
 
-[Watch Plane in a browser](web/README.md). The public demo uses sample activity. **Watch live** opens your private HTTPS relay, where you pair the browser. You can [self-host with Node.js and SQLite](web/relay/README.md) or use a private Site. Sharing is off until you authorize the Mac. The live feed includes activity, the current headline and topic names, which can reveal private work. Use **Settings → Stop Relay sharing** or **Stop Sites sharing** to disconnect.
+Relay sharing is opt-in. [Activity, usage, headlines and topics](web/README.md#privacy-and-authorization) can reveal private work. When a browser listens, short clips of the spoken headline also reach the relay. **Stop** requests that the Site clear the feed. **Forget** also removes this workspace’s credentials from the Mac. **Forget address** only clears the demo’s saved destination.
 
-**Settings → Relay** on Mac saves the address and publisher authorization for this workspace in a private preference and macOS Keychain. Reopen PeekPal after a restart to reconnect. The [paired iPhone](docs/iphone.md#watch-away-from-wi-fi) learns the address over Wi-Fi. Away from the Mac it offers **Open relay** for a private Site or automatically reads a self-hosted feed. **Watch live** remembers the address in this browser. Choose **Forget address** to clear it.
+The Mac keeps the publishing key. The iPhone stores the Sites service token in iOS Keychain. That token can read the whole Site. **If the phone is lost, rotate the Sites token.**
 
 ## Further documentation
 
