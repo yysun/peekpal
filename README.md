@@ -26,11 +26,19 @@ PeekPal [switches projects automatically](docs/guide.md#follow-projects) when yo
 
 ## Voice and summaries
 
-Turn on **Settings → Voice → Play on this Mac** to [hear updates](docs/guide.md#spoken-headlines) in English or Mandarin. For shorter updates, ask Codex to set up Ollama.
+Turn on **Settings → Voice → Play on this Mac** to [hear updates](docs/guide.md#spoken-headlines) in English or Mandarin.
+
+**Qwen TTS** runs locally on Macs with Apple silicon. The model download is about 2 GB. To [set up Qwen](docs/guide.md#qwen-tts), send this request to Codex.
+
+> Set up Qwen TTS for PeekPal on this Mac. Follow the Qwen TTS section in `docs/guide.md` in the GitHub repository `yysun/peekpal`. Use the exact model version linked there and verify the installation.
+
+Restart PeekPal, select **Settings → Voice → Engine → Qwen**, then pick an English or Mandarin voice to hear a sample.
+
+**Ollama summaries** shorten the updates before PeekPal reads them aloud. To set up Ollama, ask Codex for help.
 
 > Set up local summaries for PeekPal on this Mac. Reuse an installed Ollama model if available. Follow `yysun/peekpal/docs/guide.md` on GitHub.
 
-Choose the model under [Settings → Headlines → Headline source](docs/guide.md#local-headlines). PeekPal will read the summaries aloud.
+Choose the model under [Settings → Headlines → Headline source](docs/guide.md#local-headlines).
 
 ## Watch on iPhone
 

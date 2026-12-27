@@ -26,11 +26,19 @@ npx github:yysun/peekpal
 
 ## 语音和摘要
 
-打开 **Settings → Voice → Play on this Mac**，用普通话或英语[收听进展](docs/guide.md#spoken-headlines)。想听简短的摘要，可以请 Codex 帮你在本机设置 Ollama。
+打开 **Settings → Voice → Play on this Mac**，用普通话或英语[收听进展](docs/guide.md#spoken-headlines)。
+
+**Qwen TTS** 可以在搭载 Apple 芯片的 Mac 上本地运行，需下载约 2 GB 的模型。把下面这段话发给 Codex 即可开始[配置 Qwen](docs/guide.md#qwen-tts)。
+
+> 请在这台 Mac 上为 PeekPal 配置 Qwen TTS。按 GitHub 仓库 `yysun/peekpal` 中 `docs/guide.md` 的 Qwen TTS 一节操作，使用文中链接指定的模型版本，并验证安装结果。
+
+重启 PeekPal，在 **Settings → Voice → Engine** 中选择 **Qwen**，再选一个普通话或英语音色试听。
+
+**Ollama 摘要**可以让 PeekPal 先概括进展再朗读。把下面这段话发给 Codex 即可开始配置。
 
 > 请帮我在这台 Mac 上设置 Ollama，让 PeekPal 生成摘要。优先使用已安装的模型。按 GitHub 仓库 `yysun/peekpal` 中的 `docs/guide.md` 操作。
 
-在 [Settings → Headlines → Headline source](docs/guide.md#local-headlines) 中选好模型，PeekPal 就会朗读摘要。
+在 [Settings → Headlines → Headline source](docs/guide.md#local-headlines) 中选择模型即可。
 
 ## 用 iPhone 观看
 

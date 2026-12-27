@@ -104,7 +104,14 @@ The first requested line or voice sample starts a local Kokoro or Qwen server. A
 
 For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.
 
-For the optional Qwen setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/qwen/venv` with `mlx-audio[tts]==0.6.13`. Put all files of [mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit/tree/049ef77fe8816b536193c0c25f9a214d17921282), about 2 GB, in `~/.local/share/peekpal/qwen/model`. Keep its `speech_tokenizer` folder. Restart PeekPal.
+#### Qwen TTS
+
+On a Mac with Apple silicon, install the voice engine and model locally.
+
+1. Create a Python 3.12 virtual environment at `~/.local/share/peekpal/qwen/venv` and install `mlx-audio[tts]==0.6.13` in it.
+2. Download all files from the linked revision of [mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit/tree/049ef77fe8816b536193c0c25f9a214d17921282) (about 2 GB) into `~/.local/share/peekpal/qwen/model`. Keep the `speech_tokenizer` folder inside `model`.
+3. Restart PeekPal. In **Settings → Voice**, turn on **Play on this Mac** and set **Engine** to **Qwen**.
+4. Choose a voice under **English** or **Mandarin** to hear a sample. The first sample can take a few seconds while the model loads.
 
 ## Setup
 
