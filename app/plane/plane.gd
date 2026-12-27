@@ -75,9 +75,15 @@ var tool := preload("res://common/tool_label.gd").new()
 var font: Font
 const Solid := preload("res://common/solid_text.gd")
 var tool_text := Solid.new()
+var question := Solid.new()
+var question_age := 0.0
 var heard := "" # The last message of its agent.
 
 func write() -> void:
+	question.layers = Solid.TEXT_LAYER
+	question.tall = 0.88
+	question.paint(Color(1.0, 0.82, 0.20), Color(0.34, 0.17, 0.05))
+	add_child(question)
 	var under := Node3D.new(); add_child(under); tool_text.lift = -1.3; under.add_child(tool_text) # Its own node, apart from the labels above.
 	tool_text.layers = Solid.TEXT_LAYER
 	tool_text.font = font; tool_text.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); tool_text.fit(0.35, 10.0, VERTICAL_ALIGNMENT_TOP)
@@ -87,7 +93,25 @@ func hear(text: String) -> bool:
 	if text == "" or text == heard: return false
 	heard = text; return true
 
-func quiet() -> void: heard = ""; tool.clear(); signs(0.0)
+func quiet() -> void: heard = ""; tool.clear(); signs(0.0); asking(false, 0.0)
+
+# Keep the question outside the two temporary label slots. Pulse in size, never to invisible.
+func asking(open: bool, d: float) -> void:
+	if not open:
+		question_age = 0.0
+		question.text = ""
+		question.over = null
+		return
+	question.over = body
+	question_age += d
+	var age := question_age
+	question.text = "?" if age < 0.175 or age >= 1.25 else "??" if age < 0.35 else "???"
+	var pulse := sin(maxf(0.0, age - 1.25) * TAU / 1.6)
+	question.scale = Vector3.ONE * (1.0 + 0.12 * pulse)
+	question.lift = 2.1
+	for label in get_children():
+		if label is Solid and label != question and label.visible and not label.is_queued_for_deletion():
+			question.lift = maxf(question.lift, label.lift + (1.4 if label.side == VERTICAL_ALIGNMENT_BOTTOM else 0.9))
 
 func signs(d: float) -> void:
 	tool.step(d, turn == null)

@@ -54,7 +54,7 @@ func paper() -> Mesh: return earth.box(Vector3(0.30, 0.05, 0.20))
 
 # A small label in solid letters that travels above a plane and fades. At most two show at once, and one that stays longer keeps the upper row.
 func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8, bounce := true) -> Solid:
-	var rows: Array = plane.get_children().filter(func(n): return n is Solid and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
+	var rows: Array = plane.get_children().filter(func(n): return n is Solid and n != plane.question and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
 	for other in rows: if other != upper: other.queue_free()
 	if upper != null: upper.lift = 2.75
 	var l := Solid.new(); l.layers = Solid.TEXT_LAYER; l.font = bold; l.tall = 0.53; l.text = text; l.paint(c, Color(0.16, 0.20, 0.46) if edge == INK else edge)

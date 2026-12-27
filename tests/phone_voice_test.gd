@@ -263,8 +263,22 @@ func run() -> void:
 			assert(line.text.begins_with("peekpal · " + app.capitalize() + " is "))
 			assert(line.material.get_shader_parameter("sweep") == 1.0)
 			assert(line.get_minimum_size().x * line.scale.x <= phone.view.act.header_room + 0.1)
+			var question := {"app":app,"turn":turn,"text":"Never send this"}
+			mac.forward("question.asked", question)
+			await until(func(): return not phone.view.act.questions.is_empty())
+			var mark: Dictionary = phone.view.act.questions.values()[0]
+			assert(mark.size() == 2 and mark.app == app and mark.turn != turn)
+			assert(phone.view.pilot(mark.turn).question.visible)
 			mac.forward("turn.finished", {"app":app, "turn":turn, "outcome":"completed"})
 			await until(func(): return phone.view.act.turns.is_empty() and phone.view.act.status.text == "peekpal")
+			assert(phone.view.pilot(mark.turn).question.visible)
+			if app == "codex" and cost[0] == null:
+				await connect_phone()
+				await until(func(): return not phone.view.act.questions.is_empty())
+				assert(phone.view.act.turns.is_empty())
+			mac.forward("question.cleared", question)
+			await until(func(): return phone.view.act.questions.is_empty())
+			assert(phone.view.act.turns.is_empty() and not mac.filter.turns.has(turn))
 
 	# Opened again, the phone starts with a plane in the color of the agent that worked last.
 	for app in ["codex", "claude"]:

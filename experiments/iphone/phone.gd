@@ -412,7 +412,7 @@ func connect_pinned(now: int) -> void:
 	socket = WebSocketPeer.new()
 	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.PROJECT_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.QUESTION_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
 	if probe == null:

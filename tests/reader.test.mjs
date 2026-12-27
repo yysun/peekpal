@@ -405,3 +405,61 @@ test('tools carry a short label and plans their steps, for any view', async t =>
     ['Mix done', 'Paint current', 'Dry waiting'], ['Mix done', 'Paint done', 'Dry current'], ['Mix current', 'Paint done', 'Dry done'], ['Mix done', 'Paint done', 'Dry done']])
   assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
 })
+
+test('explicit questions stay open through work and clear only on matching replies', async t => {
+  const home = storyHome(t), { chat, user, event, agent, claudeChat, claudeUser, claudeRow, project } = home
+  const item = payload => JSON.stringify({ type: 'response_item', timestamp: new Date().toISOString(), payload }) + '\n'
+  const name = 'request_user_input_async'
+  const ask = (call_id, count = 1) => item({ type: 'function_call', name, call_id, status: 'completed',
+    arguments: JSON.stringify({ questions: Array(count).fill({ question: 'Private question?' }) }) })
+  const reply = (id, index) => {
+    const answers = [{ questionItemId: JSON.stringify([name, id, index]), question: 'Private question?', answer: 'Private answer' }]
+    const text = '<send_user_message_question_reply>\n' + JSON.stringify(answers) + '\n</send_user_message_question_reply>\n'
+    const content = [{ type: 'input_text', text }]
+    return item({ type: 'message', role: 'user', content }) +
+      event('item_completed', { item: { id: id + index, type: 'UserMessage', content } })
+  }
+  const form = event('item_completed', { item: { type: 'AgentMessage', id: 'pending', delivery: 'async', phase: 'final_answer',
+    questions: [{ title: 'Private question?' }, { title: 'Private question?' }], content: [] } })
+  const cx = chat(user('go') + ask('pending', 2) + form + item({ type: 'function_call_output', call_id: 'pending', output: '{"accepted":true}' }))
+  const tool = { type: 'tool_use', id: 'other', name: 'AskUserQuestion', input: { questions: [{ question: 'Private question?' }] } }
+  const cl = claudeChat(claudeUser('go') + claudeRow('assistant', [tool], {}, { stop_reason: 'tool_use' }), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const result = id => claudeRow('user', [{ type: 'tool_result', tool_use_id: id, content: 'Private answer' }])
+  const r = reader(t, home, '--replay=1')
+  const pending = app => r.until((n, d) => n === 'question.asked' && d.app === app, app + ' question')
+  const codex = await pending('codex'), claude = await pending('claude')
+  const rows = await r.until(n => n === 'replay', 'replay')
+  assert.equal(rows.filter(x => x.event === 'question.asked').length, 2)
+  assert.deepEqual(Object.keys(codex).sort(), ['app', 'session', 'turn'])
+  cx.append(command(event, 'run') + user('update') + reply('other', 0) + reply('pending', 0) + agent('Still working?','final_answer') + event('task_complete'))
+  cl.append(result('pending') + claudeRow('assistant', [{ type: 'text', text: 'Checking' }], {}, { stop_reason: 'tool_use' }))
+  await r.until(n => n === 'turn.finished', 'completed work')
+  await r.until((n,d) => n === 'headline' && d.includes('Checking'), 'Claude update')
+  const cleared = () => r.seen().filter(([n]) => n === 'question.cleared').map(([,d]) => d)
+  assert.deepEqual(cleared(), [])
+  cl.append(result('other'))
+  await r.until(n => n === 'question.cleared', 'Claude reply')
+  assert.deepEqual(cleared(), [claude])
+  cx.append(reply('pending', 1))
+  await r.until((n,d) => n === 'question.cleared' && d.app === 'codex', 'late Codex reply')
+  assert.deepEqual(cleared(), [claude, codex])
+  assert.equal(r.seen().filter(([n]) => n === 'question.asked').length, 2)
+  assert.doesNotMatch(r.out(), /Private question|Private answer|SCRIPT ERROR/)
+})
+
+test('cancelled prompts stay in replay and a live cancellation releases the marker', async t => {
+  const home = storyHome(t), { chat, user, event } = home
+  const question = JSON.stringify({ type: 'response_item', timestamp: new Date().toISOString(), payload: {
+    type: 'function_call', name: 'request_user_input_async', call_id: 'prompt', arguments: '{"questions":[{"question":"Where?"}]}'
+  } }) + '\n'
+  const c = chat(user('go') + question + event('turn_aborted'))
+  const r = reader(t, home, '--replay=1')
+  const rows = await r.until(n => n === 'replay', 'history')
+  assert.deepEqual(rows.filter(x => x.event.startsWith('question.')).map(x => x.event), ['question.asked','question.cleared'])
+  assert.equal(r.seen().filter(([n]) => n.startsWith('question.')).length, 0)
+  c.append(event('task_started', { turn_id: 'next' }) + event('item_completed', { turn_id: 'next',
+    item: { type: 'AgentMessage', id: 'form', delivery: 'async', questions: [{ title: 'Where?' }], content: [] } }))
+  const request = await r.until(n => n === 'question.asked', 'request')
+  c.append(event('turn_aborted', { turn_id: 'next' }))
+  assert.deepEqual(await r.until(n => n === 'question.cleared', 'cancel'), request)
+})

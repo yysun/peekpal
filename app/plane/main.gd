@@ -430,7 +430,7 @@ func hire(app: String) -> Node3D:
 		if p.combo == 3: join_in(p, move)
 		whistle = pow(2.0, clampi(p.combo - 1, 0, 6) / 6.0)
 		heard.emit("whoosh"))
-	p.font = thin; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
+	p.font = thin; p.question.font = bold; p.start(earth, app, TINT.get(app, Color(0.85, 0.88, 0.95))); planes.append(p); return p
 
 # The two nearest planes with nothing else to fly copy the first big finish of a chain.
 func join_in(lead: Node3D, move: String) -> void:
@@ -442,18 +442,20 @@ func pilot(id) -> Node3D:
 	for p in planes: if p.turn == id: return p
 	return null
 
-# Every running turn has a plane.
-func crew() -> void:
+# An open question keeps its plane without counting as ongoing work.
+func crew(d := 0.0) -> void:
 	var a := now()
+	var asking: Dictionary = a.questions if a.events else {}
+	var flights: Dictionary = a.turns if asking.is_empty() else a.turns.merged(asking)
 	var assigned := 0
 	for p in planes:
 		if p.turn == null: continue
-		if not a.turns.has(p.turn) or a.clock - a.turns[p.turn].touched > 900.0: p.turn = null
+		if not asking.has(p.turn) and (not a.turns.has(p.turn) or a.clock - a.turns[p.turn].touched > 900.0): p.turn = null
 		else: assigned += 1
-	for id in a.turns:
+	for id in flights:
 		if assigned >= MOST: break
-		var t: Dictionary = a.turns[id]
-		if a.clock - t.touched > 900.0 or pilot(id) != null: continue
+		var t: Dictionary = flights[id]
+		if pilot(id) != null or (not asking.has(id) and a.clock - t.touched > 900.0): continue
 		if star.turn == null and star.spin <= 0.0 and star.app == t.app:
 			star.join(id, star, false)
 			assigned += 1
@@ -469,6 +471,8 @@ func crew() -> void:
 		elif not (p.visible and PLACES.has(p.place)):
 			p.place = free_place(p)
 		p.join(id, star, false, assigned == 1)
+	for p in planes:
+		if p.question.visible or asking.has(p.turn): p.asking(asking.has(p.turn), d)
 
 func free_place(p: Node3D) -> Vector3:
 	for spot in PLACES: if not planes.any(func(o): return o != p and o != star and o.visible and o.place == spot): return spot
@@ -514,6 +518,9 @@ func react(event: String, d: Dictionary) -> void:
 		return
 	p = pilot(d.turn) if d.has("turn") else null
 	if p == null: return
+	if event == "question.asked":
+		p.question_age = 0.0
+		return
 	p.tool.receive(event, d)
 	# A turn that comes with a total was already running when the viewer opened.
 	if pops == live and (event == "user.followup" or event == "turn.started" and not d.has("total")): heard.emit("message")
@@ -616,8 +623,8 @@ func settled(at_crest: bool) -> float:
 	return far
 
 func _process(d: float) -> void:
-	clock += d; crew(); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
-	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star)
+	clock += d; crew(d); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
+	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star) and (not act.events or act.questions.is_empty())
 	idle = idle + d if quiet else 0.0
 	var before := city.label
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)

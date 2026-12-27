@@ -156,7 +156,9 @@ func select_view(key: String, force := false) -> void:
 			push_error("View unavailable: " + key)
 			return
 		var previous := {}
+		var questions := {}
 		if view != null:
+			questions = view.act.questions
 			previous = view.act.turns.duplicate(true)
 			for t in previous.values():
 				t.since -= view.act.clock
@@ -186,6 +188,7 @@ func select_view(key: String, force := false) -> void:
 			for activity in [view.act,view.past]:
 				activity.project_header(project_lock.project_name,room)
 		view.act.turns.assign(previous)
+		view.act.questions.assign(questions)
 		view.awake_to = 1.0 if client.up else 0.0
 		replay.past = view.past
 		if replay.playing: replay.seek(replay.spot)

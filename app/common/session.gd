@@ -313,6 +313,12 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			withdrawn = true
 			old.reader.withdraw(events)
 			readers.erase(id)
+	# A withdrawal resets both displays. Restore only prompts from chats that survived it.
+	if withdrawn:
+		for entry in readers.values():
+			var kept = entry.reader
+			if not kept.initial_end and not kept.dormant and not kept.questions.is_empty():
+				events.append(kept.question_event(true))
 	for id in found:
 		var info: Dictionary = found[id]
 		var is_claude := not info.has("meta")

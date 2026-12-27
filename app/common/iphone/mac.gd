@@ -32,6 +32,7 @@ var line_sent := false # The phone may still be playing.
 var mix
 var source: Node
 var snapshot := {}
+var questions := {} # Only which planes to mark again after reconnecting.
 var told_by := "" # The turn that said it.
 var enabled := false
 var problem := ""
@@ -276,6 +277,7 @@ func _process(_dt: float) -> void:
 			voice = audio and socket.get_requested_url().ends_with(Link.VOICE_PATH)
 			sync_display()
 			sync_audio()
+			sync_questions()
 			if not snapshot.is_empty(): sync_headline()
 		elif packet == "changes" and mirror: source.count_changes()
 		elif pending.has(packet):
@@ -292,6 +294,7 @@ func _process(_dt: float) -> void:
 func reset() -> void:
 	stop_voice()
 	snapshot = {}
+	questions.clear()
 	filter.turns.clear()
 	if paired and current(): socket.send_text("reset")
 
@@ -300,7 +303,9 @@ func status(value: String, count: int) -> void:
 	if value == "watching" and count == 0: state = "waiting"
 	# The desktop reader already excludes unavailable sessions.
 	if value == "mixed" and count > 0: state = "watching"
-	if state != "watching": stop_voice()
+	if state != "watching":
+		questions.clear()
+		stop_voice()
 	if paired and current(): socket.send_text(state)
 
 func headline(text: String, points: Array, app := "", turn := "") -> void:
@@ -317,8 +322,17 @@ func sync_headline() -> void:
 		if out.get("text","") != "" and filter.turns.has(told_by): out.turn = filter.turns[told_by].handle
 		send_event("progress",out)
 
+func sync_questions() -> void:
+	if not mirror or state != "watching" or not socket.get_requested_url().ends_with(Link.QUESTION_PATH): return
+	for id in questions:
+		send_event("question.asked",filter.project("question.asked",{"turn":id,"app":questions[id]},true))
+		if not paired: return
+
 func forward(event: String, data: Dictionary) -> void:
+	if event == "question.asked": questions[data.turn] = data.app
+	elif event == "question.cleared": questions.erase(data.turn)
 	if not paired or state != "watching" or not current(): return
+	if event.begins_with("question.") and (not mirror or not socket.get_requested_url().ends_with(Link.QUESTION_PATH)): return
 	send_event(event,filter.project(event,data,mirror,source.words,source.labels))
 
 func send_event(event: String, clean: Dictionary) -> void:

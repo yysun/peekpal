@@ -137,7 +137,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 | Your messages → Cue | Only **go!** appears. |
 | Your messages → Off | Neither the preview nor the cue appears. |
 | Tool labels | When enabled, the plane can show a brief tool description, file name, search term or command excerpt. Off by default. |
-| Event messages | Shows **edit**, **!!!** as the wind picks up, and commit totals. Switching this off keeps the animations and sounds. |
+| Event messages | Shows **edit**, **!!!** as the wind picks up, a pulsing **?** for an unanswered question form, and commit totals. Switching this off keeps the animations and sounds. |
 
 **Headlines are independent of Your messages.** In direct mode, the phone first receives the current visible progress headline, if any. Start a new task and watch for an assistant progress update. That text becomes a floating headline. A successful command can trigger a roll with no words. The final answer becomes a headline too.
 

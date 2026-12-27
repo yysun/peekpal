@@ -39,13 +39,21 @@ func project(event: String, data: Dictionary, mirror := false, words := false, l
 	if app not in ["codex","claude"]: return {}
 	if not data.get("turn") is String: return {}
 	var preview := mirror and words and event == "user.words" and data.get("text") is String
-	if not preview and not (mirror and event == "user.followup") and event not in ["turn.started","turn.finished","tool.started","tool.finished","model.replied"]: return {}
+	if not preview and not (mirror and event in ["user.followup","question.asked","question.cleared"]) and event not in ["turn.started","turn.finished","tool.started","tool.finished","model.replied"]: return {}
 	var id: String = data.turn
+	if event == "question.cleared" and not turns.has(id): return {}
 	if not turns.has(id):
 		serial += 1
 		turns[id] = {"handle":str(serial),"tools":{}}
+		# A reconnect can bring a question back after the original turn ended.
+		if event == "question.asked": turns[id].finished = true
 	var turn: Dictionary = turns[id]
+	if not event.begins_with("question."): turn.erase("finished")
 	var out := {"app":app,"turn":turn.handle}
+	if event.begins_with("question."):
+		turn.asking = event == "question.asked"
+		if not turn.asking and turn.get("finished",false): turns.erase(id)
+		return out
 	if preview: out.text = data.text.left(160)
 	if event.begins_with("tool."):
 		if not data.get("tool") is String: return {}
@@ -65,7 +73,8 @@ func project(event: String, data: Dictionary, mirror := false, words := false, l
 	if event == "turn.finished":
 		var outcome = data.get("outcome")
 		out.outcome = outcome if outcome in ["completed","interrupted"] else "stopped"
-		turns.erase(id)
+		if turn.get("asking",false): turn.finished = true
+		else: turns.erase(id)
 	if event in ["model.replied","turn.finished"] or data.get("total") is Dictionary:
 		var total: Dictionary = data.total if data.get("total") is Dictionary else {}
 		out.total = counts(total, ["elapsedMs"])

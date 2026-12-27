@@ -69,8 +69,9 @@ func hush(words: bool) -> void:
 		last_edit = ""
 		live.take_back()
 	for p in planes:
+		if not Activity.events: p.asking(false, 0.0)
 		for l in p.get_children():
-			if not l is Solid: continue
+			if not l is Solid or l == p.question: continue
 			var kept: bool = Activity.signs and (words or l.text == Activity.GO) if l.has_meta("cue") else Activity.events
 			if not kept: l.queue_free()
 

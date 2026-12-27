@@ -132,6 +132,8 @@ In live Plane, **Over Canada** identifies the country under the lead plane. **Fl
 
 The live footer shows the genre and track name when background music is audible, for example **♪ Orchestral · Reverie**. In Plane, up to eight planes fly at once. Extra turns wait for a free plane while the viewer continues monitoring their events. A successful command turns the trail orange. When a tool fails, **!!!** appears one mark at a time above the plane. A crosswind from either side lifts the wing as the third mark appears. The plane dips, then banks back onto its route. Failures during the same gust share one warning. Turn starts and edits trigger a wing waggle. The first and third successful commands trigger a barrel roll and vertical loop. The camera stays on course.
 
+When Codex Desktop or Claude Code opens a question form, **? → ?? → ???** appears in gold above its plane. One **?** keeps pulsing until the log records all the answers or the request is cancelled. Codex can keep working and even finish a turn while the question stays open. Answer in the original chat. Ordinary sentences ending in a question mark do not trigger the animation. The indicator works without Ollama and follows **Event messages**. While you watch, the pulse has no timeout. When you open PeekPal, it skips questions from completed turns if you were asked more than 15 minutes ago.
+
 Only sessions in the exact workspace count toward its feed. Aliases resolving to the same folder qualify. Subfolders and other worktrees stay separate. The viewer scans local session headers, then reads matching main Codex Desktop logs under `$CODEX_HOME/sessions` or `~/.codex/sessions`. It skips hosted chats, subagents, automation, missing identities and archived files. Chats from two Codex accounts changed within a day pause Codex and clear playback. Claude Code chats continue. Chats of an account used earlier stay out. A home without chats yet waits for the first one. An unreadable folder requires checking permissions.
 
 For Claude Code, it reads the main chats of the last week that were started in this exact folder, under `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. As in the CLI, a turn counts if it began in the folder or below it, because Claude's folder moves with every `cd`. A nested Git worktree counts as its own workspace. Subagents are skipped, and so are chats started elsewhere that moved here later.
@@ -181,7 +183,7 @@ In Living Type, your message appears in gold until the next headline arrives. It
 | --- | --- | --- |
 | **Your messages** | **On** shows your words. **Cue** shows only "go!". **Off** shows neither. | On |
 | **Tool labels** | **On** shows the current step or file, in every view but Kart. | Off |
-| **Event messages** | **On** shows words such as "edit", "!!!" in Plane, "command failed" in Kart and "3 files +40 −12". **Off** hides the words and keeps the trails, gusts, cubes and balloons. Voyage has no such words. | On |
+| **Event messages** | **On** shows words such as "edit", "!!!" and the pulsing "?" in Plane, "command failed" in Kart and "3 files +40 −12". **Off** hides the words and keeps the trails, gusts, cubes and balloons. Voyage has no such words. | On |
 
 To decide before the window opens, launch with `PEEKPAL_SHOW_MESSAGES=0` for Cue without tool labels, or `=1` for your messages and tool labels both on. It wins over the first two controls in that window. Event messages keep their setting.
 

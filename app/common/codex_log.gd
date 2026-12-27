@@ -16,8 +16,43 @@ func accept(row: Dictionary, out: Array) -> void:
 		"event_msg": record(row, out)
 		"turn_context": usage.model = str(row.payload.get("model",""))
 		"response_item":
-			clock(row)
+			var p: Dictionary = row.payload
+			if p.get("name") == ASK or questions.has(p.get("call_id")) or (not questions.is_empty() and p.get("role") == "user"):
+				record(row, out)
+			else: clock(row)
 			response(row.payload)
+
+const ASK := "request_user_input_async"
+const REPLY := "<send_user_message_question_reply>"
+const END_REPLY := "</send_user_message_question_reply>"
+
+# The function result acknowledges delivery. Only a later user message identifies the answered items.
+func request(p: Dictionary, out: Array) -> void:
+	var id = p.get("call_id")
+	if p.get("type") == "function_call" and p.get("name") == ASK and id is String:
+		var meta = p.get("internal_chat_message_metadata_passthrough")
+		if meta is Dictionary and meta.get("turn_id", turn) != turn: return
+		if p.get("status") == "failed" or not p.get("arguments") is String: return
+		var args = decode(p.arguments)
+		if args is Dictionary and args.get("questions") is Array: ask(id, args.questions.size(), out)
+	elif p.get("type") == "function_call_output" and id is String and p.get("output") is String:
+		var result = decode(p.output)
+		if result is Dictionary and result.get("accepted") == false: answer(id, out)
+	elif p.get("type") == "message" and p.get("role") == "user": replies(p.get("content"), out)
+
+func replies(content, out: Array) -> void:
+	if questions.is_empty() or not content is Array: return
+	for part in content:
+		if not part is Dictionary or not part.get("text") is String: continue
+		var text: String = part.text.strip_edges()
+		if not text.begins_with(REPLY) or not text.ends_with(END_REPLY): continue
+		var items = decode(text.trim_prefix(REPLY).trim_suffix(END_REPLY))
+		if not items is Array: continue
+		for item in items:
+			if not item is Dictionary or not item.get("questionItemId") is String or not item.has("answer"): continue
+			var key = decode(item.questionItemId)
+			if not key is Array or key.size() != 3 or key[0] != ASK or not key[1] is String: continue
+			if key[2] is float and key[2] >= 0 and key[2] == floor(key[2]): answer(key[1], out, int(key[2]))
 
 func continues(row: Dictionary) -> bool:
 	return row.payload.get("turn_id", turn) == turn
@@ -63,6 +98,9 @@ func user(source: String, id, content, out: Array) -> void:
 
 func consume(row: Dictionary, out: Array) -> void:
 	var p: Dictionary = row.payload
+	if row.type == "response_item": return request(p, out)
+	if p.get("type") == "item_completed" and p.get("item") is Dictionary and p.item.get("type") == "UserMessage":
+		if p.item.get("role","user") == "user": replies(p.item.get("content"), out)
 	if p.get("type") == "token_count":
 		var tokens := usage.read(p.get("info"), turn != "" and p.get("turn_id", turn) == turn)
 		if not tokens.is_empty(): out.append(event("model.replied", {"tokens":tokens, "total":total()}))
@@ -98,6 +136,9 @@ func consume(row: Dictionary, out: Array) -> void:
 				"UserMessage":
 					if item.get("role","user") == "user": user("item",item.id,item.get("content"),out)
 				"AgentMessage":
+					# Desktop mirrors the call as a displayed form with the same id.
+					if item.get("delivery") == "async" and item.get("questions") is Array:
+						ask(item.id, item.questions.size(), out)
 					assistant(item)
 					if item.get("phase") not in ["commentary","final_answer"]: chat.partial = true
 					chat.touch()

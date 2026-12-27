@@ -146,6 +146,7 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 			if not part is Dictionary or part.get("type") != "tool_result": continue
 			exclude(part.get("content"))
 			var id = part.get("tool_use_id")
+			if id is String: answer(id, out)
 			if not running.has(id): continue
 			var kind: String = running[id]
 			running.erase(id)
@@ -234,6 +235,8 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 				for value in part.input.values(): exclude(value)
 				planned(str(part.get("name")), part.input, out)
 			work(part.id, TOOLS.get(part.get("name"), "tool"), describe(part.get("name"), part.get("input")), out)
+			# One result closes the whole AskUserQuestion form, including a dismissal.
+			if part.get("name") == "AskUserQuestion": ask(part.id, 1, out)
 	# An answer often starts with a thinking row that already says end_turn. Its words come in the next row.
 	if stop == "end_turn" and not parts.any(func(part): return part is Dictionary and part.get("type") == "text"): return
 	if stop is String and stop not in ["tool_use","pause_turn"]: finish(out, "completed" if stop == "end_turn" else "stopped")

@@ -16,7 +16,7 @@ for (const old of [false, true]) test(old ? 'an older phone build gets headlines
   install(app); standIn(home)
   copyFileSync(join(phone, 'phone.gd'), join(app, 'phone.gd'))
   cpSync(join(phone, 'fonts'), join(app, 'fonts'), { recursive: true })
-  if (old) writeFileSync(join(app, 'phone.gd'), readFileSync(join(app, 'phone.gd'), 'utf8').replace('Link.PROJECT_PATH', 'Link.AUDIO_PATH'))
+  if (old) writeFileSync(join(app, 'phone.gd'), readFileSync(join(app, 'phone.gd'), 'utf8').replace('Link.QUESTION_PATH', 'Link.AUDIO_PATH'))
   copyFileSync(join(import.meta.dirname, 'phone_voice_test.gd'), join(app, 'check.gd'))
   const port = await new Promise(done => { const free = createServer().listen(0, '127.0.0.1', () => { const { port } = free.address(); free.close(() => done(port)) }) })
   writeFileSync(join(app, 'common/iphone/link.gd'), readFileSync(join(app, 'common/iphone/link.gd'), 'utf8').replace('47631', port))

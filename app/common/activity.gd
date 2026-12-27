@@ -16,6 +16,7 @@ var clock := 0.0
 var busy := 0.0
 var font: Font
 var turns := {}
+var questions := {} # A question can stay on screen after work ends.
 var words: Array = []
 var status: Label
 var meter: Label
@@ -96,7 +97,7 @@ func hush() -> void:
 	words.clear()
 
 func reset() -> void:
-	turns.clear(); rest = ""
+	turns.clear(); questions.clear(); rest = ""
 
 func clear() -> void:
 	reset(); prefix = ""; shown = ""
@@ -123,6 +124,12 @@ func receive(event: String, d: Dictionary) -> void:
 		if parts.is_empty(): parts.append("working copy clean" if d.untracked == 0 else "many new files")
 		flow_in("  ·  ".join(parts), GIT, false); return
 	if not d.has("turn"): return
+	if event == "question.asked":
+		questions[d.turn] = d
+		return
+	if event == "question.cleared":
+		questions.erase(d.turn)
+		return
 	var t: Dictionary = turns[d.turn] if turns.has(d.turn) else begin(d, 0.0)
 	t.touched = clock
 	if quiet: t.tool.age = INF # No time passes, so none waits for the last to be read.

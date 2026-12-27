@@ -21,6 +21,8 @@ var latest_id := ""
 var seen := {}
 var echoes := {}
 var running := {} # Tools at work. Codex only records them once they finish.
+var questions := {} # Request id -> unanswered item indices. Neither ids nor words leave the reader.
+var asked_at := 0.0
 var labels := {} # What each of them does, in a few words.
 var steps := [] # The plan: {"text", "state"} with waiting, current or done.
 var commands := 0
@@ -56,8 +58,34 @@ func total() -> Dictionary:
 	result.tools = {"finished":commands}
 	return result
 
+# A request can outlive the turn that made it. Keep one signal on the chat's latest plane.
+func question_event(open: bool) -> Dictionary:
+	var row := event("question.asked" if open else "question.cleared")
+	row.data.turn = str(number) + "-" + flown
+	return row
+
+func ask(id: String, count: int, out: Array) -> void:
+	if turn == "" or id == "" or count < 1 or questions.has(id): return
+	questions[id] = range(count)
+	asked_at = at
+	out.append(question_event(true))
+
+func answer(id: String, out: Array, index := -1) -> void:
+	if not questions.has(id): return
+	if index >= 0:
+		questions[id].erase(index)
+		if not questions[id].is_empty(): return
+	questions.erase(id)
+	if questions.is_empty(): out.append(question_event(false))
+
+func cancel_questions(out: Array) -> void:
+	if questions.is_empty(): return
+	questions.clear()
+	out.append(question_event(false))
+
 # A turn. Work that goes on without a new message is part of the same story.
 func begin(id: String, out: Array, new_story := true) -> void:
+	if not questions.is_empty(): out.append(question_event(false))
 	turn = id
 	flown = id
 	usage.reset_turn()
@@ -67,12 +95,14 @@ func begin(id: String, out: Array, new_story := true) -> void:
 		chat.open(id)
 		steps = []
 	out.append(event("turn.started"))
+	if not questions.is_empty(): out.append(question_event(true))
 	if not steps.is_empty(): plan(steps, out)
 
 func finish(out: Array, outcome: String) -> void:
 	if turn != "":
 		chat.state = {"completed":"ended","interrupted":"interrupted"}.get(outcome,chat.state)
 		out.append(event("turn.finished", {"outcome":outcome, "total":total()}))
+		if outcome != "completed": cancel_questions(out)
 	turn = ""
 	dormant = false
 	latest = ""
@@ -86,9 +116,11 @@ func finish(out: Array, outcome: String) -> void:
 func withdraw(out: Array) -> void:
 	at = Time.get_unix_time_from_system()
 	if not dormant: finish(out, "interrupted")
+	cancel_questions(out)
 
 func announce(out: Array) -> void:
 	out.append(event("turn.started", {"total":total()}))
+	if not questions.is_empty(): out.append(question_event(true))
 	if latest != "": out.append(event("progress", {"text":latest}))
 	if not steps.is_empty(): plan(steps, out)
 	for id in running: work(id, running[id], labels.get(id, ""), out)
@@ -118,6 +150,10 @@ func read_chunk(file: FileAccess, out: Array) -> void:
 			start = newline + 1
 	if initial_end and offset >= initial_end:
 		initial_end = 0
+		# Do not bring back abandoned prompts from old, completed chats at launch.
+		if not questions.is_empty() and (turn == "" or started > asked_at):
+			if Time.get_unix_time_from_system() - asked_at >= QUIET: questions.clear()
+			elif turn == "": out.append(question_event(true))
 		if turn != "":
 			at = Time.get_unix_time_from_system()
 			dormant = last_event > 0 and at - last_event >= QUIET
