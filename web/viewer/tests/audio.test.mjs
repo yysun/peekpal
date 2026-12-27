@@ -12,6 +12,7 @@ function environment(t) {
     },
   }
   const ctx = {
+    destination: {},
     currentTime: 0,
     resume() {},
     suspend() {},
@@ -58,14 +59,14 @@ function environment(t) {
 }
 
 test('voice starts at a new line, schedules overlapping polls once and drops gaps, replacements and replays', async (t) => {
-  const { button, sources } = environment(t)
+  const { button, sources, ctx } = environment(t)
   const voice = narration(button, {}, () => {})
   const pcm = Buffer.alloc(24000, 255).toString('base64')
   const send = (id, first = 0, chunks = [pcm]) =>
     voice.accept(
       {
         run: 'A',
-        snapshot: { voice: { state: 'listening', volume: 50, line: id ? { id, first, chunks } : undefined } },
+        snapshot: { voice: { state: 'listening', line: id ? { id, first, chunks } : undefined } },
       },
       voice.header(),
     )
@@ -77,6 +78,7 @@ test('voice starts at a new line, schedules overlapping polls once and drops gap
   send(2, 1, [pcm, pcm])
   assert.equal(voice.header(), '2.3')
   assert.equal(sources.length, 3)
+  assert.equal(sources[0].node, ctx.destination)
   assert.equal(sources[0].buffer.getChannelData(0)[0], -1 / 32768)
   assert.equal(sources[2].time, sources[0].time + 1)
   send(3, 0)

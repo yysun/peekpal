@@ -152,7 +152,7 @@ test(
       (await fetch(server.origin + '/api/flight?events=5', {
         headers: cursor ? { cookie, 'X-PeekPal-Voice': cursor } : { cookie },
       })).json()
-    const voice = { state: 'ready', volume: 80 }
+    const voice = { state: 'ready' }
     const spoken = (seq) => ({ ...sample, seq, snapshot: { ...snapshot, voice } })
     const ready = next(restored)
     await post(spoken(5))

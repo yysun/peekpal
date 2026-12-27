@@ -78,13 +78,8 @@ function story(value, crew) {
 
 // The two Godot voice engines emit 24 kHz, mono, signed 16-bit PCM.
 function voice(value, hasStory) {
-  if (!keys(value, 'state volume') && !keys(value, 'state volume line')) return false
-  if (
-    !['ready', 'listening', 'off', 'system', 'muted'].includes(value.state) ||
-    !count(value.volume) ||
-    value.volume > 100
-  )
-    return false
+  if (!keys(value, 'state') && !keys(value, 'state line')) return false
+  if (!['ready', 'listening', 'off', 'system', 'muted'].includes(value.state)) return false
   if (!Object.hasOwn(value, 'line')) return true
   const line = value.line
   return (

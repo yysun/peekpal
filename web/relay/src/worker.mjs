@@ -25,6 +25,8 @@ export async function flight(request, db, now = Date.now()) {
       .first()
     if (!row || row.snapshot === 'null') return reply(200)
     const snapshot = JSON.parse(row.snapshot)
+    // A snapshot from the previous deployment can survive for one heartbeat.
+    delete snapshot.voice?.volume
     const until = snapshot.listenUntil ?? 0
     delete snapshot.listenUntil
     // Older tabs validate exact field names. Keep their feed working until reload.
@@ -76,6 +78,9 @@ export async function flight(request, db, now = Date.now()) {
     return reply(400)
   const input = await request.json().catch(() => null)
   if (length > eventLimit && !input?.snapshot?.voice?.line) return reply(413)
+  // Discard an older Mac's percentage before validation and storage.
+  const oldLevel = input?.snapshot?.voice?.volume
+  if (Number.isInteger(oldLevel) && oldLevel >= 0 && oldLevel <= 100) delete input.snapshot.voice.volume
   if (!packet(input)) return reply(400)
   if (length > eventLimit && length - input.snapshot.voice.line.chunks.reduce((n, c) => n + c.length, 0) > eventLimit)
     return reply(413)

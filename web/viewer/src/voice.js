@@ -3,7 +3,6 @@ import { playback } from './playback.js'
 // sources. Losing the beginning of a line means waiting for the next one.
 export function narration(button, note, duck, output = playback(note)) {
   let ctx,
-    gain,
     enabled = false,
     paused = false,
     fresh = true,
@@ -50,7 +49,7 @@ export function narration(button, note, duck, output = playback(note)) {
       pcm[i] = (((bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8)) << 16) >> 16) / 32768
     const source = ctx.createBufferSource()
     source.buffer = buf
-    source.connect(gain)
+    source.connect(output.destination)
     source.onended = () => {
       sources.delete(source)
       if (!sources.size) speaking(false)
@@ -64,13 +63,7 @@ export function narration(button, note, duck, output = playback(note)) {
   document.addEventListener('visibilitychange', reset)
   output.bind(button, (context) => {
     enabled = !!context
-    if (enabled) {
-      ctx = context
-      if (!gain) {
-        gain = ctx.createGain()
-        gain.connect(output.destination)
-      }
-    }
+    ctx = context
     reset()
     changed?.()
   })
@@ -106,9 +99,9 @@ export function narration(button, note, duck, output = playback(note)) {
       const line = voice.line
       tell(
         {
-          off: 'Turn on Read aloud on the Mac',
+          off: 'Voice unavailable on the Mac',
           system: 'Choose Kokoro or Qwen on the Mac',
-          muted: 'Unmute phone voice on the Mac',
+          muted: 'Voice muted by the publisher',
           ready: 'Connecting to Mac voice…',
           listening: 'Listening for the next headline',
         }[voice.state],
@@ -127,7 +120,6 @@ export function narration(button, note, duck, output = playback(note)) {
         skipped = initial
       }
       if (line.first > next) stop()
-      gain.gain.value = voice.volume / 100
       for (let i = 0; i < line.chunks.length; i++) {
         if (line.first + i < next) continue
         if (!skipped) schedule(line.chunks[i])

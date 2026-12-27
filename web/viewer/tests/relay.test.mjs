@@ -581,11 +581,31 @@ test('a headline identifies only the speaking plane and older clients still see 
 test('older feeds omit voice status and malformed audio is rejected', async (t) => {
   const db = database(t)
   const value = message()
-  value.snapshot.voice = { state: 'ready', volume: 80 }
+  value.snapshot.voice = { state: 'ready' }
   assert.equal((await flight(write(value), db)).status, 200)
   assert.deepEqual(await (await flight(new Request(url + '?events=4'), db)).json(), message())
   value.snapshot.voice.line = 'unused'
   assert.equal((await flight(write(value), db)).status, 400)
+})
+
+test('legacy voice levels never reach storage or the HTML viewer', async (t) => {
+  const db = database(t)
+  const value = message()
+  const read = async () => (await (await flight(new Request(url + '?events=5'), db, 2)).json()).snapshot.voice
+  value.snapshot.voice = { state: 'ready', volume: 0 }
+  assert.equal(valid(value.snapshot), false)
+  assert.equal((await flight(write(value), db, 1)).status, 200)
+  const row = db.prepare('SELECT snapshot FROM flight').bind().first()
+  assert.deepEqual(JSON.parse(row.snapshot).voice, { state: 'ready' })
+  assert.deepEqual(await read(), { state: 'ready' })
+  // The last snapshot written by a previous Worker may still be live after an upgrade.
+  db.prepare('UPDATE flight SET snapshot=?').bind(JSON.stringify(value.snapshot)).run()
+  assert.deepEqual(await read(), { state: 'ready' })
+  value.seq++
+  for (const volume of [-1, 101, 'private']) {
+    value.snapshot.voice.volume = volume
+    assert.equal((await flight(write(value), db, 3)).status, 400)
+  }
 })
 
 test('delayed stop cannot erase a resumed run and a late update cannot undo stop', async (t) => {
@@ -642,7 +662,7 @@ test('voice leases expire, clip overlapping PCM, reject invalid audio and leave 
   Object.assign(m.snapshot, {
     flight: { crew: [], recent: [], cursor: 0 },
     story: { text: 'Landing', points: [] },
-    voice: { volume: 85, state: 'ready' },
+    voice: { state: 'ready' },
   })
   assert.equal((await flight(write(m), db, 100)).status, 200)
   await get(200, '0.0')
@@ -651,12 +671,13 @@ test('voice leases expire, clip overlapping PCM, reject invalid audio and leave 
   m.seq++
   const pcm = Buffer.alloc(24000).toString('base64')
   m.snapshot.voice = {
-    volume: 85,
     state: 'listening',
     line: { id: 7, first: 2, end: true, chunks: [pcm, pcm, pcm, pcm, 'AQI='] },
   }
   assert.equal((await flight(write(m), db, 500)).status, 200)
-  assert.equal((await get(550, '7.6')).snapshot.voice.line.chunks.length, 1)
+  const heard = (await get(550, '7.6')).snapshot.voice
+  assert.equal(heard.line.chunks.length, 1)
+  assert.equal(Object.hasOwn(heard, 'volume'), false)
   assert.equal((await get(560, '7.7')).snapshot.voice.line.chunks.length, 0)
   assert.equal((await get(570, '0.0', 4)).snapshot.voice, undefined)
   assert.equal((await get(580)).snapshot.voice.line, undefined)

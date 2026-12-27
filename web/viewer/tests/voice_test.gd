@@ -17,7 +17,7 @@ func run():
 	host.settings.write("voice_muted",true)
 	host.speech.enabled = true
 	host.speech.prepare()
-	assert(sites.snapshot().voice.state == "ready")
+	assert(sites.snapshot().voice == {"state":"ready"})
 	assert(not host.speech.elsewhere.call())
 	for source in ["codex","claude"]:
 		sites.completed(HTTPRequest.RESULT_SUCCESS,200,[], "12000".to_utf8_buffer())
@@ -30,7 +30,7 @@ func run():
 			await process_frame
 		assert(sites.voice.total == 96000, str(sites.voice.total))
 		var snap = sites.snapshot()
-		assert(snap.voice.line.chunks.size() == 2)
+		assert(not snap.voice.has("volume") and snap.voice.line.chunks.size() == 2)
 		assert(Marshalls.base64_to_raw(snap.voice.line.chunks[0]).size()==24000)
 		assert(not snap.voice.line.end)
 		sites.voice.next = 0

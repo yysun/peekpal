@@ -66,7 +66,7 @@ func state() -> String:
 	return "listening" if listening() else "ready"
 
 func sample(story: Dictionary) -> Dictionary:
-	var out := {"state":state(),"volume":host.settings.read("voice")}
+	var out := {"state":state()}
 	if line.is_empty(): return out
 	var now := Time.get_ticks_msec()
 	if out.state != "listening" or story.get("text","") != title or not host.speech.live or (retire > 0 and now >= retire):
