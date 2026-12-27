@@ -229,7 +229,7 @@ The phone includes a Noto Sans SC fallback for Chinese text in the 3D scene. Its
 
 The phone keeps terrain at N=82. Its 3D scene renders at 85% scale with 2× MSAA to reduce GPU work. Fine edges may look softer. The UI retains its original resolution.
 
-The launch screen is [splash.png](../experiments/iphone/splash.png), a 2778 × 1284 Plane capture with sample data. To change it, replace that file, then stage and build again. `build.sh` names the image after its contents, because iOS keeps showing an old launch image that has the same name. For a moment after an update, plain blue can show before the picture. Godot reads only PNG for its own splash.
+The iPhone launch screen and Godot splash share a [2778 × 1284 Plane capture](../experiments/iphone/splash.png) with sample data. Desktop uses a [1920 × 1200 capture](../app/splash.png) of the same scene. Both projects load `res://splash.png`, and `stage.sh` copies the wider image into the phone project. To change the phone image, replace it, then stage and build again. `build.sh` names the image after its contents because iOS can keep showing an old launch image with the same name. Plain blue can show briefly after an update. Godot reads only PNG for its own splash.
 
 The trial uses private IPv4 on Mac interface `en0`. macOS `dns-sd` advertises `peekpal-plane.local`. TCP 47630 supplies the public certificate. TCP 47631 carries encrypted WebSockets. Use a trusted LAN and keep these ports off the public internet.
 

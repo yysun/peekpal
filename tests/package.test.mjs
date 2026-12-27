@@ -8,7 +8,7 @@ import { storyHome } from './story-home.js'
 import { godot, install, local, source } from './app.js'
 
 test('the folder holds everything it needs and nothing local', () => {
-  for (const file of ['scripts/live.mjs', 'scripts/runtime.mjs', 'project.godot', 'main.tscn', 'common/local-update.md', 'common/rates.json',
+  for (const file of ['scripts/live.mjs', 'scripts/runtime.mjs', 'project.godot', 'main.tscn', 'splash.png', 'common/local-update.md', 'common/rates.json',
     ...['plane', 'voyage', 'kart', 'live-type'].map(view => view + '/main.gd')]) assert.ok(readFileSync(join(source, file)).length, file)
   for (const file of readdirSync(source, { recursive: true })) {
     if (local.test(file)) continue

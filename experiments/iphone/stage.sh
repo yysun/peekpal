@@ -23,13 +23,10 @@ general/ios/mix_with_others=true
 EOF
     # Leave UI resolution and terrain intact. Reduce the phone's 3D fill cost.
     sed -i '' 's|anti_aliasing/quality/msaa_3d=2|anti_aliasing/quality/msaa_3d=1|' "$dir/project.godot"
+    # Use the wider phone capture at the same path as the desktop splash.
     cp ../../docs/plane.jpg splash.png "$dir/"
-    # The launch screen and Godot's own splash both show this. 4 is Cover. Godot reads only PNG this early.
     sed -i '' '/^\[application\]/a\
-config/icon="res://plane.jpg"\
-boot_splash/image="res://splash.png"\
-boot_splash/stretch_mode=4\
-boot_splash/bg_color=Color(0.35, 0.6, 0.87, 1)
+config/icon="res://plane.jpg"
 ' "$dir/project.godot"
     sed -i '' '/^\[rendering\]/a\
 scaling_3d/scale=0.85\

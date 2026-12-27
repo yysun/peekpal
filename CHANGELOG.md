@@ -13,6 +13,7 @@
 
 ### Changed
 
+- PeekPal opens with a centered Plane scene on desktop and iPhone. The sample messages disappear when your view loads.
 - **Releases now come from version tags.** Run `npx "github:yysun/peekpal#semver:*"` to get the newest release. The old command, `npx github:yysun/peekpal`, still works but now runs the development version from `main`.
 - **Icon buttons on iPhone.** Tap the sky for the buttons: flight instruments, a house to fly home or a plane to fly freely, and the gear. Tap again to hide them all, instruments included. The instruments button replaces **Photo**.
 - **Steering on iPhone responds faster.** The planes bank more, and turning back works at once. Buttons no longer appear while you steer.

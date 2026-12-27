@@ -1,6 +1,9 @@
 config_version=5
 [application]
 config/name="PeekPal"
+boot_splash/image="res://splash.png"
+boot_splash/stretch_mode=4
+boot_splash/bg_color=Color(0.35, 0.6, 0.87, 1)
 run/main_scene="res://main.tscn"
 run/max_fps=30
 [display]
