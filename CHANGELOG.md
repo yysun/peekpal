@@ -11,6 +11,11 @@
 - **Watch on iPhone.** Paired iPhones automatically switch to your private Site in the app and return to direct Wi-Fi when available.
 - **Public Plane demo and private relay.** Choose **Watch live** to open your own Site and sign in. The demo remembers the last HTTPS address on this device.
 
+### Changed
+
+- **Choose the headline source in Settings.** Under Headlines, select **Agent messages** or an installed local Ollama chat model. The dropdown and the menu beside the view picker share one choice per project.
+- **Each viewer controls its own audio.** Sound and Voice each start with **Play on this Mac**. Turning it off dims the local volume controls. The project speech switch, iPhone switches and **M** and **V** shortcuts are gone. Voice starts off on devices without a saved preference. PeekPal generates speech on demand. A paired iPhone on Wi-Fi or a browser on the relay can request Kokoro or Qwen even when this Mac is muted. The Mac no longer sends playback settings to the iPhone. Rebuild the app for voice requests, home city updates and Git change counts.
+
 ## 4.2.0 - 2026-12-27
 
 ### Added

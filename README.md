@@ -42,8 +42,8 @@ Click the **padlock** at the bottom left to stay with one project. Click it agai
 
 By default, PeekPal shows your agent’s own words. You can turn on speech and summaries separately.
 
-- **[Listen to updates](docs/guide.md#spoken-headlines).** Press **V** to hear updates in English or Mandarin. You can use your computer’s voice without installing Ollama. Choose a voice and volume in **Settings → Voice**.
-- **[Get shorter headlines](docs/guide.md#local-headlines).** Select an installed Ollama model beside the view picker. It summarizes each update and tracks up to four recent topics. In Plane, the topics that changed light up.
+- **[Listen to updates](docs/guide.md#spoken-headlines).** Turn on **Settings → Voice → Play on this Mac** to hear updates in English or Mandarin. You can use your computer’s voice without installing Ollama. Each viewer controls its own playback.
+- **[Get shorter headlines](docs/guide.md#local-headlines).** Choose an installed Ollama model under **Settings → Headlines → Headline source**. The model summarizes each update and tracks up to four recent topics. Select **Agent messages** to return to the original updates. In Plane, the topics that changed light up.
 
 ## Watch on iPhone or in a browser
 
@@ -59,7 +59,7 @@ You can also [install Plane from your browser](web/README.md#install-plane) on y
 
 ## Privacy
 
-- **Before sharing your screen**, lock the project. The lock includes linked Git worktrees. To hide your words, set [Settings → Messages → Your messages](docs/guide.md#your-messages-on-screen) to **Off**. Agent replies still appear. Press **V** to turn off speech if it’s on.
+- **Before sharing your screen**, lock the project. The lock includes linked Git worktrees. To hide your words, set [Settings → Messages → Your messages](docs/guide.md#your-messages-on-screen) to **Off**. Agent replies still appear. To silence this Mac, turn off **Play on this Mac** in **Voice**. Check other viewers separately.
 - When you enable **Ollama summaries**, PeekPal sends chat excerpts, activity counts and the previous summary to your local model.
 - **iPhone sharing** is off by default. The phone shows the paired folder’s name and activity. It disconnects when you switch to an unpaired folder and reconnects when you return.
 - A [private relay](web/README.md#privacy-and-authorization) shares activity, usage, headlines and topics with your Site. It also sends short voice clips when a browser listens. [Stop sharing](web/README.md#approve-the-mac-once) from your Mac. If you lose a phone with relay access, [rotate the Sites service token](docs/iphone.md#watch-away-from-wi-fi).

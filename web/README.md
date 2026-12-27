@@ -87,7 +87,7 @@ Tap the speaker in the bottom bar to open the audio controls. Tap it again, tap 
 
 - **Propeller** plays Godot’s engine, wind and event sounds.
 - **Music note** plays Plane’s soundtrack. The private viewer loads tracks on demand and rotates through four sets. One active task selects Working, two or more select Airshow. The offline and Pages demos include a Working track and an Airshow track for formation rolls.
-- **Waveform** plays new spoken headlines in the private viewer. On the Mac, turn on **Read aloud** and choose Kokoro or Qwen. Check that phone voice is unmuted and the voice volume is above zero. Tap the waveform and wait for the next headline. The browser lowers music and effects while a line plays.
+- **Waveform** plays new spoken headlines in the private viewer. On the Mac, choose Kokoro or Qwen in **Settings → Voice**. Tap the waveform and wait for the next headline. Use your device’s media volume to adjust playback. The relay sends no volume setting. The browser lowers music and effects while a line plays.
 
 While a browser listens, the Mac sends the relay up to 2.5 seconds of audio at a time for the displayed headline. These chunks can contain private replies. Listening permission expires within 12 seconds of the last request. The browser skips lines already in progress when it joins or reconnects.
 

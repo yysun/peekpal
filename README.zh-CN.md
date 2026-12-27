@@ -42,8 +42,8 @@ PeekPal 会自动切到你刚启动新任务的项目。比如，Codex 正在跑
 
 PeekPal 默认直接显示助手的进展和回复。下面两项功能可以单独开启，也可以一起用。
 
-- 按 **V** [收听最新进展](docs/guide.md#spoken-headlines)。用电脑自带的语音就能听普通话或英语，无需安装 Ollama。在 **Settings → Voice** 里选择音色、调整音量。
-- 想[看摘要](docs/guide.md#local-headlines)，就在视图菜单旁选择本机已安装的 Ollama 模型。它会把每次更新概括成一句话，最多保留四个近期主题。在 Plane 里，有变化的主题会亮起。
+- [收听最新进展](docs/guide.md#spoken-headlines)。打开 **Settings → Voice → Play on this Mac**，用电脑自带的语音就能听普通话或英语，无需安装 Ollama。各设备独立控制播放。
+- 想[看摘要](docs/guide.md#local-headlines)，就在 **Settings → Headlines → Headline source** 里选择本机已安装的 Ollama 模型。它会把每次更新概括成一句话，最多保留四个近期主题。选择 **Agent messages** 可恢复显示原文。在 Plane 里，有变化的主题会亮起。
 
 ## 用 iPhone 或浏览器观看
 
@@ -59,7 +59,7 @@ PeekPal 默认直接显示助手的进展和回复。下面两项功能可以单
 
 ## 隐私
 
-- **共享屏幕前**，先锁定项目。同一 Git 仓库的关联工作树仍在锁定范围内。把 [Settings → Messages → Your messages](docs/guide.md#your-messages-on-screen) 设为 **Off** 可以隐藏你发的消息。助手的回复仍会显示。如果开了朗读，按 **V** 关闭。
+- **共享屏幕前**，先锁定项目。同一 Git 仓库的关联工作树仍在锁定范围内。把 [Settings → Messages → Your messages](docs/guide.md#your-messages-on-screen) 设为 **Off** 可以隐藏你发的消息。助手的回复仍会显示。要关闭本机朗读，请在 **Voice** 里关闭 **Play on this Mac**。其他设备需单独检查。
 - 开启 **Ollama 摘要**后，PeekPal 会把对话片段、活动统计和上一次的摘要发给本机模型。
 - **iPhone 共享**默认关闭。手机会显示已配对的文件夹名和工作动态。切到未配对的文件夹时，手机会断开连接，切回来后自动重连。
 - 开启[私有中继](web/README.md#privacy-and-authorization)后，站点会收到工作动态、用量、标题和主题。有人在浏览器里收听朗读时，站点还会收到语音片段。你可以在 Mac 上[停止共享](docs/remote.zh-CN.md#停止共享)。如果用过中继的 iPhone 丢了，请立即[更换 Sites 服务令牌](docs/remote.zh-CN.md#手机丢失后怎么办)。

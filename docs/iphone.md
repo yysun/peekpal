@@ -42,7 +42,7 @@ The buttons are icons:
 
 Dragging to steer hides the buttons. Tilting leaves them available.
 
-Pair once to bring over your home city and the sound levels of the Mac. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and every sound level that you have not set on the phone.
+Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
 
 ## Phone settings
 
@@ -53,11 +53,11 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 | Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
 | Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
 
-Each sound follows the Mac until you move its slider. From then on the phone keeps its own level, also after a restart. **Forget Mac** removes your levels and restores the default sound. **Off on your Mac** means that the Mac has turned this sound off for the phone. Turn it on again there, in **Settings → Sound** or **Settings → Voice**.
+The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the defaults.
 
 The phone connects by itself whenever it can. After **Disconnect** it stays offline, also when you lock it, until you tap **Reconnect** or start the app again. You can fly on meanwhile, and the pairing stays.
 
-Messages, headlines, the choice of voice and the home city are set on the Mac.
+The Mac supplies messages, headlines and the home city. It also selects the voice engine and speaker for requested audio.
 
 ## Watch away from Wi-Fi
 
@@ -167,20 +167,24 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-In the Mac window, open **Settings → Sound**. **Main**, **Music** and **Sound effects** apply to both devices, on connection and as you change them, except for a sound that you set in the [phone settings](#phone-settings). **Play on** has a switch for each device. The Voice page has the same two for the voice, so you can, for example, keep the music on the Mac and hear the headlines on the phone. **Sound effects** controls the engine, wind and [short sounds](guide.md#switch-views) for manual stunts, starting a flight home, commits and your messages. Music and engine sounds run locally, so the two soundtracks can be at different positions. Offline, music and effects use the levels set on the phone, or else the last synced ones, and the last synced mute, even after restarting the app.
+Use the [phone settings](#phone-settings) to adjust music, effects and voice independently. Set a slider to zero to mute it. Music and effects start at 40%. Voice starts at zero unless you have saved a level. Raise **Voice** to request new spoken headlines. Set it back to zero to stop requesting speech. Changing the Mac’s playback switches or volume leaves the phone alone. Music and effects also work offline.
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Muting the music hides the track while the connection stays visible. The [track table](guide.md#switch-views) lists all twelve names.
 
-Both devices sound by default. The mute of the Mac does not silence the phone. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control. While **Read aloud** is on, the phone also reads each new live headline that it shows, with the Kokoro or Qwen voice of the Mac. The sound comes over the paired, encrypted connection as it is made and is never saved. The system voice and replays are heard on the Mac only. This needs a phone app built from this version. An older one shows headlines without reading them.
+Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over the paired, encrypted Wi-Fi connection. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. The native app cannot play speech over the relay. The system voice and replays stay on the Mac. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
     participant M as Mac viewer
     participant P as Paired iPhone
-    M->>P: Current sound levels over encrypted Wi-Fi
-    P->>P: Mix local music, engine and wind
-    M->>P: Changed levels or mute
-    P->>P: Apply the new mix
+    opt Voice above zero
+        P->>M: Request speech
+    end
+    M->>P: Live headline over encrypted Wi-Fi
+    opt Phone requested speech and Mac uses Kokoro or Qwen
+        M->>P: Stream the spoken headline
+    end
+    P->>P: Apply local voice, music and effects levels
 ```
 
 ## What the code protects
@@ -206,7 +210,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. A separate file there remembers the paired home city and its coordinates, main, music and effects levels, and phone mute. Levels set on the phone have a third file. **Forget Mac** clears both and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing and both files and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 
@@ -249,7 +253,7 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 
 | Symptom | Check |
 | --- | --- |
-| No music or engine | Check **Settings → Sound** on the paired Mac, including **Play on** and **Main**. Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
+| No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
 | Waiting for activity | Open a Codex Desktop or Claude Code chat in that exact folder. A nested folder is a separate workspace. |
 | Multiple accounts | The Mac reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the Mac. |
