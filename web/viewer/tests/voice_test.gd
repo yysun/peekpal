@@ -3,6 +3,35 @@ extends SceneTree
 
 func _initialize(): run.call_deferred()
 
+func relay_upgrade(sites, host):
+	var headers = ["X-PeekPal-Activity: 1"]
+	var lease = "12000".to_utf8_buffer()
+	sites.sent_voice = true
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,headers,lease)
+	host.present_headline("Before upgrade.", [], "codex")
+	# First retry without activity, then fall back to text on an old Worker.
+	sites.completed(HTTPRequest.RESULT_SUCCESS,400,[],PackedByteArray())
+	assert(not sites.supports_activity and sites.snapshot().has("voice"))
+	sites.completed(HTTPRequest.RESULT_SUCCESS,400,[],PackedByteArray())
+	assert(not sites.voice.listening())
+	for attempt in range(2):
+		var retry = sites.voice_retry_at
+		assert(retry > Time.get_ticks_msec())
+		sites.sent_voice = false
+		# A text-only write can still see the previous viewer's unexpired lease.
+		sites.completed(HTTPRequest.RESULT_SUCCESS,200,headers,lease)
+		var text = sites.snapshot(retry - 1)
+		assert(text.story.text == "Before upgrade." and not text.has("voice"))
+		assert(not sites.voice.listening() and sites.note == "Relay live")
+		assert(sites.snapshot(retry).voice == {"state":"ready"})
+		sites.sent_voice = true
+		if attempt == 0:
+			sites.completed(HTTPRequest.RESULT_SUCCESS,400,[],PackedByteArray())
+			assert(sites.supports_activity and not sites.snapshot().has("voice"))
+	# An upgraded relay accepts the retry. Only a fresh listener can start speech.
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,headers,"null".to_utf8_buffer())
+	assert(sites.snapshot().voice == {"state":"ready"} and not sites.voice.listening())
+
 func run():
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
@@ -22,6 +51,7 @@ func run():
 	assert(not host.speech.kokoro.on)
 	assert(sites.snapshot().voice == {"state":"ready"})
 	assert(not sites.voice.listening())
+	relay_upgrade(sites, host)
 	for source in ["codex","claude"]:
 		sites.completed(HTTPRequest.RESULT_SUCCESS,200,[], "12000".to_utf8_buffer())
 		assert(sites.voice.listening())

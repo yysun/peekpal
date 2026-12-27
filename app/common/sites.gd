@@ -6,6 +6,7 @@ const Shell := preload("res://common/shell.gd")
 const Cache := preload("res://common/story_cache.gd")
 const Stunts := preload("res://plane/stunts.gd")
 const RECENT := 32
+const VOICE_RETRY_MS := 30000
 var voice := preload("res://common/sites_voice.gd").new()
 var cursor := 0
 var recent := []
@@ -24,7 +25,7 @@ var seq := 0
 var sending := false
 var sent_clear := false
 var sent_voice := false
-var legacy_feed := false
+var voice_retry_at := 0
 var clearing := false
 var stopping := false
 var due := 0
@@ -232,7 +233,7 @@ func activity(roster: Array) -> Dictionary:
 		return finished
 	return {}
 
-func snapshot() -> Dictionary:
+func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 	for app in counts:
 		counts[app].active = 0
 		counts[app].questions = 0
@@ -259,7 +260,7 @@ func snapshot() -> Dictionary:
 				var handle := int(filter.turns[phone.told_by].handle)
 				for row in sample.flight.crew:
 					if row[0] == handle and sample.story.get("app",row[1]) == row[1]: sample.story.turn = handle
-	if ready and host.client.project == project and voice.host != null and not legacy_feed:
+	if ready and host.client.project == project and voice.host != null and now >= voice_retry_at:
 		sample.voice = voice.sample(sample.get("story",{}))
 	return sample
 
@@ -319,7 +320,7 @@ func _process(_delta: float) -> void:
 	if clear and not (stopping or clearing):
 		due = now + 5000
 		return
-	var sample = null if clear else snapshot()
+	var sample = null if clear else snapshot(now)
 	# The viewer ticks locally. Elapsed time alone should not trigger a write.
 	var ticking: bool = not clear and sample.has("activity") and not sample.activity.has("tools")
 	var elapsed: int = sample.activity.elapsed if ticking else 0
@@ -367,24 +368,27 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 			var field: String = header.to_lower().strip_edges()
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
-		voice.until = Time.get_ticks_msec() + clampi(reply.to_int(),0,12000) if reply != "null" else 0
+		if sent_voice:
+			voice_retry_at = 0
+			voice.until = Time.get_ticks_msec() + clampi(reply.to_int(),0,12000) if reply != "null" else 0
+		else:
+			voice.reset()
 		if note != destination + " live": status("live")
 	elif result == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED or code in [401,403] or (code >= 300 and code < 400):
 		voice.reset()
 		token = ""
 		status("sign-in needed")
-	# Older private Workers reject unknown fields. Retry with the original
-	# activity-only snapshot and keep this session silent on those deployments.
-	elif code == 400 and supports_activity:
+	# Older Workers reject unknown fields. On a voice retry, keep the activity
+	# format that already worked and go straight back to text if rejected.
+	elif code == 400 and supports_activity and (not sent_voice or voice_retry_at == 0):
 		supports_activity = false
 		last = ""
 		due = 0
 	elif code == 400 and sent_voice:
 		voice.reset()
-		legacy_feed = true
+		voice_retry_at = Time.get_ticks_msec() + VOICE_RETRY_MS
 		last = ""
 		due = 0
-		status("reconnecting")
 	# The previous Worker can still serve requests briefly after a deployment.
 	elif code == 400 and seq <= 3:
 		last = ""

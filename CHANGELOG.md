@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- The Mac now retries voice every 30 seconds while sharing text with an older relay. After the relay upgrades, new headlines can play without restarting Relay.
 - The macOS Dock icon now has rounded corners and matches the size of neighboring icons.
 
 ## 5.0.0 - 2026-12-27
