@@ -1,5 +1,7 @@
 # Private Plane relay and public demo
 
+> The initial deployment state and viewer paths were superseded by [the current relay and HTML viewer](relay-and-html-viewer.md).
+
 ## Summary
 
 The public Plane page runs on sample activity and opens the private host selected by the visitor. A self-hosted Node relay pairs browsers and publishes the current Mac feed over WebSockets. The separate owner-private Site uses ChatGPT sign-in. The maintained sources and guides are in [web](../../../../../web/README.md).

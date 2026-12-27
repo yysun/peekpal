@@ -1,0 +1,6 @@
+# Auto Sites acceptance
+
+1. From a disposable workspace with a running headless Mac and no saved access, use the real prepare and connect commands with a fixture writer, simulated keychain and private stdin. Verify live sharing without opening Settings, a protected write and a restored connection. Check no plaintext credential in saved preferences or output. Repeating the same setup must not churn the connection.
+2. Try a different workspace, invalid input, incorrect service or writer, redirects and a stale setup. Observe no new activity for the wrong workspace and no unwanted overwrite. Reject implicit replacement. Test explicitly switching from the expected previous origin, and Stop with no automatic resurrection.
+3. Replay Node Settings, operator approval, browser pairing, private Sites manual URL handoff, both readers and iPhone fallback. Verify the docs distinguish automatic and fallback paths.
+4. Check the default Relay panel hides the URL. Stop the saved session, see a clear, restart the viewer and refresh credentials. No publishing resumes until Start. Use Advanced → Forget while stopped, verify the empty URL field is available and saved access is gone on relaunch. Legacy temporary sharing still stops and evicts its cache.

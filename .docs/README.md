@@ -26,10 +26,15 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 
 ## Browser
 
+The HTML viewer and private relay share a flight format. The public demo uses sample data.
+
 | Area | Covers | Guide | Status |
 |---|---|---|---|
-| Public demo | Sample-only Plane, Watch live handoff and manual Pages build · `web/viewer/`, `.github/workflows/pages.yml` | [Web viewer](../web/README.md) | current, Pages publication pending |
-| Private relay | Workspace Keychain access, Node SQLite, phone fallback, WebSocket push and private Sites deployment · `app/common/sites.gd`, `web/relay/` | [Self-hosting](../web/relay/README.md), [Sites](../web/README.md#private-sites-deployment) | current |
+| Plane in the browser | Three.js and WebGL 2, offline HTML, live headlines, stunts and audio · `web/viewer/`, `web/relay/public/` | [Viewer builds](../web/README.md#development), [audio](../web/README.md#audio) | current |
+| Public demo | Sample flight, **Watch live** and saved HTTPS destination · `web/viewer/src/pages.js`, `.github/workflows/pages.yml` | [Static hosting](../web/README.md#public-pages-demo) | built, Pages publication pending |
+| Mac publishing | Automatic Sites setup, persistent Stop, Start, Advanced → Forget and filtered snapshots from both readers · `app/common/relay_approval.gd`, `app/common/relay_access.gd`, `app/common/sites.gd` | [Connection setup](../web/README.md#live-preview-on-a-phone), [Mac controls](../web/README.md#approve-the-mac-once), [privacy](../web/README.md#privacy-and-authorization) | current |
+| Self-hosted relay (technical notes) | Node.js, SQLite, browser pairing, phone grants and WebSocket delivery · `web/relay/server.mjs`, `web/relay/src/http.mjs` | [Self-hosting](../web/relay/README.md), [cloud setup](../web/relay/README.md#cloud-hosting), [browser pairing](../web/relay/README.md#pair-a-browser), [access and expiry](../web/relay/README.md#data-and-lifecycle) | current |
+| Private Sites relay | Owner-only Worker, D1, ChatGPT sign-in and a separate Mac publishing key · `web/relay/src/worker.mjs`, `web/relay/provision-sites.gd` | [Codex setup and rotation](../web/relay/SITES.md) | deployed privately |
 
 ## Development and release
 
@@ -44,21 +49,22 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Area | Covers | Guide | Status |
 |---|---|---|---|
 | Mac pairing | Start PeekPal with `npx`, then choose **Pair iPhone**. Sharing and reconnect logic live in [app/common/iphone/](../app/common/iphone/). | [First flight](../docs/iphone.md#first-flight), [pairing storage](../docs/iphone.md#what-the-code-protects) | current |
-| iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally, prefers direct Wi-Fi and supports [remote viewing](../docs/iphone.md#watch-away-from-wi-fi). Stunts, balloons, Fly home and its own sound settings work by touch. | [Phone settings](../docs/iphone.md#phone-settings), [developer setup](../docs/iphone.md#developer-setup), [stunts](../docs/iphone.md#tap-a-plane-for-a-stunt), [Fly home](../docs/iphone.md#fly-home), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
+| Remote viewing | Direct Wi-Fi, automatic Sites fallback, iOS Keychain and the **LIVE** connection label · `app/common/iphone/remote.gd`, `experiments/iphone/relay_keychain.m`, `experiments/iphone/phone.gd` | [Remote viewing and revocation](../docs/iphone.md#watch-away-from-wi-fi) | signed device trial |
+| iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally. Stunts, balloons, Fly home and its own sound settings work by touch. | [Phone settings](../docs/iphone.md#phone-settings), [developer setup](../docs/iphone.md#developer-setup), [stunts](../docs/iphone.md#tap-a-plane-for-a-stunt), [Fly home](../docs/iphone.md#fly-home), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
 | iPhone flight controls | Tilt or drag to steer, online or offline. Mint wings show tilt. Tapping the sky recenters tilt and toggles the buttons for instruments, Airshow, Fly home and settings. Photo mode is desktop only. · `app/plane/phone_controls.gd`, `app/plane/phone_wind.gd`, `experiments/iphone/phone.gd` | [Fly offline](../docs/iphone.md#fly-offline), [Airshow](../docs/iphone.md#start-an-airshow), [short version](../README.md#fly-on-iphone) | trial, separate from desktop releases |
 
 ## Older paths
 
 Dated records keep their original paths. [PeekPal 4.0.0](../CHANGELOG.md#400---2026-12-26) removed the skill. Existing settings, stories and pairing files still use `~/.peekpal/skills/` by default.
 
-The server, its CLI and its four viewers were removed after 1.0.0 on 24 December 2026, because the desktop app does the same work without them. Tag `1.0.0` has their code and documents.
+Tag `1.0.0` contains the retired desktop server, CLI and four viewers. The current optional [web relay](../web/relay/README.md) serves Plane for remote viewing.
 
 | In the records | Now |
 |---|---|
 | `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | Ask the agent to [run the npx command](../README.md#use-it-from-your-agent) |
 | `skills/peekpal/` | [app/](../app/). The skill manifest and agent metadata were removed. |
 | `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |
-| `experiments/plane-web/` | [Maintained web viewer and relay](../web/README.md). Experimental changes remain separate. |
+| `experiments/plane-web/` | Removed. The [browser viewer and relay](../web/README.md) now live under `web/`. |
 | `web/PeekPal.html`, `web/relay/plane.html` | [Viewer builds](../web/README.md#development) now write `web/dist/offline/PeekPal.html` and `web/relay/public/plane.html` |
 | `experiments/iphone/finder.sh`, `host.sh`, `pair.sh` | Start the Mac viewer with `npx "github:yysun/peekpal#semver:*"` and [reuse a trial pairing](../docs/iphone.md#what-the-code-protects) if needed |
 | `skill-tests/`, `docs/skill.md` | `tests/`, [Guide](../docs/guide.md) |
