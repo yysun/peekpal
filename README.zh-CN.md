@@ -20,6 +20,10 @@
 npx github:yysun/peekpal
 ```
 
+也可以请 Codex 帮你运行。
+
+> 请在当前项目中运行 `npx github:yysun/peekpal`。
+
 ## 跟进多个项目
 
 开始新任务时，PeekPal 会[自动切换到对应的项目](docs/guide.md#follow-projects)。点击左下角的**锁形图标**，就能锁定当前项目。

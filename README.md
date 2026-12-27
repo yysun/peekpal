@@ -20,6 +20,10 @@ Open a terminal in the **exact folder your agent uses** and run this command.
 npx github:yysun/peekpal
 ```
 
+Or ask Codex to run it for you.
+
+> Run `npx github:yysun/peekpal` in this project.
+
 ## Follow multiple projects
 
 PeekPal [switches projects automatically](docs/guide.md#follow-projects) when you start a new task. Click the **padlock** at the bottom left to stay on one project.
