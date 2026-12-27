@@ -268,7 +268,7 @@ The phone includes a Noto Sans SC fallback for Chinese text in the 3D scene. Its
 
 The phone keeps terrain at N=82. Its 3D scene renders at 85% scale with 2× MSAA to reduce GPU work. Fine edges may look softer. The UI retains its original resolution.
 
-Desktop and iPhone share [app/icon.png](../app/icon.png), a 1024 × 1024 opaque export of the [PWA artwork](../web/viewer/src/peekpal-icon.png). Run `stage.sh` again after replacing it so Godot generates the iPhone icon sizes on export.
+The iPhone uses [app/icon.png](../app/icon.png), a 1024 × 1024 opaque export of the [PWA artwork](../web/viewer/src/peekpal-icon.png). After replacing it, run `swift tools/dock-icon.swift` from the repository root to refresh the padded macOS Dock icon. Run `stage.sh` again so Godot generates the iPhone icon sizes on export.
 
 The iPhone launch screen and Godot splash share a [2778 × 1284 Plane capture](../experiments/iphone/splash.png) with sample data. Desktop uses a [1920 × 1200 capture](../app/splash.png) of the same scene. Both projects load `res://splash.png`, and `stage.sh` copies the wider image into the phone project. To change the phone image, replace it, then stage and build again. `build.sh` names the image after its contents because iOS can keep showing an old launch image with the same name. Plain blue can show briefly after an update. Godot reads only PNG for its own splash.
 

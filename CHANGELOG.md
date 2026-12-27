@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The macOS Dock icon now has rounded corners and matches the size of neighboring icons.
+
 ## 5.0.0 - 2026-12-27
 
 ### Added
