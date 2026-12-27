@@ -192,7 +192,7 @@ var can_pop_balloons := false
 var clicked: Node3D
 var sky_pending := false
 var sky_tap := false # One tap on the empty sky.
-var on_sky := func(_undo: bool): instruments.tap() # The phone shows its buttons instead. `undo` takes back the tap that began a double one.
+var on_sky: Callable # The phone shows its buttons on a tap and undoes that tap on a double tap.
 var pressed_at: Vector2
 var hit_object := false # The first click may already have popped a balloon or left Photo mode.
 var hit_plane: Node3D # A quick second click goes to the same plane, which may have moved.
@@ -209,6 +209,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_P and e.get_modifiers_mask() == 0:
 			set_photo(not photo)
+			get_viewport().set_input_as_handled()
+			return
+		elif e.keycode == KEY_I and e.get_modifiers_mask() == 0 and not photo and not OS.has_feature("mobile"):
+			instruments.tap()
 			get_viewport().set_input_as_handled()
 			return
 		elif e.keycode == KEY_SPACE:
@@ -265,10 +269,10 @@ func _unhandled_input(e: InputEvent) -> void:
 					clicked = balloon
 					hit_plane = null
 			hit_object = clicked != null
-			sky_tap = not hit_object and not e.double_click
+			sky_tap = on_sky.is_valid() and not hit_object and not e.double_click
 			if e.double_click:
 				sky_pending = clicked == null
-				if sky_pending: on_sky.call(true) # Its first click was no tap of its own.
+				if sky_pending and on_sky.is_valid(): on_sky.call(true)
 				clicked = null
 		else:
 			if sky_tap and not slipped(e): on_sky.call(false)

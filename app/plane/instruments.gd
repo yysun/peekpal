@@ -1,4 +1,4 @@
-# Green lines, as on a fighter's head-up display, for the plane in focus: speed, attitude, altitude and heading. A tap on the empty sky shows it, and another puts it away.
+# Green lines, as on a fighter's head-up display, for the plane in focus: speed, attitude, altitude and heading.
 # The feel of a flight simulator, not a measurement: the scales are made up, so that a small Earth reads like a light plane's flight.
 extends Node2D
 const GREEN := Color(0.42, 1.0, 0.52)

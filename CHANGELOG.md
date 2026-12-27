@@ -6,7 +6,7 @@
 
 - **Ambient joins the music rotation.** Open Sky plays while idle, Sunward while working and Updraft during the full airshow. Each window shuffles all four sets once, then repeats that order.
 - **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for six seconds after its headline appears. Replays and the iPhone show them too.
-- **Flight instruments in Plane.** Click the empty sky, or tap it on iPhone and then the horizon button, for a green head-up display with speed, altitude, heading, pitch and roll. It follows the plane through stunts too. On a Mac with an HDR screen its green lines are brighter than white. Click or tap the sky again to hide it.
+- **Flight instruments in Plane.** Press **I** on desktop to show or hide the green head-up display. On iPhone, tap the sky and then the horizon button. Tap the sky again to hide it. The display tracks speed, altitude, heading, pitch and roll through stunts. On a Mac with an HDR screen its green lines are brighter than white.
 - **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
 - **Choose the plane to follow.** Click another working plane in live Plane, or tap it on iPhone. It becomes the lead, does a solo stunt and keeps the camera while it works.
 - **Climb and dive on iPhone.** Drag up or down to raise or lower the nose. A dive speeds the plane up, with wind rushing past and a louder engine. A climb slows it down. This replaces the **−** and **+** speed buttons.
