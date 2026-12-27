@@ -88,10 +88,10 @@ func lowest(plane, earth) -> float:
 func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
-	var stick := Vector2.ZERO # Right and up.
+	var stick := Vector2.ZERO # Drag right to turn right, down to pull the nose up.
 	if flying and not multi and fingers.size() == 1:
 		var offset := finger(0) - origin
-		stick = Vector2(axis(offset.x), -axis(offset.y))
+		stick = Vector2(axis(offset.x), axis(offset.y))
 	var speed := pow(DIVE, -stick.y)
 	view.flight_speed = lerpf(view.flight_speed, speed, 1.0 - exp(-dt * HASTE))
 	if absf(view.flight_speed - speed) < 0.005: view.flight_speed = speed

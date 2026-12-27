@@ -120,11 +120,11 @@ func gestures() -> void:
 	hold(15)
 	assert(star.stick == Vector2.ZERO and absf(heading.call()) < 0.01)
 	# Halfway between the dead zone and the full 200, then all the way, for half a second each.
-	drag(0, start - Vector2(108, 108))
+	drag(0, start + Vector2(-108, 108))
 	hold(15)
 	assert(absf(heading.call() - 11.25) < 0.05 and absf(controls.lift - 1.75) < 0.01)
 	phone.peek = Time.get_ticks_msec() + 5000
-	drag(0, start - Vector2(200, 200))
+	drag(0, start + Vector2(-200, 200))
 	hold(15)
 	assert(absf(heading.call() - 33.75) < 0.05 and absf(controls.lift - 5.25) < 0.01)
 	assert(star.stick == Vector2(-1, 1) and star.lift >= controls.lift and phone.peek == 0)
@@ -136,23 +136,23 @@ func gestures() -> void:
 	distance = star.s; initial = earth.frame(distance).x; normal = earth.at(distance).normalized()
 	offset = earth.frame(distance).inverse() * air.balloons[0].node.position
 	# Past the end the neutral point comes along, so a turn back works at once.
-	drag(0, start - Vector2(500, 200))
+	drag(0, start + Vector2(-500, 200))
 	drag(0, start - Vector2(200, 0))
 	hold(15)
 	assert(star.stick.x > 0.4 and star.stick.y == 0.0 and heading.call() > 5.0)
-	# Up stops at the ceiling. After lifting, the course stays and the plane sinks back.
-	drag(0, start - Vector2(300, 500))
+	# Pull down to climb to the ceiling. After release, the course stays and the plane sinks back.
+	drag(0, start + Vector2(-300, 500))
 	hold(270)
 	assert(controls.lift == controls.FARTHEST and phone.view.flight_speed == 0.5)
-	finger(0, start - Vector2(300, 500), false)
+	finger(0, start + Vector2(-300, 500), false)
 	var held: float = heading.call()
 	hold(30)
 	assert(star.stick == Vector2.ZERO and absf(heading.call() - held) < 0.05 and absf(controls.lift - 10.5) < 0.01)
 	finger(0, start, true)
-	drag(0, start + Vector2(0, 200))
+	drag(0, start + Vector2.UP * 200)
 	hold(270)
 	assert(controls.lift == -controls.FARTHEST and phone.view.flight_speed == 2.0)
-	finger(0, start + Vector2(0, 200), false, true)
+	finger(0, start + Vector2.UP * 200, false, true)
 	hold(270)
 	assert(star.stick == Vector2.ZERO and star.lift > -controls.FARTHEST and phone.view.flight_speed == 1.0) # Level again.
 	# A turn alone keeps the speed.
@@ -215,14 +215,14 @@ func run() -> void:
 		# A dive speeds the plane up, with wind and trails. A climb slows it down, and level flight is as before.
 		var middle := Vector2(1300, 500)
 		finger(0, middle, true)
-		drag(0, middle + Vector2(0, 200))
+		drag(0, middle + Vector2.UP * 200)
 		await until(func(): return phone.view.flight_speed == 2.0 and phone.view.star.speed > 7.0)
 		assert(phone.view.music.pitch_scale == 1.0)
 		await until(func(): return phone.wind.emitting and phone.view.star.tips[0][-1][1].a > 0.7)
-		drag(0, middle - Vector2(0, 200))
+		drag(0, middle + Vector2.DOWN * 200)
 		await until(func(): return phone.view.flight_speed == 0.5 and absf(phone.view.star.speed - 2.0) < 0.2)
 		assert(wings_seen() < 40.0) # Not its whole back.
-		finger(0, middle - Vector2(0, 200), false)
+		finger(0, middle + Vector2.DOWN * 200, false)
 		await until(func(): return phone.view.flight_speed == 1.0 and absf(phone.view.star.speed - 4.0) < 0.2)
 		assert(not phone.wind.emitting and not phone.wind.visible)
 		phone.flight_controls.lift = 0.0 # What follows measures from the usual height.
@@ -360,7 +360,7 @@ func run() -> void:
 	await until(func(): return phone.view.foot.text.contains("Flying home to Montreal"))
 	await until(func(): return phone.view.star.stunt == "victory_roll")
 	finger(0, Vector2(500, 500), true)
-	drag(0, Vector2(510, 300))
+	drag(0, Vector2(510, 700))
 	await until(func(): return phone.view.star.lift > 1.0)
 	assert(phone.view.homing)
 	drag(0, Vector2(740, 500))

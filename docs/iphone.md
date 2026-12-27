@@ -8,7 +8,8 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 
 | Gesture | What happens |
 |---|---|
-| Drag up or down and hold | Raise the nose and climb, or lower it and dive. A dive speeds the plane up to twice as fast, a climb slows it to half. |
+| Drag up and hold | Lower the nose and dive at up to twice normal speed. |
+| Drag down and hold | Raise the nose and climb. A full climb slows the plane to half speed. |
 | Drag left or right and hold | Bank and keep turning. Steering cancels **Fly home**. |
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |

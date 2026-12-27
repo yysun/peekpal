@@ -54,7 +54,8 @@ Take the controls while your agents work, or fly offline without a Mac.
 | Gesture | What happens |
 | --- | --- |
 | Drag left or right and hold | Bank and turn |
-| Drag up or down and hold | Climb and slow down, or dive and speed up |
+| Drag up and hold | Dive and speed up |
+| Drag down and hold | Climb and slow down |
 | Drag or pinch with two fingers | Look around or zoom |
 | Tap a plane | Perform a stunt. A working plane also takes the lead. |
 | Tap the sky | Show the buttons. Tap again to hide them and the flight instruments. |
