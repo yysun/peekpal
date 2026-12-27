@@ -61,7 +61,11 @@ Messages, headlines, the choice of voice and the home city are set on the Mac.
 
 ## Watch away from Wi-Fi
 
-Keep PeekPal running on the Mac. Ask Codex to [connect your private Site](../web/README.md#private-sites-deployment) and connect the paired iPhone on Wi-Fi once after setup or a change of address or token. The Mac sends the viewing credential over the authenticated, encrypted link. No code or address entry is needed on an already paired phone.
+1. [Pair your iPhone over Wi-Fi](#first-flight) if you haven’t already. Keep your Mac awake and PeekPal open in the paired folder.
+2. If you’re running 4.2.0 on your Mac, [open the development build](guide.md#if-relay-is-missing) first. Then [connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment). Once you see **Sites live**, you can skip the browser sign-in.
+3. Connect your iPhone directly over Wi-Fi once more. The Mac sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
+
+When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
 
 After four seconds without a direct connection, the foreground app requests the current roster, pending questions, headline and topics every two seconds. The app keeps trying Wi-Fi and switches back automatically. Remote viewing does not carry voice, detailed event playback or Mac controls.
 

@@ -122,7 +122,7 @@ If **Settings** has no **Relay** tab, close the PeekPal window. In the folder yo
 
 > Open PeekPal for this folder using a checkout of `yysun/peekpal` that supports automatic ChatGPT Sites setup. Use Node.js 22.13 or later. From the PeekPal checkout, run `npm run dev:godot -- --project "/path/to/workspace"` with the full path to this folder.
 
-Once **Relay** appears in **Settings**, [set up your private relay](../README.md#set-up-a-private-relay-with-chatgpt-sites).
+Once **Relay** appears in **Settings**, [connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment).
 
 ### Windows x64
 

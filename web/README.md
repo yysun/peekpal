@@ -117,11 +117,20 @@ Godot publishes one workspace through its existing Codex and Claude Code reader.
 
 ### Private Sites deployment
 
-Use the [private Sites runbook for Codex](relay/SITES.md) for a new installation or to reconnect an existing Site.
+To watch live in a browser, connect your Mac to a private ChatGPT Site. You can skip iPhone pairing. Keep the Mac awake and PeekPal open in the folder you want to share.
 
-> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+1. Open **Settings** on your Mac. Version 4.2.0 has no **Relay** tab. If it’s missing, [start the development build](../docs/guide.md#if-relay-is-missing).
+2. In that project on your Mac, send this request to Codex. It follows the [Sites setup guide](relay/SITES.md).
 
-Browser viewers sign in with the owning ChatGPT account. The Site requires a separate publishing key for every write. The iPhone receives a Site-wide viewing token after the Worker confirms the guard. Use a dedicated Site, rotate that token if the phone is lost and repeat the handoff on trusted devices.
+   > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+
+3. Wait for **Sites live** in **Settings → Relay**. Open the link Codex gives you in a WebGL 2 browser and sign in with the ChatGPT account that owns the Site.
+
+The browser starts muted. Tap the speaker for [audio options](#audio). To open the live feed from your desktop or home screen, [install Plane](#install-plane) from the private link.
+
+To pause sharing, choose **Settings → Relay → Stop** on your Mac. Sharing stays off until you click **Start**. See [Mac controls](#approve-the-mac-once) to remove saved access.
+
+The publishing key stays on your Mac. If you also use the native iPhone app, [connect it once over Wi-Fi](../docs/iphone.md#watch-away-from-wi-fi) after setup. The phone receives a token that can read the entire Site. Use a dedicated Site and rotate the token if the phone is lost.
 
 ## Development
 

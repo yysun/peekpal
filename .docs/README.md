@@ -8,7 +8,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 
 | Area | Covers | Guide | Status |
 |---|---|---|---|
-| Quick start | Requirements, first launch, four views and privacy | [English](../README.md), [简体中文](../README.zh-CN.md) | current |
+| Quick start | Requirements, first launch, four views and privacy | [English](../README.md), [简体中文](../README.zh-CN.md), [远程观看指南](../docs/remote.zh-CN.md) | current |
 | Launch and packaging | [package.json](../package.json) exposes [app/scripts/live.mjs](../app/scripts/live.mjs). The launcher sets up Godot and opens or focuses the workspace window. | [Run with npx](../docs/guide.md#from-a-terminal), [launcher reference](../docs/reference.md#desktop-launcher) | current |
 | Windows x64 | Native paths, Godot verification and file access · `app/scripts/runtime.mjs`, `app/inventory.cs`, `app/common/windows.gd` | [Windows requirements](../docs/reference.md#windows-x64-preview) | preview, native test pending |
 | Session readers | Workspace and account checks, Codex and Claude Code log translation, progress and final answers as headlines, shared privacy rules · `app/common/session.gd`, `app/common/codex_log.gd`, `app/common/claude_log.gd`, `app/common/agent_log.gd` | [Eligible chats](../docs/guide.md#what-you-see), [message visibility](../docs/guide.md#your-messages-on-screen) | current |
@@ -51,7 +51,7 @@ The HTML viewer and private relay share a flight format. The public demo uses sa
 | Mac pairing | Start PeekPal with `npx`, then choose **Pair iPhone**. Sharing and reconnect logic live in [app/common/iphone/](../app/common/iphone/). | [First flight](../docs/iphone.md#first-flight), [pairing storage](../docs/iphone.md#what-the-code-protects), [automatic reconnect](../docs/iphone.md#reopening-locking-and-stopping) | current |
 | Remote viewing | Direct Wi-Fi, automatic Sites fallback, iOS Keychain and the **LIVE** connection label · `app/common/iphone/remote.gd`, `experiments/iphone/relay_keychain.m`, `experiments/iphone/phone.gd` | [Remote viewing and revocation](../docs/iphone.md#watch-away-from-wi-fi) | signed device trial |
 | iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally and shows the paired folder’s name and live activity over Wi-Fi. Stunts, balloons, Fly home and its own sound settings work by touch. | [Phone settings](../docs/iphone.md#phone-settings), [developer setup](../docs/iphone.md#developer-setup), [stunts](../docs/iphone.md#tap-a-plane-for-a-stunt), [Fly home](../docs/iphone.md#fly-home), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
-| iPhone flight controls | Tilt or drag to steer, online or offline. Mint wings show tilt. Tapping the sky recenters tilt and toggles the buttons for instruments, Airshow, Fly home and settings. Photo mode is desktop only. · `app/plane/phone_controls.gd`, `app/plane/phone_wind.gd`, `experiments/iphone/phone.gd` | [Fly offline](../docs/iphone.md#fly-offline), [Airshow](../docs/iphone.md#start-an-airshow), [short version](../README.md#fly-on-iphone) | trial, separate from desktop releases |
+| iPhone flight controls | Tilt or drag to steer, online or offline. Mint wings show tilt. Tapping the sky recenters tilt and toggles the buttons for instruments, Airshow, Fly home and settings. Photo mode is desktop only. · `app/plane/phone_controls.gd`, `app/plane/phone_wind.gd`, `experiments/iphone/phone.gd` | [Fly offline](../docs/iphone.md#fly-offline), [Airshow](../docs/iphone.md#start-an-airshow) | trial, separate from desktop releases |
 
 ## Older paths
 
@@ -61,7 +61,7 @@ Tag `1.0.0` contains the retired desktop server, CLI and four viewers. The curre
 
 | In the records | Now |
 |---|---|
-| `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | Ask the agent to [run the npx command](../README.md#use-it-from-your-agent) |
+| `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | [Run the npx command](../README.md#quick-start) in the project folder |
 | `skills/peekpal/` | [app/](../app/). The skill manifest and agent metadata were removed. |
 | `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |
 | `experiments/plane-web/` | Removed. The [browser viewer and relay](../web/README.md) now live under `web/`. |
