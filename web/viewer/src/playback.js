@@ -1,7 +1,9 @@
 // One tap opens one output for all channels. iOS can run a Web Audio clock
 // with a silent "ambient" session, so request the media route on that tap.
-export function playback(note) {
-  const users = new Set()
+export function playback(note, unlock, scope = 'live') {
+  // A selected channel can still be waiting for the browser to allow audio.
+  const selected = new Map()
+  let attempt = 0, promptTimer
   const Context = window.AudioContext || window.webkitAudioContext
   const device = globalThis.navigator
   const session = device?.audioSession
@@ -29,7 +31,13 @@ export function playback(note) {
       return false
     }
   }
+  function prompt(show) {
+    clearTimeout(promptTimer)
+    if (unlock) unlock.hidden = !show
+  }
   function release() {
+    attempt++
+    prompt(false)
     media?.pause()
     ctx?.suspend()?.catch(() => {})
     if (previous !== undefined) {
@@ -40,7 +48,7 @@ export function playback(note) {
     }
   }
   function running() {
-    return users.size > 0 && !document.hidden && !paused
+    return selected.size > 0 && !document.hidden && !paused
   }
   async function resume() {
     const routed = requestMedia()
@@ -60,36 +68,75 @@ export function playback(note) {
     await Promise.all([ctx.resume(), media?.play()])
     if (running() && ctx.state && ctx.state !== 'running') throw Error('Playback suspended')
   }
-  function recover() {
-    if (running()) resume().catch(() => report('Tap to resume audio'))
+  function close(button) {
+    selected.delete(button)
+    button.setAttribute('aria-pressed', 'false')
+    if (!selected.size) release()
   }
+  async function recover() {
+    if (!running()) return
+    const current = ++attempt
+    // Some browsers leave resume() pending indefinitely until a gesture.
+    clearTimeout(promptTimer)
+    promptTimer = setTimeout(() => prompt(true), 450)
+    try {
+      await resume()
+    } catch {
+      if (current === attempt) prompt(true)
+      return
+    }
+    if (current !== attempt || !running()) return
+    prompt(false)
+    for (const [button, start] of selected) {
+      if (!start) continue
+      selected.set(button, null)
+      try {
+        start(ctx)
+      } catch {
+        close(button)
+        report('Audio unavailable · Tap to retry')
+      }
+    }
+  }
+  if (unlock) unlock.onclick = recover
   document.addEventListener('visibilitychange', () => (running() ? recover() : release()))
-  document.addEventListener('pointerup', () => {
+  document.addEventListener('pointerup', (event) => {
+    if (event.target?.closest?.('.audio, #resumeAudio')) return
     if (ctx?.state === 'suspended' || ctx?.state === 'interrupted' || media?.paused) recover()
   })
   return {
-    supported: !!Context,
     report,
+    close,
     get destination() {
       return destination
     },
-    async open(button) {
-      users.add(button)
+    bind(button, change) {
+      button.hidden = !Context
+      if (!Context) return
+      const key = 'peekpal.audio.' + scope + '.' + button.id
+      function select(manual) {
+        button.setAttribute('aria-pressed', 'true')
+        selected.set(button, (context) => change(context, manual))
+      }
       try {
-        await resume()
-        if (!running()) release()
-        return ctx
-      } catch (error) {
-        users.delete(button)
-        if (!users.size) release()
-        report('Audio paused by browser · Tap to retry')
-        throw error
+        if (window.localStorage.getItem(key) === '1') select(false)
+      } catch {} // Storage may be blocked or unavailable for a local file.
+      button.onclick = () => {
+        const on = !selected.has(button)
+        try {
+          if (on) window.localStorage.setItem(key, '1')
+          else window.localStorage.removeItem(key)
+        } catch {} // The controls still work for this visit.
+        if (on) select(true)
+        else {
+          const started = selected.get(button) === null
+          close(button)
+          if (started) change(null)
+        }
+        if (on || [...selected.values()].some(Boolean)) return recover()
       }
     },
-    close(button) {
-      users.delete(button)
-      if (!users.size) release()
-    },
+    restore: recover,
     pause(on) {
       if (paused === on) return
       paused = on

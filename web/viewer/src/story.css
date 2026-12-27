@@ -41,13 +41,20 @@
   #headline:enabled #title { -webkit-line-clamp:1 }
   #topics span { max-width:22% }
 }
-
-#sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off {display:none}
-#sound[aria-pressed=true]{background:#ffdf7b;color:#10345e}
-@media(max-width:340px){.brand svg{display:none}}
-@media(max-height:520px) and (min-width:490px) and (max-width:799px){
-  .banner{inset-inline:calc(var(--edge) + 146px)}
-  .tools{gap:1px}
+/* The dot, agent and current activity stay put as the figures scroll. */
+.banner,.banner:has(.in-sky){
+  top:calc(var(--top) + 50px);inset-inline:var(--edge);
+  display:flex;flex-direction:column;
 }
-#audioNote:not(:empty){position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;border-radius:18px;padding:.52em 1em;background:#082750df;color:white;font-size:14px;font-weight:800;pointer-events:none}
-@media(max-width:365px){nav button{width:37px}#show{width:auto}}
+.banner .byline{
+  order:-1;justify-content:flex-start;white-space:nowrap;font-variant-numeric:tabular-nums;
+  padding:3px 1px;line-height:1.35;text-shadow:0 1px 4px #003371;
+}
+.byline:has(#detail:empty) i{display:none}
+#metrics{
+  min-width:0;text-align:left;overflow-x:auto;scrollbar-width:none;
+  overscroll-behavior-x:contain;padding-block:3px;margin-block:-3px;
+}
+#metrics::-webkit-scrollbar{display:none}
+#metrics.clipped{pointer-events:auto}
+#detail{display:block;width:max-content}

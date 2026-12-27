@@ -56,6 +56,10 @@ export function update(now, previous) {
   } else if (story && !active) detail = 'Standing by'
   return {
     pilot,
+    activity: s.activity,
+    active,
+    asking,
+    statusApp: s.activity?.app ?? key,
     title: story?.text ?? title,
     story,
     detail,
@@ -68,7 +72,7 @@ export function update(now, previous) {
   }
 }
 
-export function watch(receive) {
+export function watch(receive, voice) {
   let last = null,
     timer,
     controller
@@ -85,10 +89,12 @@ export function watch(receive) {
   const push = document.documentElement?.hasAttribute('data-relay-stream')
   function connect() {
     if (document.hidden) return
-    if (!push || typeof WebSocket === 'undefined') return poll()
+    // Audio needs a per-viewer cursor. While listening, request events and
+    // sound together instead of opening a second stream alongside the socket.
+    if (voice?.header() || !push || typeof WebSocket === 'undefined') return poll()
     let current
     try {
-      const url = new URL('/api/stream', location.href)
+      const url = new URL('/api/stream?activity=1', location.href)
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = current = new WebSocket(url)
     } catch {
@@ -127,14 +133,17 @@ export function watch(receive) {
   async function poll() {
     const current = (controller = new AbortController())
     const deadline = setTimeout(() => current.abort(), 3500)
+    const cursor = voice?.header()
     try {
-      const response = await fetch('/api/flight?events=4', {
+      const response = await fetch(cursor ? '/api/flight?events=5&activity=1' : '/api/flight?events=4&activity=1', {
+        headers: cursor ? { 'X-PeekPal-Voice': cursor } : {},
         cache: 'no-store',
         signal: current.signal,
         redirect: 'manual',
       })
       if (response.type === 'opaqueredirect' || [401, 403].includes(response.status)) {
         if (controller === current) {
+          voice?.accept(null)
           last = null
           receive({ pilot: 0, badge: 'OFFLINE', title: 'Sign in again', detail: 'Reload this page to reconnect' })
         }
@@ -143,9 +152,13 @@ export function watch(receive) {
       if (!response.ok) throw Error()
       const data = await response.json()
       if (data !== null && !packet(data)) throw Error()
-      if (controller === current) show(data)
+      if (controller === current && !(last && data?.run === last.run && data.seq < last.seq)) {
+        show(data)
+        if (cursor) voice.accept(data, cursor)
+      }
     } catch {
       if (controller === current) {
+        voice?.accept(null)
         last = null
         receive({ pilot: 0, badge: 'OFFLINE', title: 'Connection lost', detail: 'Retrying · Reload to sign in' })
       }
@@ -153,14 +166,14 @@ export function watch(receive) {
       clearTimeout(deadline)
       if (controller === current) {
         // Retry the upgrade periodically if a proxy was temporarily unavailable.
-        if (push && failures >= 2 && ++failures >= 20) {
+        if (!cursor && push && failures >= 2 && ++failures >= 20) {
           failures = 0
           timer = setTimeout(connect, 1000)
-        } else timer = setTimeout(poll, last ? 650 : 2000)
+        } else timer = setTimeout(poll, last ? (cursor ? 320 : 650) : 2000)
       }
     }
   }
-  document.addEventListener('visibilitychange', () => {
+  function reconnect() {
     clearTimeout(timer)
     clearTimeout(deadline)
     const previous = socket
@@ -169,6 +182,8 @@ export function watch(receive) {
     controller?.abort()
     controller = null
     if (!document.hidden) connect()
-  })
+  }
+  document.addEventListener('visibilitychange', reconnect)
+  voice?.onChange(reconnect)
   if (!document.hidden) connect()
 }

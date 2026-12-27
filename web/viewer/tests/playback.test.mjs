@@ -13,6 +13,20 @@ function environment(t) {
   return { ctx }
 }
 
+function control(id) {
+  return { id, setAttribute(key, value) { this[key] = value } }
+}
+
+function storage() {
+  const data = new Map()
+  window.localStorage = {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+    removeItem: key => data.delete(key),
+  }
+  return data
+}
+
 test('a user tap requests media playback and three controls share it until the last is off', async (t) => {
   const { ctx } = environment(t)
   const session = { type: 'ambient' }
@@ -38,10 +52,14 @@ test('a user tap requests media playback and three controls share it until the l
   }
   const output = playback()
   assert.equal(session.type, 'ambient')
-  for (const key of ['music', 'effects', 'voice']) assert.equal(await output.open(key), ctx)
+  const buttons = ['music', 'sound', 'voice'].map(control)
+  for (const button of buttons) {
+    output.bind(button, (context) => { if (context) assert.equal(context, ctx) })
+    await button.onclick()
+  }
   assert.equal(contexts, 1)
-  output.close('music')
-  output.close('effects')
+  await buttons[0].onclick()
+  await buttons[1].onclick()
   assert.equal(session.type, 'playback')
   assert.equal(ctx.state, 'running')
   document.hidden = true
@@ -51,7 +69,7 @@ test('a user tap requests media playback and three controls share it until the l
   document.hidden = false
   document.dispatchEvent(new Event('visibilitychange'))
   assert.equal(ctx.state, 'running')
-  output.close('voice')
+  await buttons[2].onclick()
   assert.equal(session.type, 'ambient')
   assert.equal(ctx.state, 'suspended')
 })
@@ -82,14 +100,89 @@ test('older iPhone WebKit sends the shared mix to one media element on tap', asy
     }
   }
   const output = playback()
-  const start = output.open('effects')
+  const sound = control('sound'), music = control('music')
+  output.bind(sound, () => {})
+  output.bind(music, () => {})
+  const start = sound.onclick()
   assert.equal(element.paused, false)
   await start
-  await output.open('music')
+  await music.onclick()
   assert.equal(output.destination, sink)
   assert.equal(element.srcObject, sink.stream)
-  output.close('music')
+  await music.onclick()
   assert.equal(element.paused, false)
-  output.close('effects')
+  await sound.onclick()
   assert.equal(element.paused, true)
+})
+
+test('only explicit selections persist across reload, with separate demo and live settings', async (t) => {
+  environment(t)
+  const saved = storage()
+  function visit(scope) {
+    const output = playback(null, null, scope)
+    const started = []
+    const buttons = ['sound', 'music', 'voice'].map(control)
+    for (const b of buttons) output.bind(b, (ctx, manual) => { if (ctx) started.push([b.id, manual]) })
+    return { output, buttons, started }
+  }
+  const first = visit()
+  await first.output.restore()
+  assert.deepEqual(first.started, [])
+  for (const b of first.buttons) await b.onclick()
+  await first.buttons[1].onclick()
+  first.output.pause(true)
+  assert.deepEqual([...saved], [['peekpal.audio.live.sound', '1'], ['peekpal.audio.live.voice', '1']])
+  const next = visit()
+  await next.output.restore()
+  assert.deepEqual(next.started, [['sound', false], ['voice', false]])
+  const demo = visit('demo')
+  await demo.output.restore()
+  assert.deepEqual(demo.started, [])
+  await next.buttons[0].onclick()
+  await next.buttons[2].onclick()
+  assert.equal(saved.size, 0)
+})
+
+for (const blocked of ['rejected', 'pending']) {
+  test('one tap starts all selected channels after ' + blocked + ' autoplay without reviving a muted channel', async (t) => {
+    const { ctx } = environment(t)
+    const saved = storage()
+    const unlock = { hidden: true }
+    const output = playback(null, unlock)
+    const started = []
+    const buttons = ['sound', 'music', 'voice'].map(control)
+    for (const b of buttons) {
+      saved.set('peekpal.audio.live.' + b.id, '1')
+      output.bind(b, context => { if (context) started.push(b.id) })
+    }
+    let resolve
+    ctx.state = 'suspended'
+    ctx.resume = () => blocked === 'pending' ? new Promise(done => { resolve = done }) : Promise.reject(Error())
+    const restore = output.restore()
+    if (blocked === 'pending') await new Promise(done => setTimeout(done, 510))
+    else await restore
+    assert.equal(unlock.hidden, false)
+    assert.deepEqual(started, [])
+    ctx.resume = () => Promise.reject(Error())
+    await buttons[1].onclick()
+    ctx.resume = () => { ctx.state = 'running' }
+    await unlock.onclick()
+    resolve?.()
+    await restore
+    assert.equal(unlock.hidden, true)
+    assert.deepEqual(started, ['sound', 'voice'])
+    assert.equal(saved.size, 2)
+  })
+}
+
+test('blocked storage keeps the controls working for this tab', async (t) => {
+  environment(t)
+  Object.defineProperty(window, 'localStorage', { get() { throw Error('denied') } })
+  const b = control('sound'), output = playback()
+  const states = []
+  output.bind(b, ctx => states.push(!!ctx))
+  await output.restore()
+  await b.onclick()
+  await b.onclick()
+  assert.deepEqual(states, [true, false])
 })

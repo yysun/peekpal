@@ -22,8 +22,8 @@ footer{bottom:var(--bottom);min-height:56px;text-shadow:0 1px 5px #08264599}
 .badge{font-size:11px;letter-spacing:1.5px;font-weight:900;border:1px solid #fff6;border-radius:7px;background:#ffffff19;padding:3px 7px}
 button{touch-action:manipulation;flex:none;background:none;color:inherit;font:inherit;justify-content:center;cursor:pointer;border:0;border-radius:40px;padding:0;width:44px;height:44px;pointer-events:auto;transition:background .16s,transform .16s}
 button:focus-visible{outline:3px solid #ffe892}
-.tools button,nav{box-shadow:inset 0 0 0 1px #ffffff40,0 5px 18px #00205822;backdrop-filter:blur(16px)}
-.tools button{background:#10488b55}
+.tools > button,.audio,nav{box-shadow:inset 0 0 0 1px #ffffff40,0 5px 18px #00205822;backdrop-filter:blur(16px)}
+.tools > button{background:#10488b55}
 button:hover,.tools button:hover,button[aria-pressed=true]{background:#ffffff36}
 button:active{transform:scale(.91)}
 body:after{content:"";pointer-events:none;position:fixed;inset:0 0 66%;background:linear-gradient(#08296544,transparent 42%)}header,.banner,footer{z-index:1}.banner{position:fixed;top:max(10dvh,calc(var(--top) + 48px));inset-inline:var(--edge);text-align:center;pointer-events:none}
@@ -50,10 +50,10 @@ dialog button{background:#2272cd;width:100%;margin-top:20px}
 .in-sky>*{opacity:0}
 h1.in-sky, h1:has(#headline.in-sky){margin:0!important;height:0}
 #headline.in-sky,h1.in-sky{position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none}
-.banner:has(.in-sky),.banner:has(h1.in-sky){top:calc(var(--top) + 10px);inset-inline:calc(var(--edge) + 200px)}
+.banner:has(.in-sky){top:calc(var(--top) + 10px);inset-inline:calc(var(--edge) + 258px)}
 @media(max-width:900px) and (min-height:521px){.banner:has(.in-sky){top:calc(var(--top) + 53px);inset-inline:var(--edge)}}
-@media(max-height:520px){.banner:has(.in-sky){top:calc(var(--top) + 12px);inset-inline:calc(var(--edge) + 145px)}}
-@media(max-height:520px) and (max-width:560px){.banner:has(.in-sky){top:calc(var(--top) + 44px);inset-inline:var(--edge)}}
+@media(max-height:520px){.banner:has(.in-sky){top:calc(var(--top) + 12px);inset-inline:calc(var(--edge) + 96px) calc(var(--edge) + 242px)}}
+@media(max-height:520px) and (max-width:559px){.banner:has(.in-sky){top:calc(var(--top) + 49px);inset-inline:var(--edge)}}
 
 [hidden]{display:none!important}
 @media(max-width:940px),(pointer:coarse){.hint{display:none}}
@@ -75,13 +75,13 @@ h1.in-sky, h1:has(#headline.in-sky){margin:0!important;height:0}
 /* In a shallow window, put the flight title between the status and controls. */
 @media(max-height:520px) and (min-width:490px){
   body{--pad:clamp(8px,1.6vw,20px);--top:calc(5px + env(safe-area-inset-top));--bottom:calc(6px + env(safe-area-inset-bottom))}
-  .banner{top:calc(var(--top) + 3px);inset-inline:calc(var(--edge) + 104px)}
+  .banner{top:calc(var(--top) + 3px);inset-inline:calc(var(--edge) + 96px) calc(var(--edge) + 242px)}
   h1{font-size:clamp(18px,min(4vw,7.6dvh),39px);margin-bottom:.09em}
   .byline{font-size:clamp(11px,min(2.2vw,3.7dvh),16px)}
   .brand{font-size:0;letter-spacing:normal;gap:3px}.badge{font-size:9px}
   dialog{width:min(580px,92vw);padding:14px 22px}h2{font-size:20px;margin-bottom:6px}p{font-size:14px;margin:6px 0}dialog button{margin-top:10px}
 }
-@media(max-height:520px) and (min-width:800px){.brand{font-size:20px;gap:6px}.banner{inset-inline:calc(var(--edge) + 166px)}}
+@media(max-height:520px) and (min-width:800px){.brand{font-size:20px;gap:6px}.banner,.banner:has(.in-sky){inset-inline:calc(var(--edge) + 246px)}}
 @media(max-height:420px) and (max-width:489px){
   body{--top:calc(3px + env(safe-area-inset-top));--bottom:calc(4px + env(safe-area-inset-bottom))}
   .banner{top:calc(var(--top) + 44px)}h1{font-size:20px;margin:0}.byline{font-size:12px}
@@ -93,11 +93,15 @@ h1.in-sky, h1:has(#headline.in-sky){margin:0!important;height:0}
   <div class="tools">
     <button id="help" title="Flight controls" aria-label="Flight controls"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.2 2.25Q12 12.15 12 13.4M12 16.5h.01"/></svg></button>
     <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+
   </div>
 </header>
 <div class="banner" aria-live="off">
   <h1 id="title"></h1>
-  <div class="byline"><span id="dot"></span><span id="agent"></span><i></i><span id="detail"></span></div>
+  <div class="byline">
+    <span id="dot"></span><span id="agent"></span><i></i>
+    <span id="metrics"><span id="detail"></span></span>
+  </div>
 </div>
 <footer>
   <div class="place"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><div><span id="city"></span><small id="coords"></small></div></div>
@@ -108,9 +112,30 @@ h1.in-sky, h1:has(#headline.in-sky){margin:0!important;height:0}
     <button id="show" aria-pressed="false" aria-label="Airshow" title="Formation roll (A)"><svg viewBox="0 0 24 24"><path d="M2 18c12 0 13-13 6-12-6 1-3 13 13 5m-5-2 5 2-2 5"/></svg>Airshow</button>
     <b></b>
     <button id="reset" title="Reset camera (R)" aria-label="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 10V7h5M3.5 10a9 9 0 1 1 1 7"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="audioToggle" aria-label="Audio controls" aria-expanded="false" aria-controls="audioPanel" title="Audio controls">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>
+    </button>
+    <div id="audioPanel" class="audio" hidden role="group" aria-label="Audio controls">
+      <button id="sound" aria-label="Engine and sound effects" aria-pressed="false" title="Engine and sound effects">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <g fill="currentColor" stroke="none">
+            <path d="M10.6 10C9 5.8 9.4 1 12 1s3 4.8 1.4 9Z"/>
+            <path transform="rotate(120 12 12)" d="M10.6 10C9 5.8 9.4 1 12 1s3 4.8 1.4 9Z"/>
+            <path transform="rotate(240 12 12)" d="M10.6 10C9 5.8 9.4 1 12 1s3 4.8 1.4 9Z"/>
+          </g>
+          <circle cx="12" cy="12" r="2.5"/>
+          <path d="M17.5 4A10 10 0 0 1 22 12M16 21a10 10 0 0 1-8 0M2 12a10 10 0 0 1 4.5-8" stroke-width="1.5"/>
+        </svg>
+      </button>
+      <button id="music" title="Music" aria-label="Music" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg></button>
+      <!-- VOICE -->
+    </div>
   </nav>
   <div class="hint"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>Drag to orbit · Scroll to zoom</div>
 </footer>
+<button id="resumeAudio" hidden>Tap to resume audio</button>
+<div id="audioNote" role="status"></div>
 <dialog aria-labelledby="guide">
   <h2 id="guide">Flight controls</h2>
   <p>Blue planes fly for Codex, orange for Claude Code. All activity is simulated offline.</p>

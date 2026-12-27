@@ -1,0 +1,138 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { narration } from '../src/voice.js'
+import { fetchTrack, soundtrack } from '../src/music.js'
+
+function environment(t) {
+  const sources = []
+  const button = {
+    classList: { toggle() {} },
+    setAttribute(k, v) {
+      this[k] = v
+    },
+  }
+  const ctx = {
+    currentTime: 0,
+    resume() {},
+    suspend() {},
+    decodeAudioData() {
+      return { duration: 30 }
+    },
+    createBuffer(_, size, rate) {
+      const pcm = new Float32Array(size)
+      return { duration: size / rate, getChannelData: () => pcm }
+    },
+    createGain() {
+      return { gain: { value: 0, setTargetAtTime() {} }, connect() {} }
+    },
+    createBufferSource() {
+      return {
+        connect(node) {
+          this.node = node
+          return node
+        },
+        start(time) {
+          this.time = time
+          sources.push(this)
+        },
+        stop() {
+          this.stopped = true
+        },
+      }
+    },
+  }
+  globalThis.document = new EventTarget()
+  globalThis.window = {
+    AudioContext: (globalThis.AudioContext = class {
+      constructor() {
+        return ctx
+      }
+    }),
+  }
+  t.after(() => {
+    delete globalThis.window
+    delete globalThis.document
+    delete globalThis.AudioContext
+  })
+  return { ctx, sources, button }
+}
+
+test('voice starts at a new line, schedules overlapping polls once and drops gaps, replacements and replays', async (t) => {
+  const { button, sources } = environment(t)
+  const voice = narration(button, {}, () => {})
+  const pcm = Buffer.alloc(24000, 255).toString('base64')
+  const send = (id, first = 0, chunks = [pcm]) =>
+    voice.accept(
+      {
+        run: 'A',
+        snapshot: { voice: { state: 'listening', volume: 50, line: id ? { id, first, chunks } : undefined } },
+      },
+      voice.header(),
+    )
+  assert.equal(voice.header(), null)
+  await button.onclick()
+  send(1)
+  assert.equal(sources.length, 0)
+  send(2, 0, [pcm, pcm])
+  send(2, 1, [pcm, pcm])
+  assert.equal(voice.header(), '2.3')
+  assert.equal(sources.length, 3)
+  assert.equal(sources[0].buffer.getChannelData(0)[0], -1 / 32768)
+  assert.equal(sources[2].time, sources[0].time + 1)
+  send(3, 0)
+  assert.ok(sources[2].stopped)
+  send(3, 2)
+  assert.ok(sources[3].stopped)
+  send(4)
+  voice.pause(true)
+  assert.ok(sources[4].stopped)
+  assert.equal(voice.header(), null)
+  voice.pause(false)
+  send(4)
+  assert.equal(sources.length, 5)
+  send(5)
+  voice.accept(null)
+  assert.ok(sources[5].stopped)
+  send(5)
+  assert.equal(sources.length, 6)
+  await button.onclick()
+  assert.equal(voice.header(), null)
+})
+
+test('music fetches on tap and crosses between idle, work and airshow in the same set', async (t) => {
+  const { button, sources, ctx } = environment(t)
+  const gets = []
+  const original = globalThis.fetch
+  globalThis.fetch = async (path) => {
+    gets.push(path)
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) }
+  }
+  t.after(() => (globalThis.fetch = original))
+  const music = soundtrack(
+    button,
+    Array.from({ length: 12 }, (_, i) => ({ title: String(i), gain: 0.75 })),
+    fetchTrack,
+  )
+  const tick = () => new Promise((resolve) => setImmediate(resolve))
+  music.follow(0, false)
+  assert.equal(gets.length, 0)
+  await button.onclick()
+  await tick()
+  const idle = Number(button.title)
+  assert.equal(idle % 3, 0)
+  ctx.currentTime = 2
+  music.follow(1, false)
+  await tick()
+  assert.equal(Number(button.title), idle + 1)
+  ctx.currentTime = 4
+  music.follow(1, true)
+  await tick()
+  assert.equal(Number(button.title), idle + 2)
+  ctx.currentTime = 6
+  music.follow(2, false)
+  assert.equal(sources[2].node.gain.value, 0.75)
+  assert.ok(sources[0].stopped)
+  document.hidden = true
+  document.dispatchEvent(new Event('visibilitychange'))
+  assert.ok(sources.every((s) => s.stopped))
+})

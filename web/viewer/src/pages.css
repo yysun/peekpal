@@ -14,19 +14,18 @@
 #destination .actions{display:flex;gap:12px}
 #destination button{margin-top:8px;width:auto;flex:1;background:#eafff6;color:#063665}
 #destination button[value=cancel]{background:#ffffff17;color:white}
-@media(max-width:480px),(max-height:520px){
+@media(max-width:560px),(max-height:520px){
   #watch{padding:0 11px;font-size:14px}
   #watch svg{display:none}
   .brand{font-size:0;gap:4px}
   .tools{gap:4px}
 }
-@media(max-height:520px) and (min-width:490px){
-  #watch{position:fixed;bottom:var(--bottom);right:var(--edge)}
-  .hint{display:none}
+@media(max-width:340px){.brand svg{display:none}#watch{padding:0 8px}}
+@media(max-height:520px) and (max-width:639px){
+  .banner,.banner:has(.in-sky){top:calc(var(--top) + 47px);inset-inline:var(--edge)}
 }
-@media(max-height:520px) and (min-width:490px) and (max-width:570px){
-  nav{left:0;transform:none}
+@media(min-width:901px) and (min-height:521px){
+  .banner:has(.in-sky){inset-inline:calc(var(--edge) + 216px) calc(var(--edge) + 368px)}
 }
-@media(max-width:310px){.brand svg{display:none}}
 #destination #forget-relay{background:none;color:#bce8ff;font-size:14px;text-decoration:underline;padding:0;height:32px}
 #destination #forget-relay[hidden]{display:none}

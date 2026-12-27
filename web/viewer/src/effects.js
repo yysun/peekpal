@@ -55,29 +55,19 @@ export function effects(button, { audio }, output = playback()) {
     }
   }
   document.addEventListener('visibilitychange', sync)
-  button.hidden = !output.supported
-  button.onclick = async () => {
-    try {
-      if (!enabled) {
-        context = await output.open(button)
-        if (!master) {
-          master = context.createGain()
-          master.gain.value = ducked ? 0.3 : 1
-          master.connect(output.destination)
-        }
+  output.bind(button, (ctx, manual) => {
+    enabled = !!ctx
+    if (enabled) {
+      context = ctx
+      if (!master) {
+        master = context.createGain()
+        master.gain.value = ducked ? 0.3 : 1
+        master.connect(output.destination)
       }
-      enabled = !enabled
-      sync()
-      if (active() && audio.message) start('message', audio.levels.message, 1)
-      if (!enabled) output.close(button)
-    } catch {
-      enabled = false
-      stop()
-      output.close(button)
-      button.title = 'Sound unavailable'
     }
-    button.setAttribute('aria-pressed', String(enabled))
-  }
+    sync()
+    if (manual && active() && audio.message) start('message', audio.levels.message, 1)
+  })
   return {
     duck(on) {
       ducked = on

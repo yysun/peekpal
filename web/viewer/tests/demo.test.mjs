@@ -17,6 +17,33 @@ test('sample updates hand the lead to both sources and loop after a commit', () 
   }
 })
 
+test('the live agent and separator stay outside the scrollable figures', () => {
+  const html = readFileSync(new URL('../../relay/public/plane.html', import.meta.url), 'utf8')
+  const row = html.split('<div class="byline">')[1].split('</div>')[0]
+  assert.match(row, /id="agent"><\/span><i><\/i>\s*<span id="metrics"><span id="detail"><\/span><\/span>/)
+})
+
+for (const [file, live] of [
+  ['relay/public/plane.html', true],
+  ['dist/offline/PeekPal.html', false],
+  ['dist/pages/index.html', false],
+]) {
+  test(file + ' opens the available audio controls from a single speaker in the bottom bar', () => {
+    const html = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    const header = html.split('<header>')[1].split('</header>')[0]
+    assert.ok(!header.includes('audioPanel'))
+    const footer = html.split('<footer>')[1].split('</footer>')[0]
+    assert.match(footer, /id="audioToggle".*aria-expanded="false" aria-controls="audioPanel"/)
+    assert.ok(footer.includes('id="audioPanel" class="audio" hidden'))
+    const group = footer.split('role="group" aria-label="Audio controls">')[1].split('</div>')[0]
+    const buttons = (text) => [...text.matchAll(/<button id="([^"]+)"/g)].map((match) => match[1])
+    const audio = live ? ['sound', 'music', 'voice'] : ['sound', 'music']
+    assert.deepEqual(buttons(group), audio)
+    assert.equal(group.match(/aria-pressed="false"/g).length, audio.length)
+    assert.deepEqual(buttons(footer), ['play', 'next', 'show', 'reset', 'audioToggle', ...audio])
+  })
+}
+
 for (const [id, agent] of agents.entries()) {
   test(
     'choosing ' + agent.name + ' plane ' + id + ' preserves the formation and advances to a different task',
@@ -36,6 +63,8 @@ for (const [id, agent] of agents.entries()) {
 test('the delivered HTML embeds the renderer, font, map and licenses without external resources', () => {
   const html = readFileSync(new URL('../../dist/offline/PeekPal.html', import.meta.url), 'utf8')
   assert.ok(Buffer.byteLength(html) < 2_000_000)
+  assert.ok(html.includes('id="music"') && html.includes('id="sound"'))
+  assert.ok(!html.includes('id="voice"') && !html.includes('/music/'))
   assert.match(html, /default-src 'none'/)
   assert.match(html, /data:font\/woff2;base64,[a-z0-9+/]{5000}/i)
   assert.match(html, /three\.js authors/)

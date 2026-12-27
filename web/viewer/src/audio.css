@@ -1,0 +1,17 @@
+/* One shared audio group. Keep the same 44px targets as the flight controls. */
+.audio{position:absolute;bottom:calc(100% + 10px);right:0;display:flex;align-items:center;gap:2px;padding:3px;border-radius:40px;background:#082750ed;pointer-events:auto}
+.audio:not(:has(button:not([hidden]))){display:none}
+.audio button[aria-pressed=true]{background:#ffdf7b;color:#10345e}
+#sound svg{width:25px;height:25px}
+#audioToggle[aria-expanded=true]{background:#ffffff36}
+nav:has(.audio button[aria-pressed=true]) #audioToggle{color:#ffdf7b}
+nav:not(:has(.audio button:not([hidden]))) #audioToggle{display:none}
+@media(max-width:370px){nav #show{font-size:0;gap:0;padding:0;width:44px}}
+@media(max-width:1020px){.hint{display:none}}
+#voice.speaking{background:#89ffcf}
+#resumeAudio,#audioNote:not(:empty){position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;border-radius:18px;padding:.52em 1em;background:#082750df;color:white;font-size:14px;font-weight:800;z-index:2}
+#audioNote{pointer-events:none}
+#resumeAudio{gap:8px;padding-inline:18px;box-shadow:inset 0 0 0 1px #ffffff55}
+#resumeAudio::before{content:"";border:6px solid transparent;border-left:9px solid #ffdf7b;border-right:0}
+#resumeAudio:not([hidden]) ~ #audioNote{display:none}
+body:has(#audioToggle[aria-expanded=true]) :is(#resumeAudio,#audioNote:not(:empty)){bottom:calc(151px + env(safe-area-inset-bottom))}

@@ -1,6 +1,7 @@
 // Bundle the flight with local assets for offline, Pages and relay viewers.
 import { dirname, resolve } from 'node:path'
 import { build } from 'esbuild'
+import { score } from './score.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const hosted = process.argv.includes('--hosted')
@@ -20,7 +21,10 @@ data.cities = Object.entries(JSON.parse(cities.replace(/,\s*}/g, '}'))).map(([na
   lat,
   lon,
 ])
-const poses = hosted ? (await import('./capture.mjs')).capture() : null
+const poses = hosted ? (await import('./capture.mjs')).capture() : { audio: JSON.parse(read('cues.json')) }
+// Static builds use the captured Godot sounds without needing a local Godot install.
+if (hosted) writeFileSync(new URL('cues.json', import.meta.url), JSON.stringify(poses.audio))
+
 const {
   outputFiles: [bundle],
 } = await build({
@@ -33,6 +37,7 @@ const {
   legalComments: 'none',
   define: {
     PAGES: JSON.stringify(pages),
+    SCORE: JSON.stringify(score(hosted)),
     STUNTS: JSON.stringify(poses),
     HOSTED: JSON.stringify(hosted),
     MAP_DATA: JSON.stringify(data),
@@ -79,18 +84,10 @@ if (hosted) {
     )
     .replace('Formation roll (A)', 'Airshow (A)')
     .replace('starts a formation roll.', 'toggles the airshow.')
-    .replace(
-      '<div class="tools">',
-      `<div class="tools">
-    <button id="sound" aria-label="Sound effects" aria-pressed="false" title="Sound effects">
-      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
-    </button>`,
-    )
-    .replace('</footer>', '</footer><div id="audioNote" role="status"></div>')
     .replace('>DEMO<', '>LINKING<')
     .replace(
       'All activity is simulated offline.',
-      'The Mac shares activity, headlines and topic names here. Headlines may include agent replies. Tap a headline to read the full update.',
+      'The Mac shares activity, elapsed time, token counts, estimated cost, headlines and topic names here. Headlines may include agent replies. Tap a headline to read the full update. Tap the speaker in the bottom bar. The propeller controls engine and stunt sounds. The note controls music. This browser remembers your choices. Tap the waveform to hear new headlines from the Mac. It turns green during speech.',
     )
     .replace(
       'Tap a plane to give it the lead and watch it roll.',
@@ -99,6 +96,16 @@ if (hosted) {
     .replace('<strong>N</strong> skips to the next update.', 'Updates continue while paused.')
     .replace('</style>', '.badge[data-live=true]{color:#073e40;background:#89ffcf}.badge{letter-spacing:.08em}</style>')
 }
+template = template
+  .replace('</style>', () => read('src/audio.css') + '</style>')
+  .replace(
+    'All activity is simulated offline.',
+    'All activity is simulated offline. Tap the speaker in the bottom bar, then the propeller for engine and stunt sounds and the note for music. This browser remembers your choices.',
+  )
+  .replace("default-src 'none'; script-src", "default-src 'none'; media-src 'self' blob:; script-src")
+  .replace('<!-- VOICE -->', hosted ? `<button id="voice" title="Spoken headlines" aria-label="Spoken headlines" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg></button>` : '')
+
 const html = template
   .replace('FONT_DATA', face)
   .replace('/* FLIGHT */', () => bundle.text)

@@ -57,6 +57,25 @@ func run():
 		deliver("turn.finished",b.merged({"outcome":"stopped"}),"spin")
 	assert(sites.recent.size()==32)
 	print("FLIGHT ",JSON.stringify(sites.snapshot()))
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,["X-PeekPal-Activity: 1"],"null".to_utf8_buffer())
+	for app in ["codex","claude"]:
+		var total = {"elapsedMs":62000,"tools":{"finished":2},"costUsd":0.12,
+			"tokens":{"input":1000,"cacheRead":9000,"cacheWrite":500,"output":1500,"thinking":400}}
+		var task = {"turn":"private-id","app":app,"total":total,"outcome":"completed"}
+		host.view.act.receive("turn.started",task)
+		sites.receive("turn.started",task)
+		host.view.act._process(0.01)
+		var line = sites.snapshot().activity
+		assert(line.app == app and line.elapsed == 62)
+		assert(line.doing == ("working" if app == "codex" else "thinking"))
+		assert(line.usage == {"tokens":12000,"thinking":400,"costUsd":0.12})
+		assert(line.turn == int(sites.filter.turns[task.turn].handle))
+		host.view.act.receive("turn.finished",task)
+		sites.receive("turn.finished",task)
+		var end = sites.snapshot().activity
+		assert(end.doing == "completed" and end.tools == 2 and end.usage == line.usage)
+		host.view.act.clock += 91
+		assert(not sites.snapshot().has("activity"))
 	# Multiple tasks from one app need the same anonymous speaker on each side.
 	for app in ["codex","claude"]:
 		for id in ["first","second"]:

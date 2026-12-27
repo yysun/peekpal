@@ -8,7 +8,10 @@ import { world } from './world.js'
 import { aircraft, balloon } from './models.js'
 import { maneuver, shuffle } from './motion.js'
 import { playback } from './playback.js'
+import { narration } from './voice.js'
+import { fetchTrack, soundtrack } from './music.js'
 import { watch } from './live.js'
+import { activityStrip } from './status.js'
 import { agents, formation } from './demo.js'
 
 const $ = (id) => document.getElementById(id)
@@ -35,8 +38,26 @@ function start() {
   const sky = new T.Scene()
   const words = headlines(scene, camera, HOSTED ? $('headline') : $('title'))
   const talking = speaker(sky, camera)
-  const output = HOSTED ? playback($('audioNote')) : null
-  const sound = HOSTED ? effects($('sound'), STUNTS, output) : null
+  const output = playback($('audioNote'), $('resumeAudio'), HOSTED ? 'live' : 'demo')
+  const sound = effects($('sound'), STUNTS, output)
+  const music = soundtrack(
+    $('music'),
+    SCORE,
+    HOSTED ? fetchTrack : async (track) => Uint8Array.from(atob(track.data), (c) => c.charCodeAt(0)).buffer,
+    output,
+  )
+  if (!HOSTED) music.follow(1, false)
+  const voice = HOSTED
+    ? narration(
+        $('voice'),
+        $('audioNote'),
+        (on) => {
+          sound.duck(on)
+          music.duck(on)
+        },
+        output,
+      )
+    : null
   // Clouds and terrain form the backdrop. The aircraft and route lettering
   // still share a depth buffer, so a plane can cross in front of a word.
   const backdrop = new T.Scene()
@@ -72,6 +93,19 @@ function start() {
   const dialog = document.querySelector('dialog')
   const banner = document.querySelector('.banner')
   const dock = document.querySelector('nav')
+  const strip = HOSTED ? activityStrip($('metrics'), $('agent'), $('detail')) : null
+  const toggle = $('audioToggle')
+  const panel = $('audioPanel')
+  function openAudio(open) {
+    panel.hidden = !open
+    toggle.setAttribute('aria-expanded', String(open))
+  }
+  toggle.onclick = () => openAudio(panel.hidden)
+  function dismissAudio(e) {
+    if (!panel.hidden && !panel.contains(e.target) && !toggle.contains(e.target)) openAudio(false)
+  }
+  document.addEventListener('pointerdown', dismissAudio)
+  document.addEventListener('focusin', dismissAudio)
   let framing, positions, bannerBottom
   let t = 0,
     age = 0,
@@ -143,11 +177,15 @@ function start() {
     const title = event.title ?? agent.task
     words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn)
     if ($('title').textContent !== title) $('title').textContent = title
-    $('detail').textContent = event.detail ?? agent.detail
-    $('agent').textContent = agent.name
-    $('dot').style.setProperty('--paint', '#' + agent.color.toString(16).padStart(6, '0'))
+    if (HOSTED) strip.show(event)
+    else {
+      $('detail').textContent = event.detail ?? agent.detail
+      $('agent').textContent = agent.name
+    }
+    const color = HOSTED ? agents[event.statusApp === 'claude' ? 1 : 0].color : agent.color
+    $('dot').style.setProperty('--paint', '#' + color.toString(16).padStart(6, '0'))
     if (event.commit) {
-      sound?.cue('commit')
+      sound.cue('commit')
       commit.group.visible = true
       balloonAge = 0
     }
@@ -160,7 +198,6 @@ function start() {
     commit.group.visible = false
     $('next').hidden = true
     display({ pilot: 0, slots: [0], title: 'Connecting…', detail: 'Checking for activity' })
-    $('agent').textContent = 'PeekPal'
     watch((event) => {
       badge.textContent = event.badge
       badge.dataset.live = event.badge === 'LIVE'
@@ -212,18 +249,20 @@ function start() {
         craft.update(0)
       }
       display({ ...event, slots })
-      if (!busy && !event.story?.app) {
-        $('agent').textContent = event.badge === 'LIVE' ? 'Mac' : 'PeekPal'
+      if (!busy && !event.activity) {
         $('dot').style.setProperty('--paint', event.badge === 'LIVE' ? '#67e2ad' : '#8aa3c0')
       }
-    })
+    }, voice)
   } else display(fleet.current())
+  output.restore()
   const pauseIcon = $('play').querySelector('path')
   const bars = pauseIcon.getAttribute('d')
   function pause(value) {
     paused = value
-    output?.pause(value)
-    sound?.pause(value)
+    output.pause(value)
+    sound.pause(value)
+    music.pause(value)
+    voice?.pause(value)
     pauseIcon.setAttribute('d', paused ? 'M6 4 19 12 6 20Z' : bars)
     $('play').setAttribute('aria-label', paused ? 'Play' : 'Pause')
     $('play').title = (paused ? 'Play' : 'Pause') + ' (Space)'
@@ -242,6 +281,7 @@ function start() {
       $('show').setAttribute('aria-pressed', String(!!remaining))
       return
     }
+    sound.cue('whoosh')
     airshow = 3.4
     $('show').setAttribute('aria-pressed', 'true')
     state.slots.forEach((id, i) => (planes[id].roll = -i * 0.28))
@@ -258,8 +298,14 @@ function start() {
     else await document.documentElement.requestFullscreen()
   }
   addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      openAudio(false)
+      toggle.focus()
+      return
+    }
     if (
       dialog.open ||
+      (e.key === ' ' && e.target.closest?.('.audio button, #audioToggle, #resumeAudio')) ||
       (PAGES && ($('destination').open || (e.target === $('watch') && e.key === ' '))) ||
       (HOSTED && ($('reading').open || (e.target === $('headline') && e.key === ' '))) ||
       e.ctrlKey ||
@@ -332,12 +378,13 @@ function start() {
     if (id === 'headline') return $('reading').showModal()
     pause(false)
     if (id === 'balloon') {
-      sound?.cue('pop')
+      sound.cue('pop')
       commit.pop()
       balloonAge = 0
     } else {
       if (HOSTED) planes[id].motion.tap()
       else {
+        sound.cue('whoosh')
         display(fleet.select(id))
         planes[id].roll = 0
       }
@@ -352,6 +399,7 @@ function start() {
     const delta = T.MathUtils.clamp((now - last) / 1000, 0, 0.06)
     last = now
     const dt = paused || dialog.open ? 0 : delta
+    strip?.frame(now, delta)
     requestAnimationFrame(frame)
     if (
       !dt &&
@@ -375,6 +423,11 @@ function start() {
     } else if (!HOSTED && airshow > 0) {
       airshow -= dt
       if (airshow <= 0) $('show').setAttribute('aria-pressed', 'false')
+    }
+    if (HOSTED) music.follow(busy ? (state.crew?.length ?? 0) : 0, !!remaining)
+    else {
+      music.follow(1, airshow > 0)
+      sound.fly(true, airshow > 0 ? 1 - airshow / 3.4 : 0)
     }
     flightTime += dt * (busy ? 1 : 0.18)
     const location = travel(flightTime, t >= locationDue)

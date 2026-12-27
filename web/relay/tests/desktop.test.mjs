@@ -82,7 +82,10 @@ test(
       }
       assert.fail(JSON.stringify({ log, seen }))
     }
-    await until((view) => view?.crew?.length === 2)
+    await until((view) => view?.crew?.length === 2 && view.activity)
+    const { activity, crew } = seen.at(-1)
+    assert.ok(crew.some(([turn, app]) => turn === activity.turn && app === activity.app))
+    assert.ok(activity.elapsed >= 0)
     assert.deepEqual(
       seen
         .at(-1)

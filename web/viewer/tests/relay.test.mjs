@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from '../../../tests/story-home.js'
 import { godot, install } from '../../../tests/app.js'
-import { flight } from '../../relay/src/worker.mjs'
+import worker, { flight } from '../../relay/src/worker.mjs'
 import { capture } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
 import { update, watch } from '../src/live.js'
@@ -43,6 +43,22 @@ const write = (data, extra = {}) => {
     headers: { 'Content-Length': String(Buffer.byteLength(body)), 'Content-Type': 'application/json', ...extra },
   })
 }
+
+test('private Sites viewers can read but cannot publish, replace or clear a flight', async t => {
+  const key = 'c'.repeat(64)
+  const auth = { 'X-PeekPal-Publisher': key }
+  const env = { DB: database(t), PEEKPAL_PUBLISHER_SHA256: createHash('sha256').update(key).digest('hex') }
+  const response = await worker.fetch(write(message(), auth), env)
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('X-PeekPal-Write-Guard'), '1')
+  const clear = { ...message(), snapshot: null, seq: 2 }
+  for (const headers of [{}, { 'X-PeekPal-Publisher': 'd'.repeat(64) }, { ...auth, Origin: url }]) {
+    assert.equal((await worker.fetch(write(clear, headers), env)).status, 403)
+    assert.equal((await worker.fetch(write({ ...message(), seq: 2 }, headers), env)).status, 403)
+  }
+  assert.equal((await worker.fetch(write(clear, auth), { DB: env.DB })).status, 403)
+  assert.deepEqual(await (await worker.fetch(new Request(url), env)).json(), message())
+})
 
 test('one live sample, strict schema, browser writes rejected, stale sessions expire', async (t) => {
   const db = database(t),
@@ -230,7 +246,7 @@ test('web viewer connects on open, retries a dropped request and resumes when vi
   watch((event) => events.push(event))
   await wait(0)
   assert.equal(events.at(-1).badge, 'OFFLINE')
-  assert.equal(calls[0].path, '/api/flight?events=4')
+  assert.equal(calls[0].path, '/api/flight?events=4&activity=1')
   assert.equal(calls[0].options.redirect, 'manual')
   await retry()
   assert.equal(events.at(-1).badge, 'LIVE')
@@ -343,11 +359,15 @@ test(
       ),
     )
     mkdirSync(folder, { mode: 0o700 })
-    execFileSync('/bin/sh', [join(import.meta.dirname, '../../relay/authorize.sh'), 'https://fixture.owner.chatgpt.site'], {
-      env,
-      cwd: project,
-      input: 'fixture-only\n',
-    })
+    execFileSync(
+      '/bin/sh',
+      [join(import.meta.dirname, '../../relay/authorize.sh'), 'https://fixture.owner.chatgpt.site'],
+      {
+        env,
+        cwd: project,
+        input: 'fixture-only\n',
+      },
+    )
     launch()
     async function eventually(check) {
       for (let i = 0; i < 220; i++) {
@@ -558,7 +578,7 @@ test('a headline identifies only the speaking plane and older clients still see 
   }
 })
 
-test('voice status is discarded and audio is never accepted', async (t) => {
+test('older feeds omit voice status and malformed audio is rejected', async (t) => {
   const db = database(t)
   const value = message()
   value.snapshot.voice = { state: 'ready', volume: 80 }
@@ -581,4 +601,158 @@ test('delayed stop cannot erase a resumed run and a late update cannot undo stop
   assert.equal(await read(), null)
   assert.equal(await send(1, sample(), 'b'.repeat(32)), 200)
   assert.equal((await read()).run, 'b'.repeat(32))
+})
+
+import { standIn } from '../../../tests/stand-in-voice.js'
+test(
+  'Mac shares only live matching lines with a listening viewer while local voice is muted',
+  { skip: process.platform !== 'darwin' },
+  (t) => {
+    const { home, project, env } = storyHome(t),
+      app = join(home, 'app')
+    install(app)
+    standIn(home)
+    const run = (args) =>
+      execFileSync(godot, ['--headless', '--path', app, '--log-file', join(home, 'voice.log'), ...args], {
+        env,
+        timeout: 18000,
+        encoding: 'utf8',
+        stdio: 'pipe',
+      })
+    run(['--import'])
+    const result = run([
+      '--script',
+      join(import.meta.dirname, 'voice_test.gd'),
+      '--',
+      '--project=' + project,
+      '--view=plane',
+    ])
+    assert.doesNotMatch(readFileSync(join(home, 'voice.log'), 'utf8'), /SCRIPT ERROR|ERROR:/)
+    assert.match(result, /VOICE OK/)
+  },
+)
+
+test('voice leases expire, clip overlapping PCM, reject invalid audio and leave older viewers silent', async (t) => {
+  const db = database(t),
+    m = message()
+  const get = async (time, want, ver = 5) =>
+    (
+      await flight(new Request(url + '?events=' + ver, { headers: want ? { 'X-PeekPal-Voice': want } : {} }), db, time)
+    ).json()
+  Object.assign(m.snapshot, {
+    flight: { crew: [], recent: [], cursor: 0 },
+    story: { text: 'Landing', points: [] },
+    voice: { volume: 85, state: 'ready' },
+  })
+  assert.equal((await flight(write(m), db, 100)).status, 200)
+  await get(200, '0.0')
+  m.seq++
+  assert.equal(await (await flight(write(m), db, 300)).json(), 11900)
+  m.seq++
+  const pcm = Buffer.alloc(24000).toString('base64')
+  m.snapshot.voice = {
+    volume: 85,
+    state: 'listening',
+    line: { id: 7, first: 2, end: true, chunks: [pcm, pcm, pcm, pcm, 'AQI='] },
+  }
+  assert.equal((await flight(write(m), db, 500)).status, 200)
+  assert.equal((await get(550, '7.6')).snapshot.voice.line.chunks.length, 1)
+  assert.equal((await get(560, '7.7')).snapshot.voice.line.chunks.length, 0)
+  assert.equal((await get(570, '0.0', 4)).snapshot.voice, undefined)
+  assert.equal((await get(580)).snapshot.voice.line, undefined)
+  assert.equal((await get(580, 'invalid')).snapshot.voice.line, undefined)
+  assert.equal((await get(12300, '7.4')).snapshot.voice.line, undefined)
+  assert.equal(await get(16000, '0.0'), null)
+  m.seq++
+  m.snapshot.voice.line.chunks = ['AQ==']
+  assert.equal((await flight(write(m), db, 16001)).status, 400)
+})
+
+test('opting in moves from push to a private cursor and restores push on mute', async (t) => {
+  const page = new EventTarget()
+  page.documentElement = { hasAttribute: () => true }
+  const before = globalThis.WebSocket
+  globalThis.document = page
+  globalThis.location = { href: 'https://example.test/' }
+  const sockets = [],
+    requests = [],
+    played = []
+  globalThis.WebSocket = class {
+    constructor() {
+      sockets.push(this)
+    }
+    close() {
+      this.closed = true
+    }
+  }
+  t.after(() => {
+    page.hidden = true
+    page.dispatchEvent(new Event('visibilitychange'))
+    globalThis.WebSocket = before
+    delete globalThis.document
+    delete globalThis.location
+  })
+  let listen = false,
+    changed
+  const voice = {
+    header: () => (listen ? '9.2' : null),
+    onChange(fn) {
+      changed = fn
+    },
+    accept(data, cursor) {
+      played.push([data?.seq, cursor])
+    },
+  }
+  t.mock.method(globalThis, 'fetch', async (path, init) => {
+    requests.push([path, init.headers])
+    return Response.json(message())
+  })
+  const seen = []
+  watch((v) => seen.push(v), voice)
+  sockets[0].onmessage({ data: JSON.stringify(message()) })
+  assert.equal(requests.length, 0)
+  listen = true
+  changed()
+  await wait(0)
+  assert.equal(sockets[0].closed, true)
+  assert.deepEqual(requests, [['/api/flight?events=5&activity=1', { 'X-PeekPal-Voice': '9.2' }]])
+  assert.deepEqual(played, [[1, '9.2']])
+  assert.equal(seen.length, 1)
+  listen = false
+  changed()
+  assert.equal(sockets.length, 2)
+  sockets[1].onmessage({ data: JSON.stringify({ ...message(), seq: 2 }) })
+  assert.equal(seen.length, 2)
+  assert.equal(played.length, 1)
+})
+
+test('activity follows the held turn, independently of the narrator, for opted-in viewers only', async (t) => {
+  const db = database(t)
+  const data = message()
+  const s = data.snapshot
+  s.flight = { cursor: 0, crew: [[1, 'codex', false], [2, 'claude', false]], recent: [] }
+  s.codex.active = s.claude.active = 1
+  s.story = { text: 'Update', points: [], app: 'claude', turn: 2 }
+  const usage = { tokens: 12000, thinking: 400, costUsd: 0.12 }
+  const line = s.activity = { app: 'codex', turn: 1, doing: 'editing', elapsed: 59, usage }
+  for (const bad of [{turn: 2}, {doing: 'private'}, {usage: {...usage, costUsd: -1}}, {usage: {...usage, path: 'private'}}])
+    assert.equal(valid({...s, activity: {...line, ...bad}}), false)
+  const response = await flight(write(data), db)
+  assert.equal(response.headers.get('X-PeekPal-Activity'), '1')
+  const { statusText } = await import('../src/status.js')
+  for (const version of ['4','5']) {
+    const get = async (suffix) => (await flight(new Request(url + '?events=' + version + suffix), db)).json()
+    assert.equal((await get('')).snapshot.activity, undefined)
+    const event = update(await get('&activity=1'), null)
+    assert.equal(event.pilot, 1)
+    assert.deepEqual(statusText(event, 2), ['Codex is editing', '1m 01s · +1 more · 12.0k tokens · 400 thinking · ≈ $0.12'])
+  }
+  s.activity = { app:'claude', turn:2, doing:'completed', elapsed:3720, tools:1, usage:{tokens:999500, thinking:0, costUsd:null} }
+  s.codex.active = s.claude.active = 0
+  s.flight.crew = []
+  delete s.story
+  assert.ok(valid(s))
+  assert.deepEqual(statusText(update(data), 5), ['Claude finished','1h 02m · 1 tool · 1.0M tokens · cost unavailable'])
+  s.activity.usage.costUsd = 0.001
+  assert.match(statusText(update(data))[1], /< \$0\.01$/)
 })
