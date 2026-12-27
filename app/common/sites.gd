@@ -259,7 +259,7 @@ func stop(forget := false) -> void:
 		elif not access.set_stopped(true):
 			host.screen.say("Could not save Stop. Check permissions before reopening.")
 	if token.is_empty():
-		status("")
+		status("stopped" if access != null and access.stopped() else "")
 		return
 	if socket != "" and cached() and Shell.run("/usr/bin/git",["credential-cache","--socket",socket,"exit"]) != 0:
 		host.screen.say("Stopped here. Could not clear access for other windows.")

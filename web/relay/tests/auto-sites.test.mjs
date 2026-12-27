@@ -174,6 +174,9 @@ esac`)
     await setup('connect',second)
   }
   await refreshBeforePoll('new-before-stop-token')
+  // A rejected heartbeat must leave Stop available while a refresh is pending.
+  action('heartbeat')
+  await until(() => log.includes('Sites sign-in needed'))
   action('Stop')
   await until(() => log.includes('stopped'))
   await wait(1800)

@@ -37,6 +37,9 @@ func run() -> void:
 			relay.check_cache = host.check_relay_at
 			print("held")
 			continue
+		if action == "heartbeat":
+			relay.heartbeat = 0
+			continue
 		if action == "check":
 			assert(not screen.cover.visible and relay != null and relay.protected_site)
 			print("checked ",relay.run)

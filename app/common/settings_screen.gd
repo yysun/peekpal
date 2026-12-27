@@ -170,10 +170,12 @@ func show_relay_options(opened: bool) -> void:
 func toggle_sharing() -> void:
 	cancel_approval()
 	if host.sites == null or host.sites.stopping or host.sites.project != host.client.project: return
-	if host.sites.token != "":
+	# A sign-in failure can interrupt the feed while sharing is still enabled.
+	if host.sites.access != null and host.sites.access.stopped():
+		if not host.load_relay(host.sites.access,true):
+			say("Check Keychain or ask Codex to reconnect this workspace.")
+	else:
 		host.sites.stop()
-	elif not host.load_relay(host.sites.access,true):
-		say("Check Keychain or ask Codex to reconnect this workspace.")
 	sync()
 
 func forget_relay() -> void:
@@ -518,7 +520,7 @@ func sync() -> void:
 	relay_forget.visible = remembered and not elsewhere
 	relay_forget.disabled = busy
 	stop_sites.visible = (remembered or active) and not elsewhere
-	stop_sites.text = "Stop" if active else "Start"
+	stop_sites.text = "Start" if remembered and relay.access.stopped() else "Stop"
 	stop_sites.disabled = busy
 	relay_note.text = "Ask Codex to connect this workspace to a private Site."
 	if elsewhere:
