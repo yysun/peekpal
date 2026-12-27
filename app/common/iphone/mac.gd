@@ -31,6 +31,8 @@ var line_open := false # The phone takes sound of this line.
 var line_sent := false # The phone may still be playing.
 var mix
 var source: Node
+var relay_info := Callable()
+var sent_relay := ""
 var snapshot := {}
 var questions := {} # Only which planes to mark again after reconnecting.
 var told_by := "" # The turn that said it.
@@ -124,6 +126,7 @@ func forget() -> void:
 	changed.emit()
 
 func drop() -> void:
+	sent_relay = ""
 	if paired: print("iPhone disconnected")
 	paired = false
 	display_requested = false
@@ -294,6 +297,9 @@ func _process(_dt: float) -> void:
 			return
 		else: socket.send_text("pong")
 		deadline = now + 8000
+	if paired and mirror and socket.get_requested_url().ends_with(Link.RELAY_PATH):
+		var info := JSON.stringify(relay_info.call() if relay_info.is_valid() else {})
+		if info != sent_relay and current() and socket.send_text("relay " + info) == OK: sent_relay = info
 	send_voice()
 
 func reset() -> void:

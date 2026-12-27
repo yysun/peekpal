@@ -28,3 +28,5 @@
   nav{left:0;transform:none}
 }
 @media(max-width:310px){.brand svg{display:none}}
+#destination #forget-relay{background:none;color:#bce8ff;font-size:14px;text-decoration:underline;padding:0;height:32px}
+#destination #forget-relay[hidden]{display:none}

@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -50,6 +51,9 @@ export async function start(options = {}) {
       ?.slice(cookie.length + 1)
   let origin, authority, page
   let previous
+  // A phone grant is replaced on every accepted publish. It never grants
+  // access to the browser session, the publisher endpoint or a future run.
+  let phoneGrant
   function send(client, value) {
     if (client.readyState !== WebSocket.OPEN) return
     if (!db.viewer(client.session)) return client.close(1008)
@@ -99,7 +103,15 @@ export async function start(options = {}) {
     if (path !== '/api/flight') reject(404)
     let token
     if (req.method === 'GET') {
-      if (!view()) reject(401)
+      if (!view()) {
+        const readKey = /^PeekPalRead ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
+        if (!phoneGrant || !readKey || req.headers.origin || req.headers['sec-fetch-site']) reject(401)
+        if (createHash('sha256').update(readKey).digest('hex') !== phoneGrant.digest) reject(401)
+        const packet = await (await flight(latest, db)).json()
+        if (!packet || packet.run !== phoneGrant?.run || packet.seq !== phoneGrant?.seq) reject(401)
+        res.setHeader('Content-Type', 'application/json')
+        return res.end(JSON.stringify(packet))
+      }
     } else if (req.method === 'POST') {
       token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
       if (!db.canPublish(token)) reject(401)
@@ -110,7 +122,12 @@ export async function start(options = {}) {
     if (input && !db.canPublish(token)) reject(401)
     const request = new Request(origin + req.url, { method: req.method, headers: req.headers, body: input })
     const response = await flight(request, db)
-    if (input && response.ok) await broadcast()
+    if (input && response.ok) {
+      const digest = req.headers['x-peekpal-phone']
+      const { run, seq, snapshot } = JSON.parse(input)
+      phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest) ? { run, seq, digest } : undefined
+      await broadcast()
+    }
     res.writeHead(response.status, { 'Content-Type': 'application/json' })
     res.end(await response.text())
   }

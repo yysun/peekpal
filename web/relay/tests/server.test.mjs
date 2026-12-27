@@ -1,6 +1,7 @@
 // Exercise actual HTTP, WebSocket and CLI clients against an isolated SQLite database.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -98,20 +99,34 @@ test(
       second = connect()
     assert.deepEqual(await Promise.all([next(first), next(second)]), [null, null])
     const both = Promise.all([next(first), next(second)])
-    assert.equal((await post(sample)).status, 200)
+    const key = 'c'.repeat(64)
+    const mobile = { Authorization: 'PeekPalRead ' + key }
+    const grant = { 'X-PeekPal-Phone': createHash('sha256').update(key).digest('hex') }
+    assert.equal((await get(mobile)).status, 401)
+    assert.equal((await post(sample, grant)).status, 200)
+    assert.deepEqual(await (await get(mobile)).json(), sample)
+    assert.equal((await get({ ...mobile, Origin: server.origin })).status, 401)
+    assert.equal((await get({ Authorization: 'PeekPalRead ' + secret })).status, 401)
+    assert.equal((await post(sample, mobile)).status, 401)
+    assert.equal((await post(sample, { Authorization: 'Bearer ' + key })).status, 401)
     assert.deepEqual(await both, [sample, sample])
     assert.deepEqual(await (await get()).json(), sample)
     assert.equal((await post(sample)).status, 409)
     assert.equal((await post({ ...sample, run: 'b'.repeat(32) })).status, 409)
+    assert.equal((await get(mobile)).status, 200)
     await server.close()
     await launch()
+    assert.equal((await get(mobile)).status, 401)
     const restored = connect()
     assert.deepEqual(await next(restored), sample)
     const removed = next(restored)
     await post({ ...sample, seq: 2, snapshot: null })
     assert.equal(await removed, null)
     const fresh = next(restored)
-    await post({ ...sample, seq: 3 })
+    await post({ ...sample, seq: 3 }, grant)
+    assert.equal((await get(mobile)).status, 200)
+    await post({ ...sample, seq: 4 })
+    assert.equal((await get(mobile)).status, 401)
     assert.equal((await fresh).seq, 3)
     const expired = next(restored)
     sql.prepare('UPDATE flight SET received=?').run(Date.now() - lifetime)

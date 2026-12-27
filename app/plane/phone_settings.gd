@@ -7,6 +7,7 @@ const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
 const TITLES := {"music":"Music", "effects":"Sound effects", "voice":"Voice"}
 var settings
+var open_relay := Button.new()
 var reconnect := Button.new()
 var forget := Button.new()
 var done := Button.new()
@@ -56,6 +57,10 @@ func _init() -> void:
 	for button in [reconnect, forget]:
 		button.custom_minimum_size = Vector2(340, 112)
 		buttons.add_child(button)
+	open_relay.text = "Open relay"
+	open_relay.custom_minimum_size.y = 100
+	open_relay.hide()
+	mac.add_child(open_relay)
 	var rest := text("Messages, headlines and home city are set on your Mac.", 32, QUIET)
 	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mac.add_child(rest)

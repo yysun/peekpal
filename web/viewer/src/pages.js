@@ -12,11 +12,40 @@ export function relayOrigin(value) {
   }
 }
 
+// Scope the preference to this Pages project on hosts that share an origin.
 export function watchLive() {
+  const key = 'peekpal.relay.' + location.pathname
   const dialog = document.querySelector('#destination')
   const field = dialog.querySelector('input')
   const error = dialog.querySelector('[role=alert]')
-  document.querySelector('#watch').onclick = () => dialog.showModal()
+  const forget = dialog.querySelector('#forget-relay')
+  function remember(origin) {
+    try {
+      if (origin) localStorage.setItem(key, origin)
+      else localStorage.removeItem(key)
+      return true
+    } catch {
+      return false
+    }
+  }
+  document.querySelector('#watch').onclick = () => {
+    try {
+      field.value = relayOrigin(localStorage.getItem(key) || '') || ''
+    } catch {
+      field.value = ''
+    }
+    forget.hidden = !field.value
+    dialog.showModal()
+  }
+  forget.onclick = () => {
+    if (!remember(null)) {
+      error.textContent = 'This browser blocked changes to saved addresses.'
+      return
+    }
+    field.value = error.textContent = ''
+    forget.hidden = true
+    field.focus()
+  }
   dialog.onclose = () => {
     error.textContent = ''
     field.value = ''
@@ -30,6 +59,7 @@ export function watchLive() {
       field.focus()
       return
     }
+    remember(origin)
     dialog.close()
     location.assign(origin)
   }

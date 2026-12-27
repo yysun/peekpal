@@ -34,9 +34,43 @@ var counts := {}
 var commits := 0
 var last := ""
 
+const Access := preload("res://common/relay_access.gd")
+const Address := preload("res://common/relay_address.gd")
+var access: Access
+var retiring := false
+var phone_id := ""
+
+func origin() -> String:
+	return endpoint.trim_suffix("/api/flight")
+
+func configure(reader: Node, url: String, secret: String) -> bool:
+	access = Access.new(reader)
+	if not access.persist(url,secret): return false
+	return use_saved(reader,secret)
+
+func use_saved(reader: Node, secret: String) -> bool:
+	project = reader.project
+	token = secret
+	var url := access.origin
+	endpoint = url + "/api/flight"
+	if not Address.sites(url):
+		auth_header = "Authorization"
+		destination = "Relay"
+	return setup()
+
 # A dedicated Git memory cache, independent of the user's repository credentials.
 # Only the workspace digest and socket path enter argv. Read the private pipe once.
 func restore(reader: Node) -> bool:
+	access = Access.new(reader)
+	if access.record != "":
+		var secret := access.read_key()
+		if not Access.suitable(access.origin,secret):
+			# Keep the saved destination visible so it can be replaced or forgotten.
+			project = reader.project
+			endpoint = access.origin + "/api/flight"
+			note = "Cannot read Keychain"
+			return true
+		return use_saved(reader,secret)
 	var folder: String = reader.store_home.path_join("plane-web")
 	var key: String = reader.project.sha256_text()
 	socket = folder.path_join(key.left(16) + ".sock")
@@ -61,6 +95,9 @@ func restore(reader: Node) -> bool:
 		endpoint = site + "/api/flight"
 		auth_header = "Authorization"
 		destination = "Relay"
+	return setup()
+
+func setup() -> bool:
 	run = Crypto.new().generate_random_bytes(16).hex_encode()
 	http.max_redirects = 0
 	http.timeout = 4.0
@@ -70,11 +107,14 @@ func restore(reader: Node) -> bool:
 	return true
 
 func cached() -> bool:
+	if access != null and access.record != "": return access.current()
+	if socket == "": return false
 	var folder := socket.get_base_dir()
 	return DirAccess.dir_exists_absolute(folder) and socket.get_file() in DirAccess.get_files_at(folder)
 
 func attach(window: Node) -> void:
 	host = window
+	if host.iphone != null: host.iphone.share.relay_info = phone_access
 	reset()
 	if token.is_empty(): return
 	due = 0
@@ -177,9 +217,33 @@ func snapshot() -> Dictionary:
 					if row[0] == handle and sample.story.get("app",row[1]) == row[1]: sample.story.turn = handle
 	return sample
 
+# The pairing verifier scopes the read key. Neither the publisher nor the
+# native pairing key crosses the network as a viewer credential.
+func phone_access() -> Dictionary:
+	if stopping or token == "" or not is_instance_valid(host) or host.client.project != project or host.iphone == null: return {}
+	var share = host.iphone.share
+	var url := origin()
+	if not share.enabled or share.verifier == "" or share.stale or Address.origin(url) == "": return {}
+	if destination == "Sites": return {"url":url}
+	var scope := JSON.stringify(["peekpal-phone-v1",project,url,share.verifier])
+	var key := Crypto.new().hmac_digest(HashingContext.HASH_SHA256,token.to_utf8_buffer(),scope.to_utf8_buffer())
+	return {"url":url,"read":key.hex_encode()}
+
+func retire() -> void:
+	retiring = true
+	stopping = true
+	due = 0
+	if token == "": queue_free()
+
 func stop() -> void:
-	if stopping or token.is_empty(): return
-	if cached() and Shell.run("/usr/bin/git",["credential-cache","--socket",socket,"exit"]) != 0:
+	if stopping: return
+	if access != null and access.record != "" and not access.forget():
+		host.screen.say("Check Keychain and the workspace before reopening.")
+	if token.is_empty():
+		stopping = false
+		status("")
+		return
+	if socket != "" and cached() and Shell.run("/usr/bin/git",["credential-cache","--socket",socket,"exit"]) != 0:
 		host.screen.say("Stopped here. Could not clear access for other windows.")
 	stopping = true
 	due = 0
@@ -189,7 +253,7 @@ func stop() -> void:
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if sending or now < due or token.is_empty() or not is_instance_valid(host): return
-	if not stopping and (Time.get_unix_time_from_system() >= expires or (now >= check_cache and not cached())):
+	if not stopping and ((expires > 0 and Time.get_unix_time_from_system() >= expires) or (now >= check_cache and not cached())):
 		token = ""
 		status("access ended")
 		return
@@ -201,11 +265,15 @@ func _process(_delta: float) -> void:
 	var sample = null if clear else snapshot()
 	var body := JSON.stringify(sample)
 	due = now + 250
-	if body == last and now < heartbeat and not clear: return
+	var read_key: String = "" if clear or destination != "Relay" else phone_access().get("read","")
+	var grant := read_key.sha256_text() if read_key != "" else ""
+	if body == last and grant == phone_id and now < heartbeat and not clear: return
+	phone_id = grant
 	last = body
 	heartbeat = now + 5000
 	seq += 1
 	var headers := ["Content-Type: application/json",auth_header + ": Bearer " + token]
+	if grant != "": headers.append("X-PeekPal-Phone: " + grant)
 	var packet := JSON.stringify({"run":run,"seq":seq,"snapshot":sample})
 	sent_clear = clear
 	sending = true
@@ -214,6 +282,9 @@ func _process(_delta: float) -> void:
 
 func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 	sending = false
+	if sent_clear and retiring:
+		queue_free()
+		return
 	if sent_clear:
 		clearing = false
 		if stopping:

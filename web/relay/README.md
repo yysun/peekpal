@@ -24,7 +24,7 @@ workspace="$HOME/Projects/example"
 node server.mjs publisher | (cd "$workspace" && /bin/sh "$relay/authorize.sh" http://127.0.0.1:8787)
 ```
 
-The publisher command creates a new key and invalidates the previous publisher. Pipe it directly to the Mac. Keep it out of URLs, shell arguments and browser code. Only a digest is kept in SQLite. The Mac uses a private, in-memory Git credential cache for up to 24 hours. Reauthorize after that or after a reboot.
+The publisher command creates a new key and invalidates the previous publisher. Pipe it directly to the Mac. Keep it out of URLs, shell arguments and browser code. Only a digest is kept in SQLite. The shell helper uses a private, in-memory Git credential cache for up to 24 hours. Loopback HTTP is for temporary local tests. For remote access use HTTPS and **Settings → Relay → Save and connect** on the Mac to persist a publisher key in Keychain. Stop an existing remembered connection before using the temporary helper.
 
 Open or reopen PeekPal for that workspace. Look for **Relay live**. Use **Settings → Stop Relay sharing** before switching servers. A workspace uses one destination at a time. Switching folders pauses sharing. Returning resumes it. This is separate from native iPhone pairing.
 
@@ -71,6 +71,8 @@ Run `docker exec peekpal node server.mjs publisher` through the same private pip
 ## Data and lifecycle
 
 Godot posts filtered snapshots to `/api/flight` using a publisher bearer key. Browsers receive the current snapshot on `/api/stream` and subsequent changes over a same-origin WebSocket. If the network blocks the upgrade, the browser falls back to authenticated HTTP reads and periodically retries. Slow clients reconnect to the latest state.
+
+A paired native iPhone gets separate read-only access when sharing is enabled. The Mac sends the phone key only to the paired phone, and its digest with authenticated updates to Node. The running relay accepts the phone key only for a matching live snapshot. Restarting the relay discards this grant until the Mac updates it. **Forget iPhone** or stopping iPhone sharing on the Mac revokes access on the next update. The CLI `forget` command clears browser sessions and pending pairing codes.
 
 SQLite holds one snapshot, which may include agent replies, current topic names, temporary task numbers and the latest 32 animation cues. Restrict filesystem and backup access accordingly. The API expires the snapshot after 15 seconds of silence. The running server deletes expired activity on its next cleanup tick and also checks on startup. Stopping sharing requests immediate deletion. The relay stores no activity timeline. Anyone with server shell access can issue keys and viewer codes.
 

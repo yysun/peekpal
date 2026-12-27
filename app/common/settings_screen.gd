@@ -4,7 +4,7 @@ extends CanvasLayer
 const City := preload("res://plane/city.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
-const PAGES := ["Home", "Sound", "Headlines", "Voice", "Messages", "Controls"]
+const PAGES := ["Home", "Sound", "Headlines", "Voice", "Messages", "Controls", "Relay"]
 const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
@@ -42,6 +42,11 @@ var languages_text: Label
 var read_aloud := VBoxContainer.new()
 var launched: Label
 var keys := GridContainer.new()
+var relay_url := LineEdit.new()
+var relay_key := LineEdit.new()
+var relay_save := Button.new()
+var relay_note: Label
+var relay_error: Label
 var stop_sites := Button.new()
 var reset := Button.new()
 var sure := 0.0 # Seconds left to confirm the reset.
@@ -88,6 +93,7 @@ func _ready() -> void:
 		tab.pressed.connect(show_page.bind(i)); side.add_child(tab); tabs.append(tab)
 		var page := VBoxContainer.new(); page.add_theme_constant_override("separation", 18); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(page); pages.append(page)
+	build_relay(pages[6])
 	build_home(pages[0]); build_sound(pages[1]); build_headlines(pages[2]); build_voice(pages[3]); build_messages(pages[4])
 	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[5].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
@@ -97,6 +103,47 @@ func _ready() -> void:
 	reset.pressed.connect(ask_reset); low.add_child(reset)
 	host.settings.changed.connect(func(_key): if cover.visible: sync())
 	show_page(0)
+
+func build_relay(page: Control) -> void:
+	page.add_child(text("Remote viewing",36,Color.WHITE))
+	relay_note = text("",24,AMBER)
+	page.add_child(relay_note)
+	page.add_child(text("Relay address",26,Color.WHITE))
+	relay_url.placeholder_text = "https://relay.example.org"
+	relay_url.max_length = 270
+	page.add_child(relay_url)
+	page.add_child(text("Publisher key or Sites service token",26,Color.WHITE))
+	relay_key.secret = true
+	relay_key.max_length = 2048
+	relay_key.placeholder_text = "Required for a new address"
+	page.add_child(relay_key)
+	relay_url.text_changed.connect(func(_value): relay_key.clear())
+	relay_save.text = "Save and connect"
+	relay_save.pressed.connect(save_relay)
+	page.add_child(relay_save)
+	relay_error = text("",23,AMBER)
+	page.add_child(relay_error)
+	page.add_child(text("Keychain remembers this workspace on this Mac. Its activity, headlines and topics go to the selected server. Only use a relay you trust.",23,QUIET))
+	page.add_child(text("Your paired iPhone learns the address over Wi-Fi. Open a private Site in the browser or watch a self-hosted relay in the app.",23,QUIET))
+
+func save_relay() -> void:
+	var url := preload("res://common/relay_address.gd").origin(relay_url.text)
+	var secret := relay_key.text.strip_edges()
+	relay_key.clear()
+	if url == "":
+		relay_error.text = "Enter an HTTPS server address without a path, query or password."
+		return
+	if secret == "" and host.sites != null and url == host.sites.origin():
+		secret = host.sites.token
+	if not preload("res://common/relay_access.gd").suitable(url,secret):
+		relay_error.text = "Enter the publisher credential for this address."
+		return
+	if not host.remember_relay(url,secret):
+		relay_error.text = "Could not save. Check Keychain and the current workspace."
+		return
+	relay_error.text = ""
+	relay_url.text = url
+	sync()
 
 # --- Looks
 
@@ -306,8 +353,15 @@ func home_text() -> String:
 # --- Open, close and keep up
 
 func sync() -> void:
-	if host.sites != null: stop_sites.text = "Stop " + host.sites.destination + " sharing"
-	stop_sites.visible = host.sites != null and host.sites.token != "" and not host.sites.stopping
+	tabs[6].visible = host.iphone != null
+	relay_save.disabled = host.sites != null and host.sites.project != host.client.project
+	relay_note.text = "Return to the shared workspace to change the relay." if relay_save.disabled else "Disconnected"
+	if host.sites != null and not relay_save.disabled:
+		var remembered: bool = host.sites.access != null and host.sites.access.record != ""
+		if host.sites.note != "": relay_note.text = host.sites.note + (" · Remembered" if remembered else " · Temporary")
+	if host.sites != null:
+		stop_sites.text = "Stop " + host.sites.destination + " sharing" if host.sites.token != "" else "Forget relay"
+	stop_sites.visible = host.sites != null and (host.sites.token != "" or (host.sites.access != null and host.sites.access.record != "")) and not host.sites.stopping
 	var fixed: bool = host.fixed()
 	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
 	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events")); mark(languages, host.settings.read("headline_language"))
@@ -344,11 +398,14 @@ func lock(b: Button, on: bool) -> void:
 
 func open() -> void:
 	if cover.visible: return
+	relay_url.text = host.sites.origin() if host.sites != null else ""
+	relay_error.text = ""
 	zone = City.zone_city(City.system_zone()); sure = 0.0; search.text = ""
 	fill_keys(); choose_region("All"); sync(); cover.show(); gear.hide()
 	for tab in tabs: if tab.button_pressed: tab.grab_focus()
 
 func close() -> void:
+	relay_key.clear()
 	cover.hide(); gear.show(); host.settings.flush()
 
 func ask_reset() -> void:

@@ -17,11 +17,15 @@ A six-step demo loops every 48 seconds over the Mediterranean. Blue planes repre
 
 Run `npm ci --prefix web/viewer` and `npm run build:pages` from the repository root. Serve just `web/dist/pages/index.html` on GitHub Pages, a static Site or any HTTPS host. The manual GitHub Pages workflow uses this file alone. Never upload a workspace, SQLite database, local configuration or publisher key as public content.
 
-Visitors see a sample flight. **Watch live** takes them to a private relay they specify. Enter the HTTPS origin only, for example `https://relay.example.org`. Check the destination before entering a pairing code. The public demo collects no credentials and never requests a private feed.
+Visitors see a sample flight. **Watch live** takes them to a private relay they specify. Enter the HTTPS origin only, for example `https://relay.example.org`. Check the destination before entering a pairing code. The public demo collects no credentials and never requests a private feed. It saves only the validated origin in localStorage when you select **Open relay**. Confirm it each visit, enter a different address or choose **Forget address**. Browsing still works if storage is blocked.
 
 ## Live preview on a phone
 
 [Run your own Node relay](relay/README.md) or deploy a private Site. Open the relay in the phone browser. A self-hosted relay asks for a one-time code from its administrator. A private Site uses the owner's ChatGPT sign-in. Keep the Mac awake and online. The two devices can use different networks.
+
+On the Mac open **Settings → Relay**. Enter your HTTPS origin and the corresponding publisher key or Sites service token. Choose **Save and connect**. If this workspace is already sharing temporarily, keep its address and leave the key blank to remember the current authorization. A different address needs its own credential. Never paste the publisher key into a browser.
+
+The private workspace preference under `~/.peekpal/skills/` stores the origin and an identifier. macOS Keychain holds the credential. Reopening the same workspace restores it after login, until the service revokes it or you stop sharing. No login item starts. Stop sharing also removes saved access. A paired iPhone learns the destination on its next direct connection. See [Watch away from Wi-Fi](../docs/iphone.md#watch-away-from-wi-fi).
 
 The visible Mac viewer sends updates directly over HTTPS. Leave it running in the authorized workspace. Any desktop view works. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage. The private Node relay sets an HttpOnly session cookie.
 
@@ -63,7 +67,7 @@ Each relay supports one active Mac feed. Keep the Site owner-only. The desktop v
 
 Create an owner-private Worker Site with a new project ID and the D1 binding `"d1": "DB"`. From `web/relay/`, copy `build.mjs`, `public/plane.html`, `src/schema.mjs`, `src/worker.mjs` and `drizzle/` into its checkout, preserving those paths. Build there with `node build.mjs --push` and publish privately. Sites uses its own sign-in and database. Its Worker reads D1 during each bounded WebSocket subscription and pushes changes to the browser. The browser renews the connection and falls back to HTTP when an upgrade fails. Keep the Node server and local authorization helper out of that checkout.
 
-Ask Codex to authorize the specific workspace and Site. Verify the sole owner and exact live URL with Sites get_site. Run `/bin/sh /path/to/web/relay/authorize.sh https://YOUR-SITE.YOUR-ACCOUNT.chatgpt.site` from that folder in a TTY. Send only that Site’s existing service token on hidden stdin followed by a newline. Never save or display the token. Reopen PeekPal for that workspace. The in-memory authorization lasts up to 24 hours or until a reboot or stop. Authorize again when needed.
+Ask Codex to authorize the specific workspace and Site. Verify the sole owner and exact live URL with Sites get_site. Run `/bin/sh /path/to/web/relay/authorize.sh https://YOUR-SITE.YOUR-ACCOUNT.chatgpt.site` from that folder in a TTY. Send only that Site’s existing service token on hidden stdin followed by a newline. Never save or display the token. Reopen PeekPal for that workspace. This helper starts a temporary session lasting up to 24 hours or until a reboot or stop. To keep it, choose **Settings → Relay → Save and connect** on the Mac. A remembered destination takes precedence. Stop it before running the helper for another server.
 
 ## Development
 

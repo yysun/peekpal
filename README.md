@@ -89,6 +89,8 @@ By default, PeekPal checks local chats across projects for new turns. Lock the w
 
 [Watch Plane in a browser](web/README.md). The public demo uses sample activity. **Watch live** opens your private HTTPS relay, where you pair the browser. You can [self-host with Node.js and SQLite](web/relay/README.md) or use a private Site. Sharing is off until you authorize the Mac. The live feed includes activity, the current headline and topic names, which can reveal private work. Use **Settings → Stop Relay sharing** or **Stop Sites sharing** to disconnect.
 
+**Settings → Relay** on Mac saves the address and publisher authorization for this workspace in a private preference and macOS Keychain. Reopen PeekPal after a restart to reconnect. The [paired iPhone](docs/iphone.md#watch-away-from-wi-fi) learns the address over Wi-Fi. Away from the Mac it offers **Open relay** for a private Site or automatically reads a self-hosted feed. **Watch live** remembers the address in this browser. Choose **Forget address** to clear it.
+
 ## Further documentation
 
 [Setup and controls](docs/guide.md) · [Technical reference](docs/reference.md) · [Development](docs/guide.md#development) · [Changelog](CHANGELOG.md)

@@ -59,6 +59,17 @@ The phone connects by itself whenever it can. After **Disconnect** it stays offl
 
 Messages, headlines, the choice of voice and the home city are set on the Mac.
 
+## Watch away from Wi-Fi
+
+Use a build that includes relay support on both devices. In the Mac viewer choose **Settings → Relay** and save a trusted HTTPS server with its publisher credential. Pair as usual and let the phone connect on Wi-Fi once after setup or a server change. The Mac shares the address through the authenticated link. It keeps its publisher credential.
+
+If the Mac disappears, PeekPal keeps trying direct Wi-Fi. After four seconds it can use the last paired relay.
+
+- **Private Sites**. Tap the gear and **Open relay**. Safari or your default browser opens the private viewer. Sign in with ChatGPT if asked. The native app receives no Sites credential.
+- **Self-hosted Node**. The phone automatically reads the latest roster, pending questions, headline and topics every two seconds while in the foreground. Direct viewing takes over when Wi-Fi returns. The phone stores a read-only key beside the pairing in its private application data. Voice, detailed event playback and Mac controls require the direct link.
+
+**Disconnect** pauses native viewing. **Forget Mac** removes the saved address and read key. To revoke a lost phone, stop iPhone sharing or forget the iPhone on the Mac. The next published update withdraws its Node access. If the Mac goes offline, the last feed expires after 15 seconds. Sites access follows the signed-in browser account. Sign it out separately on a shared device.
+
 ## First flight
 
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.

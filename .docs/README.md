@@ -29,7 +29,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Area | Covers | Guide | Status |
 |---|---|---|---|
 | Public demo | Sample-only Plane, Watch live handoff and manual Pages build · `web/viewer/`, `.github/workflows/pages.yml` | [Web viewer](../web/README.md) | current, Pages publication pending |
-| Private relay | Mac publishing, Node SQLite, pairing, WebSocket push and private Sites deployment · `app/common/sites.gd`, `web/relay/` | [Self-hosting](../web/relay/README.md), [Sites](../web/README.md#private-sites-deployment) | current |
+| Private relay | Workspace Keychain access, Node SQLite, phone fallback, WebSocket push and private Sites deployment · `app/common/sites.gd`, `web/relay/` | [Self-hosting](../web/relay/README.md), [Sites](../web/README.md#private-sites-deployment) | current |
 
 ## Development and release
 
@@ -44,7 +44,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Area | Covers | Guide | Status |
 |---|---|---|---|
 | Mac pairing | Start PeekPal with `npx`, then choose **Pair iPhone**. Sharing and reconnect logic live in [app/common/iphone/](../app/common/iphone/). | [First flight](../docs/iphone.md#first-flight), [pairing storage](../docs/iphone.md#what-the-code-protects) | current |
-| iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally and shows the paired folder’s name and live activity over Wi-Fi. Stunts, balloons, Fly home and its own sound settings work by touch. | [Phone settings](../docs/iphone.md#phone-settings), [developer setup](../docs/iphone.md#developer-setup), [stunts](../docs/iphone.md#tap-a-plane-for-a-stunt), [Fly home](../docs/iphone.md#fly-home), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
+| iPhone companion | Build and sign the native app from [experiments/iphone/](../experiments/iphone/). It runs Plane locally, prefers direct Wi-Fi and supports [remote viewing](../docs/iphone.md#watch-away-from-wi-fi). Stunts, balloons, Fly home and its own sound settings work by touch. | [Phone settings](../docs/iphone.md#phone-settings), [developer setup](../docs/iphone.md#developer-setup), [stunts](../docs/iphone.md#tap-a-plane-for-a-stunt), [Fly home](../docs/iphone.md#fly-home), [audio](../docs/iphone.md#listen-on-the-phone) | trial, separate from desktop releases |
 | iPhone flight controls | Tilt or drag to steer, online or offline. Mint wings show tilt. Tapping the sky recenters tilt and toggles the buttons for instruments, Airshow, Fly home and settings. Photo mode is desktop only. · `app/plane/phone_controls.gd`, `app/plane/phone_wind.gd`, `experiments/iphone/phone.gd` | [Fly offline](../docs/iphone.md#fly-offline), [Airshow](../docs/iphone.md#start-an-airshow), [short version](../README.md#fly-on-iphone) | trial, separate from desktop releases |
 
 ## Older paths

@@ -151,7 +151,7 @@ Only question forms trigger the animation. The mark works without Ollama and fol
 
 ## Settings
 
-Press **Escape** in live view, or click the gear at the bottom right. Changes apply at once and hold for all your projects. **Escape** closes the screen. During a replay, **Escape** returns to live first.
+Press **Escape** in live view, or click the gear at the bottom right. Display and sound choices apply across projects. Relay access is saved separately per workspace. **Escape** closes the screen. During a replay, **Escape** returns to live first.
 
 | Page | What it has |
 | --- | --- |
@@ -160,6 +160,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Changes ap
 | Headlines | **Written by** shows whether an Ollama model or the agents write the headlines. Pick the model in the menu beside the view picker. **Language** for the headlines and topics that Ollama writes: Automatic, English or Chinese, for all projects. It is greyed out with **No Ollama**. See [Local headlines](#local-headlines). **Read aloud** turns [spoken headlines](#spoken-headlines) on or off for this project only, as **V** does. |
 | Voice | **Engine** picks Kokoro, the system voice or Qwen. **English** and **Mandarin** pick one of its voices, or one of those installed on your computer for the system voice. **Volume** sets how loud it is. **Play on** picks where the voice is heard, apart from the one on the Sound page. These hold for all projects. |
 | Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
+| Relay | On a live Mac, enter an HTTPS origin and its publisher credential. **Save and connect** uses Keychain. [Remote viewing](../web/README.md#live-preview-on-a-phone) explains the phone and browser options. |
 | Controls | The keys and mouse actions of the current view and of replay. |
 
 PeekPal saves what you changed in `~/.peekpal/skills/settings.json`, including the name of a city you picked. It never saves your device's location. **Reset to defaults** clears it all.

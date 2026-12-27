@@ -156,6 +156,21 @@ func _ready() -> void:
 		else: relay.free()
 	if sites != null: sites.attach(self)
 
+func remember_relay(url: String, secret: String) -> bool:
+	if iphone == null or (sites != null and sites.project != client.project): return false
+	var next := preload("res://common/sites.gd").new()
+	if not next.configure(client,url,secret):
+		next.free()
+		return false
+	if sites != null:
+		if sites.socket != "" and sites.cached():
+			preload("res://common/shell.gd").run("/usr/bin/git",["credential-cache","--socket",sites.socket,"exit"])
+		sites.retire()
+	sites = next
+	get_parent().add_child(next)
+	sites.attach(self)
+	return true
+
 func select_view(key: String, force := false) -> void:
 	if not VIEWS.has(key): return
 	if key != selected or force:

@@ -89,6 +89,8 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 [在浏览器中观看 Plane](web/README.md)。公开演示使用示例数据。选择 **Watch live** 打开自己的私有 HTTPS 中继，在那里完成浏览器配对。可以[用 Node.js 和 SQLite 自行部署](web/relay/README.md)，也可以使用私有 Sites 站点。Mac 仅在授权后才会共享。活动、当前标题和主题名称可能包含项目隐私信息。选择 **Settings → Stop Relay sharing** 或 **Stop Sites sharing** 即可断开。
 
+在 Mac 的 **Settings → Relay** 中保存当前工作区的中继地址，发布凭据保存在 macOS 钥匙串。重启后打开 PeekPal 即可自动重连。[已配对的 iPhone](docs/iphone.md#watch-away-from-wi-fi) 通过 Wi-Fi 接收地址。离开本地网络时，私有 Sites 提供 **Open relay** 按钮，自托管中继则会在应用内自动连接。浏览器的 **Watch live** 只记住地址，选择 **Forget address** 即可清除。
+
 ## 更多文档
 
 [设置与操作](docs/guide.md) · [技术参考](docs/reference.md) · [开发指南](docs/guide.md#development) · [更新日志](CHANGELOG.md)

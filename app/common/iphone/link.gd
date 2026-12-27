@@ -17,6 +17,7 @@ const VOICE_PATH := "/voice2" + AUDIO_PATH
 # Older Macs still recognize the voice and audio suffixes.
 const PROJECT_PATH := "/project1" + VOICE_PATH
 const QUESTION_PATH := "/questions1" + PROJECT_PATH
+const RELAY_PATH := "/relay1" + QUESTION_PATH
 const CHUNK := 16384
 const VOICE_WAITING := 32768 # Voice in the socket. The rest of its buffer stays free for headlines.
 const BUFFER := 256 * 1024

@@ -3,6 +3,7 @@ extends Node
 const Link := preload("res://common/iphone/link.gd")
 const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
+var remote := preload("res://common/iphone/remote.gd").new()
 var query := -1
 var query_until := 0
 var ip := ""
@@ -158,11 +159,13 @@ func _ready() -> void:
 		view.fly_home()
 		show_buttons())
 	view.on_sky = tap_sky
-	reconnect.pressed.connect(func(): if state != "": go_offline() else: retry_now())
+	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
 	panel.settings = settings
 	panel.changed.connect(set_voice_level)
 	panel.closed.connect(save_sound)
 	layer.add_child(panel)
+	add_child(remote)
+	remote.attach(self)
 	if OS.get_name() == "iOS":
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
 		restore_sound()
@@ -190,6 +193,7 @@ func restore() -> void:
 			token = saved.key
 			pem = saved.pem
 			restore_flight()
+			remote.restore()
 			view.foot.text = "Reconnecting to paired Mac…"
 			forget.show()
 
@@ -338,6 +342,7 @@ func approve() -> void:
 	socket.send_text("confirmed")
 
 func go_offline() -> void:
+	remote.stop()
 	lost()
 	offline = true
 
@@ -355,10 +360,11 @@ func forget_mac() -> void:
 	offline = false
 	# Keep the pairing available for another attempt if the city cannot be removed.
 	if cache != "":
-		for path in [cache + ".flight", cache + ".sound", cache]:
+		for path in [cache + ".relay", cache + ".relay.new", cache + ".flight", cache + ".sound", cache]:
 			if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
 				panel.note = "Cannot forget Mac. Check storage."
 				return
+	remote.configure({},false)
 	if view.homing: view.fly_home()
 	view.city.given = []
 	view.city.reset()
@@ -375,6 +381,7 @@ func _notification(what: int) -> void:
 		flight_controls.cancel()
 		if is_node_ready():
 			save_sound()
+			remote.stop()
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		suspended = false
@@ -401,7 +408,7 @@ func lost() -> void:
 	state = ""
 	project_name = ""
 	view.act.project_header("")
-	status_bar.live.hide()
+	if not remote.active: status_bar.live.hide()
 	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
 	if token.is_empty():
@@ -420,7 +427,7 @@ func connect_pinned(now: int) -> void:
 	socket = WebSocketPeer.new()
 	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.QUESTION_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.RELAY_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
 	if probe == null:
@@ -472,6 +479,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		flight_controls.press(e, view)
 
 func link_text() -> String:
+	if remote.message != "": return remote.message
 	if state == "watching": return "Connected"
 	if state != "": return STATUS[state]
 	if offline: return "Disconnected"
@@ -492,7 +500,8 @@ func _process(dt: float) -> void:
 	if tilt.visible: tilt.rotation = view.star.stick.x * flight_controls.TILT_FULL
 	voice.play_on()
 	var now := Time.get_ticks_msec()
-	if panel.visible: panel.show_link(link_text(), token != "", state != "")
+	remote.tick(now)
+	if panel.visible: panel.show_link(link_text(), token != "", state != "" or remote.active)
 	pair.visible = candidate == "" and token == ""
 	gear.visible = candidate == "" and (state != "watching" or now < peek)
 	go_home.visible = candidate == "" and now < peek
@@ -508,7 +517,8 @@ func _process(dt: float) -> void:
 	var used := row.get_combined_minimum_size().x
 	status_bar.offset_right = -160 - (used + 40 if used > 0 else 0.0)
 	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
-	if state != "": show_status()
+	if remote.message != "": view.foot.text = remote.message
+	elif state != "": show_status()
 	elif offline:
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
 	elif candidate == "" and (view.homing or view.foot.text.begins_with("Offline")):
@@ -567,6 +577,10 @@ func _process(dt: float) -> void:
 			deadline = now + 120000
 			continue
 		if packet == "pong": continue
+		if state != "" and packet.begins_with("relay "):
+			if not remote.configure(JSON.parse_string(packet.substr(6))):
+				panel.note = "Could not save relay. Reconnect to retry."
+			continue
 		if state != "" and packet.begins_with("changes "):
 			if not tell_changes(JSON.parse_string(packet.substr(8))):
 				lost()
@@ -609,6 +623,7 @@ func _process(dt: float) -> void:
 		if packet in ["watching","mixed","unavailable","waiting"]:
 			if state == "":
 				cancel_lookup()
+				remote.stop()
 				last_ip = ip
 				socket.send_text("mirror1")
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
