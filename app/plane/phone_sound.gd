@@ -1,6 +1,6 @@
 # Audio is local from launch, before pairing and while offline.
 extends "res://common/settings.gd"
-const LEVELS := {"music":40, "effects":40, "voice":0}
+const LEVELS := {"music":40, "effects":40, "voice":40}
 var own := {}
 
 func keep(part: String, value) -> void:

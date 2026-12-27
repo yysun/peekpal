@@ -139,7 +139,7 @@ func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
-	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and phone.voice.level == 0.0)
+	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")
@@ -154,7 +154,7 @@ func run() -> void:
 	await live()
 	assert(not phone.gear.visible and not phone.pair.visible and not phone.show_button.visible)
 	assert(phone.route.is_visible_in_tree() and phone.route.text == "Wi-Fi")
-	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and phone.voice.level == 0.0)
+	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tap(Vector2(1300, 300))
 	assert(phone.gauges.visible and phone.go_home.visible and phone.gear.visible)
 	assert(phone.status_bar.get_global_rect().end.x < phone.gauges.get_global_rect().position.x)
@@ -244,7 +244,7 @@ func run() -> void:
 	await frames()
 	assert(phone.token == "" and phone.state == "" and panel.link.text == "Not paired yet" and not panel.forget.visible)
 	for end in ["", ".flight", ".sound"]: assert(not FileAccess.file_exists(phone.cache + end))
-	assert(phone.settings.own.is_empty() and near(phone.settings.gain("music"), 0.4) and phone.voice.level == 0.0)
+	assert(phone.settings.own.is_empty() and near(phone.settings.gain("music"), 0.4) and near(phone.voice.level, 0.4))
 	panel.close()
 	assert(not FileAccess.file_exists(phone.cache + ".sound"))
 
@@ -255,5 +255,14 @@ func run() -> void:
 		file.close()
 		phone.restore_sound()
 		assert(phone.settings.own.is_empty())
+
+	# Preserve an explicit mute or volume from a previous build.
+	for level in [0, 80]:
+		var saved := FileAccess.open(phone.cache + ".sound", FileAccess.WRITE)
+		saved.store_string(JSON.stringify({"voice":level}))
+		saved.close()
+		phone.free()
+		await start()
+		assert(phone.settings.level("voice") == level and near(phone.voice.level, level / 100.0))
 	print("Phone settings passed")
 	quit()

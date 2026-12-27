@@ -548,20 +548,18 @@ func run() -> void:
 	assert(cues == ["whoosh", "whoosh"])
 	phone.view.heard.disconnect(hear)
 
-	# Merely pairing does not request speech, even with a fully capable viewer.
+	# A new phone asks for speech at its own default level even with the Mac muted.
 	speech.set_muted(true)
-	assert(not mac.listening and phone.voice.level == 0.0)
-	say("Nobody listening.")
-	assert(not speech.kokoro.on and not mac.line_sent)
+	assert(mac.listening and is_equal_approx(phone.voice.level, 0.4))
 	phone.panel.sync()
-	phone.panel.sliders.voice.value = 100
-	await until(func(): return mac.listening)
 	say("Long phone only.")
 	await until(func(): return phone.voice.started)
-	assert(speech.kokoro.volume_linear == 0.0)
+	assert(speech.kokoro.volume_linear == 0.0 and is_equal_approx(phone.voice.volume_linear, 0.4))
 	phone.panel.sliders.voice.value = 0
 	await until(func(): return not mac.listening and not speech.kokoro.on and not phone.voice.opened)
 	assert(mac.waiting.is_empty() and not mac.line_open)
+	say("Nobody listening.")
+	assert(not speech.kokoro.on and not mac.line_sent)
 	phone.panel.sliders.voice.value = 100
 	await until(func(): return mac.listening)
 	assert(not speech.kokoro.on)

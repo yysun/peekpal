@@ -167,7 +167,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-Use the [phone settings](#phone-settings) to adjust music, effects and voice independently. Set a slider to zero to mute it. Music and effects start at 40%. Voice starts at zero unless you have saved a level. Raise **Voice** to request new spoken headlines. Set it back to zero to stop requesting speech. Changing the Mac’s playback switches or volume leaves the phone alone. Music and effects also work offline.
+In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice** each start at 40% unless you saved a different level. The phone keeps your choices across updates, including zero. With Voice above zero, a paired iPhone on Wi-Fi requests new spoken headlines even when the Mac is muted. Set Voice to zero to stop requesting speech. Music and effects also work offline.
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Muting the music hides the track while the connection stays visible. The [track table](guide.md#switch-views) lists all twelve names.
 

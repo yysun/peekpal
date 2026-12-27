@@ -5,6 +5,7 @@
 ### Changed
 
 - **PeekPal Live reuses downloaded music.** Each browser keeps tracks as they play and downloads replacements only when the recording changes or the saved copy is missing or damaged. Updating the music keeps your Voice choice.
+- On iPhone, Voice now defaults to 40%, matching Music and Sound effects. Saved levels, including zero, stay unchanged.
 
 ### Fixed
 

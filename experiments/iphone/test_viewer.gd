@@ -86,7 +86,7 @@ func _process(_delta: float) -> bool:
 		if button.share.candidate != "": code = button.dialog.dialog_text.get_slice("\n",2)
 		if command != "": print("After ",command," ",button.text)
 	elif command == "mix":
-		assert(viewer.settings.level("music") == 40 and viewer.settings.level("effects") == 40 and viewer.settings.level("voice") == 0)
+		assert(viewer.settings.level("music") == 40 and viewer.settings.level("effects") == 40 and viewer.settings.level("voice") == 40)
 		viewer.panel.sync()
 		viewer.panel.sliders.music.value = 31
 		viewer.panel.sliders.effects.value = 16
