@@ -1,8 +1,8 @@
 # Short sounds for live Plane events.
 extends Node
 
-const LEVEL := {"arrive": 0.4, "pop": 0.48, "commit": 0.5, "home": 0.45, "message": 0.22, "whoosh": 0.32}
-const GAP := {"arrive": 0.0, "pop": 0.0, "commit": 3.0, "home": 0.0, "message": 0.6, "whoosh": 0.82} # Seconds until the same one can sound again.
+const LEVEL := {"arrive": 0.4, "pop": 0.48, "commit": 0.5, "home": 0.45, "message": 0.22, "whoosh": 0.32, "rush": 0.33}
+const GAP := {"commit": 3.0, "message": 0.6, "whoosh": 0.82, "rush": 1.2} # Nearby planes can share a sound.
 var settings: RefCounted
 var reading := func() -> bool: return false # Whether a headline is read aloud now. The cues step back then.
 var players := {}
@@ -20,7 +20,7 @@ func _ready() -> void:
 		since[kind] = INF
 
 func cue(kind: String, pitch := 1.0) -> void:
-	if since[kind] < GAP[kind]: return
+	if since[kind] < GAP.get(kind, 0.0): return
 	since[kind] = 0.0
 	step(0.0)
 	players[kind].pitch_scale = pitch

@@ -21,12 +21,6 @@ func receive(event: String, data: Dictionary) -> void:
 	super(event, data)
 	if event == "tool.finished" and data.kind == "command":
 		retry_passed = data.ok
-		# The sample retries before the plane would reach the storm.
-		if not retry_passed and selected == "plane" and not replay.playing:
-			for cloud in view.live.mine(view.star):
-				view.live.items.erase(cloud)
-				cloud.node.queue_free()
-			view.live.tell(view.star, "Test failed", view.live.TINT.failed, Color.WHITE, 1.4)
 	if event == "git.changed" and data.commits > 0: committed = true
 	if event == "git.changed" and selected == "plane" and not view.live.balloons.is_empty():
 		# Cheer on approach, while the balloon is still visible. Leave room

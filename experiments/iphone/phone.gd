@@ -635,7 +635,9 @@ func clear_activity() -> void:
 	Activity.events = false
 	ToolLabel.on = false
 	view.hush(false)
-	for plane in view.planes: plane.quiet()
+	for plane in view.planes:
+		plane.quiet()
+		plane.gust.clear()
 	Activity.signs = previous[0]
 	Activity.events = previous[1]
 	ToolLabel.on = previous[2]

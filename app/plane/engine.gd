@@ -46,7 +46,7 @@ func _ready() -> void:
 		player.play()
 
 func fly(plane: Node3D, away: float, delta: float) -> void:
-	# A plane that hurries to a storm cloud is heard too.
+	# A plane that hurries to a balloon is heard too.
 	var speed := maxf(plane.now.engine, clampf(plane.speed / plane.Modes.ALL[plane.Modes.WORK].speed, 0.0, 1.0))
 	speed = maxf(speed + 0.35 * (plane.throttle - 1.0), 0.05) # Only a dive or climb on the phone changes it.
 	var push := clampf(plane.throttle - 1.0, 0.0, 1.0)

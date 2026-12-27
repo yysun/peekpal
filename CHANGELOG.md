@@ -15,6 +15,8 @@
 
 ### Changed
 
+- When a tool fails in Plane, three exclamation marks appear one at a time above the plane. You hear a gust of wind as the plane dips, banks and steers back on course.
+- The arch stunt now follows a slightly narrower path to keep the wingtips in view on square screens.
 - **Two or more active turns play Airshow music** in every live view and on iPhone. The sets keep rotating. Starting a show with **Q** or the three planes holds the current Airshow track until the show ends.
 - **The airshow on desktop and iPhone** shows each stunt’s name in gold above the lead plane. The formation flies level for 1.5 seconds between moves while the music continues.
 - PeekPal opens with a centered Plane scene on desktop and iPhone. The sample messages disappear when your view loads.

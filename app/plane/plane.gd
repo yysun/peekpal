@@ -2,7 +2,7 @@
 # It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation.
 extends Node3D
 const Modes := preload("res://plane/modes.gd")
-const CATCH := 5.0 # Nothing is running, but a storm cloud or a new balloon is still ahead.
+const CATCH := 5.0 # Nothing is running, but a new balloon is still ahead.
 const SPRING := 3.4
 const TRAIL := 60
 const LONG := 14.0 # How far one event colours the trail, in scene units.
@@ -27,6 +27,7 @@ var spin := 0.0 # Counts down while it tumbles after an error.
 var here := 0.0 # 0 is gone, 1 has joined.
 var clock := randf() * 10.0
 var body := Node3D.new()
+var gust := preload("res://plane/crosswind.gd").new()
 # Only the model leaves the flight path. The camera follows the parent.
 const Stunts := preload("res://plane/stunts.gd")
 var show_moves: Stunts
@@ -46,7 +47,7 @@ var tips: Array = [[], []] # Where the wing tips were, in which color and how wi
 var colors: Array[Dictionary] = [] # The events the trail still has to show, the current one first.
 
 func start(on: Node3D, whose: String, c: Color) -> void:
-	earth = on; app = whose; tint = c; add_child(body); build(); visible = false
+	earth = on; app = whose; tint = c; add_child(body); add_child(gust); build(); visible = false
 	write()
 	smoke = CPUParticles3D.new(); var puff := earth.ball(0.3) as SphereMesh; puff.radial_segments = 8; puff.rings = 4; puff.material = earth.glow(Color(0.23, 0.23, 0.27, 0.6)); smoke.mesh = puff; smoke.amount = 40; smoke.lifetime = 0.45; smoke.spread = 25; smoke.gravity = Vector3.ZERO
 	smoke.initial_velocity_min = 0.5; smoke.initial_velocity_max = 2.0; smoke.emitting = false; var grow := Curve.new(); grow.max_value = 2.0; grow.add_point(Vector2(0, 0.5)); grow.add_point(Vector2(0.5, 1.7)); grow.add_point(Vector2(1, 0)); smoke.scale_amount_curve = grow; add_child(smoke)
@@ -106,7 +107,7 @@ func join(id, near: Node3D, first: bool, taking_lead := false) -> void:
 		return
 	s = near.s + place.z - 12.0; speed = near.speed; off = Vector2(place.x + (30.0 if place.x >= 0.0 else -30.0), place.y + 14.0); pull = Vector2.ZERO
 
-# Place storm clouds on the route so a failure never forces an abrupt course change.
+# The usual path through the formation, before steering.
 func offset_at(distance: float) -> Vector2:
 	return Vector2(place.x + sin(distance * 0.045) * 4.0, place.y + sin(distance * 0.031 + 1.0) * 1.8)
 
@@ -197,7 +198,8 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
 	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast * (1.0 - 0.85 * soar) + climb) + nose)
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
-	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble, wait_for_group)
+	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble, wait_for_group or gust.active)
+	if gust.active: gust.step(d, body)
 	# The words bank with the wings, but not through a full roll or loop, where nobody could read them.
 	var lean: float = body.rotation.z if stunt in ["", "waggle"] and tumble == 0.0 else -bank
 	tool_text.lean = lerp_angle(tool_text.lean, lean, 1.0 - exp(-d * 14.0))

@@ -335,7 +335,7 @@ func fly_home() -> void:
 
 func formation_ready() -> bool:
 	for p in planes:
-		if p.visible and (p.stunt != "" or p.spin > 0.0): return false
+		if p.visible and (p.stunt != "" or p.spin > 0.0 or p.gust.active): return false
 	return true
 
 # Gold trails mark the start of the way home and nothing else.
@@ -402,6 +402,7 @@ func switch_view(back: bool) -> void:
 		p.requested = false
 		p.combo = 0
 		p.golden = 0.0
+		p.gust.clear()
 		p.pending = ""
 		p.stunt = ""
 		p.successes = 0
@@ -420,6 +421,9 @@ signal sky_tapped(at: Vector2) # Twice, beside the planes.
 
 func hire(app: String) -> Node3D:
 	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves
+	p.gust.warning.connect(func(): pops.warning(p))
+	p.gust.arrived.connect(func():
+		if pops == live: heard.emit("rush"))
 	p.answered.connect(func(move):
 		if pops != live: return
 		live.trick(p, move)
@@ -430,7 +434,7 @@ func hire(app: String) -> Node3D:
 
 # The two nearest planes with nothing else to fly copy the first big finish of a chain.
 func join_in(lead: Node3D, move: String) -> void:
-	var free := planes.filter(func(p): return p != lead and p.visible and p.here >= 0.95 and p.stunt == "" and p.pending == "" and not p.requested and p.spin <= 0.0)
+	var free := planes.filter(func(p): return p != lead and p.visible and p.here >= 0.95 and p.stunt == "" and p.pending == "" and not p.requested and p.spin <= 0.0 and not p.gust.active)
 	free.sort_custom(func(a, b): return a.position.distance_squared_to(lead.position) < b.position.distance_squared_to(lead.position))
 	for p in free.slice(0, 2): p.start_stunt(move)
 
@@ -490,10 +494,6 @@ func commits(d: Dictionary) -> void:
 	if d.commits > 0 and pops == live: heard.emit("commit")
 	for i in clampi(int(d.commits), 0, 3): live.balloon(float(d.committed.added + d.committed.deleted) / maxf(d.commits, 1.0), star)
 
-# Above the plane, only file changes and failed commands say what they were. The words below it say more.
-func label(d: Dictionary) -> String:
-	return "edit" if d.kind == "edit" and d.ok else "command failed" if d.kind == "command" and not d.ok else ""
-
 # The work not committed yet, or that of the new commits once nothing is left. Git counts every change, also those made by shell commands.
 func files(d: Dictionary) -> String:
 	var g: Dictionary = d.uncommitted if d.uncommitted.files > 0 else d.committed; var out: Array[String] = []
@@ -528,9 +528,12 @@ func react(event: String, d: Dictionary) -> void:
 		pops.launch(p)
 	elif event == "user.words": pops.cue(p, d.text) # Right after either of them, so it takes the place of "go!".
 	elif event == "tool.finished":
-		pops.work(d.kind if d.ok else "failed", label(d), p)
-		if d.ok and d.kind == "edit": p.perform("waggle")
-		if d.ok and d.kind == "command":
+		if not d.ok:
+			if not p.gust.active: p.gust.start()
+			return
+		pops.work(d.kind, "edit" if d.kind == "edit" else "", p)
+		if d.kind == "edit": p.perform("waggle")
+		if d.kind == "command":
 			p.successes += 1
 			if p.successes == 1: p.perform("barrel")
 			if p.successes == 3: p.perform("loop")
@@ -602,14 +605,14 @@ func mode() -> int:
 
 var was_homing := false
 
-# How far along the way planes, storm clouds and new balloons already are.
+# How far along the way planes and new balloons already are.
 func settled(at_crest: bool) -> float:
 	# bend() keeps one extra sample. Preserve the camera's 1.5-unit sight line
 	# at the crest, but let the wings anticipate the turn immediately.
 	var lead := 0.5 if at_crest else 6.0
 	var far: float = star.s + lead
 	for p in planes: if p.visible: far = maxf(far, p.s + lead)
-	for one in pops.items + pops.balloons: if one.plane != null: far = maxf(far, one.s + 3.0)
+	for one in pops.balloons: if one.plane != null: far = maxf(far, one.s + 3.0)
 	return far
 
 func _process(d: float) -> void:

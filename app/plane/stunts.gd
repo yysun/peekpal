@@ -145,7 +145,8 @@ static func pose(body: Node3D, move: String, t: float, cruise: float, home_roll 
 			body.rotation.z -= 3 * a
 		"arch":
 			var cross := PI * smoothstep(0.15, 0.85, t)
-			body.position = Vector3(2.6 * (smoothstep(0, 0.22, t) - smoothstep(0.78, 1, t)) * cos(cross), 3.6 * sin(cross), -lift)
+			# Stay within half a wingspan of the route on the low sides of the arch.
+			body.position = Vector3(2.25 * (smoothstep(0, 0.22, t) - smoothstep(0.78, 1, t)) * cos(cross), 3.6 * sin(cross), -lift)
 			body.rotation += Vector3(0.65 * sin(2 * cross), 0.7 * h, -2 * cross)
 		"bow_tie":
 			body.position = Vector3(2.7 * sin(2 * a), 1.6 * lift + 1.1 * sin(PI * t), -lift - sin(PI * t))

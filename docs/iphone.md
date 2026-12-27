@@ -82,7 +82,7 @@ The Mac reads local activity from eligible sessions in the selected folder. Its 
 | A turn starts | The plane wiggles its wings |
 | An edit succeeds | The plane waggles again |
 | First and third successful commands in a turn | Barrel roll, then a loop |
-| A tool fails | A failure effect |
+| A tool fails | A rush of wind from either side pushes the plane off course. It dips and banks back. |
 | A commit advances an observed worktree | Balloon and change counts |
 
 A green connection alone cannot tell you whether a new event arrived. A long pause between tools can look like ordinary flight. Git effects include other worktrees of the same repository and other authors.
@@ -127,7 +127,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 | Your messages → Cue | Only **go!** appears. |
 | Your messages → Off | Neither the preview nor the cue appears. |
 | Tool labels | When enabled, the plane can show a brief tool description, file name, search term or command excerpt. Off by default. |
-| Event messages | When enabled, words such as **edit**, **command failed** and commit totals accompany the effects. Switching this off keeps the animations. |
+| Event messages | Shows **edit**, **!!!** as the wind picks up, and commit totals. Switching this off keeps the animations and sounds. |
 
 **Headlines are independent of Your messages.** In direct mode, the phone first receives the current visible progress headline, if any. Start a new task and watch for an assistant progress update. That text becomes a floating headline. A successful command can trigger a roll with no words. The final answer becomes a headline too.
 

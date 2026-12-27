@@ -172,7 +172,7 @@ func build_messages(page: Control) -> void:
 	labels = choices(page, "Tool labels", switch, pick_it.call("labels"))
 	page.add_child(text("What a tool does, such as “Run the tests” or a file name. Not in Kart.", 22, QUIET))
 	events = choices(page, "Event messages", switch, pick_it.call("events"))
-	page.add_child(text("Words such as “edit”, “command failed” or “3 files +40 −12”. Trails, clouds, stars and balloons stay. Voyage has no such words.", 22, QUIET))
+	page.add_child(text("Labels such as “edit”, “!!!” or “3 files +40 −12”. Trails, gusts, stars and balloons stay. Voyage has no such words.", 22, QUIET))
 	launched = text("PEEKPAL_SHOW_MESSAGES decides your messages and tool labels in this window.", 22, AMBER); page.add_child(launched)
 	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
 

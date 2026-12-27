@@ -1,11 +1,10 @@
-# Everything that comes up on the way: headlines in solid letters, a coloured trail for each event, a storm cloud for a failure, and a balloon for each commit.
+# Everything that comes up on the way: headlines in solid letters, a coloured trail for each event, a warning for a failure, and a balloon for each commit.
 # As in Voyage, a headline is a thing in the world: it flies in from far away and floats ahead of the planes. When a newer one comes it is let go and passed.
 extends Node3D
 const Solid := preload("res://common/solid_text.gd")
 const HOLD := 40.0 # How far ahead the newest headline floats.
 const HIGH := 11.8 # And how far above the route.
 const FAR := 150.0 # Where it comes from.
-const NEXT := 18.0 # From a plane to a storm cloud.
 const INK := Color(0.05, 0.07, 0.14)
 const GOLD := Color(1.0, 0.84, 0.35)
 const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.90, 0.45), "read": Color(0.30, 0.50, 1.0), "search": Color(0.35, 0.90, 1.0), "web": Color(0.10, 0.85, 0.80), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.88, 0.92, 1.0), "thought": Color(0.70, 0.38, 1.0), "failed": Color(1.0, 0.16, 0.12)}
@@ -18,7 +17,6 @@ var heads: Array[Dictionary] = [] # Oldest first. The last one is current, any o
 var course := Quaternion.IDENTITY # The way ahead, followed slowly, so that a headline drifts in a bend.
 var leader: Node3D
 var leader_s := 0.0
-var items: Array[Dictionary] = [] # Storm clouds that a plane still flies to.
 var balloons: Array[Dictionary] = []
 var gift := {} # The balloon that was asked for.
 var aside := 0.0 # How far the camera looks away from the route, at a city. The headline comes along.
@@ -27,7 +25,7 @@ func pop(n: Node3D, late: float, size := 1.0) -> void:
 	n.scale = Vector3.ONE * 0.001
 	n.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(n, "scale", Vector3.ONE * size, 0.55).set_delay(late)
 
-# Paper, sparks or bits of cloud flying out once.
+# Paper or sparks flying out once.
 func burst(where: Vector3, a: Color, b: Color, count: int, power: float, mesh: Mesh, push := Vector3.ZERO, spread := 75.0) -> void:
 	var p := CPUParticles3D.new(); var m: StandardMaterial3D = earth.glow(Color.WHITE); m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; mesh.surface_set_material(0, m)
 	var up := where.normalized(); p.mesh = mesh; p.amount = count; p.lifetime = 1.5; p.one_shot = true; p.explosiveness = 0.95; p.direction = (up + push).normalized(); p.spread = spread; p.initial_velocity_min = power * 0.4 + push.length(); p.initial_velocity_max = power + push.length(); p.gravity = -up * 5.0
@@ -55,13 +53,14 @@ func firework(at: Vector3, tint: Color) -> void:
 func paper() -> Mesh: return earth.box(Vector3(0.30, 0.05, 0.20))
 
 # A small label in solid letters that travels above a plane and fades. At most two show at once, and one that stays longer keeps the upper row.
-func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8) -> Solid:
+func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8, bounce := true) -> Solid:
 	var rows: Array = plane.get_children().filter(func(n): return n is Solid and not n.is_queued_for_deletion()); var long: Array = rows.filter(func(r): return r.has_meta("long")); var upper = long[-1] if not long.is_empty() else rows[-1] if not rows.is_empty() else null
 	for other in rows: if other != upper: other.queue_free()
 	if upper != null: upper.lift = 2.75
 	var l := Solid.new(); l.layers = Solid.TEXT_LAYER; l.font = bold; l.tall = 0.53; l.text = text; l.paint(c, Color(0.16, 0.20, 0.46) if edge == INK else edge)
 	if stay > 2.0: l.set_meta("long", true)
-	plane.add_child(l); l.lift = 2.1; pop(l, 0.0)
+	plane.add_child(l); l.lift = 2.1
+	if bounce: pop(l, 0.0)
 	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "alpha", 0.0, 0.5); t.tween_callback(l.queue_free); return l
 
 func launch(plane: Node3D) -> void:
@@ -192,11 +191,8 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 
 # --- Events
 
-func mine(plane: Node3D) -> Array: return items.filter(func(one): return one.plane == plane)
-
 # Activity changes the trail and labels while the flight path stays continuous.
 func work(kind: String, text: String, plane: Node3D) -> void:
-	if kind == "failed": cloud(text, plane); return
 	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c)
 	if text == "" or not Activity.events: return
 	var n := 1 # The same word again counts up instead of repeating.
@@ -208,31 +204,23 @@ func changes(text: String, plane: Node3D) -> void:
 	for l in plane.get_children(): if l is Solid and l.has_meta("long") and not l.has_meta("cue"): l.free()
 	if Activity.events: tell(plane, text, TINT.edit.lerp(Color.WHITE, 0.55), INK, 6.0)
 
-# A failure is a storm cloud ahead, and the plane flies through it. Another one before it gets there makes it bigger.
-func cloud(text: String, plane: Node3D) -> void:
-	var before := mine(plane)
-	if not before.is_empty() and before[-1].s - plane.s > 8.0:
-		var last: Dictionary = before[-1]; last.n += 1; last.words[text] = last.words.get(text, 0) + 1; pop(last.node, 0.0, minf(1.0 + 0.15 * last.n, 1.7)); return
-	var s: float = plane.s + NEXT; var off: Vector2 = plane.offset_at(s)
-	var root := Node3D.new(); add_child(root); root.position = earth.beside(s, off.x, off.y); root.basis = earth.frame(s); storm(root)
-	pop(root, 0.0); items.append({"node": root, "plane": plane, "s": s, "off": off, "n": 1, "words": {text: 1}})
+# Reveal one mark at a time as the wind picks up.
+func warning(plane: Node3D) -> void:
+	if not Activity.events: return
+	var l := tell(plane, "", TINT.failed, Color(1.0, 0.95, 0.92), 1.4, false)
+	l.over = plane.body
+	l.fit(0.82)
+	l.position.y = l.lift # Position it before the first visible frame.
+	var advance := bold.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, Solid.EM).x
+	var beats := l.create_tween().set_parallel()
+	for beat in [[0.035, "!"], [0.210, "!!"], [0.385, "!!!"]]:
+		beats.tween_callback(func():
+			l.text = beat[1]
+			# TextMesh centers each string. Hold the first mark in place.
+			l.mesh.offset.x = (l.text.length() - 3) * advance * 0.5
+		).set_delay(beat[0])
 
-# Dark balls with a red bolt below them.
-func storm(root: Node3D) -> void:
-	var dark: StandardMaterial3D = earth.paint(Color(0.17, 0.17, 0.23)); var puff: SphereMesh = earth.ball(1.0); puff.radial_segments = 10; puff.rings = 5
-	for p in [[0.0, 0.5, 1.7], [-1.7, 0.1, 1.25], [1.7, 0.2, 1.3], [-0.8, 1.2, 1.1], [0.9, 1.3, 1.0], [-2.8, -0.1, 0.8], [2.8, 0.0, 0.8]]: earth.put(puff, dark, Vector3(p[0], p[1], randf_range(-0.4, 0.4)), root, Vector3.ONE * p[2])
-	for p in [[0.25, -1.5, -0.45], [-0.1, -2.3, 0.75], [0.1, -3.1, -0.45]]: earth.put(earth.box(Vector3(0.32, 1.15, 0.2)), earth.glow(TINT.failed), Vector3(p[0], p[1], 0.7), root).rotation.z = p[2]
-
-func unmet(plane: Node3D) -> bool: return items.any(func(one): return one.plane == plane) or balloons.any(func(one): return one.plane == plane) or heads.size() > 1
-
-func met(one: Dictionary) -> void:
-	var plane: Node3D = one.plane
-	burst(one.node.position, Color(0.16, 0.16, 0.22), Color(0.34, 0.34, 0.42), 34, 7.0, puffs(), -plane.basis.z * plane.speed * 0.055)
-	var t: Tween = one.node.create_tween(); t.tween_property(one.node, "scale", one.node.scale * 0.01, 0.22).set_ease(Tween.EASE_OUT); t.tween_callback(one.node.queue_free)
-	var words: Array = one.words.keys().filter(func(w): return w != "").map(func(w): return w if one.words[w] == 1 else "%s ×%d" % [w, one.words[w]])
-	if Activity.events and not words.is_empty(): tell(plane, "  ·  ".join(words), TINT.failed, Color(1.0, 0.95, 0.92))
-
-func puffs() -> Mesh: var m: SphereMesh = earth.ball(0.45); m.radial_segments = 8; m.rings = 4; return m
+func unmet(plane: Node3D) -> bool: return plane.gust.active or balloons.any(func(one): return one.plane == plane) or heads.size() > 1
 
 # --- Commits
 
@@ -331,15 +319,9 @@ func carry(d: float, clock: float, star: Node3D) -> void:
 
 # The planes flew on during a replay, so what was ahead of them is behind them now.
 func sweep() -> void:
-	for one in items: one.node.queue_free()
-	items.clear()
 	for one in balloons: one.plane = null
 
 func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D, r: float) -> void:
-	for one in items:
-		if not one.plane.visible: one.done = true; one.node.queue_free()
-		elif one.s - one.plane.s < 0.8: one.done = true; met(one)
-	items = items.filter(func(one): return not one.has("done"))
 	for one in balloons:
 		one.bag.position.y = sin(clock * 0.7 + one.s) * 0.5; one.bag.scale = Vector3.ONE * (1.0 + 2.2 * r) # Larger from far away, or they could not be seen.
 		if one.plane == null or one.plane.s < one.s: continue

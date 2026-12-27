@@ -115,7 +115,7 @@ func step(phone, dt: float) -> void:
 		sample.dir = (rotation * sample.dir).normalized()
 		sample.head = (rotation * sample.head).normalized()
 	earth.aim = rotation * earth.aim
-	for item in view.live.items + view.live.balloons:
+	for item in view.live.balloons:
 		if item.plane != null:
 			item.node.position = rotation * item.node.position
 			item.node.basis = rotation * item.node.basis

@@ -40,7 +40,7 @@ In Plane, flying home also plays Working when no turn is active. **Q** takes pri
 
 Click a plane or press **Space** for a cartoon slide whistle when the stunt starts. A formation gets one whistle. Automatic stunts and the **Q** airshow keep their usual engine and wind.
 
-A sparkling chime marks a new commit, a quick rising flourish plays when you start flying home, and a rising double pop signals your message. Several commits at once sound once. While a headline is read aloud these sounds are quieter. They follow **Sound effects** in Settings.
+A sparkling chime marks a new commit, a quick rising flourish plays when you start flying home, and a rising double pop signals your message. When a tool fails, you hear a brief rush of wind. Several commits at once sound once. While a headline is read aloud these sounds are quieter. They follow **Sound effects** in Settings.
 
 **M** mutes or unmutes music, engine and these sounds. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay is silent.
 
@@ -120,7 +120,7 @@ The top right shows usage for the displayed turn during live activity and replay
 
 In live Plane, **Over Canada** identifies the country under the lead plane. **Flying home to Montreal** is the destination and can appear alongside it. The label changes after two matching samples and disappears over water. The lookup runs offline using [Natural Earth country boundaries](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/) and the globe’s hand-drawn coastlines. Some islands and coastal areas have no label.
 
-The live footer shows the genre and track name when background music is audible, for example **♪ Orchestral · Reverie**. In Plane, up to eight planes fly at once. Extra turns wait for a free plane while the viewer continues monitoring their events. A successful command turns the trail orange. A failed command creates a storm cloud. Turn starts and edits trigger a wing waggle. The first and third successful commands trigger a barrel roll and vertical loop. The camera stays on course.
+The live footer shows the genre and track name when background music is audible, for example **♪ Orchestral · Reverie**. In Plane, up to eight planes fly at once. Extra turns wait for a free plane while the viewer continues monitoring their events. A successful command turns the trail orange. When a tool fails, **!!!** appears one mark at a time above the plane. A crosswind from either side lifts the wing as the third mark appears. The plane dips, then banks back onto its route. Failures during the same gust share one warning. Turn starts and edits trigger a wing waggle. The first and third successful commands trigger a barrel roll and vertical loop. The camera stays on course.
 
 Only sessions in the exact workspace count. Aliases resolving to the same folder qualify. Subfolders and other worktrees stay separate. The viewer scans local session headers, then reads matching main Codex Desktop logs under `$CODEX_HOME/sessions` or `~/.codex/sessions`. It skips hosted chats, subagents, automation, missing identities and archived files. Chats from two Codex accounts changed within a day pause Codex and clear playback. Claude Code chats continue. Chats of an account used earlier stay out. A home without chats yet waits for the first one. An unreadable folder requires checking permissions.
 
@@ -171,7 +171,7 @@ In Living Type, your message appears in gold until the next headline arrives. It
 | --- | --- | --- |
 | **Your messages** | **On** shows your words. **Cue** shows only "go!". **Off** shows neither. | On |
 | **Tool labels** | **On** shows the current step or file, in every view but Kart. | Off |
-| **Event messages** | **On** shows words such as "edit", "command failed" and "3 files +40 −12". **Off** hides the words and keeps the trails, clouds, cubes and balloons. Voyage has no such words. | On |
+| **Event messages** | **On** shows words such as "edit", "!!!" in Plane, "command failed" in Kart and "3 files +40 −12". **Off** hides the words and keeps the trails, gusts, cubes and balloons. Voyage has no such words. | On |
 
 To decide before the window opens, launch with `PEEKPAL_SHOW_MESSAGES=0` for Cue without tool labels, or `=1` for your messages and tool labels both on. It wins over the first two controls in that window. Event messages keep their setting.
 

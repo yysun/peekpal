@@ -43,6 +43,7 @@ test('every view opens, and the plane flies its stunts under a steady camera', {
     assert.match(runWith(fresh.env, '--script', join(import.meta.dirname, 'engine_test.gd'), '--', '--project=' + fresh.project, '--view=plane', style), /Engine controls passed/)
   }
   assert.match(run('--script', join(import.meta.dirname, 'motion_test.gd'), '--', '--project=' + project), /inside camera: true/)
+  assert.match(run('--script', join(import.meta.dirname, 'crosswind_test.gd'), '--', '--project=' + project), /Crosswind passed/)
 })
 
 test('npx installs only the app and runs its launcher from the project folder', { skip: process.platform === 'win32' }, t => {

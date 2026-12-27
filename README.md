@@ -40,7 +40,7 @@ To switch the open window to Kart, ask it to run `npx "github:yysun/peekpal#semv
 
 | View | What you see | Events | Failure | Git commit |
 | --- | --- | --- | --- | --- |
-| **Plane** | Parallel tasks fly in formation around a small Earth. | Wing waggles, orange trails | Storm cloud | Hot-air balloon |
+| **Plane** | Parallel tasks fly in formation around a small Earth. | Wing waggles, orange trails | Crosswind pushes the plane sideways, then it recovers | Hot-air balloon |
 | **Voyage** | A ship flies through space. | Glowing stars | Red star | Planet |
 | **Kart** | Cars race through a park. | Shattering glass cubes | Red cube | Gold cup |
 | **Living Type** | Updated sentences dissolve and reform in place. | Text below headline | Red text | Green text |
