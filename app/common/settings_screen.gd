@@ -47,6 +47,10 @@ const Approval := preload("res://common/relay_approval.gd")
 var approval: Approval
 var relay_copy := Button.new()
 var relay_code := Button.new()
+var pair_browser := Button.new()
+var pair_request: HTTPRequest
+var pair_owner: Node
+var pair_until := 0
 var relay_instruction: Label
 var relay_save := Button.new()
 var relay_note: Label
@@ -122,11 +126,17 @@ func build_relay(page: Control) -> void:
 	relay_save.text = "Connect"
 	relay_save.pressed.connect(save_relay)
 	actions.add_child(relay_save)
+	pair_browser.text = "Pair browser"
+	pair_browser.pressed.connect(invite_browser)
+	pair_browser.hide()
+	actions.add_child(pair_browser)
 	relay_copy.pressed.connect(func(): DisplayServer.clipboard_set(relay_instruction.text))
 	relay_copy.hide()
 	actions.add_child(relay_copy)
 	relay_code.text = "Copy code"
-	relay_code.pressed.connect(func(): DisplayServer.clipboard_set(approval.code))
+	relay_code.pressed.connect(func():
+		if approval != null: DisplayServer.clipboard_set(approval.code)
+		elif pair_current(): DisplayServer.clipboard_set(relay_instruction.text))
 	relay_code.hide()
 	actions.add_child(relay_code)
 	relay_error = text("",23,AMBER)
@@ -136,7 +146,66 @@ func build_relay(page: Control) -> void:
 	page.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Keychain remembers access for this workspace.",23,QUIET))
 	page.add_child(text("Your paired iPhone learns the relay over Wi-Fi. A protected Site shares its viewing token. Rotate that token if you lose the phone.",23,QUIET))
 
+# Only use the publisher's authenticated origin. The editable field is a
+# visibility check and never supplies the destination for this credential.
+func can_pair() -> bool:
+	var relay = host.sites
+	return cover.visible and pages[6].visible and approval == null and is_instance_valid(relay) \
+		and relay.destination == "Relay" and relay.project == host.client.project \
+		and relay.note == "Relay live" and not relay.stopping and relay.token != "" \
+		and relay_url.text == relay.origin()
+
+func pair_current() -> bool:
+	return can_pair() and pair_owner == host.sites and Time.get_ticks_msec() < pair_until
+
+func clear_pair() -> void:
+	if pair_until == 0: return
+	if pair_request != null:
+		pair_request.cancel_request()
+		pair_request.queue_free()
+		pair_request = null
+	pair_owner = null
+	pair_until = 0
+	pair_browser.disabled = false
+	relay_error.text = ""
+	relay_instruction.text = ""
+	relay_code.hide()
+
+func invite_browser() -> void:
+	if not can_pair() or pair_request != null: return
+	clear_pair()
+	pair_owner = host.sites
+	pair_until = Time.get_ticks_msec() + 300000
+	pair_browser.disabled = true
+	relay_error.text = "Requesting a browser code…"
+	pair_request = HTTPRequest.new()
+	pair_request.timeout = 5.0
+	pair_request.max_redirects = 0
+	pair_request.body_size_limit = 128
+	add_child(pair_request)
+	pair_request.request_completed.connect(pair_result.bind(pair_request))
+	var headers := ["Authorization: Bearer " + str(pair_owner.token)]
+	if pair_request.request(pair_owner.origin() + "/api/publisher/pair",headers,HTTPClient.METHOD_POST) != OK:
+		pair_result(HTTPRequest.RESULT_CANT_CONNECT,0,[],PackedByteArray(),pair_request)
+
+func pair_result(result: int, status: int, _headers, body: PackedByteArray, source: HTTPRequest) -> void:
+	if source != pair_request: return
+	if not pair_current():
+		clear_pair()
+		return
+	pair_request.queue_free()
+	pair_request = null
+	pair_browser.disabled = false
+	var code := body.get_string_from_utf8()
+	if result != HTTPRequest.RESULT_SUCCESS or status != 200 or code.length() != 19 or RegEx.create_from_string("^[A-F0-9]{4}(-[A-F0-9]{4}){3}$").search(code) == null:
+		relay_error.text = "Update the Node relay or run node server.mjs pair on the server." if status == 404 else "Could not pair. Check the relay connection and try again."
+		return
+	relay_error.text = "Open the relay address in your browser. Enter this code once within five minutes for read-only access."
+	relay_instruction.text = code
+	relay_code.show()
+
 func cancel_approval() -> void:
+	clear_pair()
 	if approval != null: approval.cancel()
 	approval = null
 	relay_save.text = "Connect"
@@ -146,6 +215,7 @@ func cancel_approval() -> void:
 	relay_code.hide()
 
 func save_relay() -> void:
+	clear_pair()
 	if approval != null:
 		cancel_approval()
 		return
@@ -347,6 +417,7 @@ func fill_keys() -> void:
 		var does := text(row[1], 26, Color.WHITE); does.custom_minimum_size.x = 500; keys.add_child(does)
 
 func show_page(index: int) -> void:
+	clear_pair()
 	for i in pages.size(): pages[i].visible = i == index; tabs[i].set_pressed_no_signal(i == index)
 	fill_voices()
 
@@ -453,6 +524,9 @@ func ask_reset() -> void:
 	sync()
 
 func _process(d: float) -> void:
+	if cover.visible:
+		pair_browser.visible = can_pair()
+		if pair_until != 0 and not pair_current(): clear_pair()
 	if approval != null and (approval.reader != host.client or approval.url != relay_url.text):
 		cancel_approval()
 	if sure > 0.0:

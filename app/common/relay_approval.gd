@@ -33,7 +33,7 @@ func begin(client: Node, origin: String) -> void:
 	if Address.sites(url):
 		code = Crypto.new().generate_random_bytes(8).hex_encode()
 		progress.emit("Keep Settings open. Send this request to Codex on this Mac within five minutes.",
-			"Set up my private PeekPal Site " + url + " for this workspace. Request " + code)
+			"Set up my private PeekPal Site " + url + " for this workspace. Request " + code + ". Follow web/relay/SITES.md in yysun/peekpal.")
 	else:
 		candidate = Crypto.new().generate_random_bytes(32).hex_encode()
 		progress.emit("Requesting approval…","")

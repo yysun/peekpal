@@ -48,6 +48,41 @@ func run() -> void:
 	screen.relay_save.pressed.emit()
 	assert(screen.approval == null)
 	print("Node approved and remembered")
+	await wait_for(func(): return screen.pair_browser.visible)
+	screen.pair_browser.pressed.emit()
+	var pending = screen.pair_request
+	screen.relay_url.text = "https://different.example.org"
+	screen.pair_result(HTTPRequest.RESULT_SUCCESS,200,[],"AAAA-AAAA-AAAA-AAAA".to_utf8_buffer(),pending)
+	assert(screen.pair_request == null and screen.relay_instruction.text == "")
+	screen.pair_browser.pressed.emit()
+	assert(screen.pair_request == null)
+	screen.relay_url.text = host.sites.origin()
+	screen.pair_browser.pressed.emit()
+	screen.pair_result(HTTPRequest.RESULT_SUCCESS,404,[],PackedByteArray(),screen.pair_request)
+	assert(screen.relay_error.text.contains("Update") and not screen.relay_code.visible)
+	screen.pair_browser.pressed.emit()
+	await wait_for(func(): return screen.relay_code.visible)
+	var browser_code: String = screen.relay_instruction.text
+	assert(browser_code.length() == 19 and browser_code != command[3])
+	var browser := HTTPRequest.new()
+	browser.max_redirects = 0
+	browser.timeout = 3
+	root.add_child(browser)
+	var origin := OS.get_environment("TEST_HTTP")
+	for expected in [303,403]:
+		var headers := ["Origin: " + origin,"Content-Type: application/x-www-form-urlencoded"]
+		assert(browser.request(origin + "/pair",headers,HTTPClient.METHOD_POST,"code=" + browser_code) == OK)
+		var response: Array = await browser.request_completed
+		assert(response[1] == expected, "Unexpected browser pairing response " + str(response[1]))
+	browser.queue_free()
+	screen.pair_until = 1
+	await wait_for(func(): return not screen.relay_code.visible)
+	assert(screen.relay_instruction.text == "")
+	screen.pair_browser.pressed.emit()
+	screen.show_page(0)
+	assert(screen.pair_request == null and screen.relay_instruction.text == "")
+	screen.show_page(screen.PAGES.find("Relay"))
+	print("Browser paired from Settings")
 	screen.close()
 	var mac = host.iphone.share
 	mac.toggle()
@@ -124,6 +159,7 @@ func run() -> void:
 	for target in ["https://wrong.owner.chatgpt.site","https://fixture.owner.chatgpt.site"]:
 		screen.relay_save.pressed.emit()
 		assert(screen.relay_copy.visible and screen.relay_error.text.contains("Codex") and screen.relay_instruction.text.contains("fixture.owner.chatgpt.site"))
+		assert(screen.relay_instruction.text.contains("web/relay/SITES.md") and screen.relay_instruction.text.contains(screen.approval.code))
 		var request_id = screen.approval.code
 		var handoff := """cd "$1" && printf '%s\n' test-site-access-token | /bin/sh "$TEST_AUTHORIZE" "$2" "$3" """
 		assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.project,target,request_id]) == 0)
@@ -133,6 +169,7 @@ func run() -> void:
 		else:
 			assert(host.sites.origin() == target and host.sites.writer != host.sites.token)
 			await wait_for(func(): return host.sites.protected_site)
+			assert(not screen.can_pair())
 			restored = preload("res://common/sites.gd").new()
 			assert(restored.restore(host.client) and restored.writer == host.sites.writer and restored.token == "test-site-access-token")
 			restored.free()
