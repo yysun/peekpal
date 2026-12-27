@@ -2,6 +2,7 @@
 extends OptionButton
 signal picked(name: String)
 var narrator: Node
+var in_settings := false
 
 func _ready() -> void:
 	fit_to_longest_item = false
@@ -27,20 +28,23 @@ func sync() -> void:
 
 func refresh() -> void:
 	clear()
-	add_item("No Ollama")
+	add_item("Agent messages" if in_settings else "No Ollama")
 	set_item_metadata(0,"")
 	for name in narrator.models:
-		add_item(name)
-		set_item_metadata(item_count - 1, name)
-		set_item_disabled(item_count - 1, narrator.discovering)
+		add_model(name, narrator.discovering)
+	# A remembered model can be offline. Keep the choice visible until the user changes it.
 	if narrator.model != "" and narrator.model not in narrator.models:
-		add_item(narrator.model)
-		set_item_metadata(item_count - 1, narrator.model)
+		add_model(narrator.model, true)
 	if narrator.discovering or narrator.models.is_empty():
 		add_item("Checking models…" if narrator.discovering else "No local chat models")
 		set_item_disabled(item_count - 1,true)
 	sync()
 	if get_popup().visible: position_popup.call_deferred()
+
+func add_model(name: String, unavailable: bool) -> void:
+	add_item("Ollama · " + name if in_settings else name)
+	set_item_metadata(item_count - 1, name)
+	set_item_disabled(item_count - 1, unavailable)
 
 func position_popup() -> void:
 	var popup := get_popup()
@@ -48,4 +52,8 @@ func position_popup() -> void:
 	popup.max_size = Vector2i(850, 650)
 	popup.reset_size()
 	var corner := get_global_rect()
-	popup.position = Vector2i(corner.end.x - popup.size.x, corner.position.y - popup.size.y - 6)
+	if in_settings:
+		popup.size.x = maxi(popup.size.x, int(corner.size.x))
+		popup.position = Vector2i(corner.end.x - popup.size.x, corner.end.y + 6)
+	else:
+		popup.position = Vector2i(corner.end.x - popup.size.x, corner.position.y - popup.size.y - 6)

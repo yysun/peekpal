@@ -281,13 +281,16 @@ func run() -> void:
 	if host.narrator.language != "auto" or not screen.languages.auto.button_pressed: return fail(45)
 	# Without a model the agents write, and the language has no effect.
 	screen.open()
-	if not screen.languages.values().all(func(b): return b.disabled) or not screen.writer.text.begins_with("The agents"): return fail(48)
+	var source = screen.headline_source
+	if source.get_parent().get_index() != 0 or source.get_parent().get_child(0).text != "Headline source": return fail(51)
+	if not screen.languages.values().all(func(b): return b.disabled) or source.text != "Agent messages": return fail(48)
+	host.narrator.models.assign(["fixture"])
+	host.narrator.discovered.emit()
+	source.item_selected.emit(1)
+	if screen.languages.values().any(func(b): return b.disabled) or source.text != "Ollama · fixture" or host.models.text != "fixture": return fail(49)
+	host.models.item_selected.emit(0)
+	if source.text != "Agent messages" or not screen.languages.auto.disabled: return fail(52)
 	screen.close()
-	host.narrator.model = "fixture"
-	screen.open()
-	if screen.languages.values().any(func(b): return b.disabled) or screen.writer.text != "fixture": return fail(49)
-	screen.close()
-	host.narrator.model = ""
 	# With nothing to read aloud, V says nothing.
 	screen.notice.text = ""
 	press(KEY_V)

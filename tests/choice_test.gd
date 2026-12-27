@@ -35,6 +35,8 @@ func run() -> void:
 	while n.discovering: await process_frame
 	await process_frame
 	if not n.calls.is_empty() or (n.model != "" and host.models.text != n.model): return quit(8)
+	var source = host.screen.headline_source
+	if source.text != ("Agent messages" if n.model == "" else "Ollama · " + n.model): return quit(9)
 	print("started ", n.model if n.model != "" else "none")
 	if host.arg("later") != "":
 		n.names = Array(host.arg("later").split(",", false))
@@ -43,10 +45,19 @@ func run() -> void:
 		await n.generate({"sessions":[{}]})
 		print("message ", "sent" if "chat" in n.calls else "skipped")
 	if host.arg("pick") != "":
-		n.discover()
+		var menu = host.models
+		if host.arg("settings") == "on":
+			host.screen.open()
+			host.screen.show_page(host.screen.PAGES.find("Headlines"))
+			if not n.calls.is_empty(): return quit(10)
+			menu = source
+		menu.show_popup()
+		if not n.discovering or menu.get_item_text(menu.item_count - 1) != "Checking models…": return quit(11)
 		while n.discovering: await process_frame
 		await process_frame
-		for i in host.models.item_count:
-			if host.models.get_item_text(i) == host.arg("pick"): host.models.item_selected.emit(i)
+		menu.get_popup().hide()
+		if n.calls.count("tags") != 1 or "chat" in n.calls: return quit(12)
+		for i in menu.item_count:
+			if menu.get_item_text(i) == host.arg("pick") and not menu.is_item_disabled(i): menu.item_selected.emit(i)
 		print("picked ", n.model if n.model != "" else "none", " menu ", host.models.text)
 	quit()

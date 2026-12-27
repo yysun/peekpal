@@ -145,12 +145,14 @@ func _ready() -> void:
 	client.status.connect(status)
 	if client.uid == "": status("unavailable", 0)
 	var choice := Choice.new("model", client.project, client.store_home, client.uid)
-	models.picked.connect(func(name):
-		if not choice.remember(name): push_warning("Could not save the model choice."))
 	# A saved selection is enough to read the story. Validate it before sending anything.
 	var selected_model := narrator.DEFAULT if arg("ollama") == "on" and client.project == arg("project") else choice.recall()
 	narrator.resume_model(selected_model)
-	models.refresh()
+	for menu in [models, screen.headline_source]:
+		menu.picked.connect(func(name):
+			if not choice.remember(name): push_warning("Could not save the headline source.")
+			if screen.cover.visible: screen.sync())
+		menu.refresh()
 	if iphone != null and sites == null:
 		var relay := preload("res://common/sites.gd").new()
 		var restored := relay.restore(client)

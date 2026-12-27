@@ -36,7 +36,7 @@ var yours := {}
 var yours_text: Label
 var labels := {}
 var events := {}
-var writer: Label
+var headline_source := preload("res://common/model_picker.gd").new()
 var languages := {}
 var languages_text: Label
 var read_aloud := VBoxContainer.new()
@@ -359,9 +359,12 @@ func choices(page: Control, title: String, options: Array, chosen: Callable) -> 
 # What the headlines say and whether they are read. How they sound is on the Voice page.
 func build_headlines(page: Control) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
-	var name_it := text("Written by", 26, Color.WHITE); name_it.custom_minimum_size.x = 260; row.add_child(name_it)
-	writer = text("", 26, QUIET); writer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(writer)
-	page.add_child(text("Pick an Ollama model, or none, in the menu beside the view menu. It holds for this project.", 22, QUIET))
+	var name_it := text("Headline source", 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
+	headline_source.narrator = host.narrator
+	headline_source.in_settings = true
+	headline_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(headline_source)
+	page.add_child(text("Show the original messages or choose a local Ollama model to summarize them. This choice applies to this project.", 22, QUIET))
 	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], func(value): host.settings.write("headline_language", value); sync())
 	languages_text = text("", 22, QUIET); page.add_child(languages_text)
 	read_aloud.add_theme_constant_override("separation", 18); page.add_child(read_aloud)
@@ -547,9 +550,8 @@ func sync() -> void:
 	if phone and host.speech.engine() == "system": notes.append("The iPhone reads with Kokoro or Qwen only.")
 	silent.text = " ".join(notes); silent.visible = not notes.is_empty()
 	var model: String = host.narrator.model
-	writer.text = "The agents, in their own words" if model == "" else model
 	for b in languages.values(): lock(b, model == "")
-	languages_text.text = "Without a model, headlines stay in the language of the agents." if model == "" else "Automatic follows the language of your messages. A change starts with the next update, in every project. An agent’s question stays as it was asked."
+	languages_text.text = "Agent messages keep their original language." if model == "" else "Automatic follows the language of your messages. A change starts with the next update, in every project. An agent’s question stays as it was asked."
 	var reads: bool = host.speech.choice != null
 	tabs[PAGES.find("Voice")].visible = reads; read_aloud.visible = reads; mark(voice, host.speech.enabled)
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
