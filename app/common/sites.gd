@@ -9,7 +9,7 @@ const RECENT := 32
 var cursor := 0
 var recent := []
 var filter := preload("res://common/iphone/project_events.gd").new()
-var http := HTTPRequest.new()
+var http: HTTPRequest
 var host: Node
 var project := ""
 var socket := ""
@@ -52,14 +52,17 @@ func configure(reader: Node, url: String, secret: String) -> bool:
 
 func use_saved(reader: Node, secret: String) -> bool:
 	project = reader.project
-	token = secret
+	token = "" if access.stopped() else secret
 	var url := access.origin
 	endpoint = url + "/api/flight"
 	if Address.sites(url):
-		writer = access.writer(url)
+		if token != "": writer = access.writer(url)
 	else:
 		auth_header = "Authorization"
 		destination = "Relay"
+	if access.stopped():
+		note = "Stopped"
+		return true
 	return setup()
 
 # A dedicated Git memory cache, independent of the user's repository credentials.
@@ -67,6 +70,7 @@ func use_saved(reader: Node, secret: String) -> bool:
 func restore(reader: Node) -> bool:
 	access = Access.new(reader)
 	if access.record != "":
+		if access.stopped(): return use_saved(reader,"")
 		var secret := access.read_key()
 		if not Access.suitable(access.origin,secret):
 			# Keep the saved destination visible so it can be replaced or forgotten.
@@ -104,6 +108,7 @@ func read_cache(reader: Node, key: String) -> bool:
 	return setup()
 
 func setup() -> bool:
+	http = HTTPRequest.new()
 	run = Crypto.new().generate_random_bytes(16).hex_encode()
 	http.max_redirects = 0
 	http.timeout = 4.0
@@ -241,12 +246,14 @@ func retire() -> void:
 	due = 0
 	if token == "": queue_free()
 
-func stop() -> void:
+func stop(forget := false) -> void:
 	if stopping: return
-	if access != null and access.record != "" and not access.forget():
-		host.screen.say("Check Keychain and the workspace before reopening.")
+	if access != null and access.record != "":
+		if forget:
+			if not access.forget(): host.screen.say("Check Keychain and the saved relay.")
+		elif not access.set_stopped(true):
+			host.screen.say("Could not save Stop. Check permissions before reopening.")
 	if token.is_empty():
-		stopping = false
 		status("")
 		return
 	if socket != "" and cached() and Shell.run("/usr/bin/git",["credential-cache","--socket",socket,"exit"]) != 0:
@@ -296,7 +303,10 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 		clearing = false
 		if stopping:
 			token = ""
-			status("")
+			writer = ""
+			protected_site = false
+			stopping = false
+			status("stopped" if access != null and access.stopped() else "")
 		return
 	if stopping or clearing: return
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and body.get_string_from_utf8().strip_edges() == "null":

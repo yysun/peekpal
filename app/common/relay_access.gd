@@ -2,6 +2,9 @@
 # Bind the Keychain account to both, so editing a file cannot redirect a secret.
 extends "res://common/choice.gd"
 const Address := preload("res://common/relay_address.gd")
+# Stopped is an explicit user choice. Keep the Keychain account stable.
+# Older clients cannot read a credential under the suffixed name.
+const STOPPED := " stopped"
 var record := ""
 var origin := ""
 
@@ -39,12 +42,26 @@ helper=$(/usr/bin/env -u GIT_EXEC_PATH /usr/bin/git --exec-path)/git-credential-
 	return ""
 
 func current() -> bool:
-	if record == "" or not FileAccess.file_exists(path): return false
+	return record != "" and matches(record)
+
+func matches(entry: String) -> bool:
+	if not FileAccess.file_exists(path): return false
 	var f := FileAccess.open(path,FileAccess.READ)
-	return f != null and f.get_length() <= 1024 and f.get_as_text() == JSON.stringify({"version":1,kind:record})
+	return f != null and f.get_length() <= 1024 and f.get_as_text() == JSON.stringify({"version":1,kind:entry})
+
+func stopped() -> bool:
+	return record.ends_with(STOPPED)
+
+func set_stopped(value: bool) -> bool:
+	if not current(): return false
+	if stopped() == value: return true
+	var next := record.trim_suffix(STOPPED) + (STOPPED if value else "")
+	if not remember(next): return false
+	record = next
+	return true
 
 func read_key() -> String:
-	return keychain("get",record) if origin != "" and current() else ""
+	return keychain("get",record.trim_suffix(STOPPED)) if origin != "" and current() else ""
 
 # Keep the Sites writer separate from the service token shared with a phone.
 # Scope both to this workspace. Rotating the service token on the same Site
@@ -63,21 +80,23 @@ static func suitable(url: String, secret: String) -> bool:
 func persist(url: String, secret: String) -> bool:
 	if not suitable(url,secret) or recall() != record: return false
 	var next := url + " " + Crypto.new().generate_random_bytes(16).hex_encode()
+	var entry := next + (STOPPED if stopped() else "")
 	if keychain("store",next,secret) != "OK": return false
-	if keychain("get",next) != secret or not remember(next):
+	# Keychain can block on a system prompt. Respect a concurrent Stop or switch.
+	if keychain("get",next) != secret or recall() != record or not remember(entry):
 		keychain("erase",next)
 		return false
 	if record != "":
-		keychain("erase",record)
+		keychain("erase",record.trim_suffix(STOPPED))
 		if Address.sites(origin) and origin != url: keychain("erase","publisher " + origin)
 	origin = url
-	record = next
+	record = entry
 	return true
 
 func forget() -> bool:
 	if record == "": return true
 	if not current() or not remember(""): return false
-	var removed := keychain("erase",record) == "OK"
+	var removed := keychain("erase",record.trim_suffix(STOPPED)) == "OK"
 	if Address.sites(origin) and keychain("erase","publisher " + origin) != "OK": removed = false
 	record = ""
 	origin = ""

@@ -1,0 +1,180 @@
+// Exercise the same one-shot helper and running viewer as a local Codex install.
+// Only Keychain and the private Sites gateway are replaced in this disposable HOME.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, renameSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+import { promisify } from 'node:util'
+import { godot, install } from '../../../tests/app.js'
+import { storyHome } from '../../../tests/story-home.js'
+import worker from '../src/worker.mjs'
+import { openStore } from '../src/store.mjs'
+
+const root = join(import.meta.dirname, '../../..')
+const run = promisify(execFile)
+test('Codex connects a live Mac, respects Stop and keeps credentials out of Settings', {
+  skip: process.platform !== 'darwin', timeout: 100000,
+}, async t => {
+  const { home, project, env, chat, user } = storyHome(t)
+  chat(user('sample workspace'))
+  const other = join(home, 'other')
+  mkdirSync(other)
+  const app = join(home, 'app')
+  install(app)
+  const first = 'https://first.owner.chatgpt.site'
+  const second = 'https://second.owner.chatgpt.site'
+  let token = 'fixture-private-token-only'
+  const databases = new Map([first, second].map((url, i) => [url, openStore(join(home, i + '.sqlite'))]))
+  const writers = new Map()
+  let redirect = false, redirected = false, active = 0, cleared = 0, pendingStop = false
+  let log = '', child, closed
+  const action = command => {
+    writeFileSync(join(home, 'draft'), command)
+    renameSync(join(home, 'draft'), join(home, 'action'))
+  }
+  async function until(condition) {
+    const end = Date.now() + 8000
+    while (!condition()) {
+      if (Date.now() > end || child?.exitCode != null) assert.fail('Viewer transition failed: ' + log.slice(-900))
+      await wait(60)
+    }
+  }
+  const server = createServer(async (req, res) => {
+    if (req.url === '/redirect') { redirected = true; return res.writeHead(401).end() }
+    if (redirect) return res.writeHead(307, { location: '/redirect' }).end()
+    if (req.headers['oai-sites-authorization'] !== 'Bearer ' + token) return res.writeHead(401).end()
+    const origin = 'https://' + req.url.slice(1)
+    const data = databases.get(origin)
+    const request = new Request(origin + '/api/flight', { method: 'POST', headers: req.headers, body: req, duplex: 'half' })
+    const result = await worker.fetch(request, { DB: data, PEEKPAL_PUBLISHER_SHA256: writers.get(origin) })
+    if (result.status === 400 && pendingStop) {
+      pendingStop = false
+      action('Stop')
+      await until(() => log.includes('stopped'))
+    }
+    if (result.ok) {
+      if (data.prepare('SELECT snapshot FROM flight').bind().first()?.snapshot === 'null') cleared++
+      else active++
+    }
+    res.writeHead(result.status, Object.fromEntries(result.headers))
+    res.end(await result.text())
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(async () => {
+    if (child?.exitCode === null) child.kill()
+    if (closed) await closed
+    server.closeAllConnections()
+    server.close()
+    for (const data of databases.values()) data.close()
+  })
+  env.TEST_GATEWAY = 'http://127.0.0.1:' + server.address().port + '/'
+  function patch(name, before, after) {
+    const path = join(app, 'common', name + '.gd')
+    const current = readFileSync(path, 'utf8')
+    assert.ok(current.includes(before))
+    writeFileSync(path, current.replace(before, after))
+  }
+  patch('relay_access','"$helper" "$2"', '/bin/sh "$HOME/helper" "$2"')
+  writeFileSync(join(home,'helper'), `while IFS='=' read -r k v; do
+  case "$k" in username) name=$v ;; password) secret=$v ;; esac
+done
+case "$1" in
+ store) echo "password=$secret" > "$HOME/$name" ;;
+ get) cat "$HOME/$name" ;;
+ erase) unlink "$HOME/$name" ;;
+esac`)
+  patch('relay_approval','request(url + path,','request(OS.get_environment("TEST_GATEWAY") + url.trim_prefix("https://"),')
+  patch('sites','http.request(endpoint,','http.request(OS.get_environment("TEST_GATEWAY") + origin().trim_prefix("https://"),')
+  const args = ['--headless','--path',app]
+  await run(godot,[...args,'--import'],{env,timeout:30000})
+  const setup = async (mode, origin, { workspace = project, previous, input = token, success = true } = {}) => {
+    const params = [godot, ...args, '--script', join(root,'web/relay/provision-sites.gd'), '--',
+      workspace, origin, String(process.getuid()), mode]
+    if (previous) params.push('--replace', previous)
+    const helper = spawn('/bin/sh', ['-c', 'cat | "$@"', 'setup', ...params], { env, timeout: 16000 })
+    let output = ''
+    for (const stream of [helper.stdout, helper.stderr]) stream.on('data', chunk => { output += chunk })
+    helper.stdin.end(mode === 'connect' ? input + '\n' : '')
+    const [status] = await once(helper, 'close')
+    assert.ok(!output.includes(token))
+    assert.equal(status, success ? 0 : 1, output.slice(-700))
+    assert.doesNotMatch(output, /SCRIPT ERROR/)
+    if (mode === 'prepare' && success) writers.set(origin, output.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1])
+  }
+  async function launch() {
+    log = ''
+    child = spawn(godot,[...args,'--script',join(root,'tests/auto_sites.gd'),'--','--project='+project,'--view=plane'],{env,timeout:55000})
+    closed = once(child,'close')
+    for (const stream of [child.stdout,child.stderr]) stream.on('data', chunk => { log += chunk })
+    await until(() => log.includes('ready'))
+  }
+  async function exitViewer() {
+    action('quit')
+    assert.equal((await closed)[0], 0)
+    assert.ok(!log.includes(token))
+    assert.doesNotMatch(log,/SCRIPT ERROR|ERROR:/)
+  }
+  await launch()
+  await setup('prepare',first)
+  await setup('connect',first,{workspace:other,success:false})
+  await setup('connect',first,{input:'incorrect-token-value',success:false})
+  await setup('connect',first,{input:'short',success:false})
+  const guard = writers.get(first)
+  writers.set(first, '0'.repeat(64))
+  await setup('connect',first,{success:false})
+  writers.set(first, guard)
+  redirect = true
+  await setup('connect',first,{success:false})
+  redirect = false
+  assert.ok(!redirected && !active)
+  await setup('connect',first)
+  await until(() => log.includes('live ' + first))
+  const original = log.match(/live https:\/\/first.owner.chatgpt.site (\w+)/)[1]
+  await setup('connect',first)
+  await wait(1800)
+  action('check')
+  await until(() => log.includes('checked ' + original))
+  await setup('prepare',second,{success:false})
+  await setup('prepare',second,{previous:first})
+  await setup('connect',second,{success:false})
+  await setup('connect',second,{previous:first})
+  await until(() => log.includes('live ' + second))
+  const dir = join(home,'.peekpal/skills')
+  const pref = join(dir,readdirSync(dir).find(name => name.startsWith('relay-')))
+  assert.ok(!readFileSync(pref,'utf8').includes(token))
+  await exitViewer()
+  // Simulate the previous publisher timing out before the next launch.
+  databases.get(second).prepare('UPDATE flight SET received=1').bind().run()
+  await launch()
+  await until(() => log.includes('live ' + second))
+  const clears = cleared
+  pendingStop = true
+  await setup('connect',second,{success:false})
+  await until(() => cleared > clears)
+  await exitViewer()
+  const published = active
+  await launch()
+  await until(() => log.includes('stopped'))
+  token = 'refreshed-private-token-only'
+  await setup('connect',second)
+  await wait(1800)
+  assert.equal(active,published)
+  action('Start')
+  await until(() => log.includes('live ' + second))
+  log = ''
+  action('Stop')
+  await until(() => log.includes('stopped'))
+  action('forget')
+  await until(() => log.includes('forgotten'))
+  await exitViewer()
+  assert.deepEqual(readdirSync(home).filter(name => /^[a-f0-9]{64}$/.test(name)),[])
+  await launch()
+  action('empty')
+  await until(() => log.includes('empty'))
+  await exitViewer()
+})

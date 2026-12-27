@@ -18,6 +18,9 @@ var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
 var iphone
 var sites
+const RelayAccess := preload("res://common/relay_access.gd")
+var observed_relay: RelayAccess
+var check_relay_at := 0
 const ProjectLock := preload("res://common/project_lock.gd")
 const ProjectTurns := preload("res://common/project_turns.gd")
 var project_lock: ProjectLock
@@ -150,11 +153,15 @@ func _ready() -> void:
 	models.refresh()
 	if iphone != null and sites == null:
 		var relay := preload("res://common/sites.gd").new()
-		if relay.restore(client):
+		var restored := relay.restore(client)
+		observed_relay = relay.access
+		if restored:
 			sites = relay
 			get_parent().add_child.call_deferred(sites)
 		else: relay.free()
-	if sites != null: sites.attach(self)
+	if sites != null:
+		observed_relay = sites.access
+		sites.attach(self)
 
 func remember_relay(url: String, secret: String) -> bool:
 	if iphone == null or (sites != null and sites.project != client.project): return false
@@ -162,13 +169,53 @@ func remember_relay(url: String, secret: String) -> bool:
 	if not next.configure(client,url,secret):
 		next.free()
 		return false
+	install_relay(next)
+	return true
+
+func install_relay(next: Node) -> void:
 	if sites != null:
 		if sites.socket != "" and sites.cached():
 			preload("res://common/shell.gd").run("/usr/bin/git",["credential-cache","--socket",sites.socket,"exit"])
 		sites.retire()
 	sites = next
+	observed_relay = next.access
 	get_parent().add_child(next)
 	sites.attach(self)
+
+# The setup helper saves the same scoped revision that launch restores.
+# Poll only the small local preference. Consult Keychain once per new revision.
+func check_site_setup() -> void:
+	if observed_relay == null or iphone == null: return
+	if sites != null and (sites.project != client.project or sites.stopping): return
+	if not FileAccess.file_exists(observed_relay.path) or observed_relay.matches(observed_relay.record): return
+	var saved := RelayAccess.new(client)
+	observed_relay = saved
+	if not saved.current(): return
+	if not RelayAccess.Address.sites(saved.origin) and (sites == null or sites.origin() != saved.origin): return
+	if not load_relay(saved,false):
+		screen.say("Cannot read saved relay. Check Keychain and the workspace.")
+
+func load_relay(saved: RelayAccess, start: bool) -> bool:
+	if saved == null or not saved.current() or (sites != null and (sites.project != client.project or sites.stopping)): return false
+	var secret := ""
+	var writer := ""
+	if start or not saved.stopped():
+		secret = saved.read_key()
+		if not RelayAccess.suitable(saved.origin,secret): return false
+		if RelayAccess.Address.sites(saved.origin):
+			writer = saved.writer(saved.origin)
+			if writer == "": return false
+	if not saved.current() or (start and not saved.set_stopped(false)): return false
+	screen.cancel_approval()
+	screen.relay_url.text = saved.origin
+	if sites != null and sites.origin() == saved.origin and sites.token == secret and sites.writer == writer and not saved.stopped():
+		sites.access = saved
+		return true
+	var next := preload("res://common/sites.gd").new()
+	next.access = saved
+	next.use_saved(client,secret)
+	install_relay(next)
+	screen.sync()
 	return true
 
 func select_view(key: String, force := false) -> void:
@@ -411,6 +458,9 @@ func _exit_tree() -> void:
 
 func _process(d: float) -> void:
 	settings.step(d)
+	if observed_relay != null and Time.get_ticks_msec() >= check_relay_at:
+		check_relay_at = Time.get_ticks_msec() + 1500
+		check_site_setup()
 	if not pending_project.is_empty(): follow_turn.call_deferred()
 	# Plane drives the same player after its formation and Airshow update.
 	if selected != "plane" and view != null:

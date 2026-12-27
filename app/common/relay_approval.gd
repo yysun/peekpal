@@ -1,5 +1,5 @@
 # One Settings attempt. Never send activity or a previous credential to a new origin.
-# A Node owner approves the fresh digest. Sites needs a local, request-specific handoff.
+# Node uses an operator-approved digest. Both Sites paths verify the same writer guard.
 extends HTTPRequest
 const Address := preload("res://common/relay_address.gd")
 const Access := preload("res://common/relay_access.gd")
@@ -20,7 +20,7 @@ var due := 0
 var writer := ""
 var checking_writer := false
 
-func begin(client: Node, origin: String) -> void:
+func begin(client: Node, origin: String, service_token := "") -> void:
 	reader = client
 	project = reader.project
 	access = Access.new(reader)
@@ -30,7 +30,13 @@ func begin(client: Node, origin: String) -> void:
 	body_size_limit = 512
 	request_completed.connect(completed)
 	deadline = Time.get_ticks_msec() + 300000
-	if Address.sites(url):
+	if service_token != "":
+		if not Address.sites(url) or not Access.suitable(url,service_token):
+			finished.emit("","Invalid private Site or service access.")
+			return
+		candidate = service_token
+		verify_site()
+	elif Address.sites(url):
 		code = Crypto.new().generate_random_bytes(8).hex_encode()
 		progress.emit("Keep Settings open. Send this request to Codex on this Mac within five minutes.",
 			"Set up my private PeekPal Site " + url + " for this workspace. Request " + code + ". Follow web/relay/SITES.md in yysun/peekpal.")
@@ -75,6 +81,9 @@ func handoff() -> void:
 	Shell.run("/usr/bin/git",["credential-cache","--socket",cache.socket,"exit"])
 	if cache.origin() == url and Access.suitable(url,cache.token): candidate = cache.token
 	cache.free()
+	verify_site()
+
+func verify_site() -> void:
 	writer = access.keychain("get","publisher " + url)
 	if candidate == "" or writer.length() != 64 or not writer.is_valid_hex_number():
 		finished.emit("","Site setup did not match. Ask Codex to check the workspace and Site.")

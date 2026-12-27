@@ -56,6 +56,9 @@ var relay_save := Button.new()
 var relay_note: Label
 var relay_error: Label
 var stop_sites := Button.new()
+var relay_advanced := Button.new()
+var relay_options := VBoxContainer.new()
+var relay_forget := Button.new()
 var reset := Button.new()
 var sure := 0.0 # Seconds left to confirm the reset.
 var saved := Label.new()
@@ -106,8 +109,6 @@ func _ready() -> void:
 	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[5].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
 	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
-	stop_sites.pressed.connect(func(): cancel_approval(); host.sites.stop())
-	low.add_child(stop_sites)
 	reset.pressed.connect(ask_reset); low.add_child(reset)
 	host.settings.changed.connect(func(_key): if cover.visible: sync())
 	show_page(0)
@@ -116,16 +117,31 @@ func build_relay(page: Control) -> void:
 	page.add_child(text("Remote viewing",36,Color.WHITE))
 	relay_note = text("",24,AMBER)
 	page.add_child(relay_note)
-	page.add_child(text("Relay address",26,Color.WHITE))
-	relay_url.placeholder_text = "https://relay.example.org"
+	var controls := HBoxContainer.new()
+	controls.add_theme_constant_override("separation",14)
+	page.add_child(controls)
+	stop_sites.pressed.connect(toggle_sharing)
+	controls.add_child(stop_sites)
+	relay_advanced.text = "Advanced"
+	relay_advanced.toggle_mode = true
+	relay_advanced.toggled.connect(show_relay_options)
+	controls.add_child(relay_advanced)
+	relay_options.add_theme_constant_override("separation",12)
+	relay_options.hide()
+	page.add_child(relay_options)
+	relay_forget.text = "Forget"
+	relay_forget.pressed.connect(forget_relay)
+	relay_options.add_child(text("Relay address",26,Color.WHITE))
+	relay_url.placeholder_text = "https://your-site.your-account.chatgpt.site"
 	relay_url.max_length = 270
-	page.add_child(relay_url)
+	relay_options.add_child(relay_url)
 	relay_url.text_changed.connect(func(_value): cancel_approval())
 	var actions := HBoxContainer.new()
-	page.add_child(actions)
+	relay_options.add_child(actions)
 	relay_save.text = "Connect"
 	relay_save.pressed.connect(save_relay)
 	actions.add_child(relay_save)
+	actions.add_child(relay_forget)
 	pair_browser.text = "Pair browser"
 	pair_browser.pressed.connect(invite_browser)
 	pair_browser.hide()
@@ -140,17 +156,41 @@ func build_relay(page: Control) -> void:
 	relay_code.hide()
 	actions.add_child(relay_code)
 	relay_error = text("",23,AMBER)
-	page.add_child(relay_error)
+	relay_options.add_child(relay_error)
 	relay_instruction = text("",25,Color.WHITE)
-	page.add_child(relay_instruction)
-	page.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Keychain remembers access for this workspace.",23,QUIET))
-	page.add_child(text("Your paired iPhone learns the relay over Wi-Fi. A protected Site shares its viewing token. Rotate that token if you lose the phone.",23,QUIET))
+	relay_options.add_child(relay_instruction)
+	relay_options.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Keychain remembers access for this workspace.",23,QUIET))
+	relay_options.add_child(text("Your paired iPhone learns the relay over Wi-Fi. A protected Site shares its viewing token. Rotate that token if you lose the phone.",23,QUIET))
+
+func show_relay_options(opened: bool) -> void:
+	relay_options.visible = opened
+	if not opened: cancel_approval()
+	relay_url.text = host.sites.origin() if host.sites != null and (host.sites.token != "" or relay_forget.visible) else ""
+
+func toggle_sharing() -> void:
+	cancel_approval()
+	if host.sites == null or host.sites.stopping or host.sites.project != host.client.project: return
+	if host.sites.token != "":
+		host.sites.stop()
+	elif not host.load_relay(host.sites.access,true):
+		say("Check Keychain or ask Codex to reconnect this workspace.")
+	sync()
+
+func forget_relay() -> void:
+	if host.sites == null or host.sites.stopping or host.sites.project != host.client.project: return
+	cancel_approval()
+	host.sites.stop(true)
+	if host.sites.access.record == "":
+		relay_url.clear()
+		relay_url.grab_focus()
+		relay_url.edit()
+	sync()
 
 # Only use the publisher's authenticated origin. The editable field is a
 # visibility check and never supplies the destination for this credential.
 func can_pair() -> bool:
 	var relay = host.sites
-	return cover.visible and pages[6].visible and approval == null and is_instance_valid(relay) \
+	return cover.visible and pages[6].visible and relay_options.visible and approval == null and is_instance_valid(relay) \
 		and relay.destination == "Relay" and relay.project == host.client.project \
 		and relay.note == "Relay live" and not relay.stopping and relay.token != "" \
 		and relay_url.text == relay.origin()
@@ -224,6 +264,9 @@ func save_relay() -> void:
 		relay_error.text = "Enter an HTTPS server address without a path, query or password."
 		return
 	relay_url.text = url
+	if host.sites != null and host.sites.access != null and host.sites.access.stopped() and host.sites.origin() == url:
+		relay_error.text = "Choose Start to resume sharing."
+		return
 	if host.sites != null and url == host.sites.origin() and host.sites.token != "" and not host.sites.stopping:
 		if host.sites.access != null and host.sites.access.current():
 			relay_error.text = "Already connected to this workspace."
@@ -251,7 +294,7 @@ func accept_relay(secret: String, problem: String) -> void:
 	if problem != "":
 		relay_error.text = problem
 	elif not host.remember_relay(url,secret):
-		relay_error.text = "Could not save. Check Keychain and reconnect. Node may require --replace."
+		relay_error.text = "Could not save. Check Keychain and reconnect. Ask Codex to check access."
 	sync()
 
 # --- Looks
@@ -417,6 +460,7 @@ func fill_keys() -> void:
 		var does := text(row[1], 26, Color.WHITE); does.custom_minimum_size.x = 500; keys.add_child(does)
 
 func show_page(index: int) -> void:
+	if index != 6: relay_advanced.button_pressed = false
 	clear_pair()
 	for i in pages.size(): pages[i].visible = i == index; tabs[i].set_pressed_no_signal(i == index)
 	fill_voices()
@@ -464,14 +508,27 @@ func home_text() -> String:
 
 func sync() -> void:
 	tabs[6].visible = host.iphone != null
-	relay_save.disabled = host.sites != null and host.sites.project != host.client.project
-	relay_note.text = "Return to the shared workspace to change the relay." if relay_save.disabled else "Disconnected"
-	if host.sites != null and not relay_save.disabled:
-		var remembered: bool = host.sites.access != null and host.sites.access.record != ""
-		if host.sites.note != "": relay_note.text = host.sites.note + (" · Remembered" if remembered else " · Temporary")
-	if host.sites != null:
-		stop_sites.text = "Stop " + host.sites.destination + " sharing" if host.sites.token != "" else "Forget relay"
-	stop_sites.visible = host.sites != null and (host.sites.token != "" or (host.sites.access != null and host.sites.access.record != "")) and not host.sites.stopping
+	var relay = host.sites
+	var elsewhere: bool = relay != null and relay.project != host.client.project
+	var remembered: bool = relay != null and relay.access != null and relay.access.record != ""
+	var active: bool = relay != null and relay.token != ""
+	var busy: bool = relay != null and relay.stopping
+	relay_advanced.disabled = elsewhere
+	relay_save.disabled = elsewhere or busy
+	relay_forget.visible = remembered and not elsewhere
+	relay_forget.disabled = busy
+	stop_sites.visible = (remembered or active) and not elsewhere
+	stop_sites.text = "Stop" if active else "Start"
+	stop_sites.disabled = busy
+	relay_note.text = "Ask Codex to connect this workspace to a private Site."
+	if elsewhere:
+		relay_note.text = "Return to the shared workspace to manage this connection."
+	elif busy:
+		relay_note.text = "Stopping…"
+	elif remembered and relay.access.stopped():
+		relay_note.text = "Stopped"
+	elif remembered or active:
+		relay_note.text = relay.note if relay.note != "" else "Disconnected"
 	var fixed: bool = host.fixed()
 	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
 	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events")); mark(languages, host.settings.read("headline_language"))
@@ -515,6 +572,7 @@ func open() -> void:
 	for tab in tabs: if tab.button_pressed: tab.grab_focus()
 
 func close() -> void:
+	relay_advanced.button_pressed = false
 	cancel_approval()
 	cover.hide(); gear.show(); host.settings.flush()
 

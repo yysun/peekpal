@@ -30,6 +30,9 @@ func run() -> void:
 	var screen = host.screen
 	screen.open()
 	screen.show_page(screen.PAGES.find("Relay"))
+	assert(not screen.relay_url.is_visible_in_tree())
+	screen.relay_advanced.button_pressed = true
+	assert(screen.relay_url.is_visible_in_tree())
 	screen.relay_url.text = "https://relay.example.org/?key=bad"
 	screen.relay_save.pressed.emit()
 	assert(screen.relay_error.text != "" and host.sites == null)
@@ -150,6 +153,7 @@ func run() -> void:
 	phone.forget_mac()
 	assert(not FileAccess.file_exists(phone.cache + ".relay") and phone.remote.origin == "")
 	screen.open()
+	screen.relay_advanced.button_pressed = true
 	var original = host.sites
 	screen.relay_url.text = "https://fixture.owner.chatgpt.site"
 	screen.relay_save.pressed.emit()
@@ -184,6 +188,9 @@ func run() -> void:
 			print("Guarded Site approved and remembered")
 	screen.stop_sites.pressed.emit()
 	await wait_for(func(): return host.sites.token == "")
+	assert(host.sites.access.stopped() and screen.stop_sites.text == "Start")
+	screen.relay_forget.pressed.emit()
+	assert(screen.relay_url.text == "" and screen.relay_url.is_visible_in_tree())
 	assert(preload("res://common/relay_access.gd").new(host.client).record == "")
 	print("Wi-Fi resumed, Safari offered, stop and forget passed")
 	quit()
