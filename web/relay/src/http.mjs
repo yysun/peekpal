@@ -1,3 +1,4 @@
+// Native publishers and read-only browser sessions share one relay origin.
 import { createServer } from 'node:http'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
@@ -99,6 +100,23 @@ export async function start(options = {}) {
           (publicOrigin ? '; Secure' : ''),
       })
       return res.end()
+    }
+    if (req.url === '/api/publisher/request' || req.url === '/api/publisher/claim') {
+      if (req.method !== 'POST') reject(405)
+      if ('origin' in req.headers || 'sec-fetch-site' in req.headers || 'cookie' in req.headers) reject(403)
+      res.setHeader('Content-Type', 'text/plain')
+      if (path.endsWith('/request')) {
+        const hash = (await body(req, 64)).toString()
+        if (!/^[a-f0-9]{64}$/.test(hash)) reject(400)
+        const code = db.requestPublisher(hash)
+        if (!code) reject(429)
+        return res.end(code)
+      }
+      const key = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
+      if (!key) reject(401)
+      const status = db.claim(key)
+      res.writeHead(status)
+      return res.end(status === 200 ? 'approved' : '')
     }
     if (path !== '/api/flight') reject(404)
     let token

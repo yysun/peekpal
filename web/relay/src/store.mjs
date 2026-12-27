@@ -27,6 +27,23 @@ export function openStore(file) {
       digest TEXT PRIMARY KEY, expires INTEGER NOT NULL
     );
   `)
+  // The CLI and web server share this database. Check and consume a
+  // grant under the same lock so a delayed poll cannot undo a rotation.
+  function transaction(action) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const result = action()
+      db.exec('COMMIT')
+      return result
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+  function activate(hash) {
+    db.prepare("INSERT OR REPLACE INTO access VALUES('publisher',?,NULL)").run(hash)
+    db.exec("DELETE FROM access WHERE role GLOB 'request:*' OR role='grant'; DELETE FROM flight")
+  }
   // The existing flight handler uses just these two D1 statement operations.
   const statements = new Map()
   return {
@@ -42,9 +59,42 @@ export function openStore(file) {
     },
     publisher() {
       const token = key()
-      db.prepare("INSERT OR REPLACE INTO access VALUES('publisher',?,NULL)").run(digest(token))
-      db.exec('DELETE FROM flight')
+      transaction(() => activate(digest(token)))
       return token
+    },
+    requestPublisher(hash) {
+      const code = randomBytes(6).toString('hex').toUpperCase().match(/.{4}/g).join('-')
+      const now = Date.now()
+      const inserted = db.prepare(`
+        INSERT OR IGNORE INTO access SELECT ?,?,?
+        WHERE (SELECT count(*) FROM access WHERE role GLOB 'request:*' AND expires>?) < 32
+      `).run('request:' + code, hash, now + 300000, now)
+      return inserted.changes ? code : null
+    },
+    approve(code, replace) {
+      return transaction(() => {
+        const role = 'request:' + code
+        const request = db.prepare('SELECT * FROM access WHERE role=? AND expires>?').get(role, Date.now())
+        if (!request) return 'Unknown or expired request. Check the code and PEEKPAL_DB.'
+        if (!replace && db.prepare("SELECT 1 FROM access WHERE role='publisher'").get())
+          return 'A publisher exists. To disconnect it and clear the feed, repeat with --replace.'
+        db.prepare("UPDATE OR REPLACE access SET role='grant' WHERE role=?").run(role)
+        return null
+      })
+    },
+    claim(token) {
+      const hash = digest(token)
+      const check = db.prepare("SELECT 1 FROM access WHERE role='grant' AND digest=? AND expires>?")
+      if (this.canPublish(token)) return 200 // tolerate a lost success response
+      if (!check.get(hash, Date.now())) {
+        return db.prepare("SELECT 1 FROM access WHERE role GLOB 'request:*' AND digest=? AND expires>?")
+          .get(hash, Date.now()) ? 202 : 410
+      }
+      return transaction(() => {
+        if (!check.get(hash, Date.now())) return 410
+        activate(hash)
+        return 200
+      })
     },
     canPublish(token) {
       return !!token && !!db.prepare("SELECT 1 FROM access WHERE role='publisher' AND digest=?").get(digest(token))
@@ -73,6 +123,7 @@ export function openStore(file) {
     },
     expire() {
       const now = Date.now()
+      db.prepare('DELETE FROM access WHERE expires<=?').run(now)
       db.prepare('DELETE FROM viewers WHERE expires<=?').run(now)
       db.prepare('DELETE FROM flight WHERE received<=?').run(now - lifetime)
     },
