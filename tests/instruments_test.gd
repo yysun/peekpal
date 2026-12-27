@@ -65,12 +65,20 @@ func run() -> void:
 	p.basis = level; panel.read(p, v.earth.R)
 	check(absf(panel.heading - 90.0) < 0.1 and absf(panel.pitch) < 0.1 and absf(panel.roll) < 0.1, "wrong when level")
 	check(absf(panel.feet - 2000.0) < 1.0 and absf(panel.knots - 122.0) < 0.1, "wrong height or speed")
+	check(panel.latitude == "0.00°N" and panel.longitude == "0.00°E", "wrong coordinates at the origin")
 	p.basis = level * Basis(Vector3.RIGHT, deg_to_rad(20)); panel.read(p, v.earth.R)
 	check(absf(panel.pitch - 20.0) < 0.1, "nose up reads " + str(panel.pitch))
 	p.basis = level * Basis(Vector3.BACK, deg_to_rad(-30)); panel.read(p, v.earth.R)
 	check(absf(panel.roll - 30.0) < 0.1, "right wing down reads " + str(panel.roll))
 	p.basis = Basis.looking_at(Vector3.UP, Vector3.BACK); panel.read(p, v.earth.R)
 	check(minf(panel.heading, 360.0 - panel.heading) < 0.1, "north reads " + str(panel.heading))
+	# Follow the body even when a stunt takes it off the route.
+	p.body.global_position = v.earth.spot(43.65, -79.38) * (v.earth.R + 20.0)
+	panel.read(p, v.earth.R)
+	check(panel.latitude == "43.65°N" and panel.longitude == "79.38°W", "wrong coordinates over Toronto")
+	p.body.global_position = v.earth.spot(-33.87, 151.21) * (v.earth.R + 20.0)
+	panel.read(p, v.earth.R)
+	check(panel.latitude == "33.87°S" and panel.longitude == "151.21°E", "wrong coordinates over Sydney")
 	# Without an HDR screen the green is as drawn. With one it is brighter than white, over a cap on everything else.
 	check(panel.light == 1.0 and panel.line.is_equal_approx(panel.GREEN) and not v.hdr.visible, "HDR without such a screen")
 	panel.light = v.hdr.MOST

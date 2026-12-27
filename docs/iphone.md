@@ -34,7 +34,7 @@ The buttons are icons:
 
 | Button | What it does |
 |---|---|
-| Horizon in a circle | Show the [flight instruments](guide.md) in green, or hide them. They stay while you steer. |
+| Horizon in a circle | Show or hide the green [flight instruments](guide.md). The plane’s latitude and longitude appear below the compass as you steer. |
 | Three planes or a gold square | Start the [airshow](#start-an-airshow) or cancel its remaining stunts. |
 | House | **Fly home**. Faint until a home city arrives from the Mac. |
 | Plane | **Fly freely**, in place of the house during a flight home. |

@@ -1,9 +1,9 @@
-# Green lines, as on a fighter's head-up display, for the plane in focus: speed, attitude, altitude and heading.
+# Green lines, as on a fighter's head-up display, for the plane in focus.
 # The feel of a flight simulator, not a measurement: the scales are made up, so that a small Earth reads like a light plane's flight.
 extends Node2D
 const GREEN := Color(0.42, 1.0, 0.52)
 const INK := Color(0.0, 0.10, 0.07, 0.9) # Around every line, or bright clouds would swallow the green.
-const BOX := Vector2(430, 262)
+const BOX := Vector2(430, 294)
 const BALL := Vector2(215, 104)
 const ROUND := 82.0
 const PITCH := 1.7 # Pixels per degree.
@@ -20,6 +20,8 @@ var light := 1.0: # Above 1 it is brighter than white, on an HDR screen.
 var knots := 0.0
 var feet := 0.0
 var heading := 0.0 # Degrees clockwise from north.
+var latitude := ""
+var longitude := ""
 var pitch := 0.0 # Degrees, nose up.
 var roll := 0.0 # Degrees, right wing down.
 
@@ -44,6 +46,11 @@ func read(plane: Node3D, ground: float) -> void:
 	var at: Vector3 = plane.body.global_position
 	feet = maxf(at.length() - ground, 0.0) * 100.0
 	var up := at.normalized()
+	# Inverse of Earth.spot(), with north along +Y and Greenwich along +Z.
+	var lat := rad_to_deg(asin(clampf(up.y, -1.0, 1.0)))
+	var lon := rad_to_deg(atan2(up.x, up.z))
+	latitude = "%.2f°%s" % [absf(lat), "S" if lat < 0 else "N"]
+	longitude = "%.2f°%s" % [absf(lon), "W" if lon < 0 else "E"]
 	var body: Basis = plane.body.global_basis.orthonormalized()
 	pitch = rad_to_deg(asin(clampf((-body.z).dot(up), -1.0, 1.0)))
 	roll = rad_to_deg(atan2(-body.x.dot(up), body.y.dot(up)))
@@ -57,6 +64,8 @@ func _draw() -> void:
 	tape(12, knots, 10, 20, "KT", false)
 	tape(BOX.x - 98, feet, 100, 200, "FT", true)
 	compass()
+	words(Vector2(BALL.x - 64, 277), latitude, 20)
+	words(Vector2(BALL.x + 64, 277), longitude, 20)
 
 func stroke(points: PackedVector2Array, wide := 2.0) -> void:
 	draw_polyline(points, INK, wide + 3.0, true)

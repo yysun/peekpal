@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Plane shows latitude and longitude.** Coordinates below the compass track the plane you’re following. Press **I** on desktop or tap the sky and then the horizon button on iPhone.
 - **Plane shows unanswered questions.** When Codex or Claude Code opens a question form, gold question marks appear one at a time. A single **?** keeps pulsing above that plane until you answer, even if the agent keeps working.
 - **One desktop window follows new turns across projects.** PeekPal follows the latest turn in Codex Desktop or Claude Code. Click the padlock at the bottom left to lock the window before sharing your screen. Click again to resume automatic switching. Each window has its own lock. A locked window still follows new turns in linked Git worktrees of the same project.
 
