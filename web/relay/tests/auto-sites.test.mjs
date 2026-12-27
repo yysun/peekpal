@@ -166,9 +166,20 @@ esac`)
   assert.equal(active,published)
   action('Start')
   await until(() => log.includes('live ' + second))
-  log = ''
+  async function refreshBeforePoll(value) {
+    log = ''
+    action('hold')
+    await until(() => log.includes('held'))
+    token = value
+    await setup('connect',second)
+  }
+  await refreshBeforePoll('new-before-stop-token')
   action('Stop')
   await until(() => log.includes('stopped'))
+  await wait(1800)
+  assert.match(JSON.parse(readFileSync(pref, 'utf8')).relay, / stopped$/)
+  assert.ok(!log.includes('live '))
+  await refreshBeforePoll('new-before-forget-token')
   action('forget')
   await until(() => log.includes('forgotten'))
   await exitViewer()

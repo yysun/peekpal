@@ -249,6 +249,11 @@ func retire() -> void:
 func stop(forget := false) -> void:
 	if stopping: return
 	if access != null and access.record != "":
+		# The helper may have saved a new revision since the last desktop poll.
+		# Apply this workspace's choice before adopting any new publisher.
+		if not access.current() and host.client.project == project:
+			var latest := Access.new(host.client)
+			if latest.path == access.path and latest.current(): access = latest
 		if forget:
 			if not access.forget(): host.screen.say("Check Keychain and the saved relay.")
 		elif not access.set_stopped(true):

@@ -31,6 +31,12 @@ func run() -> void:
 		if action == "quit":
 			quit()
 			return
+		if action == "hold":
+			# Deterministically press a control after refresh but before either poll.
+			host.check_relay_at = Time.get_ticks_msec() + 15000
+			relay.check_cache = host.check_relay_at
+			print("held")
+			continue
 		if action == "check":
 			assert(not screen.cover.visible and relay != null and relay.protected_site)
 			print("checked ",relay.run)
@@ -54,3 +60,4 @@ func run() -> void:
 			assert(screen.stop_sites.visible and screen.stop_sites.text == action)
 			screen.stop_sites.pressed.emit()
 		screen.close()
+		host.check_relay_at = 0
