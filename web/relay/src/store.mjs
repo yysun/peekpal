@@ -41,6 +41,8 @@ export function openStore(file) {
     }
   }
   function activate(hash) {
+    // A previous publisher must not leave an unused invitation behind.
+    db.exec("DELETE FROM access WHERE role='pair' AND EXISTS (SELECT 1 FROM access WHERE role='publisher')")
     db.prepare("INSERT OR REPLACE INTO access VALUES('publisher',?,NULL)").run(hash)
     db.exec("DELETE FROM access WHERE role GLOB 'request:*' OR role='grant'; DELETE FROM flight")
   }
@@ -100,6 +102,11 @@ export function openStore(file) {
     },
     canPublish(token) {
       return !!token && !!db.prepare("SELECT 1 FROM access WHERE role='publisher' AND digest=?").get(digest(token))
+    },
+    invite(token) {
+      // The operator can rotate the publisher from a second process.
+      if (!this.canPublish(token)) return null
+      return transaction(() => this.canPublish(token) ? this.pair() : null)
     },
     pair() {
       const code = randomBytes(8).toString('hex').toUpperCase()

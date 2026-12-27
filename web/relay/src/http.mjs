@@ -87,7 +87,7 @@ export async function start(options = {}) {
       const viewer = code && db.accept(code)
       if (!viewer) {
         res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' })
-        return res.end(pair.replace('<!-- error -->', 'Invalid or expired code. Get a new code from the relay.'))
+        return res.end(pair.replace('<!-- error -->', 'Invalid or expired code. Choose Pair browser on the Mac for a new code.'))
       }
       res.writeHead(303, {
         Location: '/',
@@ -101,7 +101,7 @@ export async function start(options = {}) {
       })
       return res.end()
     }
-    if (req.url === '/api/publisher/request' || req.url === '/api/publisher/claim') {
+    if (['/api/publisher/request', '/api/publisher/claim', '/api/publisher/pair'].includes(req.url)) {
       if (req.method !== 'POST') reject(405)
       if ('origin' in req.headers || 'sec-fetch-site' in req.headers || 'cookie' in req.headers) reject(403)
       res.setHeader('Content-Type', 'text/plain')
@@ -114,6 +114,11 @@ export async function start(options = {}) {
       }
       const key = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
       if (!key) reject(401)
+      if (path.endsWith('/pair')) {
+        const code = db.invite(key)
+        if (!code) reject(401)
+        return res.end(code)
+      }
       const status = db.claim(key)
       if (status === 200) await broadcast() // drop the previous workspace before another viewer joins
       res.writeHead(status)
