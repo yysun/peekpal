@@ -34,9 +34,19 @@ func run() -> void:
 	screen.relay_save.pressed.emit()
 	assert(screen.relay_error.text != "" and host.sites == null)
 	screen.relay_url.text = "https://relay.example.org/"
-	screen.relay_key.text = OS.get_environment("TEST_PUBLISHER")
 	screen.relay_save.pressed.emit()
-	assert(host.sites != null and screen.relay_key.text == "")
+	await wait_for(func(): return screen.relay_copy.visible)
+	var command: PackedStringArray = screen.relay_instruction.text.split(" ")
+	assert(host.sites == null and command.size() == 4 and command[2] == "approve")
+	var shell = preload("res://common/shell.gd")
+	assert(shell.run(OS.get_environment("TEST_NODE"),[OS.get_environment("TEST_CLI"),command[2],command[3]]) == 0)
+	await wait_for(func(): return host.sites != null)
+	var restored = preload("res://common/sites.gd").new()
+	assert(restored.restore(host.client) and restored.token == host.sites.token)
+	restored.free()
+	screen.relay_save.pressed.emit()
+	assert(screen.approval == null)
+	print("Node approved and remembered")
 	screen.close()
 	var mac = host.iphone.share
 	mac.toggle()
@@ -95,6 +105,32 @@ func run() -> void:
 	assert(not phone.panel.open_relay.visible and not phone.remote.available())
 	phone.forget_mac()
 	assert(not FileAccess.file_exists(phone.cache + ".relay") and phone.remote.origin == "")
+	screen.open()
+	var original = host.sites
+	screen.relay_url.text = "https://fixture.owner.chatgpt.site"
+	screen.relay_save.pressed.emit()
+	screen.relay_save.pressed.emit()
+	assert(screen.approval == null and original.access.current())
+	screen.relay_save.pressed.emit()
+	screen.approval.deadline = 1
+	await wait_for(func(): return screen.approval == null)
+	assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("expired"))
+	for target in ["https://wrong.owner.chatgpt.site","https://fixture.owner.chatgpt.site"]:
+		screen.relay_save.pressed.emit()
+		assert(screen.relay_copy.visible and screen.relay_error.text.contains("Codex") and screen.relay_instruction.text.contains("fixture.owner.chatgpt.site"))
+		var request_id = screen.approval.code
+		var handoff := """cd "$1" && printf '%s\n' test-site-access-token | /bin/sh "$TEST_AUTHORIZE" "$2" "$3" """
+		assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.project,target,request_id]) == 0)
+		await wait_for(func(): return screen.approval == null)
+		if target.contains("wrong"):
+			assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("match"))
+		else:
+			assert(host.sites.origin() == target and host.sites.writer != host.sites.token)
+			await wait_for(func(): return host.sites.protected_site)
+			restored = preload("res://common/sites.gd").new()
+			assert(restored.restore(host.client) and restored.writer == host.sites.writer and restored.token == "test-site-access-token")
+			restored.free()
+			print("Guarded Site approved and remembered")
 	screen.stop_sites.pressed.emit()
 	await wait_for(func(): return host.sites.token == "")
 	assert(preload("res://common/relay_access.gd").new(host.client).record == "")

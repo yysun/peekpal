@@ -106,7 +106,19 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname
     if (path === '/api/stream') return stream(request, env.DB)
-    if (path === '/api/flight') return flight(request, env.DB)
+    if (path === '/api/flight') {
+      // Sites authenticates the reader before dispatch. Only the Mac has
+      // the additional publishing key. A missing verifier must fail closed.
+      if (request.method !== 'POST') return flight(request, env.DB)
+      const key = request.headers.get('X-PeekPal-Publisher')
+      if (!key || !/^[a-f0-9]{64}$/.test(key)) return reply(403)
+      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+      const digest = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+      if (digest !== env.PEEKPAL_PUBLISHER_SHA256) return reply(403)
+      const response = await flight(request, env.DB)
+      if (response.ok) response.headers.set('X-PeekPal-Write-Guard', '1')
+      return response
+    }
     if (path !== '/') return reply(404)
     return new Response(PLANE_HTML, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })
   },

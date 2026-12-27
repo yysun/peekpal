@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run once in the workspace, with the publisher credential on hidden stdin.
-# A separate in-memory credential cache allows the desktop viewer to reopen.
+# A request ID isolates a short-lived Sites handoff from legacy temporary access.
 set -eu
 set +x
 umask 077
@@ -17,7 +17,14 @@ esac
 dir=${PEEKPAL_HOME:-"$HOME/.peekpal"}/plane-web
 mkdir -p "$dir"
 [ "$(/usr/bin/stat -f '%u %Op' "$dir")" = "$(id -u) 40700" ] || exit 1
-key=$(printf '%s' "$(pwd -P)" | /usr/bin/shasum -a 256 | cut -d' ' -f1)
+request=${2:-}
+ttl=86400
+if [ -n "$request" ]; then
+  [ "$target" != "$origin" ] && [ "${#request}" -eq 16 ] || exit 2
+  case "$request" in *[!0-9a-f]*) exit 2 ;; esac
+  ttl=300
+fi
+key=$(printf '%s' "$request$(pwd -P)" | /usr/bin/shasum -a 256 | cut -d' ' -f1)
 socket=$dir/$(printf '%.16s' "$key").sock
 if [ -t 0 ]; then
   stty -echo
@@ -32,7 +39,6 @@ fi
 if [ -S "$socket" ]; then
   printf 'protocol=https\nhost=peekpal.local\npath=%s\n\n' "$key" | /usr/bin/git credential-cache --socket "$socket" erase
 fi
-ttl=86400
 expiry=$(($(date +%s) + ttl))
 {
   printf 'protocol=https\nhost=peekpal.local\npath=%s\n' "$key"

@@ -1,10 +1,13 @@
+// Exercise desktop Settings with a real relay operator and an isolated phone.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { promisify } from 'node:util'
 import { execFile } from 'node:child_process'
 import { createServer } from 'node:net'
+import { createServer as gateway } from 'node:http'
+import worker from '../src/worker.mjs'
 import { join } from 'node:path'
-import { cpSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { godot, install } from '../../../tests/app.js'
 import { storyHome } from '../../../tests/story-home.js'
 import { start } from '../server.mjs'
@@ -17,17 +20,46 @@ test('Settings to direct iPhone, automatic Node fallback and private Sites hando
   skip: process.platform !== 'darwin', timeout: 75000,
 }, async t => {
   const { home, env, project, chat, user, claudeChat, claudeUser } = storyHome(t)
-  env.PEEKPAL_HOME = join(home, '.peekpal')
+  env.PEEKPAL_HOME = mkdtempSync('/tmp/pp-approve-')
+  env.TEST_AUTHORIZE = join(import.meta.dirname, '../authorize.sh')
+  t.after(async () => {
+    const dir = join(env.PEEKPAL_HOME, 'plane-web')
+    for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+      if (name.endsWith('.sock')) await run('/usr/bin/git', ['credential-cache','--socket',join(dir,name),'exit'], { env }).catch(() => {})
+    }
+    rmSync(env.PEEKPAL_HOME, { recursive: true, force: true })
+  })
   const app = join(home, 'app')
   const file = join(home, 'node.sqlite')
   const db = openStore(file)
   const relay = await start({ file, host: '127.0.0.1', origin: undefined, port: 0 })
-  env.TEST_PUBLISHER = db.publisher()
+  env.TEST_NODE = process.execPath
+  env.TEST_CLI = join(import.meta.dirname,'../server.mjs')
+  env.PEEKPAL_DB = file
   env.TEST_HTTP = relay.origin
   t.after(async () => {
     await relay.close()
     db.close()
   })
+  // Simulate Sites dispatch on loopback. Only the service credential can
+  // reach a GET. Feed the phone the same current flight as the Node viewer.
+  const siteDb = openStore(join(home, 'site.sqlite'))
+  t.after(() => siteDb.close())
+  let verifier
+  const site = gateway(async (req, res) => {
+    const read = req.method === 'GET'
+    if (req.headers['oai-sites-authorization'] !== 'Bearer test-site-access-token' ||
+        req.headers.authorization || (read && req.headers['x-peekpal-publisher'])) return res.writeHead(403).end()
+    const request = new Request('https://fixture.owner.chatgpt.site' + req.url, {
+      method: req.method, headers: req.headers, body: read ? undefined : req, duplex: 'half',
+    })
+    const data = await worker.fetch(request, { DB: read ? db : siteDb, PEEKPAL_PUBLISHER_SHA256: verifier })
+    res.writeHead(data.status, Object.fromEntries(data.headers))
+    res.end(await data.text())
+  })
+  await new Promise(done => site.listen(0, '127.0.0.1', done))
+  t.after(() => site.close())
+  env.TEST_SITES = 'http://127.0.0.1:' + site.address().port
   install(app)
   for (const file of ['phone.gd','fonts']) cpSync(join(root,'experiments/iphone',file),join(app,file),{recursive:true})
   const port = await new Promise(done => {
@@ -61,13 +93,19 @@ esac`)
 	address = "127.0.0.1"
 
 # The phone's owner`)
-  substitute('sites.gd','http.request(endpoint,','http.request(OS.get_environment("TEST_HTTP") + "/api/flight",')
-  substitute('iphone/remote.gd','http.request(origin +','http.request(OS.get_environment("TEST_HTTP") +')
+  substitute('relay_approval.gd','request(url + path,','request(OS.get_environment("TEST_SITES" if Address.sites(url) else "TEST_HTTP") + path,')
+  substitute('sites.gd','http.request(endpoint,','http.request(OS.get_environment("TEST_SITES" if destination == "Sites" else "TEST_HTTP") + "/api/flight",')
+  substitute('iphone/remote.gd','http.request(origin +','http.request(OS.get_environment("TEST_SITES" if Address.sites(origin) else "TEST_HTTP") +')
   chat(user('test'))
   claudeChat(claudeUser('test'),project.replace(/[^a-zA-Z0-9]/g,'-'))
   const args = ['--headless','--path',app]
   await run(godot,[...args,'--import'],{env,timeout:26000})
+  const setup = await run(godot,[...args,'--script',join(root,'web/relay/provision-sites.gd'),'--',
+    project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare'],{env,timeout:9000})
+  verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
   const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--','--project='+project,'--view=plane'],{env,timeout:40000})
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
+  assert.match(result.stdout,/Node approved and remembered/)
+  assert.match(result.stdout,/Guarded Site approved and remembered/)
   assert.match(result.stdout,/stop and forget passed/)
 })

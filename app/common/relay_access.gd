@@ -46,6 +46,14 @@ func current() -> bool:
 func read_key() -> String:
 	return keychain("get",record) if origin != "" and current() else ""
 
+# Keep the Sites writer separate from the service token shared with a phone.
+# Scope both to this workspace. Rotating the service token on the same Site
+# keeps its publishing key. Forgetting the Site removes both.
+func writer(url: String) -> String:
+	if not Address.sites(url) or origin != url or not current(): return ""
+	var value := keychain("get","publisher " + url)
+	return value if value.length() == 64 and value.is_valid_hex_number() else ""
+
 static func suitable(url: String, secret: String) -> bool:
 	if url == "" or Address.origin(url) != url: return false
 	if Address.sites(url):
@@ -59,7 +67,9 @@ func persist(url: String, secret: String) -> bool:
 	if keychain("get",next) != secret or not remember(next):
 		keychain("erase",next)
 		return false
-	if record != "": keychain("erase",record)
+	if record != "":
+		keychain("erase",record)
+		if Address.sites(origin) and origin != url: keychain("erase","publisher " + origin)
 	origin = url
 	record = next
 	return true
@@ -68,6 +78,7 @@ func forget() -> bool:
 	if record == "": return true
 	if not current() or not remember(""): return false
 	var removed := keychain("erase",record) == "OK"
+	if Address.sites(origin) and keychain("erase","publisher " + origin) != "OK": removed = false
 	record = ""
 	origin = ""
 	return removed

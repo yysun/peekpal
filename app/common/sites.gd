@@ -39,6 +39,8 @@ const Address := preload("res://common/relay_address.gd")
 var access: Access
 var retiring := false
 var phone_id := ""
+var writer := ""
+var protected_site := false
 
 func origin() -> String:
 	return endpoint.trim_suffix("/api/flight")
@@ -53,7 +55,9 @@ func use_saved(reader: Node, secret: String) -> bool:
 	token = secret
 	var url := access.origin
 	endpoint = url + "/api/flight"
-	if not Address.sites(url):
+	if Address.sites(url):
+		writer = access.writer(url)
+	else:
 		auth_header = "Authorization"
 		destination = "Relay"
 	return setup()
@@ -71,8 +75,10 @@ func restore(reader: Node) -> bool:
 			note = "Cannot read Keychain"
 			return true
 		return use_saved(reader,secret)
+	return read_cache(reader,reader.project.sha256_text())
+
+func read_cache(reader: Node, key: String) -> bool:
 	var folder: String = reader.store_home.path_join("plane-web")
-	var key: String = reader.project.sha256_text()
 	socket = folder.path_join(key.left(16) + ".sock")
 	if not cached(): return false
 	if not Cache.new(reader.project,reader.store_home,reader.uid,[]).private_path(folder,true): return false
@@ -273,6 +279,7 @@ func _process(_delta: float) -> void:
 	heartbeat = now + 5000
 	seq += 1
 	var headers := ["Content-Type: application/json",auth_header + ": Bearer " + token]
+	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
 	if grant != "": headers.append("X-PeekPal-Phone: " + grant)
 	var packet := JSON.stringify({"run":run,"seq":seq,"snapshot":sample})
 	sent_clear = clear
@@ -293,6 +300,10 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 		return
 	if stopping or clearing: return
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and body.get_string_from_utf8().strip_edges() == "null":
+		protected_site = false
+		for header in _headers:
+			var field: String = header.to_lower().strip_edges()
+			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 		if note != destination + " live": status("live")
 	elif result == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED or code in [401,403] or (code >= 300 and code < 400):
 		token = ""

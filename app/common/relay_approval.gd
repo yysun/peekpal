@@ -1,0 +1,133 @@
+# One Settings attempt. Never send activity or a previous credential to a new origin.
+# A Node owner approves the fresh digest. Sites needs a local, request-specific handoff.
+extends HTTPRequest
+const Address := preload("res://common/relay_address.gd")
+const Access := preload("res://common/relay_access.gd")
+const Sites := preload("res://common/sites.gd")
+const Shell := preload("res://common/shell.gd")
+
+signal progress(message: String, instruction: String)
+signal finished(secret: String, problem: String)
+
+var reader: Node
+var access: Access
+var project := ""
+var url := ""
+var candidate := ""
+var code := ""
+var deadline := 0
+var due := 0
+var writer := ""
+var checking_writer := false
+
+func begin(client: Node, origin: String) -> void:
+	reader = client
+	project = reader.project
+	access = Access.new(reader)
+	url = origin
+	max_redirects = 0
+	timeout = 5.0
+	body_size_limit = 512
+	request_completed.connect(completed)
+	deadline = Time.get_ticks_msec() + 300000
+	if Address.sites(url):
+		code = Crypto.new().generate_random_bytes(8).hex_encode()
+		progress.emit("Keep Settings open. Send this request to Codex on this Mac within five minutes.",
+			"Set up my private PeekPal Site " + url + " for this workspace. Request " + code)
+	else:
+		candidate = Crypto.new().generate_random_bytes(32).hex_encode()
+		progress.emit("Requesting approval…","")
+		post("/api/publisher/request",[],candidate.sha256_text())
+
+func cancel() -> void:
+	deadline = 0
+	candidate = ""
+	writer = ""
+	cancel_request()
+	queue_free()
+
+func valid() -> bool:
+	if deadline == 0: return false
+	if Time.get_ticks_msec() >= deadline:
+		finished.emit("","Approval expired. Choose Connect to try again.")
+		return false
+	if not is_instance_valid(reader) or reader.project != project:
+		finished.emit("","Workspace changed. Connect again from the intended workspace.")
+		return false
+	return true
+
+func _process(_delta: float) -> void:
+	if not valid() or Time.get_ticks_msec() < due: return
+	due = Time.get_ticks_msec() + 1500
+	if Address.sites(url):
+		handoff()
+	else:
+		post("/api/publisher/claim",["Authorization: Bearer " + candidate],"")
+
+func handoff() -> void:
+	var key := (code + project).sha256_text()
+	var folder: String = reader.store_home.path_join("plane-web")
+	if not DirAccess.dir_exists_absolute(folder) or not (key.left(16) + ".sock" in DirAccess.get_files_at(folder)): return
+	var cache := Sites.new()
+	if not cache.read_cache(reader,key):
+		cache.free()
+		return
+	Shell.run("/usr/bin/git",["credential-cache","--socket",cache.socket,"exit"])
+	if cache.origin() == url and Access.suitable(url,cache.token): candidate = cache.token
+	cache.free()
+	writer = access.keychain("get","publisher " + url)
+	if candidate == "" or writer.length() != 64 or not writer.is_valid_hex_number():
+		finished.emit("","Site setup did not match. Ask Codex to check the workspace and Site.")
+		return
+	probe_site()
+
+# The existing guarded Worker refuses an absent writer (403), then rejects
+# this deliberately empty packet (400) with the right writer. Neither can write.
+func probe_site() -> void:
+	var headers := ["OAI-Sites-Authorization: Bearer " + candidate,"Content-Type: application/json"]
+	if checking_writer: headers.append("X-PeekPal-Publisher: " + writer)
+	post("/api/flight",headers,"{}")
+
+func post(path: String, headers: Array, body: String) -> void:
+	due = deadline
+	if request(url + path,headers,HTTPClient.METHOD_POST,body) != OK:
+		finished.emit("","Cannot reach this relay. Check the HTTPS address.")
+
+func completed(result: int, status: int, _headers: PackedStringArray, data: PackedByteArray) -> void:
+	if not valid(): return
+	var reply := data.get_string_from_utf8()
+	if result != RESULT_SUCCESS:
+		if not Address.sites(url) and code != "" and status == 0 and result != RESULT_REDIRECT_LIMIT_REACHED:
+			due = Time.get_ticks_msec() + 2500
+			return
+		finished.emit("","Could not contact the relay directly. Check the HTTPS address.")
+		return
+	if Address.sites(url):
+		if not checking_writer and status == 403 and reply == "null":
+			checking_writer = true
+			probe_site()
+			return
+		if not checking_writer or status != 400 or reply != "null" or writer != access.keychain("get","publisher " + url):
+			finished.emit("","Site access failed. Ask Codex to check the service token and deployed publishing key.")
+			return
+	elif code == "":
+		if status == 429:
+			finished.emit("","Too many requests. Try again in five minutes.")
+			return
+		if status != 200 or RegEx.create_from_string("^[A-F0-9]{4}(-[A-F0-9]{4}){2}$").search(reply) == null or reply.length() != 14:
+			finished.emit("","Check the address and update the Node relay to support approval.")
+			return
+		code = reply
+		progress.emit("Run this on the relay server within five minutes. Keep Settings open.","node server.mjs approve " + code)
+		due = Time.get_ticks_msec() + 1500
+		return
+	elif status == 202:
+		due = Time.get_ticks_msec() + 2000
+		return
+	elif status != 200 or reply != "approved":
+		finished.emit("","Request expired or rejected. Choose Connect to try again.")
+		return
+	if access.recall() != access.record:
+		finished.emit("","Saved relay changed. Reopen the workspace before connecting.")
+		return
+	finished.emit(candidate,"")

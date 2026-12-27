@@ -43,7 +43,10 @@ var read_aloud := VBoxContainer.new()
 var launched: Label
 var keys := GridContainer.new()
 var relay_url := LineEdit.new()
-var relay_key := LineEdit.new()
+const Approval := preload("res://common/relay_approval.gd")
+var approval: Approval
+var relay_copy := Button.new()
+var relay_instruction: Label
 var relay_save := Button.new()
 var relay_note: Label
 var relay_error: Label
@@ -98,7 +101,7 @@ func _ready() -> void:
 	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[5].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
 	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
-	stop_sites.pressed.connect(func(): host.sites.stop())
+	stop_sites.pressed.connect(func(): cancel_approval(); host.sites.stop())
 	low.add_child(stop_sites)
 	reset.pressed.connect(ask_reset); low.add_child(reset)
 	host.settings.changed.connect(func(_key): if cover.visible: sync())
@@ -112,37 +115,66 @@ func build_relay(page: Control) -> void:
 	relay_url.placeholder_text = "https://relay.example.org"
 	relay_url.max_length = 270
 	page.add_child(relay_url)
-	page.add_child(text("Publisher key or Sites service token",26,Color.WHITE))
-	relay_key.secret = true
-	relay_key.max_length = 2048
-	relay_key.placeholder_text = "Required for a new address"
-	page.add_child(relay_key)
-	relay_url.text_changed.connect(func(_value): relay_key.clear())
-	relay_save.text = "Save and connect"
+	relay_url.text_changed.connect(func(_value): cancel_approval())
+	var actions := HBoxContainer.new()
+	page.add_child(actions)
+	relay_save.text = "Connect"
 	relay_save.pressed.connect(save_relay)
-	page.add_child(relay_save)
+	actions.add_child(relay_save)
+	relay_copy.pressed.connect(func(): DisplayServer.clipboard_set(relay_instruction.text))
+	relay_copy.hide()
+	actions.add_child(relay_copy)
 	relay_error = text("",23,AMBER)
 	page.add_child(relay_error)
-	page.add_child(text("Keychain remembers this workspace on this Mac. Its activity, headlines and topics go to the selected server. Only use a relay you trust.",23,QUIET))
-	page.add_child(text("Your paired iPhone learns the address over Wi-Fi. Open a private Site in the browser or watch a self-hosted relay in the app.",23,QUIET))
+	relay_instruction = text("",25,Color.WHITE)
+	page.add_child(relay_instruction)
+	page.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Keychain remembers access for this workspace.",23,QUIET))
+	page.add_child(text("Your paired iPhone learns the relay over Wi-Fi. A protected Site shares its viewing token. Rotate that token if you lose the phone.",23,QUIET))
+
+func cancel_approval() -> void:
+	if approval != null: approval.cancel()
+	approval = null
+	relay_save.text = "Connect"
+	relay_error.text = ""
+	relay_instruction.text = ""
+	relay_copy.hide()
 
 func save_relay() -> void:
+	if approval != null:
+		cancel_approval()
+		return
 	var url := preload("res://common/relay_address.gd").origin(relay_url.text)
-	var secret := relay_key.text.strip_edges()
-	relay_key.clear()
 	if url == "":
 		relay_error.text = "Enter an HTTPS server address without a path, query or password."
 		return
-	if secret == "" and host.sites != null and url == host.sites.origin():
-		secret = host.sites.token
-	if not preload("res://common/relay_access.gd").suitable(url,secret):
-		relay_error.text = "Enter the publisher credential for this address."
-		return
-	if not host.remember_relay(url,secret):
-		relay_error.text = "Could not save. Check Keychain and the current workspace."
-		return
-	relay_error.text = ""
 	relay_url.text = url
+	if host.sites != null and url == host.sites.origin() and host.sites.token != "" and not host.sites.stopping:
+		if host.sites.access != null and host.sites.access.current():
+			relay_error.text = "Already connected to this workspace."
+		else:
+			accept_relay(host.sites.token,"")
+		return
+	approval = Approval.new()
+	add_child(approval)
+	relay_save.text = "Cancel"
+	approval.progress.connect(func(message, instruction):
+		relay_error.text = message
+		relay_instruction.text = instruction
+		relay_copy.text = "Copy command" if instruction.begins_with("node ") else "Copy request"
+		relay_copy.visible = instruction != "")
+	approval.finished.connect(accept_relay)
+	approval.begin(host.client,url)
+
+func accept_relay(secret: String, problem: String) -> void:
+	var url := relay_url.text
+	if approval != null and approval.url != url:
+		cancel_approval()
+		return
+	cancel_approval()
+	if problem != "":
+		relay_error.text = problem
+	elif not host.remember_relay(url,secret):
+		relay_error.text = "Could not save. Check Keychain and reconnect. Node may require --replace."
 	sync()
 
 # --- Looks
@@ -405,7 +437,7 @@ func open() -> void:
 	for tab in tabs: if tab.button_pressed: tab.grab_focus()
 
 func close() -> void:
-	relay_key.clear()
+	cancel_approval()
 	cover.hide(); gear.show(); host.settings.flush()
 
 func ask_reset() -> void:
@@ -414,6 +446,8 @@ func ask_reset() -> void:
 	sync()
 
 func _process(d: float) -> void:
+	if approval != null and (approval.reader != host.client or approval.url != relay_url.text):
+		cancel_approval()
 	if sure > 0.0:
 		sure -= d
 		if sure <= 0.0: sync()
