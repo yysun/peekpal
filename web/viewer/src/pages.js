@@ -64,3 +64,16 @@ export function watchLive() {
     location.assign(origin)
   }
 }
+
+// Keep the current flight running. A fresh launch reads the deployed demo.
+export async function installDemo() {
+  if (!('serviceWorker' in navigator)) return
+  try {
+    const registration = await navigator.serviceWorker.register('./sw.js')
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') registration.active?.postMessage('refresh')
+    })
+  } catch {
+    // Storage restrictions and unsupported hosts still allow ordinary viewing.
+  }
+}

@@ -1,5 +1,5 @@
 // Share one Plane renderer across sample and private live builds.
-import { watchLive } from './pages.js'
+import { installDemo, watchLive } from './pages.js'
 import * as T from 'three'
 import { headlines, signs, speaker } from './sky.js'
 import { effects } from './effects.js'
@@ -17,7 +17,10 @@ import { agents, formation } from './demo.js'
 const $ = (id) => document.getElementById(id)
 const canvas = document.querySelector('canvas')
 const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
-if (PAGES) watchLive()
+if (PAGES) {
+  watchLive()
+  installDemo()
+}
 if (context) start()
 else {
   document.querySelector('footer').hidden = true

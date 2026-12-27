@@ -2,7 +2,7 @@
 import { dirname, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { score } from './score.mjs'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const hosted = process.argv.includes('--hosted')
 const pages = process.argv.includes('--pages')
@@ -53,7 +53,19 @@ const licenses = [
   .join('\n')
 const face = readFileSync(resolve(import.meta.dirname, font, 'files/nunito-latin-wght-normal.woff2')).toString('base64')
 let template = read('src/page.html')
+function installable(html, privateViewer) {
+  const credentials = privateViewer ? ' crossorigin="use-credentials"' : ''
+  return html
+    .replace('img-src data:', "img-src data: 'self'; manifest-src 'self'" + (privateViewer ? '' : "; worker-src 'self'"))
+    .replace('<title>', `<link rel="manifest" href="./manifest.webmanifest"${credentials}>
+<link rel="apple-touch-icon" href="./plane-180.png">
+<link rel="icon" href="./plane-192.png">
+<meta name="theme-color" content="#0b4dac">
+<title>`)
+}
+
 if (pages) {
+  template = installable(template, false) + '<!-- peekpal-demo -->'
   template = template
     .replace('<title>', '<meta name="referrer" content="no-referrer"><title>')
     .replace('</style>', () => read('src/pages.css') + '</style>')
@@ -115,5 +127,23 @@ const output = resolve(
   pages ? '../dist/pages/index.html' : hosted ? '../relay/public/plane.html' : '../dist/offline/PeekPal.html',
 )
 mkdirSync(dirname(output), { recursive: true })
+if (pages) {
+  for (const size of [180, 192, 512]) {
+    const icon = 'plane-' + size + '.png'
+    copyFileSync(resolve(import.meta.dirname, '../relay/public', icon), resolve(dirname(output), icon))
+  }
+  copyFileSync(resolve(import.meta.dirname, 'src/sw.js'), resolve(dirname(output), 'sw.js'))
+}
+if (pages || hosted) {
+  const name = pages ? 'PeekPal Demo' : 'PeekPal Live'
+  const manifest = {
+    name, short_name: name, start_url: './', scope: './', display: 'standalone',
+    background_color: '#3180cf', theme_color: '#0b4dac',
+    icons: [192, 512].map(size => ({
+      src: './plane-' + size + '.png', sizes: size + 'x' + size, type: 'image/png',
+    })),
+  }
+  writeFileSync(resolve(dirname(output), 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n')
+}
 writeFileSync(output, html)
 console.log(output, Buffer.byteLength(html), 'bytes')

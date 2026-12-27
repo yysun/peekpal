@@ -1,8 +1,8 @@
-// Validate the exact artifact uploaded by the manual Pages workflow.
+// Validate the exact artifact uploaded by the Pages workflow.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { Script } from 'node:vm'
+import { runInNewContext, Script } from 'node:vm'
 import { relayOrigin, watchLive } from '../src/pages.js'
 
 test('Watch live accepts only an explicit HTTPS origin', () => {
@@ -25,7 +25,9 @@ test('Watch live accepts only an explicit HTTPS origin', () => {
 })
 test('only an inert sample feed and the Watch live handoff ship to Pages', () => {
   const dir = new URL('../../dist/pages/', import.meta.url)
-  assert.deepEqual(readdirSync(dir), ['index.html'])
+  assert.deepEqual(readdirSync(dir).sort(), [
+    'index.html', 'manifest.webmanifest', 'plane-180.png', 'plane-192.png', 'plane-512.png', 'sw.js',
+  ])
   const html = readFileSync(new URL('index.html', dir), 'utf8')
   assert.match(html, />DEMO</)
   assert.match(html, />Watch live<\/button>/)
@@ -85,4 +87,82 @@ test('Watch live saves only an origin, requires explicit navigation and tolerate
   field.value = 'https://three.example'
   submit()
   assert.equal(visits.at(-1),'https://three.example')
+})
+
+const dir = new URL('../../dist/pages/', import.meta.url)
+const home = 'https://example.org/peekpal/'
+const html = readFileSync(new URL('index.html', dir), 'utf8')
+
+test('installed sample launches inside its Pages project with local icons', () => {
+  assert.match(html, /rel="manifest" href="\.\/manifest.webmanifest"/)
+  assert.match(html, /manifest-src 'self'; worker-src 'self'/)
+  assert.match(html, /rel="apple-touch-icon" href=".\/plane-180.png"/)
+  const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', dir)))
+  assert.equal(manifest.name, 'PeekPal Demo')
+  assert.equal(manifest.display, 'standalone')
+  for (const path of [manifest.start_url, manifest.scope]) assert.equal(new URL(path, home).href, home)
+  assert.deepEqual(manifest.icons.map(i => i.sizes), ['192x192', '512x512'])
+  for (const icon of [...manifest.icons, { src: './plane-180.png', sizes: '180x180' }]) {
+    const png = readFileSync(new URL(icon.src, dir))
+    assert.equal(png.toString('ascii', 1, 4), 'PNG')
+    assert.equal(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), icon.sizes)
+  }
+})
+
+test('only complete sample navigations replace the last working demo', async () => {
+  const listeners = {}
+  let served = html, saved, blocked = false
+  const cache = {
+    async put(url, response) {
+      if (blocked) throw Error('quota')
+      saved = { url, text: await response.text() }
+    },
+  }
+  const requests = []
+  runInNewContext(readFileSync(new URL('sw.js', dir), 'utf8'), {
+    URL,
+    self: { registration: { scope: home }, addEventListener: (name, fn) => { listeners[name] = fn } },
+    caches: {
+      open: async () => cache,
+      match: async (url, options) => {
+        assert.equal(options.cacheName, 'peekpal-demo:' + home)
+        assert.equal(url, saved.url)
+        return new Response(saved.text)
+      },
+    },
+    fetch: async (url, options) => {
+      requests.push([url, options.credentials, options.redirect, options.cache])
+      if (!served) throw Error('offline')
+      return new Response(served, { status: served === 'failure' ? 503 : 200, headers: { 'Content-Type': 'text/html' } })
+    },
+  })
+  const navigate = (url = home, mode = 'navigate', method = 'GET') => {
+    let result
+    listeners.fetch({ request: { url, method, mode }, respondWith: p => { result = p } })
+    return result
+  }
+  for (const url of [home + 'api/flight', home + '?key=secret', 'https://example.org/', 'https://relay.example/'])
+    assert.equal(navigate(url), undefined)
+  assert.equal(navigate(home, 'cors'), undefined)
+  assert.equal(navigate(home, 'navigate', 'POST'), undefined)
+  assert.equal(requests.length, 0)
+  let pending
+  const waitUntil = p => { pending = p }
+  listeners.install({ waitUntil })
+  await pending
+  assert.equal(saved.text, html)
+  const newer = html.replace('<html', '<html data-new')
+  served = newer
+  listeners.message({ data: 'refresh', waitUntil })
+  await pending
+  assert.equal(saved.text, newer)
+  for (served of [null, 'failure', '<title>Sign in</title>', html.slice(0, -10)]) {
+    assert.ok((await (await navigate(home + 'index.html')).text()) === newer)
+    assert.ok(saved.text === newer)
+  }
+  blocked = true
+  served = html
+  assert.ok((await (await navigate()).text()) === html)
+  assert.ok(saved.text === newer)
+  assert.deepEqual(requests, Array(7).fill([home, 'omit', 'error', 'no-cache']))
 })
