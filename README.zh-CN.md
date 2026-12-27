@@ -4,13 +4,9 @@
 
 **PeekPal 让你实时看到 Codex Desktop 和 Claude Code 在做什么**（支持 macOS 和 [Windows x64 预览版](docs/reference.md#windows-x64-preview)）。
 
-在副屏上跟进编程助手的工作。你可以切换四种视图，回放错过的进展，也可以听本地模型用普通话或英语解说最新变化。
+在副屏上跟进编程助手的工作。你可以切换四种视图，回放错过的进展，也可以听本地模型用普通话或英语解说最新变化。[在浏览器中体验 Plane 演示](https://yysun.github.io/peekpal/)。
 
-**在浏览器中观看。** 用另一台设备[体验 HTML 演示或实时查看 Mac 上的动态](#远程观看)。
-
-**在 iPhone 上观看。** [将 iPhone 与 Mac 配对](docs/iphone.md)，即可通过 Wi-Fi 实时观看 Plane 画面，还能[亲自驾驶飞机](#在-iphone-上驾驶)。需要用 Xcode [自行构建应用](docs/iphone.md#developer-setup)。
-
-[快速上手](#快速上手) · [在编程助手中使用](#在编程助手中使用) · [Ollama 摘要与 TTS 朗读](#ollama-摘要与-tts-朗读)
+[快速上手](#快速上手) · [在编程助手中使用](#在编程助手中使用) · [远程观看](#远程观看) · [Ollama 摘要与 TTS 朗读](#ollama-摘要与-tts-朗读)
 
 ![一架橙色飞机和两架蓝色飞机经过一个热气球，飞向地中海，上方标题写着“Agents at work · 看得见”](docs/plane.jpg)
 
@@ -55,21 +51,35 @@ npx "github:yysun/peekpal#semver:*"
 
 ## 远程观看
 
-[Three.js 查看器](web/README.md)可以在支持 WebGL 2 的浏览器里运行 Plane。[离线 HTML 演示](web/README.md#development)使用示例数据。在[公开演示页](web/README.md#public-pages-demo)选择 **Watch live**，即可打开自己的私有中继。也可以直接收藏中继网址。
+在想要关注的文件夹中打开 PeekPal。观看期间，请让 Mac 保持唤醒，并让 PeekPal 一直显示这个文件夹的动态。如果只想用浏览器观看，可以跳过配对，直接[设置私有中继](#用-chatgpt-sites-设置私有中继)。
 
-在要共享的工作区打开 PeekPal。保持 Mac 唤醒，让 PeekPal 继续运行。
+### 通过 Wi-Fi 配对 iPhone
 
-**发布前试用**：`4.2.0` 还没有 Relay 选项卡。请使用 Node.js 22.13 或更高版本，在包含此功能的仓库根目录运行 `npm run dev:godot -- --project /path/to/workspace`，将路径替换为要共享的工作区。
+1. [用 Xcode 安装 iPhone 应用](docs/iphone.md#developer-setup)。将 iPhone 和 Mac 连接到同一个可信的 Wi-Fi 网络。
+2. 在 Mac 上点击 **Pair iPhone**。横握 iPhone，打开 PeekPal，轻点 **Connect**。
+3. 核对两台设备上的配对码。只有 12 个字符完全一致时，才轻点 **Codes match**。如果有任何不同，请在 Mac 上点击 **Cancel**，然后[重新配对](docs/iphone.md#first-flight)。
 
-在这台 Mac 的同一工作区中，[请 Codex 完成一次设置](web/relay/SITES.md)。
+看到 **LIVE · Wi-Fi**，就说明 iPhone 已直连 Mac，正在实时显示 Plane 画面。如果只在这个网络下观看，设置到这里就完成了。
+
+### 用 ChatGPT Sites 设置私有中继
+
+有了中继，你就能通过蜂窝网络或其他 Wi-Fi 继续观看，也可以用浏览器观看。如果在设置中[找不到 Relay](docs/guide.md#if-relay-is-missing)，请先按指南操作。
+
+在 Mac 上打开正在关注的文件夹，把下面这段话发给 Codex。
 
 > 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台 Mac 的当前工作区。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
 
-看到 **Sites live** 后，打开 Codex 提供的链接，用自己的 ChatGPT 账号登录。若要在应用中观看，请让[已配对的 iPhone](docs/iphone.md#watch-away-from-wi-fi) 先通过 Wi-Fi 直连一次。应用会在 **LIVE · Wi-Fi** 和 **LIVE · Relay** 之间自动切换。轻点天空即可显示设置齿轮，五秒后自动隐藏。
+在 Mac 上打开 **Settings → Relay**，确认状态为 **Sites live**。现在就可以[在浏览器中观看](#在浏览器中观看)了。
 
-在 **Settings → Relay** 中查看状态。**Stop** 保留连接并暂停共享，重启后仍会暂停，直到选择 **Start**。**Advanced → Forget** 会移除保存的连接并显示空白地址栏。可以输入另一个 Site 的网址，也可以留空，让 Codex 重新连接。
+**如果用 iPhone 应用观看**，请在设置完成后[通过 Wi-Fi 直连一次 Mac](docs/iphone.md#watch-away-from-wi-fi)。离开这个网络时，应用会自动切换到 **LIVE · Relay**，回来后自动切回 **LIVE · Wi-Fi**。
 
-[私有 HTML 查看器](web/README.md#audio)将代理名称和当前活动固定在左侧。右侧的耗时、令牌用量和预估费用仅在空间不足时自动滚动。轻点底部的扬声器可打开音频选项，浏览器会记住你的选择。音效、音乐和标题朗读首次访问时均关闭。轻点波形图标即可收听 Kokoro 或 Qwen 朗读的新标题。Mac 上的手机语音静音设置同样有效。
+如需暂停远程共享，在 Mac 上选择 **Settings → Relay → Stop**。只有点击 **Start** 才会恢复共享。
+
+### 在浏览器中观看
+
+用支持 WebGL 2 的浏览器打开 Codex 在[设置中继](#用-chatgpt-sites-设置私有中继)时提供的私有链接，登录创建该站点的 ChatGPT 账号。收藏这个链接，下次就能直接打开。无需安装 iPhone 应用。
+
+浏览器默认静音。轻点底部的扬声器图标，即可[开启音乐、音效或标题朗读](web/README.md#audio)。
 
 ## 在 iPhone 上驾驶
 

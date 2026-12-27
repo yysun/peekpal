@@ -116,6 +116,14 @@ The part after `#` picks the newest release. Keep the quotes, as shells give `*`
 
 On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
 
+### If Relay is missing
+
+If **Settings** has no **Relay** tab, close the PeekPal window. In the folder you want to watch, send this request to Codex.
+
+> Open PeekPal for this folder using a checkout of `yysun/peekpal` that supports automatic ChatGPT Sites setup. Use Node.js 22.13 or later. From the PeekPal checkout, run `npm run dev:godot -- --project "/path/to/workspace"` with the full path to this folder.
+
+Once **Relay** appears in **Settings**, [set up your private relay](../README.md#set-up-a-private-relay-with-chatgpt-sites).
+
 ### Windows x64
 
 Preview pending a native Windows test. Run the [same command](#from-a-terminal) in the selected project. No separate Godot installation is needed.

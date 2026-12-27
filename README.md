@@ -4,13 +4,9 @@
 
 **Watch Codex Desktop and Claude Code work, live** (macOS and [Windows x64 preview](docs/reference.md#windows-x64-preview)).
 
-Watch your agents on a second screen. Choose from four views, replay missed updates, or listen to a local model narrate changes in your language (English or Mandarin).
+Watch your agents on a second screen. Choose from four views, replay missed updates, or listen to a local model narrate changes in your language (English or Mandarin). [Try the Plane demo in your browser](https://yysun.github.io/peekpal/).
 
-**Watch in a browser.** [Try the HTML demo or watch your Mac live](#watch-away-from-your-mac) from another device.
-
-**Watch on iPhone.** [Pair your iPhone with your Mac](docs/iphone.md) to watch Plane live over Wi-Fi, and [fly the plane yourself](#fly-on-iphone). You’ll need Xcode to [build the app](docs/iphone.md#developer-setup).
-
-[Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Ollama summaries and TTS](#ollama-summaries-and-tts)
+[Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Watch away from your Mac](#watch-away-from-your-mac) · [Ollama summaries and TTS](#ollama-summaries-and-tts)
 
 ![An orange plane and two blue planes fly toward the Mediterranean past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
 
@@ -55,21 +51,35 @@ In live Plane, press **I** to show or hide the flight instruments. The coordinat
 
 ## Watch away from your Mac
 
-The [Three.js viewer](web/README.md) runs Plane in a WebGL 2 browser. Open the [offline HTML demo](web/README.md#development) for sample activity. On the [public demo](web/README.md#public-pages-demo), **Watch live** opens your own private relay. You can also bookmark the relay directly.
+Open PeekPal in the folder you want to watch. Keep your Mac awake and PeekPal running in that folder. If you only want to watch in a browser, skip pairing and [set up the relay](#set-up-a-private-relay-with-chatgpt-sites).
 
-Open PeekPal in the workspace you want to share. Keep it running and the Mac awake.
+### Pair your iPhone over Wi-Fi
 
-**Until the next release**, the `4.2.0` tag lacks the Relay tab. To try it now with Node.js 22.13 or newer, run `npm run dev:godot -- --project /path/to/workspace` from a checkout containing this feature instead of launching the tagged build.
+1. [Install the iPhone app using Xcode](docs/iphone.md#developer-setup). Connect your iPhone and Mac to the same trusted Wi-Fi network.
+2. Click **Pair iPhone** on your Mac. Open PeekPal on your iPhone in landscape and tap **Connect**.
+3. Compare the codes on both screens. Tap **Codes match** only if all 12 characters match. Otherwise, click **Cancel** on your Mac and [try again](docs/iphone.md#first-flight).
 
-In that workspace on your Mac, [ask Codex](web/relay/SITES.md) once.
+When you see **LIVE · Wi-Fi**, you’re watching Plane directly from your Mac. You can stop here if you only watch on that network.
+
+### Set up a private relay with ChatGPT Sites
+
+The relay lets you watch over cellular, on another Wi-Fi network, or in a browser. If [Relay is missing from Settings](docs/guide.md#if-relay-is-missing), follow the setup guide first.
+
+On your Mac, send this request to Codex in the folder you’re watching.
 
 > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
-When **Sites live** appears, open the link from Codex and sign in with your ChatGPT account. To watch in the app, [connect your paired iPhone](docs/iphone.md#watch-away-from-wi-fi) once over Wi-Fi. It switches between **LIVE · Wi-Fi** and **LIVE · Relay** automatically. Tap the sky to show the gear for five seconds.
+Wait for **Sites live** in **Settings → Relay** on your Mac. You can now [watch in a browser](#watch-in-a-browser).
 
-**Settings → Relay** shows the status. **Stop** keeps the connection and pauses sharing across restarts until you choose **Start**. **Advanced → Forget** removes the saved connection and opens a blank address field. You can enter another Site or leave it blank and ask Codex to reconnect.
+**For the iPhone app**, [connect to your Mac once over Wi-Fi](docs/iphone.md#watch-away-from-wi-fi) after setup. The app switches to **LIVE · Relay** when you leave that network and back to **LIVE · Wi-Fi** when you return.
 
-The [private HTML viewer](web/README.md#audio) keeps the agent and activity fixed on the left. Elapsed time, token counts and estimated cost scroll only when space runs out. Tap the speaker in the bottom bar to change audio settings. The browser remembers your choices. Effects, music and spoken headlines start off. Tap the waveform to hear new Kokoro or Qwen headlines. The Mac’s phone voice mute setting applies.
+To pause remote sharing, choose **Settings → Relay → Stop** on your Mac. Sharing stays off until you choose **Start**.
+
+### Watch in a browser
+
+Open the link from [relay setup](#set-up-a-private-relay-with-chatgpt-sites) in a browser that supports WebGL 2. Sign in with the ChatGPT account that owns the Site. Bookmark the link to watch again. You don’t need the iPhone app.
+
+Sound is off by default. Tap the speaker in the bottom bar to [turn on music, sound effects or spoken headlines](web/README.md#audio).
 
 ## Fly on iPhone
 

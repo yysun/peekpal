@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 import { activity, agents, formation } from '../src/demo.js'
+import { statusText } from '../src/status.js'
 
 test('sample updates hand the lead to both sources and loop after a commit', () => {
   const fleet = formation()
@@ -10,17 +11,32 @@ test('sample updates hand the lead to both sources and loop after a commit', () 
   const events = [first, ...activity.map(() => fleet.next())]
   assert.equal(events.at(-1).pilot, first.pilot)
   assert.equal(events.filter((event) => event.commit).length, 1)
-  assert.deepEqual(new Set(events.map((event) => agents[event.pilot].name)), new Set(['Codex', 'Claude Code']))
+  assert.deepEqual(new Set(events.map((event) => event.statusApp)), new Set(['codex', 'claude']))
   for (const { slots, pilot } of events) {
     assert.equal(slots[0], pilot)
     assert.deepEqual([...slots].sort(), [0, 1, 2])
   }
 })
 
-test('the live agent and separator stay outside the scrollable figures', () => {
-  const html = readFileSync(new URL('../../relay/public/plane.html', import.meta.url), 'utf8')
-  const row = html.split('<div class="byline">')[1].split('</div>')[0]
-  assert.match(row, /id="agent"><\/span><i><\/i>\s*<span id="metrics"><span id="detail"><\/span><\/span>/)
+test('sample activity uses the live labels, ticking elapsed time and final tool counts', () => {
+  const fleet = formation()
+  const labels = ['Codex is working', 'Claude is editing', 'Codex is reading', 'Codex finished', 'Claude finished', 'Codex finished']
+  for (const label of labels) {
+    const event = fleet.current()
+    assert.equal(event.badge, 'DEMO')
+    assert.equal(event.statusApp, agents[event.slots[0]].app)
+    const [agent, text] = statusText(event)
+    assert.equal(agent, label)
+    assert.match(text, /tokens · .+ thinking · ≈ \$/)
+    assert.deepEqual(statusText({ ...event, badge: 'LIVE' }), [label, text])
+    if (event.activity.doing === 'completed') {
+      assert.match(text, / tools · /)
+      assert.equal(statusText(event, 3)[1], text)
+    } else {
+      assert.notEqual(statusText(event, 3)[1], text)
+    }
+    fleet.next()
+  }
 })
 
 for (const [file, live] of [
@@ -28,6 +44,13 @@ for (const [file, live] of [
   ['dist/offline/PeekPal.html', false],
   ['dist/pages/index.html', false],
 ]) {
+  test(file + ' keeps the activity fixed while only the figures scroll', () => {
+    const html = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    const row = html.split('<div class="byline">')[1].split('</div>')[0]
+    assert.match(row, /id="agent"><\/span><i><\/i>\s*<span id="metrics"><span id="detail"><\/span><\/span>/)
+    assert.match(html, /#metrics\s*\{[^}]*overflow-x:auto/)
+    assert.match(html, /\.banner \.byline\s*\{[^}]*justify-content:flex-start/)
+  })
   test(file + ' opens the available audio controls from a single speaker in the bottom bar', () => {
     const html = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
     const header = html.split('<header>')[1].split('</header>')[0]
@@ -46,7 +69,7 @@ for (const [file, live] of [
 
 for (const [id, agent] of agents.entries()) {
   test(
-    'choosing ' + agent.name + ' plane ' + id + ' preserves the formation and advances to a different task',
+    'choosing ' + agent.app + ' plane ' + id + ' preserves the formation and advances to a different task',
     () => {
       const fleet = formation()
       const selected = fleet.select(id)

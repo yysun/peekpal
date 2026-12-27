@@ -10,7 +10,7 @@ const endings = { completed: 'finished', interrupted: 'was interrupted', stopped
 
 export function statusText(event, seconds = 0) {
   const { activity: a, active, asking, statusApp } = event
-  if (event.badge !== 'LIVE') return ['PeekPal', event.detail]
+  if (event.badge !== 'LIVE' && event.badge !== 'DEMO') return ['PeekPal', event.detail]
   const name = statusApp === 'claude' ? 'Claude' : 'Codex'
   if (!a && !event.busy) return ['Mac', event.detail]
   const action = a?.doing ?? (statusApp === 'claude' ? 'thinking' : 'working')
@@ -60,10 +60,10 @@ export function activityStrip(metrics, label, detail) {
     if (detail.textContent !== text) detail.textContent = text
   }
   return {
-    show(next) {
+    show(next, now) {
       if (event?.activity?.turn !== next.activity?.turn || event?.statusApp !== next.statusApp) reset()
       event = next
-      start = performance.now()
+      start = now
       render(0)
     },
     frame(now, dt) {

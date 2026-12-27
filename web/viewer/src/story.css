@@ -41,20 +41,3 @@
   #headline:enabled #title { -webkit-line-clamp:1 }
   #topics span { max-width:22% }
 }
-/* The dot, agent and current activity stay put as the figures scroll. */
-.banner,.banner:has(.in-sky){
-  top:calc(var(--top) + 50px);inset-inline:var(--edge);
-  display:flex;flex-direction:column;
-}
-.banner .byline{
-  order:-1;justify-content:flex-start;white-space:nowrap;font-variant-numeric:tabular-nums;
-  padding:3px 1px;line-height:1.35;text-shadow:0 1px 4px #003371;
-}
-.byline:has(#detail:empty) i{display:none}
-#metrics{
-  min-width:0;text-align:left;overflow-x:auto;scrollbar-width:none;
-  overscroll-behavior-x:contain;padding-block:3px;margin-block:-3px;
-}
-#metrics::-webkit-scrollbar{display:none}
-#metrics.clipped{pointer-events:auto}
-#detail{display:block;width:max-content}

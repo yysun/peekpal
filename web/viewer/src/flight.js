@@ -64,7 +64,7 @@ function start() {
   backdrop.fog = scene.fog
   for (const light of scene.children) if (light.isLight) backdrop.add(light.clone())
   const travel = world(backdrop)
-  const fleet = formation()
+  const fleet = HOSTED ? null : formation()
   const deck = HOSTED ? shuffle(STUNTS) : null
   const colors = {
     command: [1, 0.62, 0.15],
@@ -93,7 +93,7 @@ function start() {
   const dialog = document.querySelector('dialog')
   const banner = document.querySelector('.banner')
   const dock = document.querySelector('nav')
-  const strip = HOSTED ? activityStrip($('metrics'), $('agent'), $('detail')) : null
+  const strip = activityStrip($('metrics'), $('agent'), $('detail'))
   const toggle = $('audioToggle')
   const panel = $('audioPanel')
   function openAudio(open) {
@@ -172,17 +172,12 @@ function start() {
   function display(event) {
     state = event
     age = 0
-    const agent = agents[event.pilot]
     if (HOSTED) showStory(event.story)
-    const title = event.title ?? agent.task
+    const title = event.title
     words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn)
     if ($('title').textContent !== title) $('title').textContent = title
-    if (HOSTED) strip.show(event)
-    else {
-      $('detail').textContent = event.detail ?? agent.detail
-      $('agent').textContent = agent.name
-    }
-    const color = HOSTED ? agents[event.statusApp === 'claude' ? 1 : 0].color : agent.color
+    strip.show(event, HOSTED ? performance.now() : t * 1000)
+    const color = agents[event.statusApp === 'claude' ? 1 : 0].color
     $('dot').style.setProperty('--paint', '#' + color.toString(16).padStart(6, '0'))
     if (event.commit) {
       sound.cue('commit')
@@ -399,7 +394,7 @@ function start() {
     const delta = T.MathUtils.clamp((now - last) / 1000, 0, 0.06)
     last = now
     const dt = paused || dialog.open ? 0 : delta
-    strip?.frame(now, delta)
+    strip.frame(HOSTED ? now : t * 1000, HOSTED ? delta : dt)
     requestAnimationFrame(frame)
     if (
       !dt &&

@@ -21,11 +21,5 @@
   .tools{gap:4px}
 }
 @media(max-width:340px){.brand svg{display:none}#watch{padding:0 8px}}
-@media(max-height:520px) and (max-width:639px){
-  .banner,.banner:has(.in-sky){top:calc(var(--top) + 47px);inset-inline:var(--edge)}
-}
-@media(min-width:901px) and (min-height:521px){
-  .banner:has(.in-sky){inset-inline:calc(var(--edge) + 216px) calc(var(--edge) + 368px)}
-}
 #destination #forget-relay{background:none;color:#bce8ff;font-size:14px;text-decoration:underline;padding:0;height:32px}
 #destination #forget-relay[hidden]{display:none}
