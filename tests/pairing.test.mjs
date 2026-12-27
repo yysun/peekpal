@@ -15,10 +15,12 @@ test('the viewer stays usable while the iPhone pairs with one tap', { skip: proc
   copyFileSync(join(phone, 'phone.gd'), join(app, 'phone.gd'))
   cpSync(join(phone, 'fonts'), join(app, 'fonts'), { recursive: true })
   const port = await new Promise(done => { const free = createServer().listen(0, '127.0.0.1', () => { const { port } = free.address(); free.close(() => done(port)) }) })
-  writeFileSync(link, readFileSync(link, 'utf8').replace('47631', port))
+  // The restarted listener is reachable before its Bonjour name is advertised.
+  writeFileSync(link, readFileSync(link, 'utf8').replace('47631', port).replace('peekpal-plane.local', `peekpal-test-${port}.local`))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'pairing_test.gd'), '--',
     '--project=' + project, '--view=plane'], { env, encoding: 'utf8', timeout: 45000 })
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:|can't grab focus/)
+  t.diagnostic(stdout.split('\n').find(line => line.startsWith('Automatic reconnect')))
   assert.match(stdout, /^pairing window passed$/m, stdout + stderr)
 })

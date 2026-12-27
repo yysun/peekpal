@@ -197,6 +197,7 @@ func run() -> void:
 	assert(pair.remember(true, mac.key, mac.cert.save_to_string(), "a".repeat(64).sha256_text()))
 	mac.attach(reader)
 	assert(mac.enabled and mac.problem == "")
+	assert(mac.server.is_listening(), "Saved sharing must start before the first history scan")
 	mac.bind_audio(settings, speech)
 	root.add_child(mac)
 	mac.status("watching", 1)

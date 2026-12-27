@@ -12,6 +12,10 @@
 
 - **The project name stays visible during a turn.** It animates together with the activity at the top left. The light sweep continues across the project name when idle. Hover over the padlock to see the full project path at any time. The updated iPhone companion shows the same animated line for the paired folder.
 
+### Fixed
+
+- **iPhone reconnects sooner after a viewer restart or a switch back to the paired folder.** The Mac accepts the phone while it reads session history. The updated phone retries the last connected address while Bonjour looks for the Mac.
+
 ## 4.1.0 - 2026-12-27
 
 ### Added

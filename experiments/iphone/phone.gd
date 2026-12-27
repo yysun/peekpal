@@ -4,7 +4,9 @@ const Link := preload("res://common/iphone/link.gd")
 const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var query := -1
+var query_until := 0
 var ip := ""
+var last_ip := "" # In memory only, after the paired Mac accepts us.
 var probe: StreamPeerTCP
 var pem := ""
 var socket: WebSocketPeer
@@ -342,8 +344,9 @@ func go_offline() -> void:
 func retry_now() -> void:
 	if candidate != "": return
 	offline = false
+	cancel_lookup()
+	last_ip = ""
 	lost()
-	ip = ""
 	retry = 0
 	view.foot.text = "Searching Wi-Fi… Open Pair iPhone on the Mac." if token == "" else "Reconnecting… Check sharing on the Mac."
 
@@ -363,6 +366,7 @@ func forget_mac() -> void:
 	settings.own.clear()
 	set_voice_level()
 	token = ""
+	last_ip = ""
 	lost()
 
 func _notification(what: int) -> void:
@@ -376,10 +380,14 @@ func _notification(what: int) -> void:
 		suspended = false
 		retry = 0
 
-func lost() -> void:
-	if state != "": clear_activity()
+func cancel_lookup() -> void:
 	if query >= 0: IP.erase_resolve_item(query)
 	query = -1
+
+func lost() -> void:
+	if state != "": clear_activity()
+	# A failed socket must not restart a pending lookup for a changed address.
+	if suspended or token == "": cancel_lookup()
 	probe = null
 	socket = null
 	candidate = ""
@@ -419,13 +427,16 @@ func discover(now: int) -> void:
 		if query < 0:
 			IP.clear_cache(Link.NAME)
 			query = IP.resolve_hostname_queue_item(Link.NAME,IP.TYPE_IPV4)
-			deadline = now + 7000
-			return
-		if IP.get_resolve_item_status(query) == IP.RESOLVER_STATUS_WAITING: return
-		if IP.get_resolve_item_status(query) == IP.RESOLVER_STATUS_DONE:
-			ip = IP.get_resolve_item_address(query)
-		IP.erase_resolve_item(query)
-		query = -1
+			query_until = now + 7000
+		var result := IP.get_resolve_item_status(query) if query >= 0 else IP.RESOLVER_STATUS_ERROR
+		# On a viewer restart the listener can return seconds before Bonjour.
+		# Keep trying the authenticated address while looking for a new one.
+		if result == IP.RESOLVER_STATUS_WAITING and now < query_until:
+			if last_ip == "": return
+			ip = last_ip
+		else:
+			ip = IP.get_resolve_item_address(query) if result == IP.RESOLVER_STATUS_DONE else last_ip
+			cancel_lookup()
 		if not Link.local_ip(ip):
 			lost()
 			return
@@ -597,6 +608,8 @@ func _process(dt: float) -> void:
 			continue
 		if packet in ["watching","mixed","unavailable","waiting"]:
 			if state == "":
+				cancel_lookup()
+				last_ip = ip
 				socket.send_text("mirror1")
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
 			state = packet

@@ -63,6 +63,9 @@ func attach(reader: Node) -> void:
 	pem = saved.cert
 	verifier = saved.verifier
 	enabled = saved.enabled
+	# The first history scan can keep the worker busy for many frames.
+	# Accept the saved phone in "waiting" before the reader starts that scan.
+	if enabled: check_listener(Time.get_ticks_msec())
 
 func current() -> bool:
 	if stale: return false
@@ -210,17 +213,19 @@ const City := preload("res://plane/city.gd")
 const Activity := preload("res://common/activity.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
 
+func check_listener(now: int) -> void:
+	# A spawned process inherits open scan pipes and would keep a concurrent scan waiting forever.
+	if now < next_check or reader_worker.is_started() or not current(): return
+	next_check = now + 3000
+	listen()
+
 func _process(_dt: float) -> void:
 	if not enabled: return
 	var now := Time.get_ticks_msec()
 	if now >= next_validation:
 		next_validation = now + 500
 		if not current(): return
-	if now >= next_check and not reader_worker.is_started():
-		# A spawned process inherits open scan pipes and would keep a concurrent scan waiting forever.
-		if not current(): return
-		next_check = now + 3000
-		listen()
+	check_listener(now)
 	if address == "": return
 	if certificates.is_connection_available():
 		var peer := certificates.take_connection()

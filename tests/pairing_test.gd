@@ -2,12 +2,15 @@
 extends SceneTree
 var viewer
 
-# The Mac is found at once. A new phone takes its certificate from the other port, which this leaves out.
+# Only the first pairing skips discovery and the certificate port.
 class Phone extends "res://phone.gd":
 	var mac
 	func discover(now: int) -> void:
+		if token != "":
+			super.discover(now)
+			return
 		ip = "127.0.0.1"
-		if token == "": pem = mac.pem
+		pem = mac.pem
 		connect_pinned(now)
 
 func _initialize() -> void:
@@ -111,13 +114,25 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	assert(FileAccess.file_exists(share.store.path) and dialog.get_ok_button().text == "Stop sharing")
 	assert(Rect2i(root.get_visible_rect()).encloses(Rect2i(dialog.position, dialog.size)))
 
-	# Afterwards it comes back without a code.
-	phone.lost()
-	await until(func(): return not share.paired)
+	# Leave the paired workspace long enough for the first retry to miss.
+	share.set_process(false)
+	share.shutdown()
+	await until(func(): return phone.state == "")
+	assert(phone.project_name == "" and not phone.status_bar.live.visible)
+	await create_timer(2.1).timeout
+	assert(phone.state == "" and not phone.confirm.visible)
+	# Return on the same address while Bonjour is still unavailable.
+	assert(share.server.listen(share.Link.PORT, "127.0.0.1") == OK)
+	share.address = "127.0.0.1"
+	share.set_process(true)
+	var reopened := Time.get_ticks_msec()
 	# Alone for a while, its camera shows the whole Earth. Reconnecting brings it back, also without a headline.
 	phone.view.idle = 1000.0
 	phone.view.rest = 1.0
 	await until(func(): return share.paired and phone.state != "")
+	print("Automatic reconnect after ",Time.get_ticks_msec() - reopened," ms")
+	assert(Time.get_ticks_msec() - reopened < 3000, "Waited on Bonjour despite a reachable paired Mac")
+	assert(phone.query == -1 and phone.last_ip == "127.0.0.1")
 	assert(phone.view.pops.heads.is_empty())
 	await until(func(): return phone.view.rest == 0.0)
 
@@ -133,3 +148,5 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	await until(func(): return phone.gear.visible)
 	assert(not phone.pair.visible)
 	assert(share.candidate == "" and not phone.confirm.visible)
+	phone.reconnect.pressed.emit()
+	assert(phone.query == -1 and phone.last_ip == "" and phone.retry == 0)
