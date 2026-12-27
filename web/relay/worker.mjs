@@ -11,7 +11,7 @@ export async function flight(request, db, now = Date.now()) {
       .prepare('SELECT * FROM flight WHERE id=1 AND received>?')
       .bind(now - lifetime)
       .first()
-    if (!row) return reply(200)
+    if (!row || row.snapshot === 'null') return reply(200)
     const snapshot = JSON.parse(row.snapshot)
     // Older tabs validate exact field names. Keep their feed working until reload.
     const version = new URL(request.url).searchParams.get('events')
@@ -51,17 +51,18 @@ export async function flight(request, db, now = Date.now()) {
     delete input.snapshot.voice
   if (!packet(input)) return reply(400)
   const { run, seq, snapshot } = input
-  if (!snapshot) {
-    await db.prepare('DELETE FROM flight WHERE id=1 AND run=?').bind(run).run()
-    return reply(200)
-  }
-  // One active Mac. Do not let a delayed write roll back the latest sample.
+  // Clear the payload but retain its sequence for the lease. An old request
+  // cannot resurrect the flight. A different run can claim a cleared slot.
+  // Old clients can clear at their last sequence without incrementing it.
   const result = await db
     .prepare(
       `INSERT INTO flight VALUES(1,?,?,?,?)
     ON CONFLICT(id) DO UPDATE SET run=excluded.run,seq=excluded.seq,
     received=excluded.received,snapshot=excluded.snapshot
-    WHERE flight.received<=? OR (flight.run=excluded.run AND flight.seq<excluded.seq)`,
+    WHERE flight.received<=?
+       OR (flight.run=excluded.run AND (flight.seq<excluded.seq OR
+          (flight.seq=excluded.seq AND excluded.snapshot='null' AND flight.snapshot!='null')))
+       OR (flight.run!=excluded.run AND flight.snapshot='null' AND excluded.snapshot!='null')`,
     )
     .bind(run, seq, now, JSON.stringify(snapshot), now - lifetime)
     .run()

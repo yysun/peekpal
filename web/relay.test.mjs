@@ -561,3 +561,18 @@ test('voice status is discarded and audio is never accepted', async (t) => {
   value.snapshot.voice.line = 'unused'
   assert.equal((await flight(write(value), db)).status, 400)
 })
+
+test('delayed stop cannot erase a resumed run and a late update cannot undo stop', async (t) => {
+  const db = database(t)
+  const send = async (seq, snapshot, run = message().run) => (await flight(write({ seq, snapshot, run }), db, 1)).status
+  const read = async () => (await flight(new Request(url), db, 2)).json()
+  assert.equal(await send(3, sample()), 200)
+  assert.equal(await send(2, null), 409)
+  assert.equal((await read()).seq, 3)
+  assert.equal(await send(4, null), 200)
+  assert.equal(await read(), null)
+  assert.equal(await send(3, sample()), 409)
+  assert.equal(await read(), null)
+  assert.equal(await send(1, sample(), 'b'.repeat(32)), 200)
+  assert.equal((await read()).run, 'b'.repeat(32))
+})
