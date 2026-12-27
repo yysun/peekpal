@@ -21,7 +21,7 @@ Press **I** in live Plane on desktop to show or hide the green flight instrument
 
 Press **P** in live Plane for photo mode. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. Drag or zoom to frame the view, then use your usual screenshot shortcut. Press **P**, press **Escape** or click to bring the controls back. Check the headline before sharing a screenshot.
 
-Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. Press **Q** again to cancel the remaining stunts without interrupting the current one. During replay, **Space** pauses or resumes playback.
+Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. Each stunt’s name appears in gold above the lead plane as the move begins. The planes fly level for 1.5 seconds between moves while the Airshow music continues. Press **Q** again to cancel the remaining stunts without interrupting the current one. During replay, **Space** pauses or resumes playback.
 
 The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles the four sets once. Each has a one-in-four chance of playing first. When a track nears its end, the next set fades in. All four sets play before the order repeats.
 

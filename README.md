@@ -59,7 +59,7 @@ Take the controls while your agents work, or fly offline without a Mac.
 | Tap a plane | Perform a stunt. A working plane also takes the lead. |
 | Tap the sky | Show the buttons. Tap again to hide them and the flight instruments. |
 
-The buttons show green flight instruments, fly the plane home, and open settings. Lift your finger to level out. [See all iPhone controls](docs/iphone.md#fly-offline).
+Tap the three planes to start the airshow and the gold square to stop it. The other buttons show green flight instruments, fly the plane home and open settings. Lift your finger to level out. [See all iPhone controls](docs/iphone.md#fly-offline).
 
 ## Ollama summaries and TTS
 

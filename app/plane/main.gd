@@ -176,6 +176,8 @@ func display_headline(text: String, points := []) -> void:
 var show_moves := preload("res://plane/stunts.gd").new()
 var queued_stunts := 0
 var airshow := false
+const SHOW_GAP := 1.5
+var show_wait := 0.0
 enum Flight { FREE, WAITING, ROLLING, HOME }
 var flight := Flight.FREE
 var homing: bool:
@@ -201,6 +203,12 @@ var hit_plane: Node3D # A quick second click goes to the same plane, which may h
 func slipped(e: InputEventMouse) -> bool:
 	return e.position.distance_to(pressed_at) > (30.0 if e.device == InputEvent.DEVICE_ID_EMULATION else 6.0)
 
+func toggle_airshow() -> void:
+	airshow = not airshow
+	show_wait = 0.0
+	queued_stunts = show_moves.DURATION.size() if airshow else 0
+	idle = 0.0
+
 func _unhandled_input(e: InputEvent) -> void:
 	if OS.has_feature("movie"): return
 	if past.visible:
@@ -218,8 +226,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_SPACE:
 			queued_stunts = maxi(1, queued_stunts)
 		elif e.keycode == KEY_Q and e.get_modifiers_mask() == 0:
-			airshow = not airshow
-			queued_stunts = show_moves.DURATION.size() if airshow else 0
+			toggle_airshow()
 		elif e.keycode == KEY_H and e.get_modifiers_mask() == 0 and awake_to > 0.0:
 			fly_home()
 		else:
@@ -349,8 +356,12 @@ func departure() -> void:
 			if p.visible and p.stunt == "victory_roll" and p.elapsed < crest and not is_equal_approx(p.elapsed, crest): return
 		flight = Flight.HOME
 
-func formation_stunt() -> void:
+func formation_stunt(d: float) -> void:
 	if not formation_ready(): return
+	# Count only level flight after the whole formation has finished the move.
+	if show_wait > 0.0:
+		show_wait -= d
+		return
 	# A full show starts a fresh shuffle, even after a few solo tricks.
 	if queued_stunts == show_moves.DURATION.size(): show_moves.remaining.clear()
 	var move := show_moves.draw()
@@ -358,14 +369,19 @@ func formation_stunt() -> void:
 	for p in planes:
 		if p.visible: p.start_manual(move)
 	whistle = 1.0
-	if not airshow and pops == live: heard.emit("whoosh")
 	queued_stunts -= 1
+	if airshow:
+		live.trick(star, move)
+		if queued_stunts > 0: show_wait = SHOW_GAP
+	elif pops == live:
+		heard.emit("whoosh")
 
 func switch_view(back: bool) -> void:
 	set_photo(false)
 	live.take_back()
 	flight = Flight.FREE
 	airshow = false
+	show_wait = 0.0
 	queued_stunts = 0
 	clicked = null
 	sky_pending = false
@@ -628,7 +644,7 @@ func _process(d: float) -> void:
 		lap = 0.0
 		earth.set_city(point, star.s, settled(rolling and flight == Flight.HOME), not homing)
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
-	if not departing and queued_stunts > 0: formation_stunt()
+	if not departing and queued_stunts > 0: formation_stunt(d)
 	var wait_for_group := departing or queued_stunts > 0
 	piloted = maxf(0.0, piloted - d)
 	var how := mode()

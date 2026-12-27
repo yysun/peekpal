@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Airshow on iPhone.** Tap the sky, then the three planes to start all 32 stunts. Tap the gold square to stop after the current move. It works offline too.
 - **Ambient joins the music rotation.** Open Sky plays while idle, Sunward while working and Updraft during the full airshow. Each window shuffles all four sets once, then repeats that order.
 - **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for six seconds after its headline appears. Replays and the iPhone show them too.
 - **Flight instruments in Plane.** Press **I** on desktop to show or hide the green head-up display. On iPhone, tap the sky and then the horizon button. Tap the sky again to hide it. The display tracks speed, altitude, heading, pitch and roll through stunts. On a Mac with an HDR screen its green lines are brighter than white.
@@ -14,9 +15,10 @@
 
 ### Changed
 
+- **The airshow on desktop and iPhone** shows each stunt’s name in gold above the lead plane. The formation flies level for 1.5 seconds between moves while the music continues.
 - PeekPal opens with a centered Plane scene on desktop and iPhone. The sample messages disappear when your view loads.
 - **Releases now come from version tags.** Run `npx "github:yysun/peekpal#semver:*"` to get the newest release. The old command, `npx github:yysun/peekpal`, still works but now runs the development version from `main`.
-- **Icon buttons on iPhone.** Tap the sky for the buttons: flight instruments, a house to fly home or a plane to fly freely, and the gear. Tap again to hide them all, instruments included. The instruments button replaces **Photo**.
+- **Icon buttons on iPhone.** Tap the sky to show flight instruments, Airshow, Fly home and settings controls. Tap again to hide them all, instruments included. The instruments button replaces **Photo**.
 - **Steering on iPhone responds faster.** The planes bank more, and turning back works at once. Buttons no longer appear while you steer.
 - When a message arrives in Plane, the light that crosses the headline is now a slanted white glint with a gold edge.
 - In Plane, clouds fade out as you zoom away, so nothing covers the globe from space.

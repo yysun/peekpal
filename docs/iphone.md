@@ -25,6 +25,7 @@ The buttons are icons:
 | Button | What it does |
 |---|---|
 | Horizon in a circle | Show the [flight instruments](guide.md) in green, or hide them. They stay while you steer. |
+| Three planes or a gold square | Start the [airshow](#start-an-airshow) or cancel its remaining stunts. |
 | House | **Fly home**. Faint until a home city arrives from the Mac. |
 | Plane | **Fly freely**, in place of the house during a flight home. |
 | Gear | Phone settings. |
@@ -90,7 +91,13 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 ## Tap a plane for a stunt
 
-Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows the buttons for five seconds. Group stunts and the airshow need a keyboard on the Mac.
+Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows the buttons for five seconds.
+
+## Start an airshow
+
+Tap the sky, then tap **three planes** beside the home button. The formation performs all 32 stunts in random order. Each name appears in gold above the lead plane. The planes fly level for 1.5 seconds between moves while the Airshow track plays. The phone runs its own show, even offline.
+
+To stop, tap the **gold square**. If the controls have disappeared, tap the sky to bring them back. The planes finish the current stunt and skip the remaining ones. The music returns to Idle or Working.
 
 ## Pop a commit balloon
 

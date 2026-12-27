@@ -21,6 +21,7 @@ var pair := Button.new() # Until a Mac is paired.
 var gear := Button.new()
 var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
+var show_button := Button.new()
 var go_home := Button.new()
 var wind := preload("res://plane/phone_wind.gd").new()
 var gauges := Button.new() # The flight instruments.
@@ -124,12 +125,13 @@ func _ready() -> void:
 	row.offset_right = -160
 	row.offset_top = -48
 	row.offset_bottom = -48
-	for button in [gauges,go_home,pair,gear]:
+	for button in [gauges,show_button,go_home,pair,gear]:
 		row.add_child(button)
 		button.custom_minimum_size = Vector2(122,122)
 		button.hide()
 	gauges.tooltip_text = "Flight instruments"
 	gauges.draw.connect(draw_gauges)
+	show_button.draw.connect(draw_airshow)
 	go_home.draw.connect(draw_home)
 	pair.tooltip_text = "Connect"
 	pair.draw.connect(draw_links)
@@ -138,6 +140,9 @@ func _ready() -> void:
 	pair.pressed.connect(retry_now)
 	gauges.pressed.connect(func():
 		view.instruments.tap()
+		show_buttons())
+	show_button.pressed.connect(func():
+		view.toggle_airshow()
 		show_buttons())
 	go_home.pressed.connect(func():
 		view.fly_home()
@@ -257,6 +262,18 @@ func draw_gauges() -> void:
 	for side in [-1.0, 1.0]: gauges.draw_line(c + Vector2(side * 21.0, 0), c + Vector2(side * 9.0, 0), ink, 6.0, true)
 	gauges.draw_circle(c, 4.5, ink, true, -1, true)
 	for y in [-13.0, 13.0]: gauges.draw_line(c + Vector2(-8, y), c + Vector2(8, y), ink, 4.0, true)
+
+# Three planes in formation become a stop button while the show runs.
+func draw_airshow() -> void:
+	var c := show_button.size / 2.0
+	if view.airshow:
+		show_button.draw_rect(Rect2(c - Vector2(22, 22), Vector2(44, 44)), Activity.YOU)
+		return
+	for side in [-1, 0, 1]:
+		var nose := c + Vector2(side * 24, -34 if side == 0 else -9)
+		var jet := PackedVector2Array([nose, nose + Vector2(12, 26), nose + Vector2(0, 20), nose + Vector2(-12, 26)])
+		show_button.draw_colored_polygon(jet, Color.WHITE)
+		show_button.draw_line(nose + Vector2(0, 24), nose + Vector2(0, 39), Color.WHITE, 4.0, true)
 
 # A house to fly home, and a plane to fly freely again. Faint until the Mac gives a city.
 func draw_home() -> void:
@@ -449,8 +466,11 @@ func _process(dt: float) -> void:
 	go_home.visible = candidate == "" and now < peek
 	go_home.disabled = view.city.given.is_empty() and not view.homing
 	gauges.visible = candidate == "" and now < peek
+	show_button.visible = gauges.visible
 	if gauges.visible:
 		gauges.queue_redraw()
+		show_button.tooltip_text = "Stop airshow" if view.airshow else "Start airshow"
+		show_button.queue_redraw()
 		go_home.queue_redraw()
 	# With no replay strip, the footer can use the space left by the hidden buttons.
 	var used := row.get_combined_minimum_size().x

@@ -86,11 +86,27 @@ func run() -> void:
 	phone.pem = Crypto.new().generate_self_signed_certificate(Crypto.new().generate_rsa(2048)).save_to_string()
 	assert(phone.save_pair())
 	await live()
-	assert(not phone.gear.visible and not phone.pair.visible)
+	assert(not phone.gear.visible and not phone.pair.visible and not phone.show_button.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.3) and near(phone.voice.level, 0.7))
 	await tap(Vector2(1300, 300))
 	assert(phone.gauges.visible and phone.go_home.visible and phone.gear.visible)
 	assert(phone.status_bar.get_global_rect().end.x < phone.gauges.get_global_rect().position.x)
+	# The show works without a home city. Reveal the row again to stop mid-move.
+	assert(phone.go_home.disabled and phone.show_button.tooltip_text == "Start airshow")
+	await press(phone.show_button)
+	var view = phone.view
+	var move: String = view.star.stunt
+	assert(view.airshow and move != "" and view.queued_stunts == 31)
+	assert(view.music.target == view.music.AIRSHOW and not view.homing)
+	phone.peek = 0
+	await frames()
+	assert(not phone.show_button.visible and view.airshow)
+	phone.show_buttons()
+	await frames()
+	assert(phone.show_button.tooltip_text == "Stop airshow")
+	await press(phone.show_button)
+	assert(not view.airshow and view.queued_stunts == 0 and view.star.stunt == move)
+	assert(view.music.target == view.music.IDLE and phone.show_button.tooltip_text == "Start airshow")
 	await press(phone.gear)
 	assert(panel.visible and panel.link.text == "Connected" and panel.forget.visible and panel.amounts.music.text == "40%")
 

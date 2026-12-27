@@ -432,10 +432,18 @@ func manual_moves(host) -> bool:
 	root.push_input(queue, true)
 	seen.clear()
 	for i in total:
+		if i > 0:
+			for frame in 15:
+				scene._process(0.1)
+				if plane.stunt != "" or other.stunt != "" or scene.queued_stunts != total - i: return false
+				if scene.music.target != scene.music.AIRSHOW: return false
 		scene._process(0.01)
 		if scene.music.target != scene.music.AIRSHOW: return false
 		if scene.queued_stunts != total - i - 1 or plane.stunt in seen: return false
 		if plane.stunt != other.stunt or not scene.show_moves.DURATION.has(plane.stunt): return false
+		var names = plane.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
+		if names.size() != 1 or names[0].text != plane.stunt.replace("_", " ") + "!" or names[0].over != plane.body: return false
+		if other.get_children().any(func(n): return n is Solid and n.over == other.body and not n.is_queued_for_deletion()): return false
 		seen.append(plane.stunt)
 		for frame in 60:
 			scene._process(0.1)
@@ -443,6 +451,17 @@ func manual_moves(host) -> bool:
 			if plane.stunt == "": break
 		if plane.stunt != "": return false
 	if scene.music.target != scene.music.WORKING: return false
+	# Cancel during level flight. Restarting must not inherit the old pause.
+	root.push_input(queue, true)
+	scene._process(0.01)
+	for frame in 60:
+		scene._process(0.1)
+		if plane.stunt == "": break
+	scene._process(0.2)
+	if plane.stunt != "" or scene.queued_stunts != total - 1: return false
+	root.push_input(queue, true)
+	scene._process(0.01)
+	if scene.queued_stunts != 0 or scene.music.target != scene.music.WORKING: return false
 	root.push_input(queue, true)
 	scene._process(0.01)
 	var active: String = plane.stunt
