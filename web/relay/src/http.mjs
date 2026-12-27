@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, sessionSeconds } from './store.mjs'
-import { flight, maxUpload, trackPath } from './worker.mjs'
+import { flight, installTypes, maxUpload, trackPath } from './worker.mjs'
 
 const read = (name) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
 const local = '127.0.0.1'
@@ -106,6 +106,12 @@ export async function start(options = {}) {
           (publicOrigin ? '; Secure' : ''),
       })
       return res.end()
+    }
+    if (req.method === 'GET' && Object.hasOwn(installTypes, path)) {
+      if (!view()) reject(401)
+      const bytes = await readFile(new URL('../public' + path, import.meta.url))
+      res.setHeader('Content-Type', installTypes[path])
+      return res.end(bytes)
     }
     const track = trackPath.exec(path)
     if (track && req.method === 'GET') {

@@ -70,6 +70,15 @@ test(
     assert.equal(response.status, 303)
     assert.equal((await pair(code)).status, 403)
     const cookie = response.headers.get('set-cookie').split(';')[0]
+    for (const path of ['/manifest.webmanifest', '/plane-180.png', '/plane-192.png', '/plane-512.png']) {
+      assert.equal((await fetch(server.origin + path)).status, 401)
+      const asset = await fetch(server.origin + path, { headers: { cookie } })
+      assert.equal(asset.status, 200)
+      assert.equal(asset.headers.get('cache-control'), 'private, no-store')
+      assert.equal(asset.headers.get('content-type'), path.endsWith('.png') ? 'image/png' : 'application/manifest+json')
+      assert.deepEqual(Buffer.from(await asset.arrayBuffer()), readFileSync(new URL('../public' + path, import.meta.url)))
+    }
+    assert.equal((await fetch(server.origin + '/sw.js', { headers: { cookie } })).status, 404)
     const music = (headers) => fetch(server.origin + '/music/1', { headers })
     assert.equal((await music()).status, 401)
     const track = await music({ cookie })
@@ -77,10 +86,12 @@ test(
     assert.ok((await track.arrayBuffer()).byteLength > 250000)
     assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/)
     for (const value of [secret, code, cookie.split('=')[1]]) assert.ok(!readFileSync(file).includes(value))
-    assert.match(
-      await (await fetch(server.origin, { headers: { cookie } })).text(),
-      /<html lang="en" data-relay-stream>/,
-    )
+    const page = await fetch(server.origin, { headers: { cookie } })
+    assert.equal(page.headers.get('cache-control'), 'private, no-store')
+    const html = await page.text()
+    assert.match(html, /<html lang="en" data-relay-stream>/)
+    assert.match(html, /rel="manifest" href=".\/manifest.webmanifest" crossorigin="use-credentials"/)
+    assert.doesNotMatch(html, /serviceWorker|peekpal-demo/)
     const get = (headers = { cookie }) => fetch(server.origin + '/api/flight?events=4', { headers })
     const post = (value, extra = {}) =>
       fetch(server.origin + '/api/flight', {

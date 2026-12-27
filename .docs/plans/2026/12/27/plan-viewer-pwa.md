@@ -10,8 +10,8 @@ No schema change or migration. Roll back with a prior compatible deployment. An 
 - [x] In a disposable Chromium profile and loopback fixture, simulate the existing paired cookie protecting a minimal live root, credentialed manifest and icon responses without a service worker. Limit the probe to five minutes. Require a parsed standalone manifest, matching start URL, usable icon and zero installability errors. If it fails stop dependent work and return to AR. Remove the fixture.
 
 ### 2. Install and update the sample
-- [ ] Add relative manifest metadata and branded PNGs to the Pages build. Preserve offline HTML and sample-only CSP. Add a scoped service worker with fresh navigation, a foreground check, and fallback only for the known demo. Test the build, storage failures, scope and bad responses.
-- [ ] Extend .github/workflows/pages.yml for published stable releases using the event tag, retaining manual dispatch and testing the allowlisted output before upload.
+- [x] Add relative manifest metadata and branded PNGs to the Pages build. Preserve offline HTML and sample-only CSP. Add a scoped service worker with fresh navigation, a foreground check, and fallback only for the known demo. Test the build, storage failures, scope and bad responses.
+- [x] Extend .github/workflows/pages.yml for published stable releases using the event tag, retaining manual dispatch and testing the allowlisted output before upload.
 
 ### 3. Launch the private viewer directly
 - [ ] Add live manifest metadata and reuse the icons. Package a fixed set of install assets in Node, Docker and the Sites Worker. Rebuild the live artifact. Test authorization, packaging, MIME types, no-store and absence of private app caching.
@@ -29,3 +29,5 @@ AR review round: 2; reviewer: reused
 AR fixed: added private installation and foreground update verification gates; rerun result passed
 
 Chrome 159.0.8154.113 loopback probe passed. A Lax HTTP-only cookie reached the manifest and icon, the root loaded in standalone display mode in the parsed manifest and Chromium returned a primary icon and zero installability errors. The initial assertion used the web manifest string instead of the protocol's kStandalone enum, corrected and rerun successfully.
+
+Milestone 6858df3. The public build and five focused Pages tests passed. The owner confirmed each viewer should pick up changes from its own source.

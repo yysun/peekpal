@@ -1,3 +1,4 @@
+// The Sites gateway authenticates live viewers. Share the fixed install paths with Node.
 import { lifetime, packet } from './schema.mjs'
 
 // Ordinary snapshots remain capped at 64 KiB. Only a validated five-chunk
@@ -5,6 +6,12 @@ import { lifetime, packet } from './schema.mjs'
 const eventLimit = 65536
 export const maxUpload = eventLimit + 5 * 32000
 export const trackPath = /^\/music\/([0-9]|1[01])$/
+export const installTypes = {
+  '/manifest.webmanifest': 'application/manifest+json',
+  '/plane-180.png': 'image/png',
+  '/plane-192.png': 'image/png',
+  '/plane-512.png': 'image/png',
+}
 const headers = { 'Cache-Control': 'private, no-store' }
 const reply = (status, data = null) => Response.json(data, { status, headers })
 
@@ -151,6 +158,10 @@ export default {
       const response = await flight(request, env.DB)
       if (response.ok) response.headers.set('X-PeekPal-Write-Guard', '1')
       return response
+    }
+    if (request.method === 'GET' && Object.hasOwn(installTypes, path)) {
+      const bytes = Uint8Array.from(atob(INSTALL_ASSETS[path]), c => c.charCodeAt(0))
+      return new Response(bytes, { headers: { ...headers, 'Content-Type': installTypes[path] } })
     }
     const track = trackPath.exec(path)
     if (track && request.method === 'GET') {

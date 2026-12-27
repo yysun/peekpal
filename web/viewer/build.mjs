@@ -77,7 +77,7 @@ if (pages) {
     .replace('</dialog>', () => '</dialog>' + read('src/destination.html'))
 }
 if (hosted) {
-  template = template
+  template = installable(template, true)
     .replace("default-src 'none';", "default-src 'none'; connect-src 'self'; media-src 'self' blob:;")
     .replace('Plane demo', 'Plane live')
     .replace('</style>', () => read('src/story.css') + '</style>')

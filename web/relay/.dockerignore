@@ -5,6 +5,8 @@
 !src/*.mjs
 !public/
 !public/*.html
+!public/manifest.webmanifest
+!public/plane-*.png
 !public/music/
 !public/music/*.mp3
 !LICENSE
