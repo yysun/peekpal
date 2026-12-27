@@ -55,10 +55,10 @@ func _process(_delta: float) -> bool:
 				viewer.settings.write("effects",25)
 				viewer.settings.write("music",50)
 				viewer.settings.write("voice",38)
-				viewer.settings.write("voice_muted",false)
+				viewer.settings.write("play_voice",true)
 				assert(viewer.speech.listening())
 			"unmute": viewer.settings.set_muted(false)
-			"silent": viewer.settings.write("voice_muted",true)
+			"silent": viewer.settings.write("play_voice",false)
 			"story":
 				viewer.narrator.model = "fixture"
 				viewer.narrator.story.headline = "PeekPal is connected"

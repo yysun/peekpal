@@ -15,7 +15,7 @@ func run():
 	sites.token = "fixture"
 	sites.attach(host)
 	host.settings.chosen["phone_voice_muted"] = true # Saved by an older Mac.
-	host.settings.write("voice_muted",true)
+	host.settings.write("play_voice",false)
 	host.settings.write("voice",0)
 	assert(host.narrator.model == "")
 	host.speech.speak("No viewer.", true)

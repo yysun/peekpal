@@ -16,13 +16,13 @@ test('settings work in every view, last for all projects and survive a damaged f
       '--project=' + workspace, '--view=plane', '--step=' + step, ...more], { env, encoding: 'utf8', timeout: 30000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
-    return stdout.match(/^(start|end|not saved|fixed|language).*$/gm).join(' · ')
+    return stdout.match(/^(start|end|not saved|fixed|language|voice).*$/gm).join(' · ')
   }
   const fresh = 'start 40 100 100 false zone ', changed = '60 80 90 false city Montreal, Canada'
   assert.equal(launch('read'), fresh)
   assert.throws(() => readdirSync(folder), 'nothing is saved without a change')
   assert.equal(launch('use'), fresh + ' · end ' + changed)
-  assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, main: 60, music: 80, effects: 90, muted: false, voice_muted: false, home: 'city', city: 'Montreal, Canada', messages: 'on', labels: false, events: true, headline_language: 'zh' })
+  assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, main: 60, music: 80, effects: 90, muted: false, play_voice: true, home: 'city', city: 'Montreal, Canada', messages: 'on', labels: false, events: true, headline_language: 'zh' })
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
   const other = join(home, 'elsewhere')
   mkdirSync(other)
@@ -34,6 +34,14 @@ test('settings work in every view, last for all projects and survive a damaged f
   // Old Automatic settings can retain a city that the user deselected.
   writeFileSync(file, '{"version":1,"home":"auto","city":"Montreal, Canada"}')
   assert.equal(launch('read'), fresh + 'Montreal, Canada')
+  // In 4.2.0 a Mac voice that was turned off and on again could still be silent. It must not start to read after an update.
+  for (const muted of [false, true]) {
+    writeFileSync(file, JSON.stringify({ version: 1, voice_muted: muted }))
+    assert.match(launch('voice'), /voice off$/)
+    assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, voice_muted: muted })
+  }
+  writeFileSync(file, '{"version":1,"voice_muted":true,"play_voice":true}')
+  assert.match(launch('voice'), /voice on$/)
   // Each bad value falls back alone.
   writeFileSync(file, '{"version":1,"main":"loud","music":30,"effects":900,"muted":3,"home":"city","city":"Atlantis","headline_language":"klingon","later":true}')
   assert.match(launch('language'), /language auto$/)

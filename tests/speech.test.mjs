@@ -214,11 +214,11 @@ func run():
 	s.speak("Muted halfway.")
 	await until(func(): return q.started)
 	assert(is_equal_approx(q.volume_linear, 0.7))
-	host.settings.write("voice_muted", true)
+	host.settings.write("play_voice", false)
 	assert(not q.on and q.saying == 0 and not s.busy())
-	host.settings.write("voice_muted", false)
+	host.settings.write("play_voice", true)
 	assert(not q.on and not s.busy() and host.settings.read("muted"))
-	host.settings.write("voice_muted", true)
+	host.settings.write("play_voice", false)
 	# Nobody hears it, so nothing is made: live, in a replay or as a sample. A phone changes that for a live line only.
 	s.speak("Unheard.", true)
 	assert(q.saying == 0)
@@ -232,7 +232,7 @@ func run():
 	assert(q.volume_linear == 0.0)
 	await until(func(): return q.saying == 0)
 	s.elsewhere = func(_text): return false
-	host.settings.write("voice_muted", false)
+	host.settings.write("play_voice", true)
 	host.settings.set_muted(false)
 	# A server that dies after half a line: the next one reads it from the beginning.
 	s.speak("Half.")
@@ -260,9 +260,9 @@ func run():
 	assert(q.troubles == 0)
 	# On and off without a line is no trouble either.
 	for i in 4:
-		host.settings.write("voice_muted",true)
+		host.settings.write("play_voice",false)
 		assert(not q.on)
-		host.settings.write("voice_muted",false)
+		host.settings.write("play_voice",true)
 		assert(not q.on)
 	assert(q.available and q.troubles == 0)
 	# A voice that loads, but dies at every line, gives way.
@@ -280,7 +280,7 @@ func run():
 	# Every voice has its own setting. Samples follow local demand.
 	q.available = true
 	s._process(0.0)
-	host.settings.write("voice_muted",true)
+	host.settings.write("play_voice",false)
 	host.screen.open()
 	host.screen.show_page(host.screen.PAGES.find("Voice"))
 	host.screen.installed.zh.item_selected.emit(3)

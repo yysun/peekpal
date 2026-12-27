@@ -384,7 +384,7 @@ func build_sound(page: Control) -> void:
 
 # The tab shows only where something can read aloud.
 func build_voice(page: Control) -> void:
-	voice_playback = choices(page, "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.write("voice_muted", not on); sync())
+	voice_playback = choices(page, "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.write("play_voice", on); sync())
 	slider(page, "voice", "Volume")
 	page.add_child(text("Voice choices apply to all projects. Samples play only on this Mac.", 24, QUIET))
 	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
@@ -521,7 +521,7 @@ func sync() -> void:
 	for b in yours.values() + labels.values(): lock(b, fixed)
 	now.text = home_text()
 	mark(sound_playback, not host.settings.read("muted"))
-	mark(voice_playback, not host.settings.read("voice_muted"))
+	mark(voice_playback, host.settings.read("play_voice"))
 	for key in sliders:
 		var control: HSlider = sliders[key]
 		var playback := voice_playback if key == "voice" else sound_playback

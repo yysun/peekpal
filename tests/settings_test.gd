@@ -95,6 +95,10 @@ func run() -> void:
 		"language":
 			print("language ", host.narrator.language)
 			return quit()
+		"voice":
+			screen.open()
+			print("voice ", "on" if host.speech.listening() and screen.voice_playback[true].button_pressed else "off")
+			return quit()
 		"fixed":
 			host.settings.write("messages", "off")
 			host.settings.write("labels", host.client.messages == "off")

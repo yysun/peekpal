@@ -4,7 +4,8 @@ extends "res://common/story_cache.gd"
 signal changed(key: String)
 const Cities := preload("res://plane/cities.gd")
 const Voices := preload("res://common/voices.gd")
-const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "voice_muted":true, "home":"zone", "city":"", "messages":"on", "labels":false, "events":true, "headline_language":"auto"}
+# Up to 4.2.0 "voice_muted" also needed a project switch. Alone it does not say that the user wants to hear headlines.
+const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "play_voice":false, "home":"zone", "city":"", "messages":"on", "labels":false, "events":true, "headline_language":"auto"}
 const SPEAKERS := ["kokoro", "system", "qwen"]
 const LANGUAGES := ["auto", "en", "zh"]
 # Older versions can leave an inactive city saved. Only an explicit city choice overrides the zone.
@@ -29,7 +30,7 @@ func _init(home: String, user: String) -> void:
 func valid_value(key: String, value) -> bool:
 	match key:
 		"main", "music", "effects", "voice": return (value is float or value is int) and value >= 0 and value <= 100
-		"muted", "voice_muted", "labels", "events": return value is bool
+		"muted", "play_voice", "labels", "events": return value is bool
 		"messages": return value is String and value in ["on", "cue", "off"]
 		"voice_en", "voice_zh": return value is String and value.length() < 300
 		"kokoro_en", "kokoro_zh", "qwen_en", "qwen_zh": return value is String and Voices.of(key).has(value)

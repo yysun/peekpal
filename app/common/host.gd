@@ -105,7 +105,7 @@ func _ready() -> void:
 	settings.changed.connect(func(key):
 		if key in ["messages", "labels", "events", ""]: choose_words()
 		if key in ["headline_language", ""]: narrator.language = settings.read("headline_language")
-		if key in ["voice", "voice_muted", "speaker", ""] or speech.picked.has(key): tune_voice())
+		if key in ["voice", "play_voice", "speaker", ""] or speech.picked.has(key): tune_voice())
 	narrator.language = settings.read("headline_language")
 	tune_voice()
 	choose_words()
@@ -301,7 +301,7 @@ func status(state: String, count: int) -> void:
 
 func tune_voice() -> void:
 	speech.set_level(settings.read("voice") / 100.0)
-	speech.set_muted(settings.read("voice_muted"))
+	speech.set_muted(not settings.read("play_voice"))
 	speech.set_wanted(settings.read("speaker"))
 	if view != null: footer()
 	for key in speech.picked: speech.picked[key] = settings.read(key)
