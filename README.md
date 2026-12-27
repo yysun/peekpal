@@ -47,7 +47,7 @@ By default, PeekPal shows your agent’s own words. You can turn on speech and s
 
 ## Watch on iPhone or in a browser
 
-Keep your Mac awake and PeekPal open in the folder you want to watch. Version 4.2.0 connects directly to your iPhone over Wi-Fi. **To watch live in a browser or on another network, run the development build on your Mac.**
+Keep your Mac awake and PeekPal open in the folder you want to watch. Your iPhone connects directly over the same Wi-Fi. To watch live in a browser or on another network, connect your Mac to a private ChatGPT Site.
 
 | Where you want to watch Plane | What you need |
 | --- | --- |

@@ -90,7 +90,7 @@ Ollama writes in the language of your latest message. To always read English or 
 
 ### Spoken headlines
 
-Turn on **Settings → Voice → Play on this Mac** to hear the next headline. Voice starts off unless you have a saved playback preference. PeekPal generates speech only when a viewer requests it. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. Voice has its own volume, independent of **Sound → Main**. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
+Turn on **Settings → Voice → Play on this Mac** to hear the next headline. Voice starts off. After updating from 4.2.0 or earlier, turn it on again if you want to hear headlines. PeekPal generates speech only when a viewer requests it. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. Voice has its own volume, independent of **Sound → Main**. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
 
 Both headline sources support narration. With **Agent messages**, PeekPal reads the agents’ own updates. With a model selected, it reads the generated headlines.
 
@@ -118,17 +118,9 @@ npx "github:yysun/peekpal#semver:*"
 
 On first use, approve the download when prompted. npm caches PeekPal outside your project. The launcher imports assets into a local cache and opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
 
-The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#4.2.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
+The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#5.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
 On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
-
-### If Relay is missing
-
-If **Settings** has no **Relay** tab, close the PeekPal window. In the folder you want to watch, send this request to Codex.
-
-> Open PeekPal for this folder using a checkout of `yysun/peekpal` that supports automatic ChatGPT Sites setup. Use Node.js 22.13 or later. From the PeekPal checkout, run `npm run dev:godot -- --project "/path/to/workspace"` with the full path to this folder.
-
-Once **Relay** appears in **Settings**, [connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment).
 
 ### Windows x64
 

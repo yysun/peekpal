@@ -119,7 +119,7 @@ Godot publishes one workspace through its existing Codex and Claude Code reader.
 
 To watch live in a browser, connect your Mac to a private ChatGPT Site. You can skip iPhone pairing. Keep the Mac awake and PeekPal open in the folder you want to share.
 
-1. Open **Settings** on your Mac. Version 4.2.0 has no **Relay** tab. If it’s missing, [start the development build](../docs/guide.md#if-relay-is-missing).
+1. Open **Settings** on your Mac. The **Relay** tab needs PeekPal 5.0.0 or later. If it’s missing, close the window and [run PeekPal again](../docs/guide.md#from-a-terminal).
 2. In that project on your Mac, send this request to Codex. It follows the [Sites setup guide](relay/SITES.md).
 
    > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.

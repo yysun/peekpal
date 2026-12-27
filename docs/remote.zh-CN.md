@@ -27,9 +27,7 @@
 
 中继会把 Mac 上的工作动态发送到你的私有 ChatGPT 站点。请为 PeekPal 单独建一个只有你能访问的站点。
 
-在 Mac 上打开 **Settings**。4.2.0 版没有 **Relay** 选项。找不到它时，先关闭 PeekPal 窗口，在要观看的项目里把下面这段话发给 Codex。
-
-> 请用支持自动设置 ChatGPT Sites 的 `yysun/peekpal` 开发版打开当前项目。使用 Node.js 22.13 或更高版本，在 PeekPal 源码目录中运行 `npm run dev:godot -- --project "/path/to/workspace"`，把路径替换成当前项目的完整路径。
+在 Mac 上打开 **Settings**。**Relay** 选项需要 5.0.0 或更高版本。找不到它时，请关闭 PeekPal 窗口，再重新运行启动命令。
 
 看到 **Settings → Relay** 后，在同一个项目里把下面这段话发给 Codex。
 

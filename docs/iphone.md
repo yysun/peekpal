@@ -62,7 +62,7 @@ The Mac supplies messages, headlines and the home city. It also selects the voic
 ## Watch away from Wi-Fi
 
 1. [Pair your iPhone over Wi-Fi](#first-flight) if you haven’t already. Keep your Mac awake and PeekPal open in the paired folder.
-2. If you’re running 4.2.0 on your Mac, [open the development build](guide.md#if-relay-is-missing) first. Then [connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment). Once you see **Sites live**, you can skip the browser sign-in.
+2. [Connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment). This needs PeekPal 5.0.0 or later on the Mac. Once you see **Sites live**, you can skip the browser sign-in.
 3. Connect your iPhone directly over Wi-Fi once more. The Mac sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
 
 When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
