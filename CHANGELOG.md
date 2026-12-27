@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **PeekPal Live reuses downloaded music.** Each browser keeps tracks as they play and downloads replacements only when the recording changes or the saved copy is missing or damaged. Updating the music keeps your Voice choice.
+
 ### Fixed
 
 - The macOS Dock icon now has rounded corners and matches the size of neighboring icons.

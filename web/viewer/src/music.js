@@ -1,11 +1,39 @@
 import { playback } from './playback.js'
+
+async function fingerprint(bytes) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+// Keep one MP3 per slot. Compare the bytes with this build's score so a new
+// viewer can reuse unchanged tracks without contacting the relay.
+export async function fetchTrack({ hash }, index) {
+  const path = '/music/' + index
+  let cache
+  if (hash && globalThis.crypto?.subtle) {
+    try {
+      cache = await window.caches?.open('peekpal-live-music')
+      const saved = await cache?.match(path)
+      if (saved) {
+        const bytes = await saved.arrayBuffer()
+        if ((await fingerprint(bytes)) === hash) return bytes
+      }
+    } catch {} // Storage may be blocked. Keep playback available.
+  }
+  const r = await fetch(path, { cache: 'no-store', redirect: 'error' })
+  if (!r.ok) throw Error()
+  const bytes = await r.arrayBuffer()
+  if (cache) {
+    if ((await fingerprint(bytes)) !== hash) throw Error('Unexpected music content')
+    try {
+      await cache.put(path, new Response(bytes, { headers: { 'Content-Type': 'audio/mpeg' } }))
+    } catch {} // Quota failures must not interrupt playback.
+  }
+  return bytes
+}
+
 // Match Plane's four rotating sets. Fetch recordings only on demand.
 // All loops share one clock so a change of activity keeps the same beat.
-export async function fetchTrack(_track, index) {
-  const r = await fetch('/music/' + index)
-  if (!r.ok) throw Error()
-  return r.arrayBuffer()
-}
 export function soundtrack(button, score, read, output = playback()) {
   const order = Array.from({ length: score.length / 3 }, (_, i) => i)
   for (let i = order.length - 1; i > 0; i--) {

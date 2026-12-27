@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { narration } from '../src/voice.js'
 import { fetchTrack, soundtrack } from '../src/music.js'
 
@@ -100,6 +102,71 @@ test('voice starts at a new line, schedules overlapping polls once and drops gap
   await button.onclick()
   assert.equal(voice.header(), null)
 })
+
+const hash = bytes => createHash('sha256').update(bytes).digest('hex')
+
+test('the live viewer identifies each track by the MP3 bytes served by the relay', () => {
+  const root = new URL('../../relay/public/', import.meta.url)
+  const html = readFileSync(new URL('plane.html', root), 'utf8')
+  for (let i = 0; i < 12; i++) {
+    assert.ok(html.includes(hash(readFileSync(new URL('music/' + i + '.mp3', root)))), 'track ' + i)
+  }
+})
+
+function musicStorage(t) {
+  const saved = new Map(), requests = []
+  const tracks = ['first', 'second']
+  const cache = {
+    match: async path => saved.get(path)?.clone(),
+    put: async (path, response) => saved.set(path, response),
+  }
+  window.caches = { open: async () => cache }
+  const fetch = t.mock.method(globalThis, 'fetch', async (path, options) => {
+    assert.equal(options.cache, 'no-store')
+    assert.equal(options.redirect, 'error')
+    requests.push(path)
+    return new Response(tracks[Number(path.split('/').pop())])
+  })
+  const load = async i => Buffer.from(await fetchTrack({ hash: hash(tracks[i]) }, i)).toString()
+  return { cache, saved, requests, tracks, load, fetch }
+}
+
+test('music survives a reload and only a changed recording is replaced', async t => {
+  environment(t)
+  const { saved, requests, tracks, load } = musicStorage(t)
+  assert.equal(await load(0), 'first')
+  assert.equal(await load(1), 'second')
+  requests.length = 0
+  assert.equal(await load(0), 'first')
+  assert.equal(await load(1), 'second')
+  assert.deepEqual(requests, [])
+  tracks[1] = 'replacement'
+  assert.equal(await load(0), 'first')
+  assert.equal(await load(1), 'replacement')
+  assert.equal(await load(1), 'replacement')
+  assert.deepEqual(requests, ['/music/1'])
+  assert.equal(saved.size, 2)
+  saved.set('/music/0', new Response('damaged'))
+  assert.equal(await load(0), 'first')
+  assert.deepEqual(requests, ['/music/1', '/music/0'])
+})
+
+test('failed or mismatched responses do not overwrite music and unavailable storage does not block playback', async t => {
+  environment(t)
+  const { cache, saved, tracks, load, fetch } = musicStorage(t)
+  await load(0)
+  tracks[0] = 'new'
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 401 }))
+  await assert.rejects(load(0))
+  fetch.mock.mockImplementationOnce(async () => new Response('login page'))
+  await assert.rejects(load(0))
+  assert.equal(await saved.get('/music/0').clone().text(), 'first')
+  cache.put = async () => { throw Error('quota exceeded') }
+  assert.equal(await load(0), 'new')
+  Object.defineProperty(window, 'caches', { get() { throw Error('blocked') } })
+  assert.equal(await load(1), 'second')
+})
+
 
 test('music fetches on tap and crosses between idle, work and airshow in the same set', async (t) => {
   const { button, sources, ctx } = environment(t)

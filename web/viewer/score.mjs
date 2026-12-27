@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -52,6 +53,7 @@ export function score(hosted) {
       { maxBuffer: 2000000, timeout: 15000 },
     )
     writeFileSync(join(output, i + '.mp3'), bytes)
+    tracks[i].hash = createHash('sha256').update(bytes).digest('hex')
   })
   return tracks
 }
