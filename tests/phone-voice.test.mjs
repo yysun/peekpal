@@ -22,7 +22,7 @@ for (const old of [false, true]) test(old ? 'an older phone build gets headlines
   writeFileSync(join(app, 'common/iphone/link.gd'), readFileSync(join(app, 'common/iphone/link.gd'), 'utf8').replace('47631', port))
   const imported = spawnSync(godot, ['--headless', '--path', app, '--import'], { env, encoding: 'utf8', timeout: 60000 })
   assert.equal(imported.status, 0, imported.stderr)
-  const run = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd'], { env: { ...env, TEST_UID: String(process.getuid()), OLD_PHONE: old ? '1' : '' }, encoding: 'utf8', timeout: 90000 })
+  const run = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd'], { env: { ...env, TEST_UID: String(process.getuid()), OLD_PHONE: old ? '1' : '' }, encoding: 'utf8', timeout: 120000 })
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
   t.diagnostic(run.stdout.split('\n').filter(line => /after|Waiting/.test(line)).join(' · '))

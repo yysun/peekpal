@@ -111,7 +111,7 @@ The Mac reads local activity from eligible sessions in the selected folder. Its 
 
 A green connection alone cannot tell you whether a new event arrived. A long pause between tools can look like ordinary flight. Git effects include other worktrees of the same repository and other authors.
 
-The phone remembers whether Claude Code or Codex started work last. The first plane has that color, orange or blue, when you open the app again. Each plane keeps its color. When the other agent starts work, its plane flies in alongside the lead. The camera follows it once the previous lead is idle. Headlines alone leave the formation unchanged.
+The phone remembers whether Claude Code or Codex started work last. The first plane has that color, orange or blue, when you open the app again. On a direct Wi-Fi connection, the Mac sends the tasks that are still running and the agent that started last. If the other agent worked while the phone was away, its plane flies in and takes the lead. Each plane keeps its color. When the other agent starts work, its plane flies in alongside the lead. The camera follows it once the previous lead is idle. Headlines alone leave the formation unchanged.
 
 ## Tap a plane for a stunt
 
@@ -205,7 +205,7 @@ sequenceDiagram
   Mac->>Mac: Save identity, verifier and sharing choice
   Mac->>Phone: Accept pairing
   Phone->>Phone: Save certificate and credential
-  Mac->>Phone: Source status, current headline and new events
+  Mac->>Phone: Source status, running tasks, last agent, current headline and new events
 ```
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.

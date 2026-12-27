@@ -483,10 +483,22 @@ func pick() -> void:
 	if star.turn != null or star.spin > 0.0: return
 	# Hold the shot until the new plane is full size. A short turn may already be over.
 	var working := planes.filter(func(p): return p.turn != null and p.here >= 0.95)
+	if working.is_empty(): working = planes.filter(func(p): return p.called and p.here >= 0.95)
 	if working.is_empty(): return
 	take_lead(working[0])
 
+# Someone else worked while this scene did not watch. A plane keeps its color, so another one comes to lead.
+func call_lead(app: String) -> void:
+	for p in planes: p.called = false
+	if star.app == app or not TINT.has(app) or planes.any(func(p): return p.turn != null): return
+	var fleet := planes.filter(func(p): return p.app == app)
+	var p: Node3D = hire(app) if fleet.is_empty() else fleet[0]
+	if not p.visible: p.place = Vector3(4.8 if app == "claude" else -4.8, 0.6, 7.5)
+	p.join(null, star, false, true)
+	p.called = true
+
 func take_lead(plane: Node3D) -> void:
+	for p in planes: p.called = false
 	var old := star
 	star = plane
 	# One that still works moves into the free place. One that has finished falls back and leaves.

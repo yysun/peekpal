@@ -133,6 +133,7 @@ func _ready() -> void:
 		iphone.share.changed.connect(func(): if screen.cover.visible: screen.sync())
 	agent = Choice.new("agent", client.project, client.store_home, client.uid)
 	worked = agent.recall()
+	if iphone != null: iphone.share.worked = worked
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
 	picker.item_selected.connect(func(index):

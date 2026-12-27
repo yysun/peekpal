@@ -35,6 +35,8 @@ var relay_info := Callable()
 var sent_relay := ""
 var snapshot := {}
 var questions := {} # Only which planes to mark again after reconnecting.
+var running := {} # The turns that a phone has to be told about when it connects: agent, start and last event.
+var worked := "" # The agent that started a turn last.
 var told_by := "" # The turn that said it.
 var enabled := false
 var problem := ""
@@ -45,6 +47,8 @@ var broken := false
 var reader_worker: Thread
 var next_validation := 0
 var stale := false
+
+const QUIET := 900000 # The views stop showing a turn after as long without an event.
 
 func attach(reader: Node) -> void:
 	source = reader
@@ -285,6 +289,7 @@ func _process(_dt: float) -> void:
 			mirror = packet == "mirror1"
 			sync_display()
 			sync_home()
+			sync_turns()
 			sync_questions()
 			if not snapshot.is_empty(): sync_headline()
 		elif mirror and local_controls and packet in ["voice.on", "voice.off"]:
@@ -311,6 +316,7 @@ func reset() -> void:
 	stop_voice()
 	snapshot = {}
 	questions.clear()
+	running.clear()
 	filter.turns.clear()
 	if paired and current(): socket.send_text("reset")
 
@@ -321,6 +327,7 @@ func status(value: String, count: int) -> void:
 	if value == "mixed" and count > 0: state = "watching"
 	if state != "watching":
 		questions.clear()
+		running.clear()
 		stop_voice()
 	if paired and current(): socket.send_text(state)
 
@@ -338,6 +345,28 @@ func sync_headline() -> void:
 		if out.get("text","") != "" and filter.turns.has(told_by): out.turn = filter.turns[told_by].handle
 		send_event("progress",out)
 
+# A phone can open in the middle of a turn, or after one that it never saw. Any phone ignores the last event if it does not know it.
+func sync_turns() -> void:
+	if not mirror or state != "watching": return
+	var now := Time.get_ticks_msec()
+	for id in running:
+		var turn: Dictionary = running[id]
+		if now - turn.touched > QUIET: continue
+		send_event("turn.started",filter.project("turn.started",{"turn":id,"app":turn.app,"total":{"elapsedMs":now - turn.since}},true))
+		if not paired: return
+	if worked != "": send_event("agent.worked",{"app":worked})
+
+func follow(event: String, data: Dictionary) -> void:
+	if event not in ["turn.started","turn.finished","tool.started","tool.finished","model.replied"]: return
+	if event == "turn.finished":
+		running.erase(data.turn)
+		return
+	var now := Time.get_ticks_msec()
+	if not running.has(data.turn): running[data.turn] = {"app":data.app,"since":now}
+	if data.get("total") is Dictionary: running[data.turn].since = now - int(data.total.get("elapsedMs",0))
+	running[data.turn].touched = now
+	if event == "turn.started": worked = data.app
+
 func sync_questions() -> void:
 	if not mirror or state != "watching" or not socket.get_requested_url().ends_with(Link.QUESTION_PATH): return
 	for id in questions:
@@ -347,6 +376,7 @@ func sync_questions() -> void:
 func forward(event: String, data: Dictionary) -> void:
 	if event == "question.asked": questions[data.turn] = data.app
 	elif event == "question.cleared": questions.erase(data.turn)
+	else: follow(event,data)
 	if not paired or state != "watching" or not current(): return
 	if event.begins_with("question.") and (not mirror or not socket.get_requested_url().ends_with(Link.QUESTION_PATH)): return
 	send_event(event,filter.project(event,data,mirror,source.words,source.labels))

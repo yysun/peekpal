@@ -25,6 +25,7 @@ var throttle := 1.0
 var now: Dictionary = Modes.ALL[Modes.IDLE].duplicate() # Speed, engine and propeller. They ease from one mode to the next as in Voyage.
 var spin := 0.0 # Counts down while it tumbles after an error.
 var here := 0.0 # 0 is gone, 1 has joined.
+var called := false # It comes to take the lead without a turn.
 var clock := randf() * 10.0
 var body := Node3D.new()
 var gust := preload("res://plane/crosswind.gd").new()
@@ -201,7 +202,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	var brisk := 4.0 if mode == Modes.FLY else 1.0 # Someone waits for it.
 	for k in ["speed", "engine", "propeller"]: now[k] = lerpf(now[k], Modes.ALL[mode][k], 1.0 - exp(-d * 1.5 * brisk))
 	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
-	var leaving := lead != null and turn == null and not unmet and spin <= 0.0
+	var leaving := lead != null and turn == null and not called and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; combo = 0; golden = 0.0; return
 	var want := maxf(now.speed, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
 	if lead == null: want = earth.pace(want, s) * awake * flight_speed

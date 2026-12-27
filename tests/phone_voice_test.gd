@@ -40,7 +40,7 @@ func _initialize() -> void:
 	root.content_scale_size = Vector2i(2596, 1200)
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	run.call_deferred()
-	create_timer(85.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
+	create_timer(115.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
 
 func until(what: Callable, seconds := 8.0) -> void:
 	var end := Time.get_ticks_msec() + seconds * 1000
@@ -293,6 +293,36 @@ func run() -> void:
 		root.add_child(again)
 		assert(again.view.star.app == app and again.view.star.tint == again.view.TINT[app])
 		again.free()
+
+	# Work that began and ended while the phone was away. The other plane flies in to lead, and none changes its color.
+	for app in ["codex", "claude", "codex", "claude"]:
+		await until(func(): return phone.view.planes.all(func(p): return p == phone.view.star or not p.visible))
+		phone.lost()
+		phone.retry = Time.get_ticks_msec() + 60000
+		await until(func(): return not mac.paired)
+		mac.forward("turn.started", {"app":app, "turn":"away " + app})
+		mac.forward("turn.finished", {"app":app, "turn":"away " + app, "outcome":"completed"})
+		var before = phone.view.star
+		var paint = before.app
+		await connect_phone()
+		await until(func(): return phone.view.first == app and phone.view.star.app == app and phone.view.star.here >= 0.95)
+		assert(before.app == paint and phone.view.act.turns.is_empty() and FileAccess.get_file_as_string(phone.AGENT) == app)
+		assert(phone.view.star == before or paint != app)
+	# Work that still runs shows at once, with its age, and leads although the other agent worked before.
+	for app in ["codex", "claude"]:
+		phone.lost()
+		phone.retry = Time.get_ticks_msec() + 60000
+		await until(func(): return not mac.paired)
+		mac.forward("turn.started", {"app":app, "turn":"long " + app, "total":{"elapsedMs":60000}})
+		await connect_phone()
+		await until(func(): return phone.view.act.turns.size() == 1)
+		var turn: Dictionary = phone.view.act.turns.values()[0]
+		assert(turn.app == app and phone.view.act.clock - turn.since >= 60.0 and phone.view.act.clock - turn.since < 75.0)
+		await until(func(): return phone.view.star.app == app and phone.view.star.turn != null)
+		mac.forward("turn.finished", {"app":app, "turn":"long " + app, "outcome":"completed"})
+		await until(func(): return phone.view.act.turns.is_empty())
+		assert(mac.running.is_empty())
+	await until(func(): return phone.view.planes.all(func(p): return p == phone.view.star or not p.visible))
 
 	# The same plane keeps its paint through idle headlines and a reconnect.
 	var original = phone.view.star

@@ -671,6 +671,7 @@ func _process(dt: float) -> void:
 			var turn = item[2].get("turn","")
 			view.speaker = turn if turn is String else ""
 			view.display_headline(item[2].text,item[2].get("points",[]))
+		elif item[1] == "agent.worked": last_worked(item[2].get("app"))
 		else:
 			view.act.receive(item[1],item[2])
 			if item[1] == "turn.started": worked(item[2].app)
@@ -698,6 +699,12 @@ func worked(app: String) -> void:
 	view.first = app
 	var file := FileAccess.open(AGENT,FileAccess.WRITE)
 	if file: file.store_string(app)
+
+# Sent once on every connection, as the phone may have missed the start of that work.
+func last_worked(app) -> void:
+	if app not in ["codex","claude"]: return
+	worked(app)
+	view.call_lead(app)
 
 func apply_home(home) -> void:
 	if home != [] and not view.city.valid(home): return
