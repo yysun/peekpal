@@ -51,6 +51,8 @@ To switch the open window to Kart, ask it to run `npx "github:yysun/peekpal#semv
 
 The top line shows who’s working and what they’re doing. When an agent opens a [question form](docs/guide.md#questions-in-plane), a gold **?** pulses above its plane. Answer the form or send a message in that chat to clear it.
 
+In live Plane, press **I** to show or hide the flight instruments. The coordinates below the compass follow your plane on the globe.
+
 ## Watch away from your Mac
 
 The [Three.js viewer](web/README.md) runs Plane in a WebGL 2 browser. Open the [offline HTML demo](web/README.md#development) for sample activity. On the [public demo](web/README.md#public-pages-demo), **Watch live** opens your own private relay. You can also bookmark the relay directly.
@@ -105,7 +107,7 @@ PeekPal shows agent updates directly by default. Both features are optional and 
 
 By default, PeekPal checks local chats across projects for new turns. Lock the window before sharing your screen to keep other projects out. [Message previews](docs/guide.md#your-messages-on-screen), agent replies and spoken headlines can expose private details.
 
-[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. Sharing resumes when you reopen that folder.
+[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. The phone disconnects when the viewer switches to an unpaired folder and reconnects automatically when you return to the paired folder.
 
 Relay sharing is opt-in. [Activity, usage, headlines and topics](web/README.md#privacy-and-authorization) can reveal private work. When a browser listens, short clips of the spoken headline also reach the relay. **Stop** requests that the Site clear the feed. **Forget** also removes this workspace’s credentials from the Mac. **Forget address** only clears the demo’s saved destination.
 

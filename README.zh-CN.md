@@ -51,6 +51,8 @@ npx "github:yysun/peekpal#semver:*"
 
 屏幕顶部显示哪个助手正在工作、正在做什么。在 Plane 视图中，助手打开[提问表单](docs/guide.md#questions-in-plane)时，对应的飞机上方会出现一个跳动的金色 **?**。填完表单或在同一对话中发送消息，问号就会消失。
 
+在 Plane 实时视图中，按 **I** 显示或隐藏飞行仪表。罗盘下方会实时显示当前飞机的经纬度。
+
 ## 远程观看
 
 [Three.js 查看器](web/README.md)可以在支持 WebGL 2 的浏览器里运行 Plane。[离线 HTML 演示](web/README.md#development)使用示例数据。在[公开演示页](web/README.md#public-pages-demo)选择 **Watch live**，即可打开自己的私有中继。也可以直接收藏中继网址。
@@ -105,7 +107,7 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 默认情况下，PeekPal 会检查各项目的本地会话，发现新一轮对话。共享屏幕前请锁定当前项目，以免显示其他项目的内容。[消息预览](docs/guide.md#your-messages-on-screen)、助手的回答和语音朗读都可能透露隐私。
 
-启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段、活动统计和上一次的摘要。PeekPal 不会为生成摘要而读取 README。[iPhone 共享](docs/guide.md#iphone)默认关闭。手机会在实时动态旁显示已配对的文件夹名称。重新打开该文件夹时会自动恢复共享。
+启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段、活动统计和上一次的摘要。PeekPal 不会为生成摘要而读取 README。[iPhone 共享](docs/guide.md#iphone)默认关闭。手机会在实时动态旁显示已配对的文件夹名称。窗口切换到未配对的文件夹时，手机会断开连接。切回已配对的文件夹后，手机会自动重连。
 
 中继共享默认关闭。[活动、用量、标题和主题](web/README.md#privacy-and-authorization)可能透露项目隐私。浏览器收听时，中继还会收到标题朗读的短音频片段。**Stop** 会请求站点清除当前动态。**Forget** 还会移除 Mac 上这个工作区的凭据。**Forget address** 只会清除演示页记住的网址。
 
