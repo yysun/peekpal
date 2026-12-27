@@ -4,11 +4,9 @@
 
 **不用来回切换聊天窗口，也能知道 Codex Desktop 和 Claude Code 在忙什么。**
 
-PeekPal 用实时动画展示编程进展。每架飞机代表一个任务。命令执行失败，飞机就会偏航。助手[需要你回答问题](docs/guide.md#questions-in-plane)时，对应的飞机上方会闪出金色的 **?**。
+把 PeekPal 放在编辑器旁边或副屏上。每架飞机代表一个任务，飞行动作会随助手的操作实时变化。
 
-把 PeekPal 放在编辑器旁边或副屏上。离开了一会儿？按 **1** 就能[回放过去一小时的进展](docs/guide.md#replay)。
-
-[在浏览器中体验 Plane（示例数据）](https://yysun.github.io/peekpal/) · [快速上手](#快速上手) · [用 iPhone 或浏览器观看](#用-iphone-或浏览器观看)
+[在浏览器中体验 Plane（示例数据）](https://yysun.github.io/peekpal/) · [快速上手](#快速上手) · [语音和摘要](#语音和摘要) · [用 iPhone 观看](#用-iphone-观看) · [用浏览器观看](#在-chatgpt-sites-上部署中继服务器)
 
 ![一架橙色飞机和两架蓝色飞机飞过地中海，旁边飘着一个热气球。](docs/plane.jpg)
 
@@ -16,55 +14,47 @@ PeekPal 用实时动画展示编程进展。每架飞机代表一个任务。命
 
 ## 快速上手
 
-请在 Mac 上安装 [Node.js 18 或更高版本](https://nodejs.org/) 和 [Git](https://git-scm.com/)，然后在本机打开一个 Codex Desktop 或 Claude Code 对话。[Windows x64 预览版](docs/reference.md#windows-x64-preview) 尚未在 Windows 真机上测试。
-
-PeekPal 会查看不同项目的本地对话。你发的消息开头和助手的回复都可能出现在屏幕上。[共享屏幕前，先看看怎么隐藏消息](#隐私)。
-
 在**助手正在使用的项目文件夹**里打开终端，运行以下命令。
 
 ```sh
-npx "github:yysun/peekpal#semver:*"
+npx github:yysun/peekpal
 ```
 
-如果出现安装提示，请确认安装。PeekPal 会按需下载并验证 Godot，首次启动时打开 **Plane** 视图。
+## 跟进多个项目
 
-试着问助手一句“这个项目是做什么的？”飞机会晃动机翼，左上角会显示项目名和助手正在做的事。
+开始新任务时，PeekPal 会[自动切换到对应的项目](docs/guide.md#follow-projects)。点击左下角的**锁形图标**，就能锁定当前项目。
 
-在右下角的[视图菜单](docs/guide.md#switch-views)里，可以切换 **Plane**、**Voyage**、**Kart** 和 **Living Type**。关闭窗口即可停止观看。
+## 语音和摘要
 
-## 用一个窗口跟进多个项目
+打开 **Settings → Voice → Play on this Mac**，用普通话或英语[收听进展](docs/guide.md#spoken-headlines)。想听简短的摘要，可以请 Codex 帮你在本机设置 Ollama。
 
-PeekPal 会自动切到你刚启动新任务的项目。比如，Codex 正在跑 API 测试，你又让 Claude Code 修复另一个项目里的网页按钮。窗口会切到网站项目，API 测试照常运行。
+> 请帮我在这台 Mac 上设置 Ollama，让 PeekPal 生成摘要。优先使用已安装的模型。按 GitHub 仓库 `yysun/peekpal` 中的 `docs/guide.md` 操作。
 
-只想看当前项目？点击左下角的**锁形图标**。再点一次就能[恢复自动切换](docs/guide.md#follow-projects)。
+在 [Settings → Headlines → Headline source](docs/guide.md#local-headlines) 中选好模型，PeekPal 就会朗读摘要。
 
-## 语音朗读和 Ollama 摘要
+## 用 iPhone 观看
 
-PeekPal 默认直接显示助手的进展和回复。下面两项功能可以单独开启，也可以一起用。
+将 iPhone 连接到 Mac，请 Codex 帮你[安装应用](docs/iphone.md#developer-setup)。
 
-- [收听最新进展](docs/guide.md#spoken-headlines)。打开 **Settings → Voice → Play on this Mac**，用电脑自带的语音就能听普通话或英语，无需安装 Ollama。各设备独立控制播放。
-- 想[看摘要](docs/guide.md#local-headlines)，就在 **Settings → Headlines → Headline source** 里选择本机已安装的 Ollama 模型。它会把每次更新概括成一句话，最多保留四个近期主题。选择 **Agent messages** 可恢复显示原文。在 Plane 里，有变化的主题会亮起。
+> 请用 Xcode 构建 PeekPal 并安装到我的 iPhone 上。按 GitHub 仓库 `yysun/peekpal` 中 `docs/iphone.md` 的 Developer setup 一节操作。
 
-## 用 iPhone 或浏览器观看
+让两台设备连上同一个 Wi-Fi，在 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**。两个配对码完全一致时再[确认配对](docs/remote.zh-CN.md#通过-wi-fi-配对-iphone)。
 
-让 Mac 保持唤醒，并让 PeekPal 一直显示你要关注的文件夹。在同一个 Wi-Fi 下，iPhone 会直连 Mac。想用浏览器看实时进展，或换个网络继续看，请先把 Mac 连接到私有 ChatGPT 站点。
+## 在 ChatGPT Sites 上部署中继服务器
 
-| 在哪里看 Plane | 需要什么 |
-| --- | --- |
-| [iPhone 和 Mac 连同一个 Wi-Fi](docs/remote.zh-CN.md#通过-wi-fi-配对-iphone) | 用 Xcode 构建并安装 iPhone 应用，再与 Mac 配对 |
-| [浏览器](docs/remote.zh-CN.md#在浏览器中观看) | 支持 WebGL 2 的浏览器和私有 ChatGPT 站点，无需安装 iPhone 应用 |
-| [iPhone 使用蜂窝网络或其他 Wi-Fi](docs/remote.zh-CN.md#离开当前-wi-fi-后继续观看) | 已配对的 iPhone 应用和私有 ChatGPT 站点 |
+用 ChatGPT Sites 作为中继服务器，你就能通过互联网，在 iPhone 或浏览器上实时查看编程助手的工作进展。
 
-你也可以[从浏览器把 Plane 安装到电脑或手机上](docs/remote.zh-CN.md#从浏览器安装-plane)。
+1. **连接桌面应用。** 在当前项目里，请 Codex 配置 Mac 上的 PeekPal，将助手的工作动态发送到中继服务器。
 
-## 隐私
+   > 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台 Mac 的当前工作区。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
 
-- **共享屏幕前**，先锁定项目。同一 Git 仓库的关联工作树仍在锁定范围内。把 [Settings → Messages → Your messages](docs/guide.md#your-messages-on-screen) 设为 **Off** 可以隐藏你发的消息。助手的回复仍会显示。要关闭本机朗读，请在 **Voice** 里关闭 **Play on this Mac**。其他设备需单独检查。
-- 开启 **Ollama 摘要**后，PeekPal 会把对话片段、活动统计和上一次的摘要发给本机模型。
-- **iPhone 共享**默认关闭。手机会显示已配对的文件夹名和工作动态。切到未配对的文件夹时，手机会断开连接，切回来后自动重连。
-- 开启[私有中继](web/README.md#privacy-and-authorization)后，站点会收到工作动态、用量、标题和主题。有人在浏览器里收听朗读时，站点还会收到语音片段。你可以在 Mac 上[停止共享](docs/remote.zh-CN.md#停止共享)。如果用过中继的 iPhone 丢了，请立即[更换 Sites 服务令牌](docs/remote.zh-CN.md#手机丢失后怎么办)。
+   确认 **Settings → Relay** 显示 **Sites live**。观看期间，让 Mac 保持唤醒，别关闭 PeekPal。
 
-## 更多文档
+2. **用浏览器观看。** 打开 Codex 提供的站点链接，用你的 ChatGPT 账号登录，即可实时查看桌面应用发来的动态。你也可以[从浏览器安装 Plane](docs/remote.zh-CN.md#从浏览器安装-plane)。
+
+3. **离开当前 Wi-Fi 后用 iPhone 继续观看。** 设置完成后，让[已配对的 iPhone 通过 Wi-Fi 再连接一次 Mac](docs/remote.zh-CN.md#离开当前-wi-fi-后继续观看)。离开这个网络时，应用会自动切换到中继服务器。
+
+## 使用指南
 
 [设置与操作](docs/guide.md) · [技术参考](docs/reference.md) · [开发指南](docs/guide.md#development) · [更新日志](CHANGELOG.md)
 
