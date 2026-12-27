@@ -49,6 +49,10 @@ func run() -> void:
 	assert(screen.approval == null)
 	print("Node approved and remembered")
 	await wait_for(func(): return screen.pair_browser.visible)
+	host.sites.project = "/another-workspace"
+	screen.pair_browser.pressed.emit()
+	assert(not screen.can_pair() and screen.pair_request == null)
+	host.sites.project = host.client.project
 	screen.pair_browser.pressed.emit()
 	var pending = screen.pair_request
 	screen.relay_url.text = "https://different.example.org"
@@ -60,6 +64,10 @@ func run() -> void:
 	screen.pair_browser.pressed.emit()
 	screen.pair_result(HTTPRequest.RESULT_SUCCESS,404,[],PackedByteArray(),screen.pair_request)
 	assert(screen.relay_error.text.contains("Update") and not screen.relay_code.visible)
+	screen.pair_browser.pressed.emit()
+	screen.pair_result(HTTPRequest.RESULT_SUCCESS,200,[],"unexpected response".to_utf8_buffer(),screen.pair_request)
+	assert(not screen.relay_code.visible and screen.relay_instruction.text == "")
+	assert(screen.relay_error.text.contains("Could not pair"))
 	screen.pair_browser.pressed.emit()
 	await wait_for(func(): return screen.relay_code.visible)
 	var browser_code: String = screen.relay_instruction.text

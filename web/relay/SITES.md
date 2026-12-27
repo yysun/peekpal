@@ -4,7 +4,7 @@ Ask Codex on the Mac that runs PeekPal:
 
 > Install the PeekPal server on my private ChatGPT Site from GitHub `yysun/peekpal`. Follow `web/relay/SITES.md`.
 
-Open the workspace you want to share. When Codex gives you the Site address, enter it in **Settings → Relay**, choose **Connect**, then **Copy request** and send that request to Codex. Keep Settings open. It contains the address and a five-minute request ID. You never need to paste a key or service token. If **Sites live** already appears for this Site, you are done.
+Use the [normal Mac desktop launcher](../../README.md#quick-start) in the workspace you want to share. If **Relay** is missing, check the [version note](../../README.md#watch-away-from-your-mac). When Codex gives you the Site address, enter it in **Settings → Relay**, choose **Connect**, then **Copy request** and send that request to Codex. Keep Settings open. It contains the address and a five-minute request ID. You never need to paste a key or service token. If **Sites live** already appears for this Site, you are done.
 
 ## Instructions for Codex
 
@@ -26,8 +26,9 @@ workspace="$(cd /path/to/watched/workspace && pwd -P)"
 origin=https://your-site.your-account.chatgpt.site
 stage="$(mktemp -d)"
 cp -R "$repo/app" "$stage/mac"
-godot --headless --path "$stage/mac" --import
-godot --headless --path "$stage/mac" \
+godot_bin="$(cd "$repo" && node --input-type=module -e 'import {godot} from "./app/scripts/runtime.mjs"; console.log(godot())')"
+"$godot_bin" --headless --path "$stage/mac" --import
+"$godot_bin" --headless --path "$stage/mac" \
   --script "$repo/web/relay/provision-sites.gd" -- "$workspace" "$origin" "$(id -u)" prepare
 ```
 
@@ -42,6 +43,6 @@ The helper creates or reuses the publishing key in the Mac’s Keychain and prin
 ### 4. Connect and verify
 
 1. Give the owner the verified URL and request the **Copy request** text from the intended workspace. If it expired, have them choose **Connect** again. Check the origin and 16-character lowercase hexadecimal request ID. Browser pairing codes are for Node only.
-2. Retrieve the Site service token through the owner’s Sites connection. In the physical workspace, run `/bin/sh "$repo/web/relay/authorize.sh" "$origin" "$request"` with the token and a newline supplied through **private stdin**. Use the same `PEEKPAL_HOME` as above. Keep the token out of chat, logs, command arguments, environment variables, clipboard and files. If secure handoff is unavailable, stop before sending any secret.
+2. Retrieve the Site service token through the owner’s Sites connection. If no token is available, ask the owner to explicitly request creation. The Sites tool requires an explicit request to create or rotate a token. Rotation disconnects existing clients. In the physical workspace, run `/bin/sh "$repo/web/relay/authorize.sh" "$origin" "$request"` with the token and a newline supplied through **private stdin**. Use the same `PEEKPAL_HOME` as above. Keep the token out of chat, logs, command arguments, environment variables, clipboard and files. If secure handoff is unavailable, stop before sending any secret.
 3. The Mac checks the destination and deployed writer guard before saving access in Keychain. Verify **Sites live**, an advancing heartbeat at `/api/flight` and access from the owner’s signed-in browser. Never print activity payloads. If only the server was verified, say so. Report the Site URL and anything still needed.
 4. Connect an already paired iPhone directly over Wi-Fi once. The phone receives the Site-wide viewing token only when the separate writer guard is active. Rotate the service token if a phone is lost, repeat the handoff and reconnect trusted devices. The publishing key stays on the Mac.
