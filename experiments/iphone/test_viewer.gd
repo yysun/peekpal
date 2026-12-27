@@ -36,7 +36,7 @@ func _process(_delta: float) -> bool:
 			print("Stale window stopped")
 		match command:
 			"legacy":
-				assert(button.share.mirror and not button.share.audio)
+				assert(button.share.mirror and not button.share.local_controls)
 				print("Legacy display only")
 			"interrupt":
 				for replacement in ["private/path", ""]:
@@ -46,20 +46,19 @@ func _process(_delta: float) -> bool:
 					assert(not viewer.speech.busy() and viewer.speech.last == "")
 				print("Local cancellation verified")
 			"audio":
-				assert(button.share.audio)
+				assert(button.share.local_controls)
 				viewer.speech.kokoro.available = true
 				viewer.speech.kokoro.set_process(false) # Takes lines, but starts no server and makes no sound.
 				viewer.settings.write("speaker","kokoro")
 				viewer.settings.set_main(62)
-				viewer.settings.write("phone_muted",true)
+				viewer.settings.set_muted(true)
 				viewer.settings.write("effects",25)
 				viewer.settings.write("music",50)
 				viewer.settings.write("voice",38)
-				viewer.set_voice(true)
-				assert(viewer.speech.enabled)
-				button.share.sync_audio()
-			"unmute": viewer.settings.write("phone_muted",false)
-			"silent": viewer.set_voice(false)
+				viewer.settings.write("voice_muted",false)
+				assert(viewer.speech.listening())
+			"unmute": viewer.settings.set_muted(false)
+			"silent": viewer.settings.write("voice_muted",true)
 			"story":
 				viewer.narrator.model = "fixture"
 				viewer.narrator.story.headline = "PeekPal is connected"
@@ -87,14 +86,17 @@ func _process(_delta: float) -> bool:
 		if button.share.candidate != "": code = button.dialog.dialog_text.get_slice("\n",2)
 		if command != "": print("After ",command," ",button.text)
 	elif command == "mix":
-		assert(viewer.settings.read("muted") and viewer.settings.read("main") == 62)
-		assert(viewer.settings.read("music") == 50 and viewer.settings.read("effects") == 25)
+		assert(viewer.settings.level("music") == 40 and viewer.settings.level("effects") == 40 and viewer.settings.level("voice") == 0)
+		viewer.panel.sync()
+		viewer.panel.sliders.music.value = 31
+		viewer.panel.sliders.effects.value = 16
+		viewer.panel.sliders.voice.value = 38
 		assert(not viewer.voice.playing and is_equal_approx(viewer.voice.level,0.38))
 		print("Mix verified")
 	elif command == "silence":
 		assert(not viewer.voice.playing and not viewer.voice.opened)
 		assert(is_equal_approx(viewer.settings.gain("music"),0.31))
-		assert(is_equal_approx(viewer.settings.gain("effects"),0.155))
+		assert(is_equal_approx(viewer.settings.gain("effects"),0.16))
 		print("Silence verified")
 	elif command == "retry":
 		mix_seen = false

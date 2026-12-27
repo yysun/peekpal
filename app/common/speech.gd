@@ -5,7 +5,7 @@ signal line_started(rate: int)
 signal line_sound(bytes: PackedByteArray)
 signal line_ended
 signal line_stopped
-const Choice := preload("res://common/choice.gd")
+const Cache := preload("res://common/story_cache.gd")
 const Served := preload("res://common/served_voice.gd")
 const SAMPLES := {"en":"This is how headlines will sound.", "zh":"标题读出来是这样的。"}
 var kokoro := Served.new("kokoro")
@@ -19,14 +19,12 @@ var picked := {"voice_en":"", "voice_zh":"", "kokoro_en":"", "kokoro_zh":"", "qw
 var line := 0 # Numbers the lines given to the system. A cancelled line may report its end late.
 var saying := 0 # The line the system reads now.
 var spent := 0.0
-var choice: Choice
-var enabled := false
 var last := ""
 var live := false # Not a replay and not a sample.
 var held := false
 var level := 1.0 # From the settings.
 var muted := false # On this Mac.
-var elsewhere := func(): return false # Whether a phone would play a live line.
+var elsewhere := func(_text): return false # Only for a matching live headline.
 var han := RegEx.create_from_string(r"\p{Han}")
 
 func _ready() -> void:
@@ -38,16 +36,13 @@ func _ready() -> void:
 		one.line_stopped.connect(func(): line_stopped.emit())
 
 func configure(client: Node) -> void:
-	var own := Choice.new("voice", client.project, client.store_home, client.uid)
+	var own := Cache.new(client.project, client.store_home, client.uid, [])
 	for one in [kokoro, qwen]: one.look(client.uid, own)
 	system = tts.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH)
 	if engine() == "": return
 	if system:
 		for event in [DisplayServer.TTS_UTTERANCE_ENDED, DisplayServer.TTS_UTTERANCE_CANCELED]:
 			tts.tts_set_utterance_callback(event, done)
-	choice = own
-	enabled = choice.recall() != ""
-	prepare()
 
 # Who reads now: "kokoro", "system", "qwen" or, with none of them, "".
 func engine() -> String:
@@ -56,46 +51,46 @@ func engine() -> String:
 		if here[one]: return one
 	return ""
 
-# Load a voice before the first headline, and only the one that reads.
-func prepare() -> void:
-	for one in [kokoro, qwen]:
-		if enabled and engine() == one.engine: one.open()
-		else: one.close()
-
 func set_wanted(value: String) -> void:
 	var before := engine()
 	wanted = value
 	if engine() == before: return
 	cancel()
-	prepare()
+	for one in [kokoro, qwen]:
+		if one.on: one.close()
 
 func done(id: int) -> void:
 	if id == saying: saying = 0
-
-func toggle() -> void:
-	if not choice: return
-	enabled = not enabled
-	if not enabled: cancel()
-	prepare()
-	if not choice.remember("on" if enabled else ""): push_warning("Could not save speech preference.")
 
 # The system keeps the volume a line started with.
 func set_level(value: float) -> void:
 	level = value
 	for one in [kokoro, qwen]: one.set_level(0.0 if muted else level)
 
-# A line goes on without sound, for the phone and in case it is unmuted. The system cannot do that.
 func set_muted(on: bool) -> void:
 	muted = on
 	set_level(level)
-	if muted: hush()
+	release_if_idle()
 
-func heard(now: bool) -> bool:
-	return not muted or (now and engine() != "system" and elsewhere.call())
+func listening() -> bool:
+	return not muted and level > 0.0
+
+func heard(now: bool, text: String) -> bool:
+	return listening() or (now and engine() in ["kokoro", "qwen"] and elsewhere.call(text))
+
+# A phone can disconnect or the last browser request can expire during a line.
+func release_if_idle() -> void:
+	if listening(): return
+	hush()
+	if not (kokoro.on or qwen.on) or heard(live, last): return
+	last = ""
+	live = false
+	for one in [kokoro, qwen]:
+		if one.on: one.close()
 
 # A replay waits for this. It is heard on this Mac only.
 func busy() -> bool:
-	return enabled and not muted and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
+	return listening() and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
 
 func hold(value: bool) -> void:
 	held = value
@@ -117,9 +112,9 @@ func hush() -> void:
 	tts.tts_stop()
 
 func speak(text: String, now := false) -> void:
-	if not enabled or engine() == "" or text.is_empty() or text == last: return
+	if engine() == "" or text.is_empty() or text == last: return
 	cancel()
-	if not heard(now): return
+	if not heard(now, text): return
 	var language := "zh" if han.search(text) else "en"
 	if engine() == "system":
 		speak_system(text, language)
@@ -156,9 +151,9 @@ func voice_for(language: String) -> String:
 	if all.any(func(v): return v.id == wish): return wish
 	return "" if all.is_empty() else all[0].id
 
-# Lets the user hear a voice, also while reading is off.
+# Voice samples belong to this viewer only.
 func sample(language: String) -> void:
-	if muted: return
+	if not listening(): return
 	cancel()
 	if engine() == "system": speak_system(SAMPLES[language], language)
 	elif engine() != "": served().speak(SAMPLES[language], language, picked[key(language)])
@@ -175,8 +170,7 @@ func speak_system(text: String, language: String) -> void:
 	tts.tts_speak(text, voice, roundi(level * 100), 1.0, 1.0, line, true)
 
 func _process(delta: float) -> void:
-	if not enabled: # Leave the server once a sample has ended.
-		for one in [kokoro, qwen]: if one.on and one.saying == 0: one.close()
+	release_if_idle()
 	if saying == 0 or held: return
 	spent += delta
 	if spent > 60.0: # Its end was never reported. Do not hold up a replay.

@@ -4,7 +4,7 @@ extends "res://common/story_cache.gd"
 signal changed(key: String)
 const Cities := preload("res://plane/cities.gd")
 const Voices := preload("res://common/voices.gd")
-const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "phone_muted":false, "voice_muted":false, "phone_voice_muted":false, "home":"zone", "city":"", "messages":"on", "labels":false, "events":true, "headline_language":"auto"}
+const DEFAULTS := {"main":40, "music":100, "effects":100, "voice":100, "speaker":"kokoro", "voice_en":"", "voice_zh":"", "kokoro_en":"af_heart", "kokoro_zh":"zf_001", "qwen_en":"ryan", "qwen_zh":"vivian", "muted":false, "voice_muted":true, "home":"zone", "city":"", "messages":"on", "labels":false, "events":true, "headline_language":"auto"}
 const SPEAKERS := ["kokoro", "system", "qwen"]
 const LANGUAGES := ["auto", "en", "zh"]
 # Older versions can leave an inactive city saved. Only an explicit city choice overrides the zone.
@@ -29,7 +29,7 @@ func _init(home: String, user: String) -> void:
 func valid_value(key: String, value) -> bool:
 	match key:
 		"main", "music", "effects", "voice": return (value is float or value is int) and value >= 0 and value <= 100
-		"muted", "phone_muted", "voice_muted", "phone_voice_muted", "labels", "events": return value is bool
+		"muted", "voice_muted", "labels", "events": return value is bool
 		"messages": return value is String and value in ["on", "cue", "off"]
 		"voice_en", "voice_zh": return value is String and value.length() < 300
 		"kokoro_en", "kokoro_zh", "qwen_en", "qwen_zh": return value is String and Voices.of(key).has(value)
@@ -79,11 +79,6 @@ func set_main(value: int) -> void:
 func set_muted(on: bool) -> void:
 	if not on and read("main") == 0: write("main", 10)
 	write("muted", on)
-
-# With Main at 0 the phone is silent too.
-func set_phone_muted(on: bool) -> void:
-	if not on and read("main") == 0: write("main", 10)
-	write("phone_muted", on)
 
 func gain(part: String) -> float:
 	return 0.0 if read("muted") else read("main") * read(part) / 10000.0

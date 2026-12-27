@@ -130,6 +130,7 @@ func slider(page: Control, part: String) -> void:
 	s.focus_mode = Control.FOCUS_NONE
 	s.value_changed.connect(func(value):
 		settings.keep(part, value)
+		amounts[part].text = "%d%%" % roundi(value)
 		changed.emit())
 	row.add_child(s)
 	var amount := text("", 34, QUIET)
@@ -153,14 +154,8 @@ func show_link(words: String, paired: bool, connected: bool) -> void:
 	reconnect.text = "Disconnect" if connected else ("Reconnect" if paired else "Connect")
 	forget.visible = paired
 
-# The Mac can change its levels while this is open.
 func sync() -> void:
 	for part in sliders:
-		var off: bool = settings.off(part)
-		sliders[part].editable = not off
-		sliders[part].modulate.a = 0.4 if off else 1.0
-		sliders[part].set_value_no_signal(settings.level(part))
-		amounts[part].text = "Off on your Mac" if off else "%d%%" % roundi(settings.level(part))
-
-func _process(_delta: float) -> void:
-	if visible: sync()
+		var value: float = settings.level(part)
+		sliders[part].set_value_no_signal(value)
+		amounts[part].text = "%d%%" % roundi(value)

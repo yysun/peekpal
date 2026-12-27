@@ -132,7 +132,7 @@ func run() -> void:
 		for i in screen.tabs.size(): screen.show_page(i); await process_frame
 		if root.gui_get_focus_owner() not in screen.tabs: return fail(2, view)
 		# No Kokoro here and a headless system has no voice, so nothing offers to read.
-		if screen.tabs[screen.PAGES.find("Voice")].visible or screen.read_aloud.visible: return fail(25)
+		if screen.tabs[screen.PAGES.find("Voice")].visible: return fail(25)
 		for code in [KEY_P, KEY_Q, KEY_H, KEY_M, KEY_MINUS, KEY_R, KEY_1]: press(code)
 		for at in [Vector2(30, 600), Vector2(960, 640)]: click(at)
 		var wheel := InputEventMouseButton.new()
@@ -150,7 +150,7 @@ func run() -> void:
 			var at := root.gui_get_focus_owner()
 			if at == null or not screen.cover.is_ancestor_of(at) or not at.is_visible_in_tree(): return fail(6, at)
 		var rows: int = screen.keys.get_child_count() / 2
-		if rows != {"plane":15, "voyage":8, "kart":5, "live-type":5}[view]: return fail(7, rows)
+		if rows != {"plane":14, "voyage":7, "kart":4, "live-type":4}[view]: return fail(7, rows)
 		var window := Rect2(Vector2.ZERO, screen.cover.size)
 		for i in screen.tabs.size():
 			screen.show_page(i); await process_frame; await process_frame
@@ -188,30 +188,33 @@ func run() -> void:
 	screen.sliders.effects.grab_focus()
 	press(KEY_LEFT)
 	if values() != "50 80 90 false zone ": return fail(13, values())
-	screen.sliders.main.value = 0
-	if not host.settings.read("muted") or screen.plays.muted.button_pressed: return fail(14)
+	# At zero, Main disables the local mix. On restores it from the keyboard.
+	screen.sliders.main.grab_focus()
+	for i in 5: press(KEY_LEFT)
+	if not host.settings.read("muted") or screen.sound_playback[true].button_pressed: return fail(14)
+	if not screen.sound_playback[true].has_focus(): return fail(45)
+	press(KEY_ENTER)
+	if host.settings.read("main") != 10 or host.settings.read("muted"): return fail(44)
 	screen.sliders.main.value = 60
-	if host.settings.read("muted") or not screen.plays.muted.button_pressed: return fail(15)
-	# Main leaves a muted Mac muted. Each of the four mutes is its own.
-	screen.plays.muted.button_pressed = false
-	screen.sliders.main.value = 80
-	if not host.settings.read("muted") or host.settings.read("main") != 80: return fail(40)
-	screen.plays.muted.button_pressed = true
+	click_choice(screen.sound_playback, false)
+	await process_frame
+	for key in ["main", "music", "effects"]:
+		var control = screen.sliders[key]
+		if control.editable or control.focus_mode != Control.FOCUS_NONE or control.get_parent().modulate.a >= 1: return fail(40, key)
+		click(control.get_global_rect().get_center())
+	if values() != "60 80 90 true zone " or screen.sliders.voice.editable or screen.reset.disabled: return fail(41, values())
+	host.settings.set_main(80)
+	if not host.settings.read("muted") or host.settings.read("main") != 80: return fail(42)
+	click_choice(screen.sound_playback, true)
+	for key in ["main", "music", "effects"]:
+		var control = screen.sliders[key]
+		if not control.editable or control.focus_mode != Control.FOCUS_ALL or control.get_parent().modulate.a != 1: return fail(43, key)
 	screen.sliders.main.value = 60
-	# Main at 0 silences the phone too, and its button says so and brings it back.
-	screen.sliders.main.value = 0
-	screen.sync()
-	if screen.plays.phone_muted.button_pressed or host.settings.read("phone_muted"): return fail(43)
-	screen.plays.phone_muted.button_pressed = true
-	if host.settings.read("main") != 10 or not host.settings.read("muted") or not screen.plays.phone_muted.button_pressed: return fail(44)
-	screen.plays.muted.button_pressed = true
-	screen.sliders.main.value = 60
-	if screen.plays.phone_muted.visible or screen.plays.phone_voice_muted.visible: return fail(41)
-	for one in screen.plays:
-		screen.plays[one].button_pressed = false
-		for other in screen.plays:
-			if host.settings.read(other) != (other == one): return fail(42, one + " " + other)
-		screen.plays[one].button_pressed = true
+	if values() != "60 80 90 false zone ": return fail(15, values())
+	click_choice(screen.voice_playback, false)
+	if not host.speech.muted or not screen.sound_playback[true].button_pressed or not screen.sliders.main.editable: return fail(46)
+	click_choice(screen.voice_playback, true)
+	if host.speech.muted: return fail(47)
 	# Home: the time zone, then a city found by typing.
 	var city = host.view.city
 	city.zone = "Tokyo Standard Time"
@@ -291,10 +294,10 @@ func run() -> void:
 	host.models.item_selected.emit(0)
 	if source.text != "Agent messages" or not screen.languages.auto.disabled: return fail(52)
 	screen.close()
-	# With nothing to read aloud, V says nothing.
+	# The old playback shortcuts no longer change settings.
 	screen.notice.text = ""
-	press(KEY_V)
-	if screen.notice.text != "": return fail(50)
+	press(KEY_V); press(KEY_M)
+	if screen.notice.text != "" or host.speech.muted or host.settings.read("muted"): return fail(50)
 	click_choice(screen.languages, "zh")
 	host.narrator.reset()
 	if host.narrator.story.language != "zh" or not screen.languages.zh.button_pressed or screen.languages.auto.button_pressed: return fail(46)

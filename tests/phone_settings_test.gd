@@ -5,7 +5,6 @@ class Phone extends "res://phone.gd":
 	var searches := 0
 	func discover(_now: int) -> void: searches += 1
 
-const MIX := {"enabled":false, "main":50, "music":80, "effects":60, "voice":70, "muted":false, "home":[], "changes":true}
 var phone
 var panel
 var folder := OS.get_environment("HOME").path_join("phone")
@@ -66,7 +65,6 @@ func start() -> void:
 
 func live() -> void:
 	phone.state = "watching"
-	phone.apply_audio(MIX)
 	await frames()
 
 func near(value: float, wanted: float) -> bool: return absf(value - wanted) < 0.02
@@ -141,6 +139,7 @@ func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
+	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and phone.voice.level == 0.0)
 	await tilt_flight()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")
@@ -155,7 +154,7 @@ func run() -> void:
 	await live()
 	assert(not phone.gear.visible and not phone.pair.visible and not phone.show_button.visible)
 	assert(phone.route.is_visible_in_tree() and phone.route.text == "Wi-Fi")
-	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.3) and near(phone.voice.level, 0.7))
+	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and phone.voice.level == 0.0)
 	await tap(Vector2(1300, 300))
 	assert(phone.gauges.visible and phone.go_home.visible and phone.gear.visible)
 	assert(phone.status_bar.get_global_rect().end.x < phone.gauges.get_global_rect().position.x)
@@ -186,27 +185,17 @@ func run() -> void:
 	finger(along("music", 0.9), false)
 	await frames()
 	assert(not phone.flight_controls.flying and phone.peek == 0)
-	assert(near(phone.settings.gain("music"), 0.9) and near(phone.settings.gain("effects"), 0.3))
+	assert(near(phone.settings.gain("music"), 0.9) and near(phone.settings.gain("effects"), 0.4))
 	await tap(along("voice", 0.5))
 	assert(near(phone.voice.level, 0.5))
 
-	# The Mac moves only what was not set here.
-	phone.apply_audio(MIX.merged({"main":100, "music":10, "effects":20, "voice":30}, true))
-	await frames()
-	assert(near(phone.settings.gain("music"), 0.9) and near(phone.settings.gain("effects"), 0.2) and near(phone.voice.level, 0.5))
-	assert(panel.amounts.effects.text == "20%")
-
-	# Its switches still silence the phone, each on its own. Main at 0 counts as one.
-	for silent in [{"muted":true}, {"main":0}]:
-		phone.apply_audio(MIX.merged(silent, true))
-		await frames()
-		assert(phone.settings.gain("music") == 0.0 and phone.settings.gain("effects") == 0.0 and near(phone.voice.level, 0.5))
-		assert(panel.amounts.music.text == "Off on your Mac" and not panel.sliders.music.editable and panel.sliders.voice.editable)
-	phone.apply_audio(MIX.merged({"voice":0}, true))
-	await frames()
-	assert(phone.voice.level == 0.0 and near(phone.settings.gain("music"), 0.9) and panel.amounts.voice.text == "Off on your Mac")
-	await live()
-	assert(near(phone.voice.level, 0.5))
+	# The same controls are available with no Mac settings, including zero volume.
+	assert(panel.amounts.effects.text == "40%" and panel.amounts.voice.text == "50%")
+	for part in panel.sliders:
+		assert(panel.sliders[part].editable)
+	panel.sliders.effects.value = 0
+	assert(phone.settings.gain("effects") == 0 and panel.amounts.effects.text == "0%")
+	panel.sliders.effects.value = 40
 	await press(panel.done)
 
 	# It stays after a restart, offline.
@@ -214,7 +203,7 @@ func run() -> void:
 	phone.free()
 	await start()
 	assert(phone.token != "" and phone.gear.visible and not phone.pair.visible)
-	assert(near(phone.settings.gain("music"), 0.9) and near(phone.settings.gain("effects"), 0.3) and near(phone.voice.level, 0.5))
+	assert(near(phone.settings.gain("music"), 0.9) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.5))
 	phone.open_settings()
 	await frames()
 	assert(panel.link.text == "Looking for your Mac…")
@@ -255,7 +244,7 @@ func run() -> void:
 	await frames()
 	assert(phone.token == "" and phone.state == "" and panel.link.text == "Not paired yet" and not panel.forget.visible)
 	for end in ["", ".flight", ".sound"]: assert(not FileAccess.file_exists(phone.cache + end))
-	assert(phone.settings.own.is_empty() and near(phone.settings.gain("music"), 0.4) and phone.voice.level == 1.0)
+	assert(phone.settings.own.is_empty() and near(phone.settings.gain("music"), 0.4) and phone.voice.level == 0.0)
 	panel.close()
 	assert(not FileAccess.file_exists(phone.cache + ".sound"))
 

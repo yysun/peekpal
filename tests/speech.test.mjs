@@ -42,31 +42,42 @@ func run():
 	var host = preload("res://common/host.gd").new()
 	root.add_child(host)
 	var k = host.speech.kokoro
+	assert(host.speech.muted and not k.on)
+	host.screen.open()
+	assert(not host.screen.keys.get_children().any(func(l): return l.text in ["V", "M"]))
+	assert(host.screen.tabs[host.screen.PAGES.find("Voice")].visible)
+	assert(host.screen.voice_playback[false].button_pressed)
+	for row in [host.screen.sound_playback, host.screen.voice_playback]:
+		assert(row[true].get_parent().get_index() == 0)
+		assert(row[true].get_parent().get_child(0).text == "Play on this Mac")
+	host.screen.show_page(host.screen.PAGES.find("Voice"))
+	var volume = host.screen.sliders.voice
+	assert(not volume.editable and volume.get_parent().modulate.a < 1)
+	assert(not host.screen.speakers.kokoro.disabled and not host.screen.speakers.qwen.disabled)
+	assert(not host.screen.installed.en.disabled and not host.screen.installed.zh.disabled)
+	assert(host.screen.reset.visible and not host.screen.reset.disabled and host.screen.sliders.main.editable)
+	host.speech.speak("Unheard.", true)
+	host.speech.sample("en")
+	assert(not k.on and not host.speech.qwen.on)
+	host.screen.voice_playback[true].pressed.emit()
+	volume.value = 0
+	host.speech.speak("Zero volume.", true)
+	assert(not k.on and not host.speech.listening())
+	volume.value = 40
+	host.screen.voice_playback[false].pressed.emit()
+	host.screen.voice_playback[true].pressed.emit()
+	assert(volume.editable and volume.get_parent().modulate.a == 1 and volume.value == 40)
+	host.screen.close()
 	var key = InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_V
-	assert(not host.speech.enabled)
-	assert(host.screen.keys.get_children().any(func(l): return l.text == "V"))
-	host.screen.open()
-	assert(host.screen.PAGES.find("Voice") == host.screen.PAGES.find("Headlines") + 1)
-	assert(host.screen.tabs[host.screen.PAGES.find("Voice")].visible and host.screen.read_aloud.visible and host.screen.voice[false].button_pressed)
-	host.screen.voice[true].pressed.emit()
-	assert(host.speech.enabled and host.screen.voice[true].button_pressed)
-	host.screen.voice[false].pressed.emit()
-	assert(not host.speech.enabled)
-	host.screen.sliders.voice.value = 40
-	host.screen.close()
-	host._unhandled_key_input(key)
-	assert(host.speech.enabled and host.screen.notice.text == "Reading headlines aloud")
-	host._unhandled_key_input(key)
-	assert(not host.speech.enabled and host.screen.notice.text == "Reading off")
-	host._unhandled_key_input(key)
-	assert(host.speech.enabled)
+	root.push_input(key, true)
+	assert(host.speech.listening() and not k.on)
 	host.narrator.model = "fixture"
 	host.ask("private message")
 	host.narrator.story.headline = "restored"
 	host.narrator.changed.emit()
-	assert(k.saying == 0 and k.on and not host.speech.qwen.on)
+	assert(k.saying == 0 and not k.on and not host.speech.qwen.on)
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
 	host.narrator.story.headline = "Codex 发现了一个 API 兼容性问题。"
 	host.narrator.changed.emit()
@@ -84,12 +95,11 @@ func run():
 	host.settings.write("voice", 70)
 	assert(is_equal_approx(k.volume_linear, 0.7))
 	await until(func(): return k.sound.size() == 96000)
-	host._unhandled_key_input(key)
-	assert(k.playing and k.fade.is_running())
-	assert(not host.speech.enabled)
+	host.screen.voice_playback[false].pressed.emit()
+	assert(not host.speech.listening() and not k.on)
 	await create_timer(0.2).timeout
 	assert(not k.playing and not k.on)
-	host._unhandled_key_input(key)
+	host.screen.voice_playback[true].pressed.emit()
 	var replay = host.replay
 	host.client.up = true
 	replay.waiting = true
@@ -115,7 +125,7 @@ func run():
 	var fake = FakeSystem.new()
 	s.tts = fake
 	s.configure(host.client)
-	assert(s.enabled and s.engine() == "kokoro")
+	assert(s.listening() and s.engine() == "kokoro")
 	host.screen.open()
 	assert(host.screen.speakers.kokoro.button_pressed and not host.screen.speakers.system.disabled and not host.screen.no_kokoro.visible)
 	host.screen.show_page(host.screen.PAGES.find("Voice"))
@@ -136,18 +146,16 @@ func run():
 	assert(not s.busy())
 	s.speak("没有声音。")
 	assert(not s.busy() and fake.said.size() == 2)
-	# Pick an installed voice and hear it, also while reading is off. A removed one gives way to the best.
+	# Pick an installed voice and hear it. A removed one gives way to the best.
 	host.screen.open()
 	var menu = host.screen.installed.en
 	assert(range(menu.item_count).map(menu.get_item_text) == ["Automatic (Samantha)", "Samantha (en-US)", "Daniel (en-GB)", "Eddy (en-US)"])
 	assert(menu.selected == 0 and host.screen.installed.zh.disabled)
-	host.set_voice(false)
 	menu.item_selected.emit(2)
 	assert(fake.said[2] == [s.SAMPLES.en, "voice gb", 70, 3])
 	host.screen.sync()
 	assert(menu.selected == 2)
 	host.screen.close()
-	host.set_voice(true)
 	s.speak("Picked.")
 	assert(fake.said[3][1] == "voice gb")
 	host.settings.write("voice_en", "gone")
@@ -207,18 +215,14 @@ func run():
 	await until(func(): return q.started)
 	assert(is_equal_approx(q.volume_linear, 0.7))
 	host.settings.write("voice_muted", true)
-	assert(q.volume_linear == 0.0 and q.playing and not s.busy())
-	host.message = ""
-	host.footer()
-	assert(host.view.foot.text.contains("Voice off on this Mac"))
+	assert(not q.on and q.saying == 0 and not s.busy())
 	host.settings.write("voice_muted", false)
-	assert(is_equal_approx(q.volume_linear, 0.7) and s.busy() and host.settings.read("muted"))
+	assert(not q.on and not s.busy() and host.settings.read("muted"))
 	host.settings.write("voice_muted", true)
-	await until(func(): return q.saying == 0)
 	# Nobody hears it, so nothing is made: live, in a replay or as a sample. A phone changes that for a live line only.
 	s.speak("Unheard.", true)
 	assert(q.saying == 0)
-	s.elsewhere = func(): return true
+	s.elsewhere = func(_text): return true
 	s.speak("Unheard replay.")
 	s.sample("en")
 	assert(q.saying == 0)
@@ -227,7 +231,7 @@ func run():
 	await until(func(): return q.playing)
 	assert(q.volume_linear == 0.0)
 	await until(func(): return q.saying == 0)
-	s.elsewhere = func(): return false
+	s.elsewhere = func(_text): return false
 	host.settings.write("voice_muted", false)
 	host.settings.set_muted(false)
 	# A server that dies after half a line: the next one reads it from the beginning.
@@ -256,10 +260,10 @@ func run():
 	assert(q.troubles == 0)
 	# On and off without a line is no trouble either.
 	for i in 4:
-		host.set_voice(false)
+		host.settings.write("voice_muted",true)
 		assert(not q.on)
-		host.set_voice(true)
-	await until(func(): return q.loaded)
+		host.settings.write("voice_muted",false)
+		assert(not q.on)
 	assert(q.available and q.troubles == 0)
 	# A voice that loads, but dies at every line, gives way.
 	s.speak("Die.")
@@ -273,17 +277,21 @@ func run():
 	q.spent = 91.0
 	await until(func(): return not q.available)
 	assert(not s.busy() and s.engine() == "system")
-	# Every voice has its own setting. A sample while reading is off leaves no server behind.
+	# Every voice has its own setting. Samples follow local demand.
 	q.available = true
 	s._process(0.0)
-	host.set_voice(false)
+	host.settings.write("voice_muted",true)
 	host.screen.open()
 	host.screen.show_page(host.screen.PAGES.find("Voice"))
 	host.screen.installed.zh.item_selected.emit(3)
-	assert(host.settings.read("qwen_zh") == "serena")
+	assert(host.settings.read("qwen_zh") == "serena" and not q.on)
+	host.screen.voice_playback[true].pressed.emit()
+	host.screen.installed.zh.item_selected.emit(3)
 	host.settings.write("qwen_zh", "nobody")
 	assert(q.on and q.saying > 0)
-	await until(func(): return not q.on)
+	await until(func(): return q.complete)
+	host.screen.voice_playback[false].pressed.emit()
+	assert(not q.on)
 	assert(host.settings.read("qwen_en") == "ryan" and host.settings.read("kokoro_zh") == "zf_001")
 	host.screen.speakers.kokoro.pressed.emit()
 	assert(s.key("en") == "voice_en") # Kokoro is missing here, so the system reads.
@@ -301,6 +309,19 @@ func run():
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
     {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  assert.equal(readFileSync(join(home, 'qwen'), 'utf8').replace(/^(start\n)+/gm, 'start\n').replace(/start\n(?=zh serena)/, ''), 'start\nen Endless.\nzh 你好。\nen Early.\nen Paused.\nen Replaced by 12\nen Replaced by 0\nen Muted halfway.\nen For the phone.\nen Half.\nstart\nen Half.\nen Last.\nstart\nen Fine.\nen Broken.\nen Broken.\nen Good.\nen Die.\nstart\nen Die.\nstart\nen Die.\nstart\nen Endless.\nzh serena 标题读出来是这样的。\n')
+  assert.doesNotMatch(run.stderr, /SCRIPT ERROR/ )
+  // A mute can release the last connection long enough for the idle server to exit.
+  // Check every utterance and require a restart after each simulated crash.
+  const qwen = readFileSync(join(home, 'qwen'), 'utf8').trim().split('\n')
+  assert.equal(qwen[0], 'start')
+  assert.deepEqual(qwen.filter(row => row !== 'start'), [
+    'en Endless.', 'zh 你好。', 'en Early.', 'en Paused.', 'en Replaced by 12', 'en Replaced by 0',
+    'en Muted halfway.', 'en For the phone.', 'en Half.', 'en Half.', 'en Last.', 'en Fine.',
+    'en Broken.', 'en Broken.', 'en Good.', 'en Die.', 'en Die.', 'en Die.', 'en Endless.',
+    'zh serena 标题读出来是这样的。'
+  ])
+  for (const [i, row] of qwen.entries()) {
+    if (i === qwen.indexOf('en Half.') || row === 'en Last.' || row === 'en Die.') assert.equal(qwen[i + 1], 'start')
+  }
   assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
 })

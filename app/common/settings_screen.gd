@@ -9,9 +9,8 @@ const YOURS := {"on":"Your words show above the plane or ship, and as the headli
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
 const PLANE := [["Click a plane", "Follow it, with a solo stunt. Click again to chain"], ["Double-click sky", "Show the Git changes balloon"], ["Space", "Group stunt"], ["Q", "Airshow, again to stop"], ["H", "Fly home, again to move on"], ["I", "Toggle flight instruments"], ["P", "Toggle photo mode"]]
-const SOUND := [["M", "Mute"], ["−  +", "Main volume"]]
+const SOUND := [["−  +", "Main volume"]]
 const REPLAY := [["1  2  3", "Replay the last hour, day or week"], ["Space", "Pause or play the replay"], ["Escape", "Settings, or leave a replay"]]
-const VOICE := [["V", "Read headlines aloud, again to stop"]]
 var host: Node
 var gear := Button.new()
 var cover := ColorRect.new()
@@ -25,9 +24,8 @@ var region := "All"
 var regions := {}
 var sliders := {}
 var amounts := {}
-var plays := {} # Four switches by the name of their setting, which says the opposite: muted.
-var silent: Label
-var voice := {}
+var sound_playback := {}
+var voice_playback := {}
 var speakers := {}
 var no_kokoro: Label
 var heavy: Label
@@ -39,7 +37,6 @@ var events := {}
 var headline_source := preload("res://common/model_picker.gd").new()
 var languages := {}
 var languages_text: Label
-var read_aloud := VBoxContainer.new()
 var launched: Label
 var keys := GridContainer.new()
 var relay_url := LineEdit.new()
@@ -356,7 +353,7 @@ func choices(page: Control, title: String, options: Array, chosen: Callable) -> 
 		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; b.pressed.connect(func(): chosen.call(one[0])); row.add_child(b); made[one[0]] = b
 	return made
 
-# What the headlines say and whether they are read. How they sound is on the Voice page.
+# The source controls summaries. Playback is on the Voice page.
 func build_headlines(page: Control) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
 	var name_it := text("Headline source", 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
@@ -367,9 +364,6 @@ func build_headlines(page: Control) -> void:
 	page.add_child(text("Show the original messages or choose a local Ollama model to summarize them. This choice applies to this project.", 22, QUIET))
 	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], func(value): host.settings.write("headline_language", value); sync())
 	languages_text = text("", 22, QUIET); page.add_child(languages_text)
-	read_aloud.add_theme_constant_override("separation", 18); page.add_child(read_aloud)
-	voice = choices(read_aloud, "Read aloud", [[true, "On"], [false, "Off"]], func(on): host.set_voice(on); sync())
-	read_aloud.add_child(text("Reads new headlines in every view, also in a replay. It holds for this project, and V does the same. The Voice page sets how it sounds.", 22, QUIET))
 
 func build_messages(page: Control) -> void:
 	var switch := [[true, "On"], [false, "Off"]]
@@ -384,28 +378,18 @@ func build_messages(page: Control) -> void:
 	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
 
 func build_sound(page: Control) -> void:
-	page.add_child(text("Music plays in all live views. Engine, wind and short cues play in Plane.", 24, QUIET))
+	sound_playback = choices(page, "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.set_muted(not on); sync())
 	slider(page, "main", "Main"); slider(page, "music", "Music"); slider(page, "effects", "Sound effects")
-	play_row(page, "muted", "phone_muted")
-
-# One switch for each device, lit where it is heard. That of the iPhone shows once one is paired.
-func play_row(page: Control, mac: String, phone: String) -> void:
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
-	var name_it := text("Play on", 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
-	for one in [[mac, "This Mac"], [phone, "iPhone"]]:
-		var b := Button.new(); b.text = one[1]; b.toggle_mode = true; row.add_child(b); plays[one[0]] = b
-		b.toggled.connect(func(on):
-			if one[0] == "muted": host.settings.set_muted(not on)
-			elif one[0] == "phone_muted": host.settings.set_phone_muted(not on)
-			else: host.settings.write(one[0], not on)
-			sync())
+	page.add_child(text("Music plays in all live views. Engine, wind and short cues play in Plane.", 24, QUIET))
 
 # The tab shows only where something can read aloud.
 func build_voice(page: Control) -> void:
-	page.add_child(text("How headlines sound when they are read aloud, in every project.", 24, QUIET))
+	voice_playback = choices(page, "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.write("voice_muted", not on); sync())
+	slider(page, "voice", "Volume")
+	page.add_child(text("Voice choices apply to all projects. Samples play only on this Mac.", 24, QUIET))
 	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
 	no_kokoro = text("Kokoro is not installed, so the system voice reads. Kokoro sounds more natural and needs a separate setup on macOS.", 22, AMBER); page.add_child(no_kokoro)
-	heavy = text("Qwen stays loaded while reading is on and uses several GB of memory. After you turn it on, the first headline can take a while.", 22, AMBER); page.add_child(heavy)
+	heavy = text("Qwen uses several GB of memory. The first headline can take a while as the voice loads.", 22, AMBER); page.add_child(heavy)
 	for one in [["en", "English"], ["zh", "Mandarin"]]:
 		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
 		var name_it := text(one[1], 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
@@ -414,14 +398,11 @@ func build_voice(page: Control) -> void:
 			host.settings.write(host.speech.key(one[0]), menu.get_item_metadata(index))
 			host.speech.sample(one[0]))
 		installed[one[0]] = menu
-	slider(page, "voice", "Volume")
-	play_row(page, "voice_muted", "phone_voice_muted")
-	silent = text("", 22, AMBER); page.add_child(silent)
-	page.add_child(text("The system voice takes a new volume from the next headline. The Sound page does not change the voice.", 22, QUIET))
+	page.add_child(text("Each viewer controls its own playback. Kokoro and Qwen can read live headlines for a listening phone or browser even when this Mac is silent.", 22, QUIET))
 
 func slider(page: Control, key: String, title: String) -> void:
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); page.add_child(row)
-	var name_it := text(title, 26, Color.WHITE); name_it.custom_minimum_size.x = 200; row.add_child(name_it)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
+	var name_it := text(title, 26, Color.WHITE); name_it.custom_minimum_size.x = 260; row.add_child(name_it)
 	var s := HSlider.new(); s.max_value = 100; s.step = 10; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.custom_minimum_size.y = 40; row.add_child(s)
 	s.value_changed.connect(func(value):
 		if key == "main": host.settings.set_main(int(value))
@@ -433,7 +414,7 @@ func slider(page: Control, key: String, title: String) -> void:
 
 # Asked for only when the list shows, as the first answer takes a moment.
 func fill_voices() -> void:
-	if host.speech.choice == null or not pages[PAGES.find("Voice")].visible: return
+	if host.speech.engine() == "" or not pages[PAGES.find("Voice")].visible: return
 	for language in installed:
 		var menu: OptionButton = installed[language]
 		var key: String = host.speech.key(language)
@@ -459,7 +440,6 @@ func fill_keys() -> void:
 	rows += SOUND
 	if host.selected == "voyage": rows += CAMERA
 	if host.selected == "plane": rows += CAMERA.slice(0, 2) + [["R", CAMERA[2][1]]] # A double click there is for Git.
-	if host.speech.choice: rows += VOICE
 	for row in rows + REPLAY:
 		var key := text(row[0], 26, AMBER); key.custom_minimum_size.x = 250; keys.add_child(key)
 		var does := text(row[1], 26, Color.WHITE); does.custom_minimum_size.x = 500; keys.add_child(does)
@@ -540,20 +520,24 @@ func sync() -> void:
 	yours_text.text = YOURS[mine]; launched.visible = fixed
 	for b in yours.values() + labels.values(): lock(b, fixed)
 	now.text = home_text()
-	for key in sliders: sliders[key].set_value_no_signal(host.settings.read(key)); amounts[key].text = "%d%%" % host.settings.read(key)
-	for key in plays: plays[key].set_pressed_no_signal(not host.settings.read(key))
-	if host.settings.read("main") == 0: plays.phone_muted.set_pressed_no_signal(false)
-	var phone: bool = host.iphone != null and host.iphone.share.verifier != ""
-	plays.phone_muted.visible = phone; plays.phone_voice_muted.visible = phone; lock(plays.phone_voice_muted, host.speech.engine() == "system")
-	var notes := []
-	if host.settings.read("voice_muted"): notes.append("The voice is off on this Mac, so you hear no samples either.")
-	if phone and host.speech.engine() == "system": notes.append("The iPhone reads with Kokoro or Qwen only.")
-	silent.text = " ".join(notes); silent.visible = not notes.is_empty()
+	mark(sound_playback, not host.settings.read("muted"))
+	mark(voice_playback, not host.settings.read("voice_muted"))
+	for key in sliders:
+		var control: HSlider = sliders[key]
+		var playback := voice_playback if key == "voice" else sound_playback
+		var on: bool = playback[true].button_pressed
+		var level: int = host.settings.read(key)
+		control.set_value_no_signal(level)
+		amounts[key].text = "%d%%" % level
+		# Lowering Main to zero turns playback off. Keep On reachable from the keyboard.
+		if not on and control.has_focus(): playback[true].grab_focus()
+		control.editable = on
+		control.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
+		control.get_parent().modulate.a = 1.0 if on else 0.5
 	var model: String = host.narrator.model
 	for b in languages.values(): lock(b, model == "")
 	languages_text.text = "Agent messages keep their original language." if model == "" else "Automatic follows the language of your messages. A change starts with the next update, in every project. An agent’s question stays as it was asked."
-	var reads: bool = host.speech.choice != null
-	tabs[PAGES.find("Voice")].visible = reads; read_aloud.visible = reads; mark(voice, host.speech.enabled)
+	tabs[PAGES.find("Voice")].visible = host.speech.engine() != ""
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
 	heavy.visible = host.speech.engine() == "qwen"; lock(speakers.qwen, not host.speech.qwen.available)
 	lock(speakers.kokoro, not host.speech.kokoro.available); lock(speakers.system, not host.speech.system)
@@ -598,9 +582,6 @@ func _process(d: float) -> void:
 func sound_key(e: InputEventKey) -> bool:
 	if not e.pressed or e.ctrl_pressed or e.meta_pressed or e.alt_pressed: return false
 	match e.keycode:
-		KEY_M:
-			if e.echo: return true
-			host.settings.set_muted(not host.settings.read("muted"))
 		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
 			host.settings.set_main(host.settings.read("main") + 10)
 		KEY_MINUS, KEY_KP_SUBTRACT:

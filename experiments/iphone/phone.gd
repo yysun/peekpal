@@ -32,6 +32,8 @@ var gauges := Button.new() # The flight instruments.
 var warning := ConfirmationDialog.new()
 var candidate := ""
 var approved := false
+var can_request_voice := false
+var requested_voice := false
 var can_count := false # The Mac answers "changes".
 var peek := 0 # Until then the buttons show, after a tap.
 var cache := ""
@@ -166,6 +168,7 @@ func _ready() -> void:
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
 	panel.settings = settings
+	set_voice_level()
 	panel.changed.connect(set_voice_level)
 	panel.closed.connect(save_sound)
 	layer.add_child(panel)
@@ -202,8 +205,7 @@ func restore() -> void:
 			view.foot.text = "Reconnecting to paired Mac…"
 			forget.show()
 
-# Disposable local preferences. Never rewrite the credential on slider changes.
-const MIX := ["main", "music", "effects", "muted"]
+# Only the home city follows the pairing. Ignore old Mac levels in this cache.
 
 func restore_flight() -> void:
 	if not FileAccess.file_exists(cache + ".flight"): return
@@ -212,16 +214,12 @@ func restore_flight() -> void:
 	var saved = JSON.parse_string(file.get_as_text())
 	if not saved is Dictionary or saved.get("pair") != token.sha256_text(): return
 	if saved.get("home") != [] and not view.city.valid(saved.get("home")): return
-	for key in MIX:
-		if not settings.valid_value(key, saved.get(key)): return
 	view.city.given = saved.home
 	view.city.reset()
-	for key in MIX: settings.chosen[key] = saved[key]
 
 func save_flight() -> void:
 	if cache == "" or token == "" or not FileAccess.file_exists(cache): return
 	var saved := {"pair":token.sha256_text(), "home":view.city.given}
-	for key in MIX: saved[key] = settings.read(key)
 	var file := FileAccess.open(cache + ".flight", FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(saved))
 
@@ -232,7 +230,7 @@ func restore_sound() -> void:
 	if file == null or file.get_length() > 2048: return
 	var saved = JSON.parse_string(file.get_as_text())
 	if saved is Dictionary:
-		for part in settings.PARTS: if saved.has(part): settings.keep(part, saved[part])
+		for part in settings.LEVELS: if saved.has(part): settings.keep(part, saved[part])
 	set_voice_level()
 
 func save_sound() -> void:
@@ -243,6 +241,8 @@ func save_sound() -> void:
 
 func set_voice_level() -> void:
 	voice.set_level(settings.gain("voice"))
+	if voice.level == 0.0 and voice.opened: voice.silence()
+	check_mix_at = Time.get_ticks_msec() + 2200
 
 func open_settings() -> void:
 	flight_controls.cancel()
@@ -376,7 +376,6 @@ func forget_mac() -> void:
 	if view.homing: view.fly_home()
 	view.city.given = []
 	view.city.reset()
-	settings.chosen.clear()
 	settings.own.clear()
 	set_voice_level()
 	token = ""
@@ -400,6 +399,9 @@ func cancel_lookup() -> void:
 	query = -1
 
 func lost() -> void:
+	can_count = false
+	can_request_voice = false
+	requested_voice = false
 	if state != "": clear_activity()
 	# A failed socket must not restart a pending lookup for a changed address.
 	if suspended or token == "": cancel_lookup()
@@ -435,7 +437,7 @@ func connect_pinned(now: int) -> void:
 	socket = WebSocketPeer.new()
 	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.SITES_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.LOCAL_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
 	if probe == null:
@@ -549,6 +551,12 @@ func _process(dt: float) -> void:
 		socket.send_text("pair3" if token == "" else token)
 		sent = true
 		ping = now + 2000
+	# Older Macs close the connection on unknown commands. Wait for their capability flag.
+	if can_request_voice and requested_voice != (voice.level > 0.0):
+		requested_voice = voice.level > 0.0
+		if socket.send_text("voice.on" if requested_voice else "voice.off") != OK:
+			lost()
+			return
 	if state != "" and now >= ping:
 		socket.send_text("ping")
 		ping = now + 2000
@@ -596,10 +604,15 @@ func _process(dt: float) -> void:
 				lost()
 				return
 			continue
+		if state != "" and packet.begins_with("home "):
+			apply_home(JSON.parse_string(packet.substr(5)))
+			continue
 		if state != "" and packet.begins_with("audio "):
-			if not apply_audio(JSON.parse_string(packet.substr(6))):
-				lost()
-				return
+			# Older Macs bundled the city and Git support with their audio settings.
+			var legacy = JSON.parse_string(packet.substr(6))
+			if legacy is Dictionary:
+				apply_home(legacy.get("home"))
+				can_count = legacy.get("changes") == true
 			continue
 		if state != "" and packet.begins_with("voice."):
 			if packet == "voice.stop": voice.silence()
@@ -607,7 +620,7 @@ func _process(dt: float) -> void:
 			elif int(packet.substr(12)) not in range(8000,48001):
 				lost()
 				return
-			elif state == "watching": voice.begin(int(packet.substr(12)))
+			elif state == "watching" and voice.level > 0.0: voice.begin(int(packet.substr(12)))
 			continue
 		if packet.begins_with("display ") and state != "":
 			var flags = JSON.parse_string(packet.substr(8))
@@ -630,12 +643,18 @@ func _process(dt: float) -> void:
 		if packet == "reset":
 			clear_activity()
 			continue
+		# Older Macs disconnect on unfamiliar commands. Only send requests after the new greeting.
+		if state == "" and packet.begins_with("ready "):
+			can_count = true
+			can_request_voice = true
+			packet = packet.substr(6)
 		if packet in ["watching","mixed","unavailable","waiting"]:
 			if state == "":
 				cancel_lookup()
 				remote.stop()
 				last_ip = ip
 				socket.send_text("mirror1")
+				check_mix_at = now + 2200
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
 			state = packet
 			if state != "watching":
@@ -680,26 +699,12 @@ func worked(app: String) -> void:
 	var file := FileAccess.open(AGENT,FileAccess.WRITE)
 	if file: file.store_string(app)
 
-func apply_audio(levels) -> bool:
-	if not levels is Dictionary or not levels.get("enabled") is bool: return false
-	var mix := {}
-	for key in ["main","music","effects","muted","voice"]:
-		if not settings.valid_value(key,levels.get(key)): return false
-		mix[key] = levels[key]
-	# iOS does not tell the time zone, so home comes from the Mac. An older one sends none.
-	var home: Array = levels.home if view.city.valid(levels.get("home")) else []
-	var moved: bool = home != view.city.given
-	var changed := moved or not settings.chosen.has("main")
-	for key in MIX:
-		if settings.read(key) != mix[key]: changed = true
+func apply_home(home) -> void:
+	if home != [] and not view.city.valid(home): return
+	if home == view.city.given: return
 	view.city.given = home
-	settings.chosen = mix
-	if changed: save_flight()
-	can_count = levels.get("changes") == true
-	if moved: view.city.reset()
-	check_mix_at = Time.get_ticks_msec() + 2200
-	set_voice_level()
-	return true
+	view.city.reset()
+	save_flight()
 
 func clear_activity() -> void:
 	voice.silence()
@@ -734,7 +739,7 @@ func drawn() -> void:
 				"music":view.music.playing,"engine":view.engine.playing,
 				"music_gain":view.music.volume_linear,"engine_gain":view.engine.volume_linear,
 				"peak_db":AudioServer.get_bus_peak_volume_left_db(0,0),
-				"driver":AudioServer.get_driver_name(),"muted":settings.read("muted")}))
+				"driver":AudioServer.get_driver_name()}))
 	for id in acks: socket.send_text(id)
 	acks.clear()
 	if started <= 0: return

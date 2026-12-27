@@ -59,7 +59,7 @@ func connect_phone() -> void:
 	phone.token = "a".repeat(64)
 	phone.pem = mac.pem
 	phone.retry = 0
-	await until(func(): return mac.audio and phone.state == "watching")
+	await until(func(): return mac.mirror and phone.state == "watching")
 
 func touch(at: Vector2) -> void:
 	for down in [true, false]:
@@ -189,7 +189,6 @@ func run() -> void:
 	speech = load("res://common/speech.gd").new()
 	root.add_child(speech)
 	speech.configure(reader)
-	if not speech.enabled: speech.toggle()
 	speech.kokoro.line_sound.connect(func(bytes): heard.append_array(bytes))
 	mac.key = mac.crypto.generate_rsa(2048)
 	mac.cert = mac.crypto.generate_self_signed_certificate(mac.key, "CN=peekpal.local,O=PeekPal,C=CA")
@@ -198,6 +197,8 @@ func run() -> void:
 	mac.attach(reader)
 	assert(mac.enabled and mac.problem == "")
 	assert(mac.server.is_listening(), "Saved sharing must start before the first history scan")
+	# Previous versions saved per-phone mutes. Playback now belongs to the viewer.
+	settings.chosen.merge({"phone_muted":true, "phone_voice_muted":true})
 	mac.bind_audio(settings, speech)
 	root.add_child(mac)
 	mac.status("watching", 1)
@@ -233,12 +234,12 @@ func run() -> void:
 	if OS.get_environment("OLD_PHONE") != "":
 		say("Nothing for an old phone.")
 		await until(func(): return speech.kokoro.complete)
-		assert(mac.audio and not mac.voice and mac.waiting.is_empty() and not mac.line_sent)
+		assert(not mac.local_controls and mac.waiting.is_empty() and not mac.line_sent)
 		await until(func(): return not phone.view.live.heads.is_empty())
 		assert(phone.state == "watching" and not phone.voice.opened and phone.project_name == "")
 		quit()
 		return
-	assert(mac.voice)
+	assert(mac.local_controls and phone.can_request_voice)
 	await until(func(): return phone.view.act.status.text == "peekpal")
 	assert(phone.project_name == "peekpal" and phone.view.act.status.material.get_shader_parameter("sweep") == 1.0)
 
@@ -547,6 +548,24 @@ func run() -> void:
 	assert(cues == ["whoosh", "whoosh"])
 	phone.view.heard.disconnect(hear)
 
+	# Merely pairing does not request speech, even with a fully capable viewer.
+	speech.set_muted(true)
+	assert(not mac.listening and phone.voice.level == 0.0)
+	say("Nobody listening.")
+	assert(not speech.kokoro.on and not mac.line_sent)
+	phone.panel.sync()
+	phone.panel.sliders.voice.value = 100
+	await until(func(): return mac.listening)
+	say("Long phone only.")
+	await until(func(): return phone.voice.started)
+	assert(speech.kokoro.volume_linear == 0.0)
+	phone.panel.sliders.voice.value = 0
+	await until(func(): return not mac.listening and not speech.kokoro.on and not phone.voice.opened)
+	assert(mac.waiting.is_empty() and not mac.line_open)
+	phone.panel.sliders.voice.value = 100
+	await until(func(): return mac.listening)
+	assert(not speech.kokoro.on)
+	speech.set_muted(false)
 	# The same sound on both, at about the same time.
 	say("One line.")
 	await until(func(): return speech.kokoro.started)
@@ -576,26 +595,35 @@ func run() -> void:
 	speech.cancel()
 	await until(func(): return not phone.voice.opened)
 
-	# Four mutes. Those of the voice go on halfway, and touch neither the other device nor the sound.
+	# Local volume and mutes on either end leave the other viewer alone.
 	speech.set_muted(true)
-	assert(speech.heard(true) and not speech.heard(false))
 	say("Long and muted.")
 	await until(func(): return phone.voice.started and speech.kokoro.started)
 	assert(speech.kokoro.volume_linear == 0.0 and phone.voice.volume_linear == 1.0 and phone.settings.gain("music") > 0.0)
-	settings.write("phone_voice_muted", true)
-	await until(func(): return phone.voice.volume_linear == 0.0)
-	assert(phone.voice.playing and phone.settings.gain("music") > 0.0 and not speech.heard(true))
-	settings.write("phone_voice_muted", false)
-	settings.write("phone_muted", true)
-	await until(func(): return phone.settings.gain("music") == 0.0)
-	await until(func(): return bar.live.visible and not bar.track.visible and phone.view.foot.text == phone.view.flight_note())
-	assert(phone.voice.volume_linear == 1.0 and phone.voice.playing and settings.gain("music") > 0.0)
-	settings.write("phone_muted", false)
-	settings.set_muted(true)
-	await create_timer(0.3).timeout
-	assert(phone.settings.gain("music") > 0.0 and phone.voice.volume_linear == 1.0)
-	settings.set_muted(false)
 	speech.set_muted(false)
+	phone.panel.sync()
+	phone.panel.sliders.voice.value = 0
+	assert(phone.voice.volume_linear == 0.0 and speech.kokoro.volume_linear == 1.0)
+	await until(func(): return not mac.listening and not phone.voice.opened)
+	assert(speech.kokoro.playing and phone.settings.gain("music") > 0.0)
+	phone.panel.sliders.voice.value = 50
+	await until(func(): return mac.listening)
+	say("Long after opting back in.")
+	await until(func(): return phone.voice.started)
+	phone.panel.sliders.music.value = 0
+	await until(func(): return bar.live.visible and not bar.track.visible)
+	assert(is_equal_approx(phone.voice.volume_linear, 0.5) and phone.voice.playing and settings.gain("music") > 0.0)
+	phone.panel.sliders.music.value = 40
+	settings.set_main(0)
+	settings.write("voice", 0)
+	# Even an old Mac's bundled audio packet cannot overwrite any local level.
+	var legacy := {"enabled":false, "main":0, "music":0, "effects":0, "voice":0, "muted":true, "changes":true}
+	mac.socket.send_text("audio " + JSON.stringify(legacy))
+	await create_timer(0.3).timeout
+	assert(is_equal_approx(phone.settings.gain("music"), 0.4) and is_equal_approx(phone.voice.volume_linear, 0.5))
+	assert(is_equal_approx(phone.settings.gain("effects"), 0.4) and mac.listening)
+	settings.set_main(40)
+	settings.write("voice", 100)
 	speech.cancel()
 	await until(func(): return not phone.voice.opened)
 
@@ -625,10 +653,13 @@ func run() -> void:
 	await create_timer(0.2).timeout
 	say("Long and cut off.")
 	await until(func(): return phone.voice.started)
+	speech.set_muted(true)
 	phone.lost()
-	await until(func(): return not mac.paired)
-	assert(not phone.voice.opened and mac.waiting.is_empty() and not mac.line_open)
+	await until(func(): return not mac.paired and not speech.kokoro.on)
+	assert(not mac.listening and not phone.voice.opened and mac.waiting.is_empty() and not mac.line_open)
 	await connect_phone()
+	await until(func(): return mac.listening)
+	speech.set_muted(false)
 	await create_timer(0.5).timeout
 	assert(not phone.voice.opened and phone.voice.sound.is_empty())
 	say("Fresh line.")
@@ -661,13 +692,19 @@ func run() -> void:
 	quit()
 
 func offline_flight() -> void:
-	settings.write("city", "Montreal, Canada")
+	settings.write("city", "Toronto, Canada")
 	settings.write("home", "city")
 	settings.write("music", 65)
 	await connect_phone()
 	phone.cache = reader.store_home.path_join("phone.json")
 	assert(phone.save_pair())
-	await until(func(): return phone.settings.read("music") == 65 and phone.view.city.given.size() == 3)
+	await until(func(): return phone.view.city.given == ["Toronto", 43.6, -79.4])
+	# A city update after pairing saves the offline flight. Mac volume changes no longer do.
+	settings.write("city", "Montreal, Canada")
+	await until(func(): return phone.view.city.given == ["Montreal", 45.5, -73.6])
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(phone.cache + ".flight"))
+	assert(saved.size() == 2 and saved.has("pair") and saved.has("home"))
+	assert(is_equal_approx(phone.settings.gain("music"), 0.4))
 	phone.peek = Time.get_ticks_msec() + 5000
 	await until(func(): return phone.go_home.visible and not phone.go_home.disabled)
 	phone.lost()
@@ -680,7 +717,8 @@ func offline_flight() -> void:
 	assert(phone.view.homing and phone.view.city.label == "Montreal" and phone.view.music.volume_linear > 0)
 	touch(phone.go_home.get_global_rect().get_center())
 	assert(not phone.view.homing)
-	settings.write("phone_muted", true)
+	phone.panel.sliders.music.value = 0
+	phone.save_sound()
 	await until(func(): return phone.state == "watching" and phone.settings.gain("music") == 0)
 	var path: String = phone.cache
 	phone.lost()
@@ -689,19 +727,20 @@ func offline_flight() -> void:
 	phone.retry = Time.get_ticks_msec() + 60000
 	root.add_child(phone)
 	phone.cache = path
+	phone.restore_sound()
 	phone.restore()
-	assert(phone.view.city.given[0] == "Montreal" and phone.settings.read("music") == 65)
-	assert(phone.settings.read("muted"))
+	assert(phone.view.city.given[0] == "Montreal")
+	assert(phone.settings.gain("music") == 0 and is_equal_approx(phone.settings.gain("effects"), 0.4))
 	phone.view.city.given = []
 	phone.token = "b".repeat(64)
 	phone.restore_flight()
 	assert(phone.view.city.given.is_empty())
 	phone.restore()
 	var file := FileAccess.open(path + ".flight", FileAccess.WRITE)
-	file.store_string(JSON.stringify({"pair":phone.token.sha256_text(),"home":["Bad",100,0],"muted":false}))
+	file.store_string(JSON.stringify({"pair":phone.token.sha256_text(),"home":["Bad",100,0],"muted":true}))
 	file.close()
 	phone.restore_flight()
-	assert(phone.settings.read("muted") and phone.view.city.given[0] == "Montreal")
+	assert(is_equal_approx(phone.settings.gain("effects"), 0.4) and phone.view.city.given[0] == "Montreal")
 	phone.forget_mac()
 	assert(phone.token == "" and phone.view.city.given.is_empty() and not FileAccess.file_exists(path + ".flight"))
 	assert(phone.settings.gain("music") > 0)

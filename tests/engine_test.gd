@@ -177,12 +177,13 @@ func run() -> void:
 	if not (idle < fast and fast < sound.pitch_scale and sound.wind.volume_linear > 0): quit(1); return
 	var loud: float = await peak()
 	press(KEY_M)
-	press(KEY_M, true)
+	if host.settings.read("muted"): quit(47); return
+	host.screen.sound_playback[false].pressed.emit()
 	view._process(0.1)
 	var silent: float = await peak()
 	print("Stunt peak ", loud, " muted ", silent)
 	if loud <= 0.01 or silent != 0.0: quit(2); return
-	press(KEY_M)
+	host.screen.sound_playback[true].pressed.emit()
 	view._process(0.1)
 	if music.volume_linear < 0.39: quit(14); return
 	# Music and effects have their own volume. One at zero leaves the other as it was.
@@ -203,7 +204,7 @@ func run() -> void:
 	if host.settings.read("main") != 100: quit(5); return
 	for i in 12: press(KEY_KP_SUBTRACT)
 	if host.settings.read("main") != 0 or not host.settings.read("muted"): quit(6); return
-	press(KEY_M)
+	host.screen.sound_playback[true].pressed.emit()
 	if host.settings.read("main") != 10 or host.settings.read("muted"): quit(9); return
 	press(KEY_MINUS)
 	press(KEY_PLUS)
@@ -219,7 +220,7 @@ func run() -> void:
 	view._process(0.1)
 	if await peak() != 0.0: quit(18); return
 	view.switch_view(false)
-	press(KEY_M)
+	host.screen.sound_playback[false].pressed.emit()
 	# Concurrent turns use the rotating Airshow tracks without queuing any stunts.
 	for id in ["one", "two", "three"]:
 		host.receive("turn.started", {"turn":id, "app":"codex"})
@@ -255,7 +256,7 @@ func run() -> void:
 	if not host.settings.read("muted") or host.settings.read("main") != 10: quit(8); return
 	# A saved Kart view must be audible even without a plane or engine.
 	host.select_view("kart")
-	press(KEY_M)
+	host.screen.sound_playback[true].pressed.emit()
 	press(KEY_PLUS)
 	if host.settings.read("muted") or host.settings.read("main") != 20: quit(28); return
 	for key in ["kart", "voyage", "live-type"]:
@@ -274,7 +275,7 @@ func run() -> void:
 		host._process(0.1)
 		if music.volume_linear != 0.0: quit(32); return
 		host.view.switch_view(false)
-	press(KEY_M)
+	host.screen.sound_playback[false].pressed.emit()
 	if await peak() != 0.0: quit(33); return
 	host.queue_free()
 	# Give the audio thread time to release the stopped playbacks.

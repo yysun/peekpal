@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 	if not playing or paused: return
 	if read_pending:
 		read_pending = false
-		if speech and speech.enabled and not current.is_empty() and not client.pattern.search(current):
+		if speech and not current.is_empty() and not client.pattern.search(current):
 			speech.speak(current)
 	# Let the clock run during narration, but wait at the next event boundary.
 	if speech and speech.busy():
@@ -137,5 +137,5 @@ func advance(seeking: bool) -> void:
 			past.receive(row.event,d)
 	past.quiet = false
 	if seeking or before != current:
-		read_pending = speech != null and speech.enabled and not current.is_empty()
+		read_pending = speech != null and speech.listening() and not current.is_empty()
 		headline.emit(current)

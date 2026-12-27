@@ -23,13 +23,13 @@ var offered := false # A phone has the candidate. If it leaves, the next one get
 var paired := false
 var display_requested := false
 var mirror := false
-var audio := false
-var voice := false # The phone can play it.
+var local_controls := false # A phone with its own playback controls.
+var listening := false # It has explicitly requested voice on this connection.
 var speech: Node
 var waiting := [] # Sound and messages of the current line that have not gone out.
 var line_open := false # The phone takes sound of this line.
 var line_sent := false # The phone may still be playing.
-var mix
+var preferences
 var source: Node
 var relay_info := Callable()
 var sent_relay := ""
@@ -131,8 +131,8 @@ func drop() -> void:
 	paired = false
 	display_requested = false
 	mirror = false
-	audio = false
-	voice = false
+	local_controls = false
+	listening = false
 	waiting.clear()
 	line_open = false
 	line_sent = false
@@ -196,7 +196,9 @@ func finish() -> void:
 func accept_phone() -> void:
 	paired = true
 	deadline = Time.get_ticks_msec() + 8000
-	socket.send_text(state)
+	local_controls = socket.get_requested_url().ends_with(Link.LOCAL_PATH)
+	# Confirm support for phone commands in the authenticated greeting.
+	socket.send_text("ready " + state if local_controls else state)
 	print("iPhone connected")
 	changed.emit()
 
@@ -281,12 +283,13 @@ func _process(_dt: float) -> void:
 		elif packet in ["display","mirror1"] and not display_requested:
 			display_requested = true
 			mirror = packet == "mirror1"
-			audio = mirror and mix != null and socket.get_requested_url().ends_with(Link.AUDIO_PATH)
-			voice = audio and socket.get_requested_url().ends_with(Link.VOICE_PATH)
 			sync_display()
-			sync_audio()
+			sync_home()
 			sync_questions()
 			if not snapshot.is_empty(): sync_headline()
+		elif mirror and local_controls and packet in ["voice.on", "voice.off"]:
+			listening = packet == "voice.on"
+			if not listening: stop_voice()
 		elif packet == "changes" and mirror: source.count_changes()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
@@ -358,9 +361,9 @@ func send_event(event: String, clean: Dictionary) -> void:
 		drop()
 
 func bind_audio(settings, reader: Node) -> void:
-	mix = settings
+	preferences = settings
 	speech = reader
-	speech.elsewhere = func(): return voice and state == "watching" and not mix.read("phone_voice_muted")
+	speech.elsewhere = wants_voice
 	speech.line_started.connect(start_voice)
 	speech.line_sound.connect(func(bytes):
 		if line_open: for at in range(0,bytes.size(),Link.CHUNK): waiting.append(bytes.slice(at,at + Link.CHUNK)))
@@ -368,24 +371,20 @@ func bind_audio(settings, reader: Node) -> void:
 		if line_open: waiting.append("voice.end")
 		line_open = false)
 	speech.line_stopped.connect(stop_voice)
-	mix.changed.connect(func(key):
-		if key in ["main","music","effects","phone_muted","voice","phone_voice_muted","home","city",""]: sync_audio())
+	settings.changed.connect(func(key):
+		if key in ["home","city",""]: sync_home())
 
-func sync_audio() -> void:
-	if not audio or not current(): return
-	var levels := {}
-	for key in ["main","music","effects","voice"]: levels[key] = mix.read(key)
-	levels.muted = mix.read("phone_muted")
-	if mix.read("phone_voice_muted"): levels.voice = 0
-	levels.home = City.home(mix) # For Fly home on the phone.
-	levels.changes = true # The phone may ask for them. An older Mac would hang up.
-	levels.enabled = false # For phones that wait for whole clips. Newer ones go by voice.start.
-	if socket.send_text("audio " + JSON.stringify(levels)) != OK: drop()
+func sync_home() -> void:
+	if not mirror or not local_controls or preferences == null or not current(): return
+	if socket.send_text("home " + JSON.stringify(City.home(preferences))) != OK: drop()
 
 # Only the headline on the phone may be heard there.
+func wants_voice(text: String) -> bool:
+	return listening and state == "watching" and snapshot.get("text","") == text
+
 func start_voice(rate: int) -> void:
 	stop_voice()
-	if not voice or state != "watching" or snapshot.get("text","") != speech.last or not current(): return
+	if not wants_voice(speech.last) or not current(): return
 	line_open = true
 	waiting.append("voice.start %d" % rate)
 

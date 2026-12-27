@@ -19,6 +19,8 @@ const PROJECT_PATH := "/project1" + VOICE_PATH
 const QUESTION_PATH := "/questions1" + PROJECT_PATH
 const RELAY_PATH := "/relay1" + QUESTION_PATH
 const SITES_PATH := "/sites1" + RELAY_PATH
+# The phone sets its own levels and can request a live voice stream.
+const LOCAL_PATH := "/local1" + SITES_PATH
 const CHUNK := 16384
 const VOICE_WAITING := 32768 # Voice in the socket. The rest of its buffer stays free for headlines.
 const BUFFER := 256 * 1024

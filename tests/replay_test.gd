@@ -14,8 +14,6 @@ func run() -> void:
 	for index in titles.size():
 		var genre: String = ["Orchestral", "Jazz", "Synth", "Ambient"][index / 3]
 		if scene.music.track_caption(index) != "♪ %s  ·  %s" % [genre, titles[index]]: return quit(37)
-	var reading = scene.speech.enabled
-	scene.speech.enabled = true
 	scene.footer()
 	await process_frame
 	await process_frame
@@ -51,7 +49,6 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	if not shows_track(scene) or initial.track.text == previous: return quit(36)
-	scene.speech.enabled = reading
 	scene.footer()
 	for i in 3:
 		panel.back[i].pressed.emit()

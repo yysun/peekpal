@@ -14,22 +14,29 @@ func run():
 	sites.project = host.client.project
 	sites.token = "fixture"
 	sites.attach(host)
+	host.settings.chosen["phone_voice_muted"] = true # Saved by an older Mac.
 	host.settings.write("voice_muted",true)
-	host.speech.enabled = true
-	host.speech.prepare()
+	host.settings.write("voice",0)
+	assert(host.narrator.model == "")
+	host.speech.speak("No viewer.", true)
+	assert(not host.speech.kokoro.on)
 	assert(sites.snapshot().voice == {"state":"ready"})
-	assert(not host.speech.elsewhere.call())
+	assert(not sites.voice.listening())
 	for source in ["codex","claude"]:
 		sites.completed(HTTPRequest.RESULT_SUCCESS,200,[], "12000".to_utf8_buffer())
-		assert(host.speech.elsewhere.call())
+		assert(sites.voice.listening())
 		var title = "First line." if source == "codex" else "第二条消息。"
-		host.present_headline(title,[],source)
-		host.speech.speak(title,true)
+		# No Ollama. Actual progress from either reader should reach the listening viewer.
+		host.clear_delivery()
+		host.client.dispatch({"state":"watching", "count":1, "events":[
+			{"event":"progress", "data":{"app":source, "turn":"one", "text":title}}
+		]})
 		var deadline = Time.get_ticks_msec()+4500
 		while sites.voice.total < 96000 and Time.get_ticks_msec()<deadline:
 			await process_frame
 		assert(sites.voice.total == 96000, str(sites.voice.total))
 		var snap = sites.snapshot()
+		assert(snap.story.text == title and snap.story.app == source)
 		assert(not snap.voice.has("volume") and snap.voice.line.chunks.size() == 2)
 		assert(Marshalls.base64_to_raw(snap.voice.line.chunks[0]).size()==24000)
 		assert(not snap.voice.line.end)
@@ -41,12 +48,19 @@ func run():
 		host.speech.cancel()
 		host.speech.speak("Private.",true)
 		sites.voice.begin(24000)
-		assert(sites.voice.line.is_empty())
+		assert(sites.voice.line.is_empty() and host.speech.kokoro.saying == 0)
 		host.speech.cancel()
 		sites.voice.until = 0
-		assert(not host.speech.elsewhere.call())
-	host.settings.write("phone_voice_muted", true)
-	assert(sites.snapshot().voice.state == "muted")
+		assert(not sites.voice.listening())
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,[], "12000".to_utf8_buffer())
+	host.present_headline("Long until expiry.", [], "codex")
+	host.speech.speak("Long until expiry.", true)
+	assert(host.speech.kokoro.saying > 0)
+	sites.voice.until = Time.get_ticks_msec()
+	await process_frame
+	await process_frame
+	assert(not host.speech.kokoro.on and host.speech.last == "")
+	assert(sites.snapshot().voice.state == "ready" and not sites.snapshot().voice.has("line"))
 	host.client.up = false
 	assert(not sites.snapshot().has("voice"))
 	sites.free()

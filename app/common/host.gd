@@ -299,18 +299,6 @@ func status(state: String, count: int) -> void:
 	footer()
 	print(state, " ", count)
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.keycode == KEY_V and not event.is_command_or_control_pressed():
-		set_voice(not speech.enabled)
-		if speech.choice: screen.say("Reading headlines aloud" if speech.enabled else "Reading off")
-
-# The V key and the Headlines page both come here.
-func set_voice(on: bool) -> void:
-	if on == speech.enabled: return
-	speech.toggle()
-	if replay.playing and speech.enabled: replay.read_pending = true
-	footer()
-
 func tune_voice() -> void:
 	speech.set_level(settings.read("voice") / 100.0)
 	speech.set_muted(settings.read("voice_muted"))
@@ -334,7 +322,6 @@ func footer() -> void:
 		var flight: String = view.flight_note(live)
 		if flight != "": notes.append(flight)
 	if sites != null and sites.note != "": notes.append(sites.note)
-	if live and speech.enabled and speech.muted: notes.append("Voice off on this Mac")
 	view.foot.text = "  ·  ".join(notes)
 
 func receive(event: String, data: Dictionary) -> void:

@@ -18,14 +18,14 @@ func bind(window: Node) -> void:
 	host = window
 	var speech = host.speech
 	var phone: Callable = speech.elsewhere
-	speech.elsewhere = func(): return phone.call() or listening()
+	speech.elsewhere = func(text): return phone.call(text) or (listening() and host.iphone.share.snapshot.get("text","") == text)
 	speech.line_started.connect(begin)
 	speech.line_sound.connect(append)
 	speech.line_ended.connect(finish)
 	speech.line_stopped.connect(cancel)
 
 func listening() -> bool:
-	return Time.get_ticks_msec() < until and host.client.up and host.iphone != null and host.iphone.share.state == "watching" and not host.settings.read("phone_voice_muted") and host.settings.read("voice") > 0
+	return Time.get_ticks_msec() < until and host.client.up and host.iphone != null and host.iphone.share.state == "watching"
 
 func cancel() -> void:
 	title = ""
@@ -60,9 +60,8 @@ func finish() -> void:
 	complete = true
 
 func state() -> String:
-	if not host.speech.enabled: return "off"
+	if host.speech.engine() == "": return "off"
 	if host.speech.engine() not in ["kokoro","qwen"]: return "system"
-	if host.settings.read("phone_voice_muted") or host.settings.read("voice") == 0: return "muted"
 	return "listening" if listening() else "ready"
 
 func sample(story: Dictionary) -> Dictionary:
