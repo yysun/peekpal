@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'self'">
+<title>Pair this browser · PeekPal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#66b6f3,#c1e6fd 65%,#ffedcc);color:#13365e;font:1rem/1.5 system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;padding:22px}
+main{max-width:25rem;width:100%;margin:auto;position:relative}
+.mountains{position:fixed;bottom:0;width:100%;height:30vh;pointer-events:none}
+form{padding:clamp(22px,6vw,36px);background:#fffefa;border-radius:26px;box-shadow:0 20px 55px #154c8533,0 4px 0 #c6dff0}
+.flight{display:block;width:100%;margin:0 auto -13px;position:relative}
+h1{font-size:clamp(1.72rem,6vw,2rem);line-height:1.12;letter-spacing:-.04em;margin:0 0 .75rem}
+p{margin:0 0 1.5rem;color:#46607b}
+label{font-weight:650}
+input,button{display:block;border-radius:12px;font:inherit;width:100%;padding:14px 10px;text-align:center}
+input{background:#f3f8fd;border:1px solid #adc8dc;font-family:ui-monospace,monospace;margin:7px 0 15px;text-transform:uppercase;letter-spacing:.02em;color:inherit}
+button{background:#1260c7;color:white;border:0;font-weight:700;cursor:pointer}
+button:hover{background:#084ea7}
+:focus-visible{outline:3px solid #ec8337;outline-offset:3px}
+[role=alert]{color:#aa3118;font-size:.925rem}
+[role=alert]:empty{display:none}
+small{display:block;margin:17px auto 0;text-align:center;color:#38536c;font-size:.91rem}
+</style>
+<svg aria-hidden="true" class="mountains" viewBox="0 0 1000 240" preserveAspectRatio="none">
+<path fill="#accddf" d="M0 80 140 112 308 41 490 162 723 124 890 31 1000 104V240H0"/>
+<path fill="#699cbf" d="M0 112 140 160 268 112 430 196 611 180 842 126 1000 145V240H0"/>
+<path fill="#3778a4" d="M0 155 260 214 543 221 800 210 1000 163V240H0"/>
+</svg>
+<main>
+<svg class="flight" aria-label="PeekPal" role="img" viewBox="0 0 400 117">
+<path d="M5 85C125 104 213 80 276 54" stroke="white" fill="none" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>
+<text x="25" y="62" font-size="34" letter-spacing="-1.8" font-weight="800" fill="#123b67">PeekPal</text>
+<g transform="translate(290 44) rotate(-19)">
+<path d="M-5 4 -27 -29 -13 -31 25 0Z" fill="#0757ab"/>
+<path d="M-31 1 -46 -19 -55 -18 -52 8 Q40 34 60 10 Q62 -11 19 -11 L-11 0Z" fill="white"/>
+<path d="M-52 7Q45 12 55 0L60 10Q40 34 -52 8Z" fill="#186cd2"/>
+<path d="M4 7 -26 48 -6 48 34 9Z" fill="#084d9c"/>
+<path d="M5 6 -24 43 -6 43 34 8Z" fill="#2787ef"/>
+<path d="M8 -8Q24 -28 40 -8Z" fill="#15436c"/>
+<path d="M48 -5Q71 2 55 16L49 15Z" fill="#ff922b"/>
+<path d="M65 -18V29" stroke="#143d68" stroke-width="4" stroke-linecap="round"/>
+<circle cx="64" cy="5" r="5" fill="#ffd37a"/>
+</g>
+</svg>
+<form method="post" action="/pair">
+<h1>Pair this browser</h1>
+<p>Enter the one-time code from your PeekPal relay to watch your Mac in flight.</p>
+<label for="code">Pairing code</label>
+<input id="code" name="code" placeholder="0000-0000-0000-0000" autocomplete="one-time-code" spellcheck="false" maxlength="24" required>
+<p role="alert"><!-- error --></p>
+<button>Connect to relay</button>
+<small>Codes expire in 5 minutes.</small>
+</form></main></html>

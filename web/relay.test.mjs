@@ -1,0 +1,563 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { setTimeout as wait } from 'node:timers/promises'
+import { storyHome } from '../tests/story-home.js'
+import { godot, install } from '../tests/app.js'
+import { flight } from './relay/worker.mjs'
+import { capture } from './capture.mjs'
+import { maneuver, sample as poseAt, shuffle } from './motion.js'
+import { update, watch } from './live.js'
+import { valid, lifetime } from './relay/schema.mjs'
+
+function database(t) {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  db.exec(readFileSync(new URL('relay/drizzle/0000_flight.sql', import.meta.url), 'utf8'))
+  return {
+    prepare(sql) {
+      const statement = db.prepare(sql)
+      return {
+        bind(...params) {
+          return { first: () => statement.get(...params), run: () => ({ meta: statement.run(...params) }) }
+        },
+      }
+    },
+  }
+}
+
+const url = 'https://example.test/api/flight'
+const empty = () => ({ active: 0, failed: 0, questions: 0, tools: 0 })
+const sample = () => ({ ready: true, codex: empty(), claude: empty(), lead: 'codex', kind: 'command', commits: 0 })
+const message = () => ({ snapshot: sample(), run: 'a'.repeat(32), seq: 1 })
+const write = (data, extra = {}) => {
+  const body = JSON.stringify(data)
+  return new Request(url, {
+    method: 'POST',
+    body,
+    headers: { 'Content-Length': String(Buffer.byteLength(body)), 'Content-Type': 'application/json', ...extra },
+  })
+}
+
+test('one live sample, strict schema, browser writes rejected, stale sessions expire', async (t) => {
+  const db = database(t),
+    data = message()
+  const get = async (time) => (await flight(new Request(url), db, time)).json()
+  const post = async (value, headers) => (await flight(write(value, headers), db, 1)).status
+  assert.equal(await get(0), null)
+  for (const field of [{ words: 'private' }, { kind: 'npm test' }, { codex: { ...empty(), path: 'private' } }])
+    assert.equal(await post({ ...data, snapshot: { ...sample(), ...field } }), 400)
+  assert.equal(await post(data, { Origin: 'https://example.test' }), 403)
+  assert.equal(await post(data, { 'oai-authenticated-user-id': 'viewer' }), 403)
+  assert.equal(await post(data), 200)
+  assert.equal(await post(data), 409)
+  assert.equal(await post({ ...data, run: 'b'.repeat(32) }), 409)
+  assert.deepEqual(await get(2), data)
+  assert.equal(await get(lifetime + 1), null)
+  const fresh = { ...data, run: 'c'.repeat(32) }
+  assert.equal((await flight(write(fresh), db, lifetime + 2)).status, 200)
+  await flight(write({ ...data, snapshot: null }), db, lifetime + 3)
+  assert.deepEqual(await get(lifetime + 4), fresh)
+  await flight(write({ ...fresh, snapshot: null }), db, lifetime + 5)
+  assert.equal(await get(lifetime + 6), null)
+})
+
+test('new commits produce one balloon, reconnect starts clean, no sample activity when offline', () => {
+  const first = message(),
+    latest = message()
+  latest.snapshot.commits = 2
+  assert.equal(update(latest, first).commit, true)
+  assert.equal(update(latest, latest).commit, false)
+  assert.ok(!update(latest, null).commit)
+  assert.equal(update(null, latest).badge, 'OFFLINE')
+  assert.equal(update(first, null).title, 'Standing by')
+})
+
+test(
+  'the iPhone Plane scene and the relay agree for parallel turns from both sources',
+  { timeout: 45000, skip: process.platform !== 'darwin' },
+  (t) => {
+    const { home, project, env } = storyHome(t)
+    const app = join(home, 'app')
+    install(app)
+    const run = (args) =>
+      execFileSync(godot, ['--headless', '--path', app, '--log-file', join(home, 'flight.log'), ...args], {
+        env,
+        timeout: 25000,
+        encoding: 'utf8',
+        stdio: 'pipe',
+      })
+    run(['--import'])
+    const result = run([
+      '--script',
+      join(import.meta.dirname, 'parity.gd'),
+      '--',
+      '--project=' + project,
+      '--view=plane',
+    ])
+    assert.doesNotMatch(readFileSync(join(home, 'flight.log'), 'utf8'), /SCRIPT ERROR|ERROR:/)
+    const snapshot = JSON.parse(result.match(/^FLIGHT (.*)$/m)[1])
+    assert.ok(valid(snapshot))
+    assert.equal(snapshot.flight.cursor, 34)
+    assert.equal(snapshot.flight.recent.length, 32)
+    assert.doesNotMatch(JSON.stringify(snapshot), /codex-one|claude-two|test|project|tokens/)
+  },
+)
+
+test('ordered cues survive missed polls, without replay on load, heartbeat or another run', async (t) => {
+  const m = message(),
+    db = database(t)
+  m.snapshot.flight = {
+    cursor: 0,
+    crew: [
+      [1, 'codex', false],
+      [2, 'codex', true],
+    ],
+    recent: [],
+  }
+  const latest = structuredClone(m)
+  const batch = [
+    [1, 'codex', 'tool.finished', 'command', 'barrel'],
+    [2, 'codex', 'tool.finished', 'read', ''],
+    [1, 'codex', 'tool.finished', 'command', 'loop'],
+  ]
+  latest.snapshot.flight.recent = batch
+  latest.snapshot.flight.cursor = batch.length
+  assert.deepEqual(update(latest, m).cues, batch)
+  assert.deepEqual(update(latest, latest).cues, [])
+  assert.deepEqual(update(latest, null).cues, [])
+  assert.deepEqual(update({ ...latest, run: 'b'.repeat(32) }, m).cues, [])
+  assert.deepEqual(update(latest, m).crew, m.snapshot.flight.crew)
+  assert.equal((await flight(write(latest), db)).status, 200)
+  assert.deepEqual(await (await flight(new Request(url + '?events=2'), db)).json(), latest)
+  assert.deepEqual(await (await flight(new Request(url + '?events=1'), db)).json(), message())
+  for (const invalid of [
+    [1, 'codex', 'tool.finished', 'secret', 'barrel'],
+    ['session-id', 'codex', 'turn.started', '', 'waggle'],
+    [1, 'codex', 'question.asked', '', '', 'text'],
+  ]) {
+    const bad = structuredClone(latest)
+    bad.snapshot.flight.recent[0] = invalid
+    assert.equal((await flight(write(bad), db)).status, 400)
+  }
+})
+
+test('the headline follows the pilot waiting for an answer', () => {
+  const m = message()
+  m.snapshot.codex.active = 1
+  m.snapshot.claude.questions = 1
+  m.snapshot.flight = {
+    cursor: 0,
+    crew: [
+      [1, 'codex', false],
+      [2, 'claude', true],
+    ],
+    recent: [],
+  }
+  assert.equal(update(m, null).pilot, 1)
+  m.snapshot.flight.crew[1][2] = false
+  assert.equal(update(m, null).pilot, 0)
+})
+
+test('the hosted build uses native pose tracks, cooldown, loop priority and gust timing', () => {
+  const data = capture(),
+    deck = shuffle(data)
+  assert.equal(deck.reset(), 32)
+  const moves = new Set(Array.from({ length: 32 }, () => deck.draw()))
+  assert.equal(moves.size, 32)
+  for (const name of [...moves, 'waggle', 'wind']) assert.ok(data.tracks[name].every(Number.isFinite))
+  assert.deepEqual(poseAt(data, 'barrel', 1.25), [0, 1.3, -0.8, 0, 0, -3.1416])
+  assert.deepEqual(poseAt(data, 'loop', 1.7), [0, 3.9, -1.6, 3.1416, 0, 0])
+  const taps = maneuver(data, deck)
+  for (let n = 1; n <= 3; n++) {
+    taps.tap()
+    const start = taps.step(0.01)
+    assert.equal(start.join, n === 3)
+    assert.equal(taps.free, false)
+    if (n < 3) taps.tap()
+    taps.step(8)
+  }
+  assert.equal(taps.free, true)
+  const m = maneuver(data, deck)
+  m.cue([1, 'codex', 'turn.started', '', 'waggle'])
+  assert.equal(m.step(0.1).move, 'waggle')
+  m.cue([1, 'codex', 'tool.finished', 'command', 'barrel'])
+  m.cue([1, 'codex', 'tool.finished', 'command', 'loop'])
+  m.cue([1, 'codex', 'tool.finished', 'edit', 'waggle'])
+  m.step(1.56)
+  assert.equal(m.step(1.3).move, '')
+  assert.equal(m.step(0.11).move, 'loop')
+  m.cue([1, 'codex', 'tool.finished', 'read', 'wind'])
+  assert.equal(m.step(0.43).warning, '!')
+  assert.equal(m.step(0.36).warning, '!!!')
+  m.asking(true)
+  assert.match(m.step(0.37).text, /\?\?\?/)
+})
+
+test('web viewer connects on open, retries a dropped request and resumes when visible', async (t) => {
+  const page = new EventTarget()
+  page.hidden = false
+  globalThis.document = page
+  t.after(() => {
+    delete globalThis.document
+  })
+  const events = [],
+    calls = []
+  let retry
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => {
+    if (ms === 2000) retry = fn
+    return 0
+  })
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    calls.push({ path, options })
+    if (calls.length === 1) throw Error('offline')
+    const sample = message()
+    sample.seq = calls.length
+    if (calls.length === 3) sample.snapshot.codex.tools = 2
+    return Response.json(sample)
+  })
+  watch((event) => events.push(event))
+  await wait(0)
+  assert.equal(events.at(-1).badge, 'OFFLINE')
+  assert.equal(calls[0].path, '/api/flight?events=4')
+  assert.equal(calls[0].options.redirect, 'manual')
+  await retry()
+  assert.equal(events.at(-1).badge, 'LIVE')
+  page.hidden = true
+  page.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(calls.length, 2)
+  assert.ok(calls[1].options.signal.aborted)
+  page.hidden = false
+  page.dispatchEvent(new Event('visibilitychange'))
+  await wait(0)
+  assert.equal(calls.length, 3)
+  assert.equal(events.at(-1).badge, 'LIVE')
+  assert.deepEqual(events.at(-1).cues, [])
+})
+
+test(
+  'desktop Godot shares one reader, retries and reconnects with private logs from both sources',
+  { timeout: 45000, skip: process.platform !== 'darwin' },
+  async (t) => {
+    let cleanup
+    const home = storyHome({
+      after: (fn) => {
+        cleanup = fn
+      },
+    })
+    const { chat, user, event, agent, claudeChat, claudeUser, claudeRow, claudeSays, project, env } = home
+    const cx = chat(user('secret prompt') + agent('Flight controls ready'))
+    const cl = claudeChat(claudeUser('secret prompt'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+    chat(user('secret elsewhere'), home.home)
+    const db = database(t)
+    const history = []
+    const app = join(home.home, 'app')
+    const store = mkdtempSync('/tmp/peekpal-')
+    env.PEEKPAL_HOME = store
+    const folder = join(store, 'plane-web')
+    const key = createHash('sha256').update(project).digest('hex')
+    const socket = join(folder, key.slice(0, 16) + '.sock')
+    const cache = (...args) => ['credential-cache', '--socket', socket, ...args]
+    let output = '',
+      viewer,
+      closed,
+      attempts = 0,
+      offset = 0
+    function launch() {
+      viewer = spawn(
+        godot,
+        [
+          '--headless',
+          '--path',
+          app,
+          '--log-file',
+          join(home.home, 'viewer.log'),
+          '--',
+          '--project=' + project,
+          '--messages=on',
+          '--view=plane',
+        ],
+        { env },
+      )
+      for (const stream of [viewer.stdout, viewer.stderr]) stream.on('data', (data) => (output += data))
+      closed = new Promise((resolve) => viewer.once('close', resolve))
+    }
+    async function close() {
+      if (viewer?.exitCode === null && !viewer.signalCode) viewer.kill()
+      await closed
+    }
+    const server = createServer(async (req, res) => {
+      let raw = ''
+      for await (const chunk of req) raw += chunk
+      assert.equal(req.method, 'POST')
+      assert.equal(req.url, '/api/flight')
+      assert.equal(req.headers['oai-sites-authorization'], 'Bearer fixture-only')
+      assert.doesNotMatch(raw, /secret|project|session|account|\.jsonl/)
+      if (++attempts === 1) return res.writeHead(400).end()
+      if (attempts === 2) return res.writeHead(503).end()
+      const result = await flight(
+        new Request(url, { method: 'POST', headers: req.headers, body: raw }),
+        db,
+        Date.now() + offset,
+      )
+      if (result.status === 409) offset += lifetime
+      const seen = await (await flight(new Request(url + '?events=4'), db, Date.now() + offset)).json()
+      history.push({ raw: seen?.snapshot, view: update(seen, history.at(-1)?.packet), packet: seen })
+      res.writeHead(result.status, { 'Content-Type': 'application/json' }).end(await result.text())
+    })
+    t.after(async () => {
+      await close()
+      server.close()
+      if (existsSync(socket)) execFileSync('/usr/bin/git', cache('exit'), { env })
+      rmSync(store, { recursive: true, force: true })
+      cleanup()
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    install(app)
+    // Only this disposable install uses a loopback Worker and test controls.
+    const script = join(app, 'common/sites.gd')
+    writeFileSync(
+      script,
+      readFileSync(script, 'utf8').replace('"https://" + site', '"http://127.0.0.1:' + server.address().port + '"'),
+    )
+    const host = join(app, 'common/host.gd')
+    writeFileSync(
+      host,
+      readFileSync(host, 'utf8').replace(
+        'settings.step(d)',
+        `settings.step(d)
+	if FileAccess.file_exists(client.store_home.path_join("stop")) and sites != null and sites.token != "" and not sites.stopping:
+		screen.open()
+		screen.stop_sites.pressed.emit()`,
+      ),
+    )
+    mkdirSync(folder, { mode: 0o700 })
+    execFileSync('/bin/sh', [join(import.meta.dirname, 'relay/authorize.sh'), 'https://fixture.owner.chatgpt.site'], {
+      env,
+      cwd: project,
+      input: 'fixture-only\n',
+    })
+    launch()
+    async function eventually(check) {
+      for (let i = 0; i < 220; i++) {
+        assert.doesNotMatch(output, /SCRIPT ERROR|ERROR:|fixture-only|secret/)
+        if (check()) return
+        await wait(80)
+      }
+      assert.fail(JSON.stringify({ output, attempts, history: history.slice(-3) }))
+    }
+    async function until(match) {
+      const found = () => history.find((entry) => entry.raw && match(entry.raw, entry.view))
+      await eventually(found)
+      return found()
+    }
+    await until((s) => s.codex.active === 1 && s.claude.active === 1)
+    for (const [key, pilot] of [
+      ['codex', 0],
+      ['claude', 1],
+    ]) {
+      for (const failed of [false, true]) {
+        const id = 'secret-' + key + failed
+        if (key === 'codex')
+          cx.append(event('item_completed', { item: { id, type: 'CommandExecution', exit_code: Number(failed) } }))
+        else
+          cl.append(
+            claudeRow(
+              'assistant',
+              [{ type: 'tool_use', id, name: 'Bash', input: { command: 'secret' } }],
+              {},
+              { stop_reason: 'tool_use' },
+            ) + claudeRow('user', [{ type: 'tool_result', tool_use_id: id, content: 'secret', is_error: failed }]),
+          )
+        const result = await until((s) => s[key].tools === (failed ? 2 : 1))
+        assert.ok(valid(result.raw))
+        const cue = result.view.cues.find((row) => row[2] === 'tool.finished')
+        assert.equal(cue[4], failed ? 'wind' : 'barrel')
+        assert.equal(cue[1], key)
+        assert.equal(result.view.crew.find((row) => row[0] === cue[0])[1], key)
+      }
+    }
+    cx.append(event('task_complete'))
+    await until((s, view) => s.story?.app === 'codex' && view.title.includes('Flight controls ready'))
+    cl.append(claudeSays('Route updated'))
+    await until(
+      (s, view) => s.codex.active === 0 && s.claude.active === 0 && s.codex.tools === 2 && s.claude.tools === 2,
+    )
+    await until((s, view) => s.story?.app === 'claude' && view.title.includes('Route updated'))
+    const finished = history.at(-1).raw
+    assert.equal(finished.codex.events.ends, 1)
+    assert.equal(finished.claude.events.ends, 1)
+    chat(user('secret instant') + event('task_complete'))
+    const quick = await until((s) => s.codex.events.ends === 2)
+    assert.equal(quick.raw.codex.active, 0)
+    assert.ok(quick.raw.codex.events.starts > finished.codex.events.starts)
+    assert.deepEqual(
+      quick.view.cues.filter((c) => c[2].startsWith('turn.')).map((c) => c[4]),
+      ['waggle', ''],
+    )
+    chat(user('secret next project'), home.home)
+    await eventually(() => output.includes('following away') && history.at(-1)?.packet === null)
+    await wait(800)
+    assert.equal(history.at(-1).packet, null)
+    history.length = 0
+    chat(user('secret back'))
+    await eventually(() => output.includes('following home'))
+    await until((s) => s.ready && s.codex.active === 1)
+    await close()
+    const oldRun = history.at(-1).packet.run
+    history.length = 0
+    launch()
+    await eventually(() => history.some((h) => h.raw?.ready && h.packet.run !== oldRun))
+    assert.equal(offset, lifetime)
+    writeFileSync(join(store, 'stop'), '')
+    await eventually(() => !existsSync(socket) && history.at(-1)?.packet === null)
+    await close()
+    const count = attempts
+    output = ''
+    launch()
+    await eventually(() => output.includes('watching '))
+    await wait(700)
+    assert.equal(attempts, count)
+  },
+)
+
+test('parallel turns and unanswered questions have the same treatment for either source', () => {
+  for (const [index, key] of ['codex', 'claude'].entries()) {
+    const m = message()
+    m.snapshot[key].active = 2
+    assert.equal(update(m, null).crew.length, 2)
+    m.snapshot[key].active = 0
+    m.snapshot[key].questions = 1
+    assert.equal(update(m, null).pilot, index)
+    assert.equal(update(m, null).title, 'Question waiting')
+    m.snapshot[key].questions = 0
+    assert.equal(update(m, null).title, 'Standing by')
+  }
+})
+
+test('one active task shows only its own plane, even when the last event came from the other agent', () => {
+  const m = message()
+  assert.deepEqual(update(m, null).crew, [])
+  for (const [i, key] of ['codex', 'claude'].entries()) {
+    m.snapshot = sample()
+    const other = i ? 'codex' : 'claude'
+    m.snapshot.lead = other
+    m.snapshot[key].active = 1
+    assert.deepEqual(
+      update(m, null).crew.map((c) => c[1]),
+      [key],
+    )
+    m.snapshot[key].active = 2
+    assert.deepEqual(
+      update(m, null).crew.map((c) => c[1]),
+      [key, key],
+    )
+    m.snapshot[other].active = 1
+    assert.deepEqual(
+      update(m, null).crew.map((c) => c[1]),
+      [other, key, key],
+    )
+    m.snapshot[key].active = 1
+    assert.deepEqual(
+      update(m, null).crew.map((c) => c[1]),
+      [other, key],
+    )
+  }
+})
+
+test('short-lived activity survives a poll gap and the legacy feed keeps its shape', async (t) => {
+  const db = database(t),
+    m = message()
+  const counters = { starts: 0, ends: 0, asks: 0, clears: 0, launches: 0, replies: 0, followups: 0, edits: 0 }
+  m.snapshot.codex.events = { ...counters }
+  const bad = structuredClone(m)
+  bad.snapshot.codex.events.text = 'private'
+  assert.equal((await flight(write(bad), db)).status, 400)
+  assert.equal((await flight(write(m), db)).status, 200)
+  assert.deepEqual(await (await flight(new Request(url), db)).json(), message())
+  assert.deepEqual(await (await flight(new Request(url + '?events=1'), db)).json(), m)
+  assert.deepEqual(await (await flight(new Request(url + '?events=2'), db)).json(), m)
+})
+
+test('the current phone story survives reconnect, stays out of old feeds, and clears with the Mac', async (t) => {
+  const db = database(t)
+  const input = message()
+  input.snapshot.flight = { cursor: 0, crew: [], recent: [] }
+  const story = { app: 'claude', text: 'First <test> ✓', points: [{ name: '地图' }, { name: 'Launch' }] }
+  const current = structuredClone(input)
+  current.snapshot.story = story
+  const get = async (version) => (await flight(new Request(url + '?events=' + version), db)).json()
+  assert.equal((await flight(write(current), db)).status, 200)
+  const packet = await get(3)
+  assert.deepEqual(packet, current)
+  const view = update(packet, null)
+  assert.equal(view.title, story.text)
+  assert.equal(view.pilot, 1)
+  assert.deepEqual(view.story.points, story.points)
+  assert.deepEqual(await get(2), input)
+  for (const version of [0, 1]) assert.equal((await get(version)).snapshot.story, undefined)
+  for (const extra of [
+    { app: 'unknown' },
+    { turn: 'secret' },
+    { text: '' },
+    { text: {} },
+    { points: [{ name: 'Map', quote: 'secret' }] },
+    { points: Array(5).fill({ name: 'Map' }) },
+  ]) {
+    const bad = structuredClone(current)
+    Object.assign(bad.snapshot.story, extra)
+    assert.equal((await flight(write(bad), db)).status, 400)
+  }
+  const paused = structuredClone(current)
+  paused.snapshot.ready = false
+  assert.equal((await flight(write(paused), db)).status, 400)
+  current.seq++
+  current.snapshot.story = { ...story, points: [{ name: 'Changed' }] }
+  assert.equal((await flight(write(current), db)).status, 200)
+  assert.deepEqual(update(await get(3), packet).story.points, [{ name: 'Changed' }])
+  input.seq = 3
+  assert.equal((await flight(write(input), db)).status, 200)
+  assert.equal(update(await get(3), current).title, 'Standing by')
+  assert.ok(!update(null, current).story)
+})
+
+test('a headline identifies only the speaking plane and older clients still see the story', async (t) => {
+  const db = database(t),
+    m = message()
+  m.snapshot.flight = {
+    cursor: 0,
+    crew: [
+      [3, 'codex', false],
+      [5, 'codex', false],
+      [7, 'claude', false],
+    ],
+    recent: [],
+  }
+  m.snapshot.story = { app: 'codex', turn: 5, text: 'Second plane', points: [] }
+  assert.equal((await flight(write(m), db)).status, 200)
+  const get = async (v) => (await flight(new Request(url + '?events=' + v), db)).json()
+  assert.equal(update(await get(4), null).story.turn, 5)
+  const other = await get(4)
+  other.snapshot.flight.crew[2][2] = true
+  assert.equal(update(other, null).detail, 'Claude Code has a question')
+  assert.deepEqual((await get(3)).snapshot.story, { app: 'codex', text: 'Second plane', points: [] })
+  for (const turn of [7, 32, '5', 'session-id']) {
+    m.snapshot.story.turn = turn
+    assert.equal((await flight(write(m), db)).status, 400)
+  }
+})
+
+test('voice status is discarded and audio is never accepted', async (t) => {
+  const db = database(t)
+  const value = message()
+  value.snapshot.voice = { state: 'ready', volume: 80 }
+  assert.equal((await flight(write(value), db)).status, 200)
+  assert.deepEqual(await (await flight(new Request(url + '?events=4'), db)).json(), message())
+  value.snapshot.voice.line = 'unused'
+  assert.equal((await flight(write(value), db)).status, 400)
+})

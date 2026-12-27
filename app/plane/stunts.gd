@@ -12,6 +12,28 @@ const DURATION := {
 	"arch":3.8, "bow_tie":4.4, "hesitation_flip":3.8, "scissors":3.6
 }
 const ROLL_CREST := 0.5
+const WAGGLE := 1.65
+const COOLDOWN := 1.4
+const SHOW_GAP := 1.5
+
+# The phone, desktop and Sites publisher decide milestones at the same point
+# in each turn. Only successful command completions advance the counter.
+static func reaction(event: String, data: Dictionary, pilot) -> String:
+	match event:
+		"turn.started":
+			pilot.successes = 0
+			return "waggle"
+		"turn.finished":
+			if data.outcome == "stopped": return "spin"
+		"tool.finished":
+			if not data.ok: return "wind"
+			if data.kind == "edit": return "waggle"
+			if data.kind == "command":
+				pilot.successes += 1
+				if pilot.successes == 1: return "barrel"
+				if pilot.successes == 3: return "loop"
+	return ""
+
 var remaining := []
 var last := ""
 

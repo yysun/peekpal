@@ -1,0 +1,127 @@
+// Exercise actual HTTP, WebSocket and CLI clients against an isolated SQLite database.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { DatabaseSync } from 'node:sqlite'
+import { execFileSync } from 'node:child_process'
+import WebSocket from 'ws'
+import { start } from './server.mjs'
+import { lifetime } from './schema.mjs'
+
+const totals = { active: 0, failed: 0, tools: 0, questions: 0 }
+const snapshot = {
+  ready: true,
+  lead: 'claude',
+  kind: 'tool',
+  commits: 0,
+  codex: totals,
+  claude: { ...totals, active: 1 },
+  flight: { cursor: 1, recent: [[1, 'claude', 'turn.started', '', 'waggle']], crew: [[1, 'claude', false]] },
+  story: { text: 'Test flight', points: [], app: 'claude', turn: 1 },
+}
+const sample = { run: 'a'.repeat(32), seq: 1, snapshot }
+
+test(
+  'one-time viewer pairing, authenticated push, SQLite recovery, expiry and revocation',
+  { timeout: 18000 },
+  async (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'peekpal-test-'))
+    const file = join(dir, 'db.sqlite')
+    let server
+    const admin = (name) =>
+      execFileSync(process.execPath, [join(import.meta.dirname, 'server.mjs'), name], {
+        env: { ...process.env, PEEKPAL_DB: file },
+        encoding: 'utf8',
+        stdio: 'pipe',
+      }).trim()
+    const sql = new DatabaseSync(file)
+    t.after(async () => {
+      await server?.close()
+      sql.close()
+      rmSync(dir, { recursive: true, force: true })
+    })
+    const launch = async () => {
+      server = await start({ file, port: 0, host: '127.0.0.1', origin: undefined })
+    }
+    await launch()
+    const secret = admin('publisher')
+    const expiredCode = admin('pair')
+    sql.exec("UPDATE access SET expires=0 WHERE role='pair'")
+    const pair = (input) =>
+      fetch(server.origin + '/pair', {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { Origin: server.origin },
+        body: new URLSearchParams({ code: input }),
+      })
+    assert.match(await (await fetch(server.origin)).text(), /Pair this browser/)
+    assert.equal((await pair('bad')).status, 403)
+    assert.equal((await pair(expiredCode)).status, 403)
+    const shortSession = await pair(admin('pair'))
+    const expiredCookie = shortSession.headers.get('set-cookie').split(';')[0]
+    sql.exec('UPDATE viewers SET expires=0')
+    assert.equal((await fetch(server.origin + '/api/flight', { headers: { cookie: expiredCookie } })).status, 401)
+    const code = admin('pair')
+    const response = await pair(code)
+    assert.equal(response.status, 303)
+    assert.equal((await pair(code)).status, 403)
+    const cookie = response.headers.get('set-cookie').split(';')[0]
+    assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/)
+    for (const value of [secret, code, cookie.split('=')[1]]) assert.ok(!readFileSync(file).includes(value))
+    assert.match(
+      await (await fetch(server.origin, { headers: { cookie } })).text(),
+      /<html lang="en" data-relay-stream>/,
+    )
+    const get = (headers = { cookie }) => fetch(server.origin + '/api/flight?events=4', { headers })
+    const post = (value, extra = {}) =>
+      fetch(server.origin + '/api/flight', {
+        method: 'POST',
+        body: JSON.stringify(value),
+        headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json', ...extra },
+      })
+    assert.equal((await get({})).status, 401)
+    assert.equal((await post(sample, { Authorization: 'Bearer ' + cookie.split('=')[1] })).status, 401)
+    assert.equal((await post(sample, { Origin: server.origin })).status, 403)
+    assert.equal((await post({ ...sample, extra: 'no' })).status, 400)
+    assert.equal((await post('a'.repeat(66000))).status, 413)
+    const connect = (origin = server.origin, token = cookie) =>
+      new WebSocket(server.origin.replace('http:', 'ws:') + '/api/stream', { origin, headers: { cookie: token } })
+    for (const ws of [connect('https://wrong.invalid'), connect(server.origin, '')]) {
+      const [error] = await once(ws, 'error')
+      assert.match(error.message, /403/)
+    }
+    const next = async (ws) => JSON.parse((await once(ws, 'message'))[0])
+    const first = connect(),
+      second = connect()
+    assert.deepEqual(await Promise.all([next(first), next(second)]), [null, null])
+    const both = Promise.all([next(first), next(second)])
+    assert.equal((await post(sample)).status, 200)
+    assert.deepEqual(await both, [sample, sample])
+    assert.deepEqual(await (await get()).json(), sample)
+    assert.equal((await post(sample)).status, 409)
+    assert.equal((await post({ ...sample, run: 'b'.repeat(32) })).status, 409)
+    await server.close()
+    await launch()
+    const restored = connect()
+    assert.deepEqual(await next(restored), sample)
+    const removed = next(restored)
+    await post({ ...sample, seq: 2, snapshot: null })
+    assert.equal(await removed, null)
+    const fresh = next(restored)
+    await post({ ...sample, seq: 3 })
+    assert.equal((await fresh).seq, 3)
+    const expired = next(restored)
+    sql.prepare('UPDATE flight SET received=?').run(Date.now() - lifetime)
+    assert.equal(await expired, null)
+    assert.equal(await (await get()).json(), null)
+    const closed = once(restored, 'close')
+    admin('forget')
+    assert.equal((await closed)[0], 1008)
+    assert.equal((await get()).status, 401)
+    admin('publisher')
+    assert.equal((await post(sample)).status, 401)
+  },
+)

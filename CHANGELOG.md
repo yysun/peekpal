@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Public Plane demo and private relay.** Open the sample flight from a static host and choose **Watch live** to visit your own relay. Pair on a self-hosted Node.js and SQLite server or sign in to a private Site. The Mac sends filtered activity for one workspace and browsers receive WebSocket updates.
 - **Plane shows latitude and longitude.** Coordinates below the compass track the plane you’re following. Press **I** on desktop or tap the sky and then the horizon button on iPhone.
 - **Plane shows unanswered questions.** When Codex or Claude Code opens a question form, **? → ?? → ???** appears above its plane. A smaller gold **?** keeps pulsing even if the agent continues working. Answer the form or send a message in that chat to clear it.
 - **One desktop window follows new turns across projects.** PeekPal follows the latest turn in Codex Desktop or Claude Code. Click the padlock at the bottom left to lock the window before sharing your screen. Click again to resume automatic switching. Each window has its own lock. A locked window still follows new turns in linked Git worktrees of the same project.

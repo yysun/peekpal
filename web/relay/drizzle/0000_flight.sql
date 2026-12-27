@@ -1,0 +1,7 @@
+CREATE TABLE flight (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  run TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  received INTEGER NOT NULL,
+  snapshot TEXT NOT NULL
+);

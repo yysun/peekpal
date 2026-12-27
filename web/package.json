@@ -1,0 +1,17 @@
+{
+  "name": "peekpal-plane-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && npm run build:pages && node --test *.test.mjs",
+    "build:pages": "node build.mjs --pages",
+    "build:live": "node build.mjs --hosted"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "6.0.1",
+    "d3-contour": "4.0.2",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

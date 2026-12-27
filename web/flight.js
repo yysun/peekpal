@@ -1,0 +1,460 @@
+// Share one Plane renderer across sample and private live builds.
+import { watchLive } from './pages.js'
+import * as T from 'three'
+import { headlines, signs, speaker } from './sky.js'
+import { effects } from './effects.js'
+import { layout } from './layout.js'
+import { world } from './world.js'
+import { aircraft, balloon } from './models.js'
+import { maneuver, shuffle } from './motion.js'
+import { watch } from './live.js'
+import { agents, formation } from './demo.js'
+
+const $ = (id) => document.getElementById(id)
+const canvas = document.querySelector('canvas')
+const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
+if (PAGES) watchLive()
+if (context) start()
+else {
+  document.querySelector('footer').hidden = true
+  document.querySelector('.banner').hidden = true
+  document.querySelector('.tools').hidden = true
+  $('notice').textContent = 'This flight needs WebGL 2. Enable hardware acceleration or try a different browser.'
+}
+
+function start() {
+  const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(48, 1, 0.1, 450)
+  scene.fog = new T.FogExp2(0x87c9ff, 0.0095)
+  scene.add(new T.HemisphereLight(0xfffcff, 0x98bfff, 1.91))
+  const sun = new T.DirectionalLight(0xffefd2, 2.18)
+  sun.position.set(-6, 9, 3)
+  scene.add(sun)
+  const sky = new T.Scene()
+  const words = headlines(sky, camera, HOSTED ? $('headline') : $('title'))
+  const talking = speaker(sky, camera)
+  const sound = HOSTED ? effects($('sound'), STUNTS) : null
+  const travel = world(scene)
+  const fleet = formation()
+  const deck = HOSTED ? shuffle(STUNTS) : null
+  const colors = {
+    command: [1, 0.62, 0.15],
+    edit: [0.15, 0.9, 0.45],
+    read: [0.3, 0.5, 1],
+    search: [0.35, 0.9, 1],
+    web: [0.1, 0.85, 0.8],
+    agent: [1, 0.45, 0.8],
+    tool: [0.88, 0.92, 1],
+    thought: [0.7, 0.38, 1],
+  }
+  const tints = Object.fromEntries(Object.entries(colors).map(([key, rgb]) => [key, new T.Color(...rgb)]))
+  function spawn(color) {
+    return {
+      ...aircraft(scene, color),
+      roll: Infinity,
+      cruise: new T.Vector3(),
+      sign: signs(sky, camera),
+      turn: null,
+      motion: HOSTED ? maneuver(STUNTS, deck) : null,
+    }
+  }
+  const planes = (HOSTED ? agents.slice(0, 1) : agents).map(({ color }) => spawn(color))
+  let remaining = 0
+  const commit = balloon(scene)
+  const dialog = document.querySelector('dialog')
+  const banner = document.querySelector('.banner')
+  const dock = document.querySelector('nav')
+  let framing, positions, bannerBottom
+  let t = 0,
+    age = 0,
+    locationDue = 0,
+    paused = false,
+    state,
+    airshow = 0,
+    balloonAge = 0
+  let yaw = 0,
+    pitch = 0,
+    zoom = 1,
+    width = 1,
+    resized = true
+  const { sin, cos, PI } = Math
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (!w || !h) return
+    const top = (bannerBottom = banner.getBoundingClientRect().bottom)
+    const bottom = dock.getBoundingClientRect().top
+    resized = true
+    framing = layout(w, h, top, bottom)
+    positions = framing.positions.map((xyz) => new T.Vector3(...xyz))
+    width = framing.spread
+    camera.aspect = framing.aspect
+    camera.fov = framing.fov
+    camera.updateProjectionMatrix()
+    // The CSS viewport owns sizing, including mobile browser toolbar changes.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8, 2050 / Math.max(w, h)))
+    renderer.setSize(w, h, false)
+  }
+  const observer = new ResizeObserver(resize)
+  for (const element of [canvas, banner, dock]) observer.observe(element)
+  addEventListener('resize', resize)
+  resize()
+
+  let shown = ''
+  function showStory(story) {
+    const key = JSON.stringify(story ?? null)
+    if (key === shown) return
+    shown = key
+    const names = story?.points.map((point) => point.name) ?? []
+    const text = story?.text ?? ''
+    banner.classList.toggle('story', !!story)
+    banner.classList.toggle('long', text.length > 62)
+    $('headline').disabled = !story
+    if (!story) $('reading').close()
+    $('reading').scrollTop = 0
+    $('fullTitle').textContent = text
+    for (const [id, tag] of [
+      ['topics', 'span'],
+      ['fullTopics', 'li'],
+    ]) {
+      $(id).replaceChildren(
+        ...names.map((name) => {
+          const node = document.createElement(tag)
+          node.textContent = name
+          return node
+        }),
+      )
+    }
+  }
+
+  function display(event) {
+    state = event
+    age = 0
+    const agent = agents[event.pilot]
+    if (HOSTED) showStory(event.story)
+    const title = event.title ?? agent.task
+    words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn)
+    if ($('title').textContent !== title) $('title').textContent = title
+    $('detail').textContent = event.detail ?? agent.detail
+    $('agent').textContent = agent.name
+    $('dot').style.setProperty('--paint', '#' + agent.color.toString(16).padStart(6, '0'))
+    if (event.commit) {
+      sound?.cue('commit')
+      commit.group.visible = true
+      balloonAge = 0
+    }
+  }
+  let busy = !HOSTED,
+    flightTime = 0
+  if (HOSTED) {
+    $('headline').onclick = () => $('reading').showModal()
+    const badge = document.querySelector('.badge')
+    commit.group.visible = false
+    $('next').hidden = true
+    display({ pilot: 0, slots: [0], title: 'Connecting…', detail: 'Checking for activity' })
+    $('agent').textContent = 'PeekPal'
+    watch((event) => {
+      badge.textContent = event.badge
+      badge.dataset.live = event.badge === 'LIVE'
+      busy = !!event.busy
+      if (event.badge !== 'LIVE') commit.group.visible = false
+      const crew = event.crew ?? []
+      const cues = event.cues ?? []
+      if (cues.some((row) => ['turn.started', 'user.followup'].includes(row[2]))) sound.cue('message')
+      if (event.fresh || !event.crew)
+        for (const plane of planes) {
+          plane.turn = null
+          plane.motion = maneuver(STUNTS, deck)
+        }
+      // Keep a turn's plane through position changes. On standby keep the last
+      // pilot so a final gust, spin or milestone can finish.
+      if (!crew.length) {
+        const last = cues.at(-1)
+        const id = last?.[0] ?? planes[state.slots[0]].turn
+        crew.push([id, last?.[1] ?? (event.pilot ? 'claude' : 'codex'), false])
+      }
+      const slots = []
+      for (const [turn, app, asking] of crew) {
+        let id = planes.findIndex((p, i) => !slots.includes(i) && p.turn === turn)
+        if (id < 0) id = planes.findIndex((p, i) => !slots.includes(i) && !crew.some((row) => row[0] === p.turn))
+        const color = agents[app === 'codex' ? 0 : 1].color
+        if (id < 0) id = planes.push(spawn(color)) - 1
+        const craft = planes[id]
+        if (craft.turn !== turn) {
+          craft.turn = turn
+          craft.motion = maneuver(STUNTS, deck)
+          if (!craft.plane.visible || !state.slots.includes(id)) craft.cruise.copy(positions[slots.length])
+        }
+        craft.repaint(color)
+        craft.tint = new T.Color(color)
+        slots.push(id)
+        for (const cue of cues) if (cue[0] === turn) craft.motion.cue(cue)
+        craft.motion.asking(asking)
+      }
+      for (const [id, craft] of planes.entries()) {
+        if (slots.includes(id)) continue
+        if (cues.some((c) => c[0] === craft.turn && c[4] === 'spin')) craft.motion.cue([0, '', '', '', 'spin'])
+        if (craft.motion.spinning) {
+          slots.push(id)
+          continue
+        }
+        craft.turn = null
+        craft.plane.visible = false
+        craft.sign.hide()
+        craft.update(0)
+      }
+      display({ ...event, slots })
+      if (!busy && !event.story?.app) {
+        $('agent').textContent = event.badge === 'LIVE' ? 'Mac' : 'PeekPal'
+        $('dot').style.setProperty('--paint', event.badge === 'LIVE' ? '#67e2ad' : '#8aa3c0')
+      }
+    })
+  } else display(fleet.current())
+  const pauseIcon = $('play').querySelector('path')
+  const bars = pauseIcon.getAttribute('d')
+  function pause(value) {
+    paused = value
+    sound?.pause(value)
+    pauseIcon.setAttribute('d', paused ? 'M6 4 19 12 6 20Z' : bars)
+    $('play').setAttribute('aria-label', paused ? 'Play' : 'Pause')
+    $('play').title = (paused ? 'Play' : 'Pause') + ' (Space)'
+  }
+  $('play').onclick = () => pause(!paused)
+  $('next').onclick = () => {
+    if (HOSTED) return
+    display(fleet.next())
+    pause(false)
+  }
+  $('show').onclick = () => {
+    pause(false)
+    if (HOSTED) {
+      remaining = remaining ? 0 : deck.reset()
+      airshow = 0
+      $('show').setAttribute('aria-pressed', String(!!remaining))
+      return
+    }
+    airshow = 3.4
+    $('show').setAttribute('aria-pressed', 'true')
+    state.slots.forEach((id, i) => (planes[id].roll = -i * 0.28))
+  }
+  $('reset').onclick = () => {
+    yaw = pitch = 0
+    zoom = 1
+  }
+  $('help').onclick = () => dialog.showModal()
+  dialog.querySelector('button').onclick = () => dialog.close()
+  $('full').hidden = !document.fullscreenEnabled
+  $('full').onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  }
+  addEventListener('keydown', (e) => {
+    if (
+      dialog.open ||
+      (PAGES && ($('destination').open || (e.target === $('watch') && e.key === ' '))) ||
+      (HOSTED && ($('reading').open || (e.target === $('headline') && e.key === ' '))) ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.repeat
+    )
+      return
+    const key = { ' ': 'play', n: 'next', a: 'show', r: 'reset' }[e.key.toLowerCase()]
+    if (key) {
+      e.preventDefault()
+      $(key).click()
+    }
+  })
+
+  const ray = new T.Raycaster()
+  function pick(e) {
+    const rect = canvas.getBoundingClientRect()
+    ray.setFromCamera(
+      new T.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2),
+      camera,
+    )
+    const targets = planes.map((craft) => craft.plane).filter((plane) => plane.visible)
+    if (commit.group.visible) targets.push(commit.group)
+    let hit = ray.intersectObjects(targets)[0]?.object
+    if (!hit) return -1
+    while (hit.parent !== scene) hit = hit.parent
+    return hit === commit.group ? 'balloon' : planes.findIndex((craft) => craft.plane === hit)
+  }
+  let dragged = false,
+    start
+  const fingers = new Map()
+  const point = (e) => new T.Vector2(e.clientX, e.clientY)
+  const distance = () => [...fingers.values()][0].distanceTo([...fingers.values()][1])
+  const changeZoom = (ratio) => (zoom = T.MathUtils.clamp(zoom * ratio, 0.58, 2.45))
+  canvas.onwheel = (e) => {
+    e.preventDefault()
+    changeZoom(Math.exp(e.deltaY * 0.001))
+  }
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId)
+    start = point(e)
+    fingers.set(e.pointerId, start)
+    dragged = fingers.size > 1
+  }
+  canvas.onpointermove = (e) => {
+    if (!fingers.has(e.pointerId)) {
+      canvas.style.cursor = pick(e) === -1 ? 'grab' : 'pointer'
+      return
+    }
+    const p = point(e),
+      last = fingers.get(e.pointerId)
+    const span = fingers.size === 2 ? distance() : 0
+    fingers.set(e.pointerId, p)
+    if (span) changeZoom(span / Math.max(1, distance()))
+    else if (fingers.size === 1) {
+      if (start.distanceTo(p) > 5) dragged = true
+      if (dragged) {
+        yaw -= (p.x - last.x) * 0.008
+        pitch = T.MathUtils.clamp(pitch + (p.y - last.y) * 0.006, -0.31, 0.9)
+      }
+    }
+  }
+  canvas.onpointercancel = (e) => fingers.delete(e.pointerId)
+  canvas.onpointerup = (e) => {
+    fingers.delete(e.pointerId)
+    if (dragged) return
+    const id = pick(e)
+    if (id === -1) return
+    pause(false)
+    if (id === 'balloon') {
+      sound?.cue('pop')
+      commit.pop()
+      balloonAge = 0
+    } else {
+      if (HOSTED) planes[id].motion.tap()
+      else {
+        display(fleet.select(id))
+        planes[id].roll = 0
+      }
+    }
+  }
+
+  let last = performance.now(),
+    az = 0,
+    el = 0,
+    range = 1
+  function frame(now) {
+    const delta = T.MathUtils.clamp((now - last) / 1000, 0, 0.06)
+    last = now
+    const dt = paused || dialog.open ? 0 : delta
+    requestAnimationFrame(frame)
+    if (
+      !dt &&
+      !resized &&
+      !words.animating &&
+      Math.abs(yaw - az) + Math.abs(pitch - el) + Math.abs(zoom - range) < 0.0001
+    )
+      return
+    t += dt
+    age += dt
+    if (!HOSTED && age > 8) display(fleet.next())
+    if (HOSTED && remaining && state.slots.every((id) => !planes[id].motion.busy)) {
+      airshow -= dt
+      if (airshow <= 0) {
+        const name = deck.draw()
+        for (const id of state.slots) planes[id].motion.group(name, id === state.slots[0])
+        remaining--
+        airshow = STUNTS.gap
+        if (!remaining) $('show').setAttribute('aria-pressed', 'false')
+      }
+    } else if (!HOSTED && airshow > 0) {
+      airshow -= dt
+      if (airshow <= 0) $('show').setAttribute('aria-pressed', 'false')
+    }
+    flightTime += dt * (busy ? 1 : 0.18)
+    const location = travel(flightTime, t >= locationDue)
+    if (location) {
+      const { city, coords } = location
+      $('city').textContent = 'Near ' + city
+      $('coords').textContent = coords
+      locationDue = t + 0.25
+    }
+    const ease = 1 - Math.exp(-delta * 6)
+    az += (yaw - az) * ease
+    el += (pitch - el) * ease
+    range += (zoom - range) * ease
+    const radius = framing.radius * range
+    const angle = framing.angle + el
+    camera.position.set(sin(az) * cos(angle), sin(angle), cos(az) * cos(angle)).multiplyScalar(radius)
+    camera.position.y += framing.target
+    camera.lookAt(0, framing.target, 0)
+    camera.updateMatrixWorld()
+    state.slots.forEach((id, slot) => {
+      const craft = planes[id],
+        plane = craft.plane
+      const goal = positions[slot].clone()
+      if (slot) {
+        goal.y += sin(t * 0.72 + id) * 0.28
+        goal.z += cos(t * 0.47 + id) * 0.69
+      }
+      goal.y += sin(t * 1.5 + id) * 0.1
+      if (resized) craft.cruise.copy(goal)
+      const turn = goal.x - craft.cruise.x
+      // The incoming leader arcs above the departing plane during a handoff.
+      if (slot === 0) goal.y += 3.6 * Math.sin(Math.min(1, Math.abs(turn) / Math.abs(positions[1].x)) * PI)
+      craft.cruise.lerp(goal, 1 - Math.exp(-dt * 1.65))
+      plane.position.copy(craft.cruise)
+      craft.roll += dt
+      plane.scale.setScalar(slot ? framing.wingScale : 1)
+      const stunt = HOSTED ? craft.motion.step(dt, remaining > 0) : null
+      if (stunt?.join) {
+        const distance = (other) => other.plane.position.distanceToSquared(plane.position)
+        const free = state.slots.map((n) => planes[n]).filter((p) => p !== craft && p.motion.free)
+        free.sort((a, b) => distance(a) - distance(b))
+        for (const partner of free.slice(0, 2)) partner.motion.group(stunt.move)
+      }
+      const pose = stunt?.pose
+      if (HOSTED) {
+        plane.visible = true
+        plane.position.x += pose[0]
+        plane.position.y += pose[1]
+        plane.position.z += pose[2]
+        if (stunt.gust) sound.cue('rush')
+        if (stunt.manual) sound.cue('whoosh', Math.pow(2, Math.min(6, stunt.manual - 1) / 6))
+        if (slot === 0) sound.fly(busy, stunt.progress)
+        craft.sign.step(plane, stunt, 0.12 * sin(t * 0.99 + id) - turn * 0.073, az, bannerBottom)
+      }
+      const progress = T.MathUtils.smoothstep(craft.roll, 0, 2.34)
+      plane.rotation.set(
+        0.045 + 0.037 * cos(t * 1.1 + id) + (pose?.[3] ?? 0),
+        -0.32 + 0.12 * sin(t * 0.69 + id) - turn * 0.07 + (pose?.[4] ?? 0),
+        0.12 * sin(t * 0.99 + id) - turn * 0.073 + (pose?.[5] ?? 0) + progress * PI * 2,
+        'YXZ',
+      )
+      craft.update(dt, stunt?.trail === 'start' ? craft.tint : tints[stunt?.trail])
+    })
+    balloonAge += dt
+    if (!HOSTED && balloonAge > 20 && !commit.group.visible) {
+      balloonAge = 0
+      commit.group.visible = true
+    }
+    if (HOSTED && balloonAge > 18) commit.group.visible = false
+    commit.group.position.set(
+      -Math.min(7.6, (5.4 * camera.aspect) / Math.sqrt(width)),
+      0.04 + 0.37 * sin(t * 0.75),
+      -1.16 - 0.49 * cos(balloonAge * 0.32),
+    )
+    commit.group.rotation.set(0.03 * sin(t), t * 0.23, 0.08 * cos(t * 0.51))
+    commit.group.scale.setScalar(1.43 * Math.max(0.53, width))
+    commit.update(dt)
+    words.step(delta, t, resized, az)
+    const speaking = HOSTED ? state.story?.turn : state.pilot
+    const multiple = HOSTED ? state.crew?.length > 1 : state.slots.length > 1
+    const show = multiple && words.age < 6 && range < 1.5 && speaking != null
+    talking(dt, t, show ? (HOSTED ? planes.find((p) => p.turn === speaking) : planes[speaking]) : null)
+    renderer.render(scene, camera)
+    renderer.autoClear = false
+    renderer.clearDepth()
+    renderer.render(sky, camera)
+    renderer.autoClear = true
+    $('notice').hidden = true
+    resized = false
+  }
+  requestAnimationFrame(frame)
+}

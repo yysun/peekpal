@@ -1,0 +1,11 @@
+*
+!package*.json
+!server.mjs
+!store.mjs
+!schema.mjs
+!worker.mjs
+!pair.html
+!plane.html
+!LICENSE
+!drizzle/
+!drizzle/0000_flight.sql

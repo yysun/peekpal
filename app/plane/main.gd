@@ -173,10 +173,10 @@ func display_headline(text: String, points := []) -> void:
 	pops.headline({"head":text, "streams":points})
 	check_headline = true
 
-var show_moves := preload("res://plane/stunts.gd").new()
+const Stunts := preload("res://plane/stunts.gd")
+var show_moves := Stunts.new()
 var queued_stunts := 0
 var airshow := false
-const SHOW_GAP := 1.5
 var show_wait := 0.0
 enum Flight { FREE, WAITING, ROLLING, HOME }
 var flight := Flight.FREE
@@ -372,7 +372,7 @@ func formation_stunt(d: float) -> void:
 	queued_stunts -= 1
 	if airshow:
 		live.trick(star, move)
-		if queued_stunts > 0: show_wait = SHOW_GAP
+		if queued_stunts > 0: show_wait = Stunts.SHOW_GAP
 	elif pops == live:
 		heard.emit("whoosh")
 
@@ -510,7 +510,7 @@ func react(event: String, d: Dictionary) -> void:
 	if event == "turn.started" and pops == live and (away >= 0.9 or (rest > 0.0 and not eye.moved)):
 		eye.home()
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
-	if event == "turn.finished" and d.outcome == "stopped" and p != null: p.spin = 1.6
+	if event == "turn.finished" and p != null and Stunts.reaction(event,d,p) == "spin": p.spin = 1.6
 	crew()
 	if event == "git.changed":
 		commits(d); var text := files(d)
@@ -521,29 +521,25 @@ func react(event: String, d: Dictionary) -> void:
 	if event == "question.asked":
 		p.question_age = 0.0
 		return
+	var move := Stunts.reaction(event,d,p) if event != "turn.finished" else ""
 	p.tool.receive(event, d)
 	# A turn that comes with a total was already running when the viewer opened.
 	if pops == live and (event == "user.followup" or event == "turn.started" and not d.has("total")): heard.emit("message")
 	if event == "turn.started":
 		pops.launch(p)
-		p.successes = 0
 		p.requested = false
 		p.combo = 0
 		p.pending = ""
-		p.perform("waggle")
+		p.perform(move)
 	elif event == "user.followup":
 		pops.launch(p)
 	elif event == "user.words": pops.cue(p, d.text) # Right after either of them, so it takes the place of "go!".
 	elif event == "tool.finished":
-		if not d.ok:
+		if move == "wind":
 			if not p.gust.active: p.gust.start()
 			return
 		pops.work(d.kind, "edit" if d.kind == "edit" else "", p)
-		if d.kind == "edit": p.perform("waggle")
-		if d.kind == "command":
-			p.successes += 1
-			if p.successes == 1: p.perform("barrel")
-			if p.successes == 3: p.perform("loop")
+		if move != "": p.perform(move)
 	elif event == "model.replied":
 		if d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
 

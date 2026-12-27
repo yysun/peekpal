@@ -1,0 +1,6 @@
+# Relay server and public Pages scenarios
+
+1. Serve just the public output under /peekpal/. In the in-app browser, check the demo and open Watch live. A URL with credentials or a query stays on the form. Cancel returns to the demo. Enter a private HTTPS origin and verify top-level navigation to that origin. Check the narrow layout and the static artifact for private hosts, credentials and live feed code.
+2. Use an empty temporary database and the packaged CLI. Open the unpaired viewer. Exchange a code on the relay, see Waiting for Mac and reject reuse or expiration. Reject a missing session, foreign WebSocket origin and browser publishing. Restart with the same database and verify a paired client recovers and loses access after forget.
+3. Use disposable Godot and session fixtures for both agents. Verify the paired browser receives both agents over WebSocket without HTTP polling. Complete the turns. Verify stop, offline expiry, stale and competing writes, and switching away and back. Confirm the original desktop views still handle activity.
+4. On a fresh owner-only Sites deployment, verify sign-in when unauthenticated. Use an isolated Mac reader and an authenticated WebSocket to observe both agent types. Stop and verify the feed clears. Leave real sharing pointed at the previous destination.

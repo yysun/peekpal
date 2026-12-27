@@ -1,0 +1,230 @@
+import * as T from 'three'
+
+const { LAND, LAKES, PEAKS, GROUND, cities } = MAP_DATA
+const rad = Math.PI / 180
+const R = 154
+const up = new T.Vector3(0, 1, 0)
+const random = () => T.MathUtils.seededRandom()
+const { sin, cos, abs, max } = Math
+function spot(lat, lon) {
+  const a = lat * rad,
+    b = lon * rad
+  return new T.Vector3(cos(a) * sin(b), sin(a), cos(a) * cos(b))
+}
+
+// Rasterize PeekPal’s outlines once. A small blur gives the coast a shallow shelf.
+function coastline() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1440
+  canvas.height = 720
+  const c = canvas.getContext('2d')
+  c.fillRect(0, 0, 1440, 720)
+  for (const [shapes, paint] of [
+    [LAND, 'white'],
+    [LAKES, 'black'],
+  ]) {
+    c.fillStyle = paint
+    for (const row of shapes) {
+      for (const offset of [180, -180]) {
+        c.beginPath()
+        for (let i = 0; i < row.length; i += 2) c.lineTo((row[i] + offset) * 4, (90 - row[i + 1]) * 4)
+        c.fill()
+      }
+    }
+  }
+  c.filter = 'blur(2px)'
+  c.drawImage(canvas, 0, 0)
+  const pixels = c.getImageData(0, 0, 1440, 720).data
+  return (lat, lon) =>
+    pixels[4 * (Math.min(719, Math.round((90 - lat) * 4)) * 1440 + (Math.round((lon + 180) * 4) % 1440))] / 255
+}
+
+function instance(root, geometry, paint, matrices) {
+  const mesh = new T.InstancedMesh(geometry, paint, matrices.length)
+  matrices.forEach((m, i) => mesh.setMatrixAt(i, m))
+  root.add(mesh)
+}
+
+function terrain(root) {
+  const coast = coastline()
+  const peaks = PEAKS.map(([x, y, h, r]) => [spot(y, x), h, cos(r * rad)])
+  const palette = {
+    meadow: 0x8ccc56,
+    jungle: 0x35ad67,
+    sand: 0xffcf83,
+    dry: 0xb2c66a,
+    pine: 0x3caa65,
+    beach: 0xffdf94,
+    rock: 0x847a79,
+    snow: 0xfeffff,
+  }
+  const globe = new T.SphereGeometry(1, 480, 240)
+  const p = globe.attributes.position
+  const trees = [],
+    heights = [],
+    tones = []
+  const v = new T.Vector3(),
+    object = new T.Object3D()
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    const lat = Math.asin(v.y) / rad,
+      lon = Math.atan2(v.x, v.z) / rad
+    const land = coast(lat, lon)
+    let h = (land - 0.45) * 3
+    let tone = 'beach'
+    if (land > 0.45) {
+      const noise = 0.45 * sin(v.x * 91) * cos(v.y * 109) + 0.28 * sin(v.z * 45) + random() * 0.51
+      let peak = 0
+      for (const [axis, size, edge] of peaks) {
+        const dot = axis.dot(v)
+        if (dot > edge) peak = max(peak, size * T.MathUtils.smoothstep(dot, edge, 1))
+      }
+      h *= 0.74 + noise * 0.44 + peak * (0.75 + noise * 0.34)
+      const ground = GROUND.find(([x, y, w, r]) => ((lon - x) / w) ** 2 + ((lat - y) / r) ** 2 < 1 + noise * 0.12)
+      tone =
+        h > 4.4 || abs(lat) > 69
+          ? 'snow'
+          : h > 3
+            ? 'rock'
+            : h < 0.64
+              ? 'beach'
+              : (ground?.[4] ?? (noise > 0.52 ? 'pine' : 'meadow'))
+      if (
+        lat > 13 &&
+        lat < 68 &&
+        abs(lon - 9) < 48 &&
+        h > 0.98 &&
+        h < 2.65 &&
+        tone !== 'sand' &&
+        random() < 0.33
+      ) {
+        object.quaternion.setFromUnitVectors(up, v)
+        object.scale.setScalar(0.5 + random() * 0.74)
+        object.position.copy(v).multiplyScalar(R + h + 0.52 * object.scale.x)
+        object.updateMatrix()
+        trees.push(object.matrix.clone())
+      }
+    }
+    heights.push(h)
+    tones.push(tone)
+    v.multiplyScalar(R + h)
+    p.setXYZ(i, v.x, v.y, v.z)
+  }
+  const faces = [],
+    colors = [],
+    color = new T.Color()
+  const idx = globe.index.array
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i],
+      b = idx[i + 1],
+      c = idx[i + 2]
+    const hi = max(heights[a], heights[b], heights[c])
+    if (hi < 0) continue
+    const mid = (heights[a] + heights[b] + heights[c]) / 3
+    const kind = mid < 0.74 ? 'beach' : mid > 4.1 ? 'snow' : tones[a]
+    color.setHex(palette[kind]).multiplyScalar(0.91 + random() * 0.17)
+    for (const k of [a, b, c]) {
+      faces.push(p.getX(k), p.getY(k), p.getZ(k))
+      colors.push(color.r, color.g, color.b)
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(faces, 3))
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  g.computeVertexNormals()
+  root.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })))
+  instance(root, new T.ConeGeometry(0.45, 1.65, 7), new T.MeshLambertMaterial({ color: 0x117750 }), trees)
+  const ocean = new T.SphereGeometry(R, 240, 120)
+  const seaColors = []
+  for (let i = 0; i < ocean.attributes.position.count; i++) {
+    v.fromBufferAttribute(ocean.attributes.position, i).normalize()
+    const shore = coast(Math.asin(v.y) / rad, Math.atan2(v.x, v.z) / rad)
+    color.setHex(0x0777c8).lerp(new T.Color(0x2de2dc), Math.min(1, shore * 2 + 0.1 + random() * 0.07))
+    seaColors.push(color.r, color.g, color.b)
+  }
+  ocean.setAttribute('color', new T.Float32BufferAttribute(seaColors, 3))
+  const water = new T.MeshPhongMaterial({ vertexColors: true, shininess: 32, specular: 0x9edffe })
+  const time = { value: 0 }
+  water.onBeforeCompile = (shader) => {
+    shader.uniforms.clock = time
+    shader.vertexShader =
+      'varying vec3 surface;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsurface = position;')
+    shader.fragmentShader =
+      'varying vec3 surface; uniform float clock;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float swell = sin(surface.y*3.5+sin(surface.x*1.5)+clock) * sin(surface.x*1.6+surface.z*1.7-clock*.7);
+        diffuseColor.rgb += vec3(.09,.18,.22)*smoothstep(.78,1.,swell);
+      `,
+      )
+  }
+  root.add(new T.Mesh(ocean, water))
+  return time
+}
+
+function clouds(root) {
+  const banks = []
+  const puff = new T.Object3D()
+  for (let i = 0; i < 86; i++) {
+    const dir = spot(10 + random() * 61, -38 + random() * 94)
+    const height = i % 7 ? 4.6 + random() * 1.9 : 32 + random() * 9
+    const scale = (1.05 + random() * 1.25) * (height > 20 ? 1.45 : 1)
+    puff.quaternion.setFromUnitVectors(up, dir)
+    for (const [x, y, r] of [
+      [-1.6, 0, 0.54],
+      [-0.9, 0.17, 0.84],
+      [0, 0.48, 1.1],
+      [0.9, 0.16, 0.75],
+      [1.54, 0, 0.49],
+      [0.2, 0, 0.9],
+    ]) {
+      puff.position
+        .set(x, y, random() - 0.5)
+        .applyQuaternion(puff.quaternion)
+        .multiplyScalar(scale)
+        .addScaledVector(dir, R + height)
+      puff.scale.set(1, 0.71, 1).multiplyScalar(r * scale)
+      puff.updateMatrix()
+      banks.push(puff.matrix.clone())
+    }
+  }
+  instance(
+    root,
+    new T.SphereGeometry(1, 12, 8),
+    new T.MeshLambertMaterial({ color: 0xf5faff, emissive: 0x586c94 }),
+    banks,
+  )
+}
+
+export function world(scene) {
+  T.MathUtils.seededRandom(113)
+  const globe = new T.Group()
+  globe.position.y = -R - 13
+  scene.add(globe)
+  const water = terrain(globe)
+  clouds(globe)
+  // Orient a clockwise small circle around the Mediterranean under a fixed chase camera.
+  const center = spot(39, 9),
+    start = spot(40, -1.3)
+  const back = new T.Vector3().crossVectors(center, start).normalize()
+  const right = new T.Vector3().crossVectors(start, back)
+  const initial = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, start, back)).invert()
+  const axis = center.applyQuaternion(initial)
+  const places = cities.map(([name, lat, lon]) => [name, spot(lat, lon)])
+  return (t, updateLocation) => {
+    water.value = t
+    globe.quaternion.setFromAxisAngle(axis, t * 0.061).multiply(initial)
+    if (!updateLocation) return
+    const here = up.clone().applyQuaternion(globe.quaternion.clone().invert())
+    const [city] = places.reduce((a, b) => (a[1].dot(here) > b[1].dot(here) ? a : b))
+    const lat = Math.asin(here.y) / rad,
+      lon = Math.atan2(here.x, here.z) / rad
+    return {
+      city,
+      coords:
+        abs(lat).toFixed(1) + (lat > 0 ? '° N' : '° S') + '  ' + abs(lon).toFixed(1) + (lon > 0 ? '° E' : '° W'),
+    }
+  }
+}

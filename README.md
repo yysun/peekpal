@@ -87,6 +87,8 @@ By default, PeekPal checks local chats across projects for new turns. Lock the w
 
 [Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. Sharing resumes when you reopen that folder.
 
+[Watch Plane in a browser](web/README.md). The public demo uses sample activity. **Watch live** opens your private HTTPS relay, where you pair the browser. You can [self-host with Node.js and SQLite](web/relay/README.md) or use a private Site. Sharing is off until you authorize the Mac. The live feed includes activity, the current headline and topic names, which can reveal private work. Use **Settings → Stop Relay sharing** or **Stop Sites sharing** to disconnect.
+
 ## Further documentation
 
 [Setup and controls](docs/guide.md) · [Technical reference](docs/reference.md) · [Development](docs/guide.md#development) · [Changelog](CHANGELOG.md)

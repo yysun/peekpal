@@ -17,6 +17,7 @@ var picker := OptionButton.new()
 var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
 var iphone
+var sites
 const ProjectLock := preload("res://common/project_lock.gd")
 const ProjectTurns := preload("res://common/project_turns.gd")
 var project_lock: ProjectLock
@@ -147,6 +148,13 @@ func _ready() -> void:
 	var selected_model := narrator.DEFAULT if arg("ollama") == "on" and client.project == arg("project") else choice.recall()
 	narrator.resume_model(selected_model)
 	models.refresh()
+	if iphone != null and sites == null:
+		var relay := preload("res://common/sites.gd").new()
+		if relay.restore(client):
+			sites = relay
+			get_parent().add_child.call_deferred(sites)
+		else: relay.free()
+	if sites != null: sites.attach(self)
 
 func select_view(key: String, force := false) -> void:
 	if not VIEWS.has(key): return
@@ -199,6 +207,7 @@ func select_view(key: String, force := false) -> void:
 	print("view ", key)
 
 func reset_scene() -> void:
+	if sites != null: sites.reset()
 	clear_delivery()
 	speech.cancel()
 	stale_since = 0
@@ -260,6 +269,7 @@ func footer() -> void:
 	if view.has_method("flight_note"):
 		var flight: String = view.flight_note(live)
 		if flight != "": notes.append(flight)
+	if sites != null and sites.note != "": notes.append(sites.note)
 	if live and speech.enabled and speech.muted: notes.append("Voice off on this Mac")
 	view.foot.text = "  ·  ".join(notes)
 
@@ -269,6 +279,7 @@ func receive(event: String, data: Dictionary) -> void:
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if iphone != null: iphone.share.forward(event,data)
+	if sites != null: sites.receive(event,data)
 	if event == "turn.started": note_agent(data.app)
 	if event == "user.words": ask(data.text)
 	if event.begins_with("turn."):
@@ -367,6 +378,9 @@ func follow_turn() -> void:
 	next.automatic_view = selected
 	next.client.tracker = client.tracker
 	next.client.window_owner = client.window_owner
+	# Keep the pending HTTPS request alive while the reader changes folders.
+	next.sites = sites
+	sites = null
 	var tree := get_tree()
 	var parent := get_parent()
 	var main := tree.current_scene == self
@@ -377,6 +391,7 @@ func follow_turn() -> void:
 	print("following ", "home" if next.client.project == next.arg("project") else "away")
 
 func _exit_tree() -> void:
+	if is_instance_valid(sites): sites.queue_free()
 	settings.flush()
 
 func _process(d: float) -> void:

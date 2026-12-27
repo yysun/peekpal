@@ -1,0 +1,14 @@
+<dialog id="destination" aria-labelledby="destination-title">
+  <form method="dialog" novalidate autocomplete="off">
+    <h2 id="destination-title">Watch live</h2>
+    <p>Open your private relay to pair this browser and watch your Mac. Bookmark the relay to skip this step next time.</p>
+    <label for="relay-url">Relay address</label>
+    <input id="relay-url" type="url" placeholder="https://relay.example.org" autocapitalize="off" spellcheck="false" autofocus>
+    <p role="alert"></p>
+    <p class="privacy">Enter your pairing code only on your own relay.</p>
+    <div class="actions">
+      <button type="submit" value="open">Open relay</button>
+      <button type="submit" value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>

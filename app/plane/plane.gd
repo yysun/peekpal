@@ -186,14 +186,14 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 			pending = ""
 		print("stunt ", stunt)
 	elapsed += d
-	var duration: float = 1.65 if stunt == "waggle" else Stunts.DURATION[stunt]
+	var duration: float = Stunts.WAGGLE if stunt == "waggle" else Stunts.DURATION[stunt]
 	var t := minf(elapsed / duration, 1.0)
 	Stunts.pose(body, stunt, t, cruise, home_roll)
 	if t >= 1.0:
 		print("completed ", stunt)
 		stunt = ""
 		if not requested: combo = 0
-		cooldown = 1.4
+		cooldown = Stunts.COOLDOWN
 
 func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for_group := false, flight_speed := 1.0) -> void:
 	signs(d)

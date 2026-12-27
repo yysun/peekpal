@@ -42,6 +42,7 @@ var languages_text: Label
 var read_aloud := VBoxContainer.new()
 var launched: Label
 var keys := GridContainer.new()
+var stop_sites := Button.new()
 var reset := Button.new()
 var sure := 0.0 # Seconds left to confirm the reset.
 var saved := Label.new()
@@ -91,6 +92,8 @@ func _ready() -> void:
 	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[5].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
 	saved.add_theme_color_override("font_color", AMBER); saved.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(saved)
+	stop_sites.pressed.connect(func(): host.sites.stop())
+	low.add_child(stop_sites)
 	reset.pressed.connect(ask_reset); low.add_child(reset)
 	host.settings.changed.connect(func(_key): if cover.visible: sync())
 	show_page(0)
@@ -303,6 +306,8 @@ func home_text() -> String:
 # --- Open, close and keep up
 
 func sync() -> void:
+	if host.sites != null: stop_sites.text = "Stop " + host.sites.destination + " sharing"
+	stop_sites.visible = host.sites != null and host.sites.token != "" and not host.sites.stopping
 	var fixed: bool = host.fixed()
 	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
 	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events")); mark(languages, host.settings.read("headline_language"))

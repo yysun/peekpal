@@ -1,0 +1,216 @@
+#!/usr/bin/env node
+// One local SQLite feed. Only the operator CLI issues keys or browser pairing codes.
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { readFileSync, realpathSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { WebSocketServer, WebSocket } from 'ws'
+import { openStore, sessionSeconds } from './store.mjs'
+import { flight } from './worker.mjs'
+
+const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8')
+const local = '127.0.0.1'
+const defaults = {
+  file: resolve(process.env.PEEKPAL_DB || 'data/peekpal.sqlite'),
+  host: process.env.HOST || local,
+  port: Number(process.env.PORT ?? 8787),
+  origin: process.env.PEEKPAL_ORIGIN,
+}
+const latest = new Request('https://relay.invalid/api/flight?events=4')
+const reject = (status) => {
+  throw Object.assign(new Error(), { status })
+}
+
+async function body(req, limit) {
+  if (Number(req.headers['content-length']) > limit) reject(413)
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    if ((size += chunk.length) > limit) reject(413)
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+export async function start(options = {}) {
+  const { file, host, port, origin: publicOrigin } = { ...defaults, ...options }
+  if (publicOrigin) {
+    const url = new URL(publicOrigin)
+    if (url.protocol !== 'https:' || url.origin !== publicOrigin)
+      throw Error('PEEKPAL_ORIGIN must be an HTTPS origin without a path or trailing slash')
+  } else if (host !== local) throw Error('Set PEEKPAL_ORIGIN behind your HTTPS proxy before binding externally')
+  const html = read('plane.html')
+  if (!html.includes('data-relay-stream')) throw Error('Rebuild the live viewer with node build.mjs --hosted')
+  const pair = read('pair.html')
+  const db = openStore(file)
+  const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
+  const cookie = publicOrigin ? '__Host-peekpal' : 'peekpal'
+  const session = (req) =>
+    req.headers.cookie
+      ?.split(/; */)
+      .find((entry) => entry.startsWith(cookie + '='))
+      ?.slice(cookie.length + 1)
+  let origin, authority, page
+  let previous
+  function send(client, value) {
+    if (client.readyState !== WebSocket.OPEN) return
+    if (!db.viewer(client.session)) return client.close(1008)
+    if (client.bufferedAmount > 128 * 1024) return client.terminate()
+    client.send(value)
+  }
+  // Re-read after writes so rejected, obsolete and foreign clears never reach viewers.
+  async function broadcast() {
+    const value = await (await flight(latest, db)).text()
+    if (value === previous) return
+    previous = value
+    for (const client of ws.clients) send(client, value)
+  }
+  async function handle(req, res) {
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'same-origin')
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    if (req.headers.host !== authority) reject(421)
+    const path = req.url.split('?')[0]
+    const view = () => db.viewer(session(req))
+    if (path === '/' && req.method === 'GET') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      return res.end(view() ? page : pair.replace('<!-- error -->', ''))
+    }
+    if (path === '/pair' && req.method === 'POST') {
+      if (req.headers.origin !== origin) reject(403)
+      if (req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') reject(415)
+      const code = new URLSearchParams((await body(req, 256)).toString()).get('code')
+      const viewer = code && db.accept(code)
+      if (!viewer) {
+        res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' })
+        return res.end(pair.replace('<!-- error -->', 'Invalid or expired code. Get a new code from the relay.'))
+      }
+      res.writeHead(303, {
+        Location: '/',
+        'Set-Cookie':
+          cookie +
+          '=' +
+          viewer +
+          '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' +
+          sessionSeconds +
+          (publicOrigin ? '; Secure' : ''),
+      })
+      return res.end()
+    }
+    if (path !== '/api/flight') reject(404)
+    let token
+    if (req.method === 'GET') {
+      if (!view()) reject(401)
+    } else if (req.method === 'POST') {
+      token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
+      if (!db.canPublish(token)) reject(401)
+      if (req.headers.origin || req.headers['sec-fetch-site']) reject(403)
+    } else reject(405)
+    const input = req.method === 'POST' ? await body(req, 65536) : undefined
+    // A publisher can be revoked while a slow upload is still arriving.
+    if (input && !db.canPublish(token)) reject(401)
+    const request = new Request(origin + req.url, { method: req.method, headers: req.headers, body: input })
+    const response = await flight(request, db)
+    if (input && response.ok) await broadcast()
+    res.writeHead(response.status, { 'Content-Type': 'application/json' })
+    res.end(await response.text())
+  }
+  const server = createServer({ requestTimeout: 10000, headersTimeout: 10000 }, (req, res) => {
+    handle(req, res).catch((error) => {
+      if (!res.headersSent) res.writeHead(error.status || 500)
+      res.end()
+    })
+  })
+  server.on('upgrade', (req, socket, head) => {
+    if (
+      req.url !== '/api/stream' ||
+      req.headers.host !== authority ||
+      req.headers.origin !== origin ||
+      !db.viewer(session(req)) ||
+      ws.clients.size >= 64
+    ) {
+      return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+    }
+    ws.handleUpgrade(req, socket, head, (client) => {
+      client.session = session(req)
+      client.alive = true
+      client.on('error', () => client.terminate())
+      client.on('pong', () => {
+        client.alive = true
+      })
+      client.on('message', () => client.close(1008))
+      // Supply the baseline immediately, including null when no Mac is active.
+      send(client, previous)
+    })
+  })
+  db.expire()
+  await broadcast()
+  server.listen(port, host)
+  try {
+    await once(server, 'listening')
+  } catch (error) {
+    db.close()
+    throw error
+  }
+  origin = publicOrigin || 'http://' + local + ':' + server.address().port
+  authority = new URL(origin).host
+  const stream = origin.replace(/^http/, 'ws')
+  page = html
+    .replace('<html lang="en">', '<html lang="en" data-relay-stream>')
+    .replace("connect-src 'self';", "connect-src 'self' " + stream + ';')
+  let ticks = 0
+  const timer = setInterval(async () => {
+    try {
+      db.expire()
+      await broadcast()
+      const ping = ++ticks % 10 === 0
+      for (const client of ws.clients) {
+        if (!db.viewer(client.session)) client.close(1008)
+        else if (ping && !client.alive) client.terminate()
+        else if (ping) {
+          client.alive = false
+          client.ping()
+          if (previous === 'null') send(client, previous)
+        }
+      }
+    } catch {
+      for (const client of ws.clients) client.terminate()
+    }
+  }, 1000)
+  return {
+    origin,
+    close: async () => {
+      clearInterval(timer)
+      for (const client of ws.clients) client.terminate()
+      ws.close()
+      const stopped = once(server, 'close')
+      server.close()
+      server.closeAllConnections()
+      await stopped
+      db.close()
+    },
+  }
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.umask(0o077)
+  const command = process.argv[2] || 'serve'
+  if (command === 'serve') {
+    const relay = await start()
+    console.log('PeekPal relay listening at ' + relay.origin)
+    for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => relay.close())
+  } else if (['publisher', 'pair', 'forget'].includes(command)) {
+    const db = openStore(defaults.file)
+    try {
+      const value = db[command]()
+      if (value) process.stdout.write(value + '\n')
+    } finally {
+      db.close()
+    }
+  } else {
+    console.error('Usage: peekpal-relay [serve|publisher|pair|forget]')
+    process.exitCode = 2
+  }
+}

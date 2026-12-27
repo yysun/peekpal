@@ -87,6 +87,8 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段、活动统计和上一次的摘要。PeekPal 不会为生成摘要而读取 README。[iPhone 共享](docs/guide.md#iphone)默认关闭。手机会在实时动态旁显示已配对的文件夹名称。重新打开该文件夹时会自动恢复共享。
 
+[在浏览器中观看 Plane](web/README.md)。公开演示使用示例数据。选择 **Watch live** 打开自己的私有 HTTPS 中继，在那里完成浏览器配对。可以[用 Node.js 和 SQLite 自行部署](web/relay/README.md)，也可以使用私有 Sites 站点。Mac 仅在授权后才会共享。活动、当前标题和主题名称可能包含项目隐私信息。选择 **Settings → Stop Relay sharing** 或 **Stop Sites sharing** 即可断开。
+
 ## 更多文档
 
 [设置与操作](docs/guide.md) · [技术参考](docs/reference.md) · [开发指南](docs/guide.md#development) · [更新日志](CHANGELOG.md)

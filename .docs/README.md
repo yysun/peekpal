@@ -24,6 +24,13 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Local headlines | Latest agent updates, Ollama topic matching, privacy and saved stories by project and account · `app/common/ollama.gd`, `app/common/story*.gd` | [Local headlines](../docs/guide.md#local-headlines) | current |
 | Spoken headlines | System voices, Kokoro, Qwen and the shared voice server · `app/common/speech.gd`, `app/common/voices.gd`, `app/scripts/voice_server.py` | [Voice setup and privacy](../docs/guide.md#spoken-headlines) | current |
 
+## Browser
+
+| Area | Covers | Guide | Status |
+|---|---|---|---|
+| Public demo | Sample-only Plane, Watch live handoff and manual Pages build · `web/`, `.github/workflows/pages.yml` | [Web viewer](../web/README.md) | current, Pages publication pending |
+| Private relay | Mac publishing, Node SQLite, pairing, WebSocket push and private Sites deployment · `app/common/sites.gd`, `web/relay/` | [Self-hosting](../web/relay/README.md), [Sites](../web/README.md#private-sites-deployment) | current |
+
 ## Development and release
 
 | Area | Covers | Guide | Status |
@@ -51,6 +58,7 @@ The server, its CLI and its four viewers were removed after 1.0.0 on 24 December
 | `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | Ask the agent to [run the npx command](../README.md#use-it-from-your-agent) |
 | `skills/peekpal/` | [app/](../app/). The skill manifest and agent metadata were removed. |
 | `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |
+| `experiments/plane-web/` | [Maintained web viewer and relay](../web/README.md). Experimental changes remain separate. |
 | `experiments/iphone/finder.sh`, `host.sh`, `pair.sh` | Start the Mac viewer with `npx "github:yysun/peekpal#semver:*"` and [reuse a trial pairing](../docs/iphone.md#what-the-code-protects) if needed |
 | `skill-tests/`, `docs/skill.md` | `tests/`, [Guide](../docs/guide.md) |
 | `skills/peekpal/location/` | macOS and Windows location helpers removed in 3.2.0. See [Home settings](../docs/guide.md#settings) |

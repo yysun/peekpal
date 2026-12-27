@@ -1,0 +1,30 @@
+/* The live handoff stays reachable on narrow screens and short landscapes. */
+#watch{background:#eafff6;width:auto;color:#063665;padding:0 18px;font-size:16px;font-weight:900;gap:7px}
+#watch svg{width:18px;height:18px}
+#watch:hover{background:white}
+#destination{width:min(425px,92vw);text-align:left}
+#destination h2{font-size:26px}
+#destination p{font-size:16px;line-height:1.42}
+#destination label{display:block;margin:18px 0 6px}
+#destination input{display:block;width:100%;padding:13px;border-radius:12px;color:#0d3157;background:white;border:0;font:700 16px Nunito,system-ui,sans-serif;user-select:text}
+#destination input:focus-visible{outline:3px solid #86dbf8;outline-offset:2px}
+#destination p.privacy{font-size:14px;color:#c6e7ff}
+#destination [role=alert]{color:#ffd98b}
+#destination [role=alert]:empty{display:none}
+#destination .actions{display:flex;gap:12px}
+#destination button{margin-top:8px;width:auto;flex:1;background:#eafff6;color:#063665}
+#destination button[value=cancel]{background:#ffffff17;color:white}
+@media(max-width:480px),(max-height:520px){
+  #watch{padding:0 11px;font-size:14px}
+  #watch svg{display:none}
+  .brand{font-size:0;gap:4px}
+  .tools{gap:4px}
+}
+@media(max-height:520px) and (min-width:490px){
+  #watch{position:fixed;bottom:var(--bottom);right:var(--edge)}
+  .hint{display:none}
+}
+@media(max-height:520px) and (min-width:490px) and (max-width:570px){
+  nav{left:0;transform:none}
+}
+@media(max-width:310px){.brand svg{display:none}}

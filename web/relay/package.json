@@ -1,0 +1,35 @@
+{
+  "name": "peekpal-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "peekpal-relay": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test *.test.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "store.mjs",
+    "schema.mjs",
+    "worker.mjs",
+    "drizzle/0000_flight.sql",
+    "pair.html",
+    "plane.html",
+    "authorize.sh",
+    "LICENSE",
+    "server.test.mjs"
+  ],
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "bundledDependencies": [
+    "ws"
+  ],
+  "license": "MIT"
+}
