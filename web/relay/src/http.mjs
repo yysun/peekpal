@@ -115,6 +115,7 @@ export async function start(options = {}) {
       const key = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
       if (!key) reject(401)
       const status = db.claim(key)
+      if (status === 200) await broadcast() // drop the previous workspace before another viewer joins
       res.writeHead(status)
       return res.end(status === 200 ? 'approved' : '')
     }

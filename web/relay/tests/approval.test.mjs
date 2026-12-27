@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
+import { once } from 'node:events'
+import WebSocket from 'ws'
 import { start } from '../server.mjs'
 
 test('only a local approval and a live Mac together can replace the publisher', async t => {
@@ -61,8 +63,25 @@ test('only a local approval and a live Mac together can replace the publisher', 
   assert.equal(await claim(next), 202)
   assert.equal(cli('approve', fresh, '--replace').status, 0)
   assert.equal(await publish(first), 400)
+  const paired = await fetch(server.origin + '/pair', {
+    method: 'POST', headers: { origin: server.origin }, redirect: 'manual',
+    body: new URLSearchParams({ code: cli('pair').stdout.trim() }),
+  })
+  const cookie = paired.headers.get('set-cookie').split(';')[0]
+  const baseline = async () => {
+    const ws = new WebSocket(server.origin.replace('http:', 'ws:') + '/api/stream', { origin: server.origin, headers: { cookie } })
+    try { return JSON.parse((await once(ws, 'message'))[0]) } finally { ws.close() }
+  }
+  const totals = { active: 0, failed: 0, tools: 0, questions: 0 }
+  const packet = { run: 'a'.repeat(32), seq: 1, snapshot: {
+    ready: true, lead: 'claude', kind: 'tool', commits: 0, codex: totals, claude: { ...totals, active: 1 },
+    flight: { cursor: 1, recent: [[1, 'claude', 'turn.started', '', 'waggle']], crew: [[1, 'claude', false]] },
+  } }
+  assert.equal((await post('flight', JSON.stringify(packet), { ...auth(first), 'Content-Type': 'application/json' })).status, 200)
+  assert.equal((await baseline()).run, packet.run)
   const unused = await (await request(key())).text()
   assert.equal(await claim(next), 200)
+  assert.equal(await baseline(), null)
   assert.equal(await publish(first), 401)
   assert.equal(cli('approve', unused, '--replace').status, 1)
   assert.equal(await publish(next), 400)
