@@ -1,22 +1,10 @@
 # Changelog
 
-## Unreleased
-
-### Changed
-
-- **PeekPal Live reuses downloaded music.** Each browser keeps tracks as they play and downloads replacements only when the recording changes or the saved copy is missing or damaged. Updating the music keeps your Voice choice.
-- On iPhone, Voice now defaults to 40%, matching Music and Sound effects. Saved levels, including zero, stay unchanged.
-
-### Fixed
-
-- The Mac now retries voice every 30 seconds while sharing text with an older relay. After the relay upgrades, new headlines can play without restarting Relay.
-- The macOS Dock icon now has rounded corners and matches the size of neighboring icons.
-
 ## 5.0.0 - 2026-12-27
 
 ### Added
 
-- **[Install Plane on desktop and phone](web/README.md#install-plane).** PeekPal Demo gets new flights from GitHub Pages after stable releases and can reopen the last saved sample offline. PeekPal Live opens your private relay and picks up its deployed viewer on the next fresh launch. The desktop, iPhone and web apps share the orange plane icon.
+- **[Install Plane on desktop and phone](web/README.md#install-plane).** PeekPal Demo gets new flights from GitHub Pages after stable releases and can reopen the last saved sample offline. PeekPal Live opens your private relay and picks up its deployed viewer on the next fresh launch. It keeps music it has already played and downloads a track again only when it changes. The desktop, iPhone and web apps share the orange plane icon.
 - **Live activity in the browser.** The agent and activity stay fixed on the left and follow the same turn as Godot. Elapsed time, token counts and estimated cost scroll when space runs out.
 - **Audio and 3D headlines in the browser.** Open the speaker in the bottom bar. In the private viewer, tap the waveform for new Kokoro or Qwen headlines from the Mac, the note for Plane’s adaptive soundtrack and the propeller for engine and stunt sounds. The browser remembers each choice. One tap resumes saved audio if the browser blocks autoplay. Headlines and topics fly toward the planes and pass overhead when replaced. The offline and Pages demos include effects and two tracks.
 - **Private remote viewing.** [Ask Codex](web/relay/SITES.md) to set up a private Site and connect this Mac workspace automatically. Keychain restores access on launch. **Stop** pauses sharing until **Start**. **Advanced → Forget** removes access and lets you enter another address.
@@ -26,7 +14,12 @@
 ### Changed
 
 - **Choose the headline source in Settings.** Under Headlines, select **Agent messages** or an installed local Ollama chat model. The dropdown and the menu beside the view picker share one choice per project.
-- **Each viewer controls its own audio.** Sound and Voice each start with **Play on this Mac**. Turning it off dims the local volume controls. The project speech switch, iPhone switches and **M** and **V** shortcuts are gone. **Voice starts off after this update, even if you used it before.** To hear headlines, turn on **Settings → Voice → Play on this Mac**. PeekPal generates speech on demand. A paired iPhone on Wi-Fi or a browser on the relay can request Kokoro or Qwen even when this Mac is muted. The Mac no longer sends playback settings to the iPhone. Rebuild the app for voice requests, home city updates and Git change counts.
+- **Each viewer controls its own audio.** Sound and Voice each start with **Play on this Mac**. Turning it off dims the local volume controls. The project speech switch, iPhone switches and **M** and **V** shortcuts are gone. **Voice on the Mac starts off after this update, even if you used it before.** To hear headlines, turn on **Settings → Voice → Play on this Mac**. PeekPal generates speech on demand. A paired iPhone on Wi-Fi or a browser on the relay can request Kokoro or Qwen even when this Mac is muted. The Mac no longer sends playback settings to the iPhone. Rebuild the iPhone app for voice requests, home city updates and Git change counts. **Voice on the iPhone starts at 40%** unless you’ve saved a level there.
+
+### Fixed
+
+- **The iPhone shows who worked last.** Open the app or reconnect over Wi-Fi, and running tasks appear at once. If the other agent worked while you were away, its plane flies in and takes the lead. Update the iPhone app to see this.
+- The macOS Dock icon now has rounded corners and matches the size of neighboring icons.
 
 ## 4.2.0 - 2026-12-27
 
