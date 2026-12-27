@@ -49,6 +49,8 @@ To switch the open window to Kart, ask it to run `npx "github:yysun/peekpal#semv
 
 The top line shows who’s working and what they’re doing. When an agent opens a [question form](docs/guide.md#questions-in-plane), a gold **?** pulses above its plane. Answer the form or send a message in that chat to clear it.
 
+In live Plane, press **I** to show or hide the flight instruments. The coordinates below the compass follow your plane on the globe.
+
 ## Fly on iPhone
 
 Take the controls while your agents work, or fly offline without a Mac. Hold the phone steady in landscape for about a second to set the neutral angle. Small mint wings at the top bank with the phone and disappear when you level out.
@@ -85,7 +87,7 @@ PeekPal shows agent updates directly by default. Both features are optional and 
 
 By default, PeekPal checks local chats across projects for new turns. Lock the window before sharing your screen to keep other projects out. [Message previews](docs/guide.md#your-messages-on-screen), agent replies and spoken headlines can expose private details.
 
-[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. Sharing resumes when you reopen that folder.
+[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. The phone disconnects when the viewer switches to an unpaired folder and reconnects automatically when you return to the paired folder.
 
 ## Further documentation
 

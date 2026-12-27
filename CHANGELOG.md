@@ -1,20 +1,21 @@
 # Changelog
 
-## Unreleased
+## 4.2.0 - 2026-12-27
 
 ### Added
 
-- **Plane shows latitude and longitude.** Coordinates below the compass track the plane you’re following. Press **I** on desktop or tap the sky and then the horizon button on iPhone.
-- **Plane shows unanswered questions.** When Codex or Claude Code opens a question form, **? → ?? → ???** appears above its plane. A smaller gold **?** keeps pulsing even if the agent continues working. Answer the form or send a message in that chat to clear it.
-- **One desktop window follows new turns across projects.** PeekPal follows the latest turn in Codex Desktop or Claude Code. Click the padlock at the bottom left to lock the window before sharing your screen. Click again to resume automatic switching. Each window has its own lock. A locked window still follows new turns in linked Git worktrees of the same project.
+- **Follow projects in one window.** PeekPal follows the latest turn you start in Codex Desktop or Claude Code. Before sharing your screen, click the bottom-left padlock to keep other projects out. Linked Git worktrees still count as the same project. Click again to resume switching.
+- **See which agent needs an answer.** A gold **?** pulses above the plane when an agent opens a question form. Answer the form or send a message in the same chat to clear it.
+- **See your plane’s coordinates.** Press **I** in Plane to see latitude and longitude below the compass.
 
 ### Changed
 
-- **The project name stays visible during a turn.** It animates together with the activity at the top left. The light sweep continues across the project name when idle. Hover over the padlock to see the full project path at any time. The updated iPhone companion shows the same animated line for the paired folder.
+- **The project name stays visible** beside the current activity. Hover over the padlock for the full path. Running PeekPal again from the original folder brings an unlocked window back to it.
+- **The Mac pairing dialog explains what the phone receives.** Updated iPhones show the paired folder’s name. Sharing stays with that exact folder, even across linked worktrees.
 
 ### Fixed
 
-- **iPhone reconnects sooner after a viewer restart or a switch back to the paired folder.** The Mac accepts the phone while it reads session history. The updated phone retries the last connected address while Bonjour looks for the Mac.
+- **Faster iPhone reconnection.** When the viewer restarts or returns to the paired folder, the Mac accepts the phone while it reads session history. The iPhone companion is updated separately.
 
 ## 4.1.0 - 2026-12-27
 
