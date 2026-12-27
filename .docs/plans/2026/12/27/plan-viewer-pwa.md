@@ -14,8 +14,8 @@ No schema change or migration. Roll back with a prior compatible deployment. An 
 - [x] Extend .github/workflows/pages.yml for published stable releases using the event tag, retaining manual dispatch and testing the allowlisted output before upload.
 
 ### 3. Launch the private viewer directly
-- [ ] Add live manifest metadata and reuse the icons. Package a fixed set of install assets in Node, Docker and the Sites Worker. Rebuild the live artifact. Test authorization, packaging, MIME types, no-store and absence of private app caching.
-- [ ] Update living guides and Unreleased notes for both deployments. No remote code loader or relay credentials on Pages.
+- [x] Add live manifest metadata and reuse the icons. Package a fixed set of install assets in Node, Docker and the Sites Worker. Rebuild the live artifact. Test authorization, packaging, MIME types, no-store and absence of private app caching.
+- [x] Update living guides and Unreleased notes for both deployments. No remote code loader or relay credentials on Pages.
 
 ### 4. Verify delivery
 - [ ] TT runs npm run test:web and npm test. Check the packaged relay and the built Worker on disposable data.
@@ -31,3 +31,5 @@ AR fixed: added private installation and foreground update verification gates; r
 Chrome 159.0.8154.113 loopback probe passed. A Lax HTTP-only cookie reached the manifest and icon, the root loaded in standalone display mode in the parsed manifest and Chromium returned a primary icon and zero installability errors. The initial assertion used the web manifest string instead of the protocol's kStandalone enum, corrected and rerun successfully.
 
 Milestone 6858df3. The public build and five focused Pages tests passed. The owner confirmed each viewer should pick up changes from its own source.
+
+Milestone 802d6fb. Built the live HTML with the installed Godot and FFmpeg. Both the packaged Worker test and authenticated Node integration test passed on loopback. The sandbox initially denied the runtime cache and listener. Used the installed binary and authorized loopback execution for verification.

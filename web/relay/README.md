@@ -39,6 +39,8 @@ An approved Mac can invite viewers. Only share codes with people who should see 
 
 For older servers or terminal use, `node server.mjs pair` still issues a browser code. Never run `publisher` to add a browser. An already paired iPhone learns viewing access on its [next direct Wi-Fi connection](../../docs/iphone.md#watch-away-from-wi-fi). **Forget iPhone** withdraws the phone grant on the next published update.
 
+After pairing, [install PeekPal Live](../README.md#install-plane) from the relay’s HTTPS root. Keep the same origin and persistent disk when deploying a newer relay package. The installed viewer picks up the deployed HTML on its next fresh launch. If the app has a separate browser session, pair it with a new code.
+
 ## Try it on the Mac
 
 For a loopback-only trial, run `npm ci --ignore-scripts` and `node server.mjs` from this directory. If using the bundled npm archive, run `node server.mjs` directly in its `package` directory. Visit [the local viewer](http://127.0.0.1:8787) and run `node server.mjs pair` in another terminal in that directory. An idle relay shows **Waiting for Mac**.

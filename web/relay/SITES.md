@@ -41,8 +41,10 @@ If a different relay is saved, stop and confirm the intended switch. Only with o
 ### 3. Deploy only when needed
 
 1. Use the Sites source workflow for a Worker ES module. Preserve the generated `.openai/hosting.json` project ID. Bind D1 as `"d1": "DB"` and omit `static`.
-2. From `web/relay/` copy `build.mjs`, `public/plane.html`, `src/schema.mjs`, `src/worker.mjs` and `drizzle/`, preserving paths. Include `public/music/` when referenced by the build. Use the [private viewer build](../README.md#development) if assets are missing. Keep the Mac helpers, local settings, Node server, database and workspace files out of the Site.
+2. From `web/relay/` copy `build.mjs`, `public/plane.html`, `public/manifest.webmanifest`, the three `public/plane-*.png` icons, `src/schema.mjs`, `src/worker.mjs` and `drizzle/`, preserving paths. Include `public/music/` when referenced by the build. Use the [private viewer build](../README.md#development) if assets are missing. Keep the Mac helpers, local settings, Node server, database and workspace files out of the Site.
 3. Run `node build.mjs --push` in the Site checkout. Confirm `dist/server/index.js` and `dist/.openai/hosting.json`. Package and publish privately using Sites, including the D1 migration. Verify the deployed origin, owner-only audience and version. A missing writer verifier blocks writes. Never remove that guard to get a successful connection.
+
+For an explicitly requested viewer update, deploy the requested revision to the same owner-private project with its existing credentials, audience and data. Confirm the signed-in root links the manifest and serves both manifest and icons. [PeekPal Live](../README.md#install-plane) loads that version on the next fresh launch. A public Pages deployment never updates this Site.
 
 ### 4. Connect this workspace automatically
 

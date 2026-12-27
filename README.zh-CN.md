@@ -99,6 +99,8 @@ npx "github:yysun/peekpal#semver:*"
 
 [设置好中继](#用-chatgpt-sites-设置私有中继)后，打开 Codex 提供的链接，登录创建该站点的 ChatGPT 账号。浏览器默认静音。轻点扬声器图标即可[开启音乐、音效或朗读](web/README.md#audio)。
 
+在想要打开的页面上，[将 Plane 安装到桌面或手机主屏幕](web/README.md#install-plane)。**PeekPal Demo** 会在稳定版发布后从 GitHub Pages 获取更新。**PeekPal Live** 则在站点所有者部署新版后从私有站点获取更新。完全关闭再打开应用即可加载新版。
+
 ## 语音朗读和 Ollama 摘要
 
 PeekPal 默认直接显示助手的进展和回复。下面两项功能可以单独开启，也可以一起用。

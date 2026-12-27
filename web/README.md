@@ -19,11 +19,28 @@ A six-step demo loops every 48 seconds over the Mediterranean. Blue planes repre
 | N | Next sample |
 | A | Roll the formation |
 
+## Install Plane
+
+Open the HTTPS address you want the icon to launch. Choose **PeekPal Demo** for the [sample flight](https://yysun.github.io/peekpal/) or sign in on your private relay for **PeekPal Live**. If you used **Watch live**, open the relay in your usual browser before installing. These are separate apps.
+
+| Device | Install from the browser |
+| --- | --- |
+| Mac | Safari → File → Add to Dock, or use Chrome’s install menu |
+| Windows | Use the install option in Chrome or Edge |
+| iPhone or iPad | Safari → Share → Add to Home Screen. Enable **Open as Web App** if offered |
+| Android | Chrome → menu → Add to Home screen → Install |
+
+Each app gets updates from its own address on a fresh launch. If tapping the icon resumes the old flight, reload or fully close and reopen it. No reinstall is needed.
+
+- **Demo** checks for a fresh sample on launch and when you return to the app. It leaves the current flight running. After a successful online visit, the last complete sample can open offline if the browser retained it. If it looks outdated, reconnect and reload. As a last resort, clear the demo site’s data, which also removes saved preferences and can affect other projects on that host.
+- **Live** needs a connection and your own relay deployment. Its owner must deploy updated viewer files to the same address. A public release alone cannot upgrade it. The app never caches private activity or voice clips for offline use. Sign in or pair again if the installed app requests it.
+- The standalone **PeekPal.html** file stays a portable sample. Download it again for a newer copy.
+
 ## Public Pages demo
 
 This step is optional. For live viewing, open the private relay URL directly.
 
-Run `npm ci --prefix web/viewer` and `npm run build:pages` from the repository root. Serve just `web/dist/pages/index.html` on GitHub Pages, a static Site or any HTTPS host. The manual GitHub Pages workflow uses this file alone. Never upload a workspace, SQLite database, local configuration or publisher key as public content.
+Run `npm ci --prefix web/viewer` and `npm run build:pages` from the repository root. Serve the contents of `web/dist/pages/` together on HTTPS. Keep the trailing slash on the project address. The workflow tests the public files and deploys the tagged commit when a stable GitHub release is published. Manual dispatch is also available. Configure GitHub Pages for Actions and allow the release tags in the github-pages deployment environment. Never upload a workspace, SQLite database, local configuration or publisher key as public content.
 
 Visitors see a sample flight. **Watch live** takes them to a private relay they specify. Enter the HTTPS origin only, for example `https://your-site.your-account.chatgpt.site`. Check the destination before signing in. The public demo collects no credentials and never requests a private feed. It saves the validated origin in localStorage when you select **Open relay**. Confirm it each visit, enter a different address or choose **Forget address**. Browsing still works if storage is blocked.
 
@@ -115,7 +132,7 @@ From the repository root, run `npm ci --prefix web/viewer` once. Choose a build 
 | Build | Command | Generated file |
 | --- | --- | --- |
 | Offline demo | `npm --prefix web/viewer run build` | `web/dist/offline/PeekPal.html` |
-| Public demo | `npm run build:pages` | `web/dist/pages/index.html` |
+| Public demo | `npm run build:pages` | `web/dist/pages/` including HTML, icons, manifest and worker |
 | Private viewer | `npm --prefix web/viewer run build:live` | `web/relay/public/plane.html` |
 
-For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. Run `npm ci --prefix web/viewer`, `npm ci --prefix web/relay`, `npm --prefix web/viewer run build:live` and `npm run test:web`. Only the live build needs Godot and FFmpeg. The live build also refreshes `web/viewer/cues.json` and the 12 MP3s in `web/relay/public/music/` from the Godot project. Commit these assets with the live HTML so static builds and relay hosts can run without the capture tools.
+For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. Run `npm ci --prefix web/viewer`, `npm ci --prefix web/relay`, `npm --prefix web/viewer run build:live` and `npm run test:web`. Only the live build needs Godot and FFmpeg. The live build also refreshes `web/viewer/cues.json` and the 12 MP3s in `web/relay/public/music/` from the Godot project. Commit these assets with the live HTML and manifest. Both builds use the PNGs in `web/relay/public/` rendered from `web/viewer/src/icon.svg` at 180, 192 and 512 pixels. Keep all of these files together so static builds and relay hosts can run without the capture tools.

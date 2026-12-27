@@ -99,6 +99,8 @@ For the iPhone app, [connect over Wi-Fi once more](docs/iphone.md#watch-away-fro
 
 After [relay setup](#set-up-a-private-relay-with-chatgpt-sites), open the link Codex gives you. Sign in with the ChatGPT account that owns the Site. The browser starts muted. Tap the speaker for [audio options](web/README.md#audio).
 
+[Install Plane on your desktop or phone](web/README.md#install-plane) from the page you want to open. **PeekPal Demo** updates from GitHub Pages after stable releases. **PeekPal Live** updates from your private Site after its owner deploys a new version. Close and reopen the app to load it.
+
 ## Spoken updates and Ollama summaries
 
 By default, PeekPal shows your agent’s own words. You can turn on speech and summaries separately.
