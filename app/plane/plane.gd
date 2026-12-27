@@ -81,7 +81,7 @@ var heard := "" # The last message of its agent.
 
 func write() -> void:
 	question.layers = Solid.TEXT_LAYER
-	question.tall = 0.88
+	question.tall = 0.70 # At the peak of the pulse, about as tall as the crosswind warning.
 	question.paint(Color(1.0, 0.82, 0.20), Color(0.34, 0.17, 0.05))
 	add_child(question)
 	var under := Node3D.new(); add_child(under); tool_text.lift = -1.3; under.add_child(tool_text) # Its own node, apart from the labels above.

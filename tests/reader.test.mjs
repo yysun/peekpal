@@ -406,7 +406,7 @@ test('tools carry a short label and plans their steps, for any view', async t =>
   assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
 })
 
-test('explicit questions stay open through work and clear only on matching replies', async t => {
+test('work leaves questions open and form replies clear only matching items', async t => {
   const home = storyHome(t), { chat, user, event, agent, claudeChat, claudeUser, claudeRow, project } = home
   const item = payload => JSON.stringify({ type: 'response_item', timestamp: new Date().toISOString(), payload }) + '\n'
   const name = 'request_user_input_async'
@@ -431,7 +431,7 @@ test('explicit questions stay open through work and clear only on matching repli
   const rows = await r.until(n => n === 'replay', 'replay')
   assert.equal(rows.filter(x => x.event === 'question.asked').length, 2)
   assert.deepEqual(Object.keys(codex).sort(), ['app', 'session', 'turn'])
-  cx.append(command(event, 'run') + user('update') + reply('other', 0) + reply('pending', 0) + agent('Still working?','final_answer') + event('task_complete'))
+  cx.append(command(event, 'run') + reply('other', 0) + reply('pending', 0) + agent('Still working?','final_answer') + event('task_complete'))
   cl.append(result('pending') + claudeRow('assistant', [{ type: 'text', text: 'Checking' }], {}, { stop_reason: 'tool_use' }))
   await r.until(n => n === 'turn.finished', 'completed work')
   await r.until((n,d) => n === 'headline' && d.includes('Checking'), 'Claude update')
@@ -445,6 +445,43 @@ test('explicit questions stay open through work and clear only on matching repli
   assert.deepEqual(cleared(), [claude, codex])
   assert.equal(r.seen().filter(([n]) => n === 'question.asked').length, 2)
   assert.doesNotMatch(r.out(), /Private question|Private answer|SCRIPT ERROR/)
+})
+
+test('plain replies clear only their own chat, even with message previews off', async t => {
+  const home = storyHome(t), { chat, user, event, claudeChat, claudeUser, claudeRow, project } = home
+  const form = id => event('item_completed', { item: { type: 'AgentMessage', id, delivery: 'async', questions: [{ title: 'Install?' }], content: [] } })
+  const codex = chat(user('start') + form('first'))
+  const other = chat(user('start') + form('second'))
+  const ask = id => claudeRow('assistant', [{ type: 'tool_use', id, name: 'AskUserQuestion', input: {} }], {}, { stop_reason: 'tool_use' })
+  const claude = claudeChat(claudeUser('start') + ask('first'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home, '--messages=off')
+  const signals = name => r.seen().filter(([n]) => n === name).map(([,d]) => d)
+  const cleared = () => signals('question.cleared')
+  await r.until(() => signals('question.asked').length === 3, 'three open chats')
+  const message = (text, type) => JSON.stringify({ type: 'response_item', timestamp: new Date().toISOString(), payload: {
+    type: 'message', role: 'user', content: [{ type: 'input_text', text }],
+    internal_chat_message_metadata_passthrough: { turn_id: 'test-turn', content_item_kinds: ['user.text'], content_item_metadata: [{ provenance: { type } }] }
+  } }) + '\n'
+  const sent = content => JSON.stringify({ type: 'queue-operation', operation: 'enqueue', timestamp: new Date().toISOString(), content }) + '\n'
+  const typed = 'Install once fixed'
+  other.append(message('Automatic context', 'system') + command(event, 'still-working'))
+  claude.append(sent('<task-notification>done</task-notification>') + claudeUser('Automatic update', { isMeta: true }))
+  codex.append(message(typed, 'user') + event('item_completed', { item: { id: 'reply', type: 'UserMessage', content: [{ type: 'text', text: typed }] } }) + event('task_complete'))
+  const finished = await r.until(n => n === 'turn.finished', 'installation finished')
+  assert.deepEqual(cleared().map(d => d.turn), [finished.turn])
+  claude.append(sent('yes'))
+  await r.until(() => cleared().length === 2, 'queued Claude reply')
+  assert.equal(cleared()[1].app, 'claude')
+  other.append(event('task_complete') + user('What about the other option?'))
+  await r.until(() => cleared().length === 3, 'late Codex message')
+  assert.deepEqual(cleared().map(d => d.turn).sort(), signals('question.asked').map(d => d.turn).sort())
+  assert.equal(signals('turn.started').length, 3)
+  assert.doesNotMatch(r.out(), /Install once fixed|user\.words|SCRIPT ERROR/)
+  const again = reader(t, home, '--messages=off', '--replay=1')
+  const rows = await again.until(n => n === 'replay', 'history after reopening')
+  assert.equal(rows.filter(x => x.event === 'question.cleared').length, 3)
+  assert.ok(!again.seen().some(([n]) => n === 'question.asked'))
+  assert.doesNotMatch(again.out(), /Install once fixed|user\.words|SCRIPT ERROR/)
 })
 
 test('cancelled prompts stay in replay and a live cancellation releases the marker', async t => {

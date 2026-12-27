@@ -78,7 +78,8 @@ func answer(id: String, out: Array, index := -1) -> void:
 	questions.erase(id)
 	if questions.is_empty(): out.append(question_event(false))
 
-func cancel_questions(out: Array) -> void:
+# A new user message dismisses all open prompts in this chat, regardless of its words.
+func clear_questions(out: Array) -> void:
 	if questions.is_empty(): return
 	questions.clear()
 	out.append(question_event(false))
@@ -102,7 +103,7 @@ func finish(out: Array, outcome: String) -> void:
 	if turn != "":
 		chat.state = {"completed":"ended","interrupted":"interrupted"}.get(outcome,chat.state)
 		out.append(event("turn.finished", {"outcome":outcome, "total":total()}))
-		if outcome != "completed": cancel_questions(out)
+		if outcome != "completed": clear_questions(out)
 	turn = ""
 	dormant = false
 	latest = ""
@@ -116,7 +117,7 @@ func finish(out: Array, outcome: String) -> void:
 func withdraw(out: Array) -> void:
 	at = Time.get_unix_time_from_system()
 	if not dormant: finish(out, "interrupted")
-	cancel_questions(out)
+	clear_questions(out)
 
 func announce(out: Array) -> void:
 	out.append(event("turn.started", {"total":total()}))

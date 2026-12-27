@@ -19,8 +19,9 @@ func accept(row: Dictionary, out: Array) -> void:
 			var p: Dictionary = row.payload
 			if p.get("name") == ASK or questions.has(p.get("call_id")) or (not questions.is_empty() and p.get("role") == "user"):
 				record(row, out)
-			else: clock(row)
-			response(row.payload)
+			else:
+				clock(row)
+				response(p, out)
 
 const ASK := "request_user_input_async"
 const REPLY := "<send_user_message_question_reply>"
@@ -40,12 +41,16 @@ func request(p: Dictionary, out: Array) -> void:
 		if result is Dictionary and result.get("accepted") == false: answer(id, out)
 	elif p.get("type") == "message" and p.get("role") == "user": replies(p.get("content"), out)
 
-func replies(content, out: Array) -> void:
-	if questions.is_empty() or not content is Array: return
-	for part in content:
+# Only form submissions identify specific questions. A normal user message clears the chat.
+func replies(content, out: Array, from_user := false) -> void:
+	if questions.is_empty(): return
+	var form := false
+	var parts: Array = content if content is Array else [{"text":content}]
+	for part in parts:
 		if not part is Dictionary or not part.get("text") is String: continue
 		var text: String = part.text.strip_edges()
 		if not text.begins_with(REPLY) or not text.ends_with(END_REPLY): continue
+		form = true
 		var items = decode(text.trim_prefix(REPLY).trim_suffix(END_REPLY))
 		if not items is Array: continue
 		for item in items:
@@ -53,6 +58,7 @@ func replies(content, out: Array) -> void:
 			var key = decode(item.questionItemId)
 			if not key is Array or key.size() != 3 or key[0] != ASK or not key[1] is String: continue
 			if key[2] is float and key[2] >= 0 and key[2] == floor(key[2]): answer(key[1], out, int(key[2]))
+	if from_user and not form: clear_questions(out)
 
 func continues(row: Dictionary) -> bool:
 	return row.payload.get("turn_id", turn) == turn
@@ -61,10 +67,11 @@ func assistant(item: Dictionary) -> void:
 	var kind: String = {"commentary":"progress","final_answer":"answer"}.get(item.get("phase"),"")
 	chat.write(kind,item.get("content") if item.get("role","assistant") == "assistant" else null,"assistant",item.get("id"))
 
-# The model's own copy of the messages. It is only for stories, and names what a person typed.
-func response(p: Dictionary) -> void:
+# The model's own copy identifies the parts a person typed, separate from injected context.
+func response(p: Dictionary, out: Array) -> void:
 	var meta = p.get("internal_chat_message_metadata_passthrough")
-	if turn == "" or p.get("type") != "message" or not meta is Dictionary or meta.get("turn_id") != turn or not p.get("content") is Array: return
+	if p.get("type") != "message" or not meta is Dictionary or meta.get("turn_id") != flown or not p.get("content") is Array: return
+	if turn == "" and (questions.is_empty() or p.get("role") != "user"): return
 	if p.get("role") == "assistant" and p.get("status") == "completed" and not chat.index.has("assistant:" + str(p.get("id"))):
 		if p.content.all(func(v): return v is Dictionary and v.get("type") == "output_text" and v.get("text") is String): assistant(p)
 	if p.get("role") != "user": return
@@ -77,7 +84,8 @@ func response(p: Dictionary) -> void:
 		var part = p.content[i]
 		if not part is Dictionary: continue
 		if (kinds[i] == "user.text" and part.get("type") == "input_text") or (kinds[i] == "user.image" and part.get("type") == "input_image"): authored.append(part)
-	chat.write("user",authored,"response",p.get("id"))
+	if not authored.is_empty(): replies(authored, out, true)
+	if turn != "": chat.write("user",authored,"response",p.get("id"))
 
 # The turn start covers its opening message. Pair mirrored event/item
 # records without putting the message itself into the activity stream.
@@ -92,15 +100,22 @@ func user(source: String, id, content, out: Array) -> void:
 	if not last_user.is_empty() and last_user.source != source and last_user.digest == digest:
 		last_user.digest = ""
 		return
+	replies(content, out, true)
 	if not last_user.is_empty(): out.append(event("user.followup"))
 	last_user = {"source":source,"digest":digest}
 	cue(content, out)
 
 func consume(row: Dictionary, out: Array) -> void:
 	var p: Dictionary = row.payload
-	if row.type == "response_item": return request(p, out)
-	if p.get("type") == "item_completed" and p.get("item") is Dictionary and p.item.get("type") == "UserMessage":
-		if p.item.get("role","user") == "user": replies(p.item.get("content"), out)
+	if row.type == "response_item":
+		request(p, out)
+		response(p, out)
+		return
+	# A late reply can dismiss a prompt without reopening the finished turn.
+	if turn == "" and not questions.is_empty():
+		if p.get("type") == "user_message": return replies(p.get("message"), out, true)
+		if p.get("type") == "item_completed" and p.get("item") is Dictionary and p.item.get("type") == "UserMessage" and p.item.get("role","user") == "user":
+			return replies(p.item.get("content"), out, true)
 	if p.get("type") == "token_count":
 		var tokens := usage.read(p.get("info"), turn != "" and p.get("turn_id", turn) == turn)
 		if not tokens.is_empty(): out.append(event("model.replied", {"tokens":tokens, "total":total()}))

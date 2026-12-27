@@ -32,7 +32,7 @@ func queued(row: Dictionary) -> bool:
 
 # The same message the moment it is sent. Claude can take minutes to pick it up. Only what a person typed has no tag.
 func waiting(row: Dictionary) -> bool:
-	return row.get("type") == "queue-operation" and row.get("operation") == "enqueue" and row.get("content") is String and not row.content.begins_with("<")
+	return row.get("type") == "queue-operation" and not row.get("isSidechain") and by_person(row) and row.get("operation") == "enqueue" and row.get("content") is String and not row.content.begins_with("<")
 
 # Claude can answer such a message at once, beside its work. The log has that reply only as a quote in a note to Claude,
 # from its next step on. The note is not documented. Any other wording stays out.
@@ -94,6 +94,7 @@ func sent(row: Dictionary, out: Array) -> void:
 	if shown.size() >= 100: shown.clear()
 	shown[row.content.strip_edges().sha256_text()] = true
 	exclude(row.content)
+	clear_questions(out)
 	out.append(event("user.followup"))
 	cue(injected_only.sub(row.content, "", true), out)
 
@@ -119,6 +120,7 @@ func translate(row: Dictionary, out: Array) -> void:
 		var words := injected_only.sub(texts(row.attachment.get("prompt")), "", true)
 		exclude(words)
 		if shown.erase(texts(row.attachment.get("prompt")).strip_edges().sha256_text()): return
+		clear_questions(out)
 		out.append(event("user.followup"))
 		cue(words, out)
 		return
@@ -133,6 +135,7 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 		shown.erase(prompt.text.sha256_text())
 		place(row)
 		if in_project:
+			clear_questions(out)
 			begin(reply_turn(row.get("uuid")), out)
 			chat.write("user",prompt.text,"event",row.get("uuid"))
 			exclude(prompt.text)

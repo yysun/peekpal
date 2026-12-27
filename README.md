@@ -47,7 +47,7 @@ To switch the open window to Kart, ask it to run `npx "github:yysun/peekpal#semv
 | **Kart** | Cars race through a park. | Shattering glass cubes | Red cube | Gold cup |
 | **Living Type** | Updated sentences dissolve and reform in place. | Text below headline | Red text | Green text |
 
-The top line shows who’s working and what they’re doing. In Plane, a gold **?** pulses above the agent that opened a question form until you answer it.
+The top line shows who’s working and what they’re doing. When an agent opens a [question form](docs/guide.md#questions-in-plane), a gold **?** pulses above its plane. Answer the form or send a message in that chat to clear it.
 
 ## Fly on iPhone
 

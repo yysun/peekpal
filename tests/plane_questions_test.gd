@@ -52,7 +52,33 @@ func run() -> void:
 	host.receive("question.cleared", cl)
 	assert(v.planes.all(func(one): return not one.question.visible))
 	assert(v.act.questions.is_empty() and not v.act.turns.has(cx.turn))
+	same_color(host)
 	host.queue_free()
 	await create_timer(0.25).timeout
 	print("Plane questions passed")
 	quit()
+
+# The camera, the current speaker and the chat asking for input can change independently.
+func same_color(host) -> void:
+	var v = host.view
+	v.act.clear()
+	host.settings.write("messages", "off")
+	var lead := {"app":v.star.app, "turn":"3-t", "session":3}
+	var wing := {"app":v.star.app, "turn":"4-t", "session":4}
+	host.receive("turn.started", lead)
+	host.receive("turn.started", wing)
+	var first = v.star
+	var second = v.pilot(wing.turn)
+	assert(first == v.pilot(lead.turn) and second != first)
+	host.present_headline("Choose a route", [], wing.app, wing.turn)
+	assert(v.speaking() == second)
+	host.receive("question.asked", wing)
+	assert(second.question.visible and second.question.over == v.speaking().body and not first.question.visible)
+	host.present_headline("Checking the weather", [], lead.app, lead.turn)
+	v.dashes.step(0.5, v.speaking(), v.eye)
+	assert(v.dashes.visible and v.dashes.plane == first)
+	v.take_lead(second)
+	v.crew(2.0)
+	assert(v.speaking() == first and not first.question.visible and second.question.text == "?")
+	host.receive("question.cleared", wing)
+	assert(not second.question.visible)
