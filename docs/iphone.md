@@ -4,22 +4,27 @@ Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open 
 
 ## Fly offline
 
-Open PeekPal to fly and hear music even before pairing. These controls work online and offline.
+Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone in landscape at a comfortable angle. Keep it steady for about a second to set the neutral angle.
 
 | Gesture | What happens |
 |---|---|
+| Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. |
 | Drag up and hold | Lower the nose and dive at up to twice normal speed. |
 | Drag down and hold | Raise the nose and climb. A full climb slows the plane to half speed. |
-| Drag left or right and hold | Bank and keep turning. Steering cancels **Fly home**. |
+| Drag left or right and hold | Bank and keep turning. |
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
-| Tap the sky | Show the buttons for five seconds. If they or the flight instruments show, hide them all. |
+| Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
-Touch down away from the buttons. Drag farther from that point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Lift to level the wings and continue on the new heading. The plane then slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
+Small mint wings at the top of the screen bank with the phone and disappear when you return to neutral. Tap the sky to recenter after changing your grip or picking up the phone from a table. When you resume the app, it sets the neutral angle again. Motion readings stay on the phone.
 
-The plane sets its own speed: slow when nothing is running and fast while an agent works. While you steer, it flies faster than it does when nothing is running. About 30 seconds later it slows down again. In a dive, wind streaks past, the wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
+Touch takes priority over tilt. Drag farther from your starting point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Use two fingers to move the camera without steering. After you lift the last finger, tilt steering resumes with the current angle as neutral.
+
+Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. When you level out, the plane continues on the new heading, slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
+
+The plane flies slowly when nothing is running and faster while an agent works. Banking by tilt keeps that speed. Steering by drag raises the idle speed for about 30 seconds. With either control, a climb slows the plane and a dive speeds it up. In a dive, wind streaks past, the wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
 
 The buttons are icons:
 
@@ -31,7 +36,7 @@ The buttons are icons:
 | Plane | **Fly freely**, in place of the house during a flight home. |
 | Gear | Phone settings. |
 
-Steering hides the buttons.
+Dragging to steer hides the buttons. Tilting leaves them available.
 
 Pair once to bring over your home city and the sound levels of the Mac. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city and every sound level that you have not set on the phone.
 

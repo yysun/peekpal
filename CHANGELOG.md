@@ -4,14 +4,11 @@
 
 ### Added
 
-- **Airshow on iPhone.** Tap the sky, then the three planes to start all 32 stunts. Tap the gold square to stop after the current move. It works offline too.
 - **Ambient joins the music rotation.** Open Sky, Sunward and Updraft play as activity picks up. Each window shuffles all four sets once, then repeats that order.
 - **See which plane said the headline.** When several planes work in Plane, short dashes flash above the one that spoke, as if it talks, for six seconds after its headline appears. Replays and the iPhone show them too.
 - **Flight instruments in Plane.** Press **I** on desktop to show or hide the green head-up display. On iPhone, tap the sky and then the horizon button. Tap the sky again to hide it. The display tracks speed, altitude, heading, pitch and roll through stunts. On a Mac with an HDR screen its green lines are brighter than white.
 - **Sun glints in Plane.** The sun catches the wings as the planes bank, and small sparkles flash on the water. This works on any screen.
 - **Choose the plane to follow.** Click another working plane in live Plane, or tap it on iPhone. It becomes the lead, does a solo stunt and keeps the camera while it works.
-- **Climb and dive on iPhone.** Drag up or down to raise or lower the nose. A dive speeds the plane up, with wind rushing past and a louder engine. A climb slows it down. This replaces the **−** and **+** speed buttons.
-- **Settings on iPhone.** Tap the screen, then the gear, to set the music, sound effects and voice of the phone apart from the Mac. A sound you do not touch still follows the Mac. **Disconnect**, **Reconnect** and **Forget Mac** are there too. The phone still connects by itself, unless you disconnect it.
 
 ### Changed
 
@@ -21,8 +18,6 @@
 - **The airshow on desktop and iPhone** shows each stunt’s name in gold above the lead plane. The formation flies level for 1.5 seconds between moves while the music continues.
 - PeekPal opens with a centered Plane scene on desktop and iPhone. The sample messages disappear when your view loads.
 - **Releases now come from version tags.** Run `npx "github:yysun/peekpal#semver:*"` to get the newest release. The old command, `npx github:yysun/peekpal`, still works but now runs the development version from `main`.
-- **Icon buttons on iPhone.** Tap the sky to show flight instruments, Airshow, Fly home and settings controls. Tap again to hide them all, instruments included. The instruments button replaces **Photo**.
-- **Steering on iPhone responds faster.** The planes bank more, and turning back works at once. Buttons no longer appear while you steer.
 - When a message arrives in Plane, the light that crosses the headline is now a slanted white glint with a gold edge.
 - In Plane, clouds fade out as you zoom away, so nothing covers the globe from space.
 - **Ollama headlines prioritize the latest agent update.** PeekPal keeps the previous story for topic matching. It no longer reads the project README for summaries or generates a project description. Existing headlines and topics still load.
@@ -30,6 +25,18 @@
 - **Headline and voice settings are regrouped.** **Read aloud** (before, **Read headlines**) is now on the Headlines page, next to the language and the name of the model that writes the headlines. The Voice page has only how it sounds, and its **Voice** row is now called **Engine**. Your saved settings stay as they are.
 - Pressing **V** briefly shows whether headlines are now read aloud.
 - The headline language is greyed out with **No Ollama**, where it has no effect.
+
+### iPhone companion
+
+The phone app is a separate Xcode build. Updating the desktop viewer leaves the installed phone app unchanged.
+
+- **Fly offline.** Open the app to fly and hear music before pairing with a Mac. Use two fingers to look around or pinch to zoom.
+- **Tilt to fly on iPhone.** Hold the phone steady for about a second, then tilt to steer without touching the screen. Small wings at the top bank with the phone. Tap the sky to recenter. Dragging still works and takes priority over tilt.
+- **Airshow on iPhone.** Tap the sky, then the three planes to start all 32 stunts. Tap the gold square to stop after the current move. It works offline too.
+- **Climb and dive on iPhone.** Drag up or tilt forward to dive and speed up, with wind rushing past and a louder engine. Drag down or tilt back to climb and slow down.
+- **Settings on iPhone.** Tap the screen, then the gear, to set the music, sound effects and voice of the phone apart from the Mac. A sound you do not touch still follows the Mac. **Disconnect**, **Reconnect** and **Forget Mac** are there too. The phone still connects by itself, unless you disconnect it.
+- **Icon buttons on iPhone.** Tap the sky to show flight instruments, Airshow, Fly home and settings controls. Tap again to hide them all, instruments included. The instruments button replaces **Photo**.
+- **Steering on iPhone responds faster.** The planes bank more, and turning back works at once. Dragging hides the buttons. Tilt steering leaves them available.
 
 ## 4.0.0 - 2026-12-26
 

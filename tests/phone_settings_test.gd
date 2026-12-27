@@ -71,10 +71,77 @@ func live() -> void:
 
 func near(value: float, wanted: float) -> bool: return absf(value - wanted) < 0.02
 
+# The iPhone reports portrait gravity in the landscape-left viewer.
+func tilt_flight() -> void:
+	var sky := Vector2(440, 280)
+	var level := Vector3(1, 0, -1).normalized() * 9.81
+	var star = phone.view.star
+	var controls = phone.flight_controls
+	# The app can start flat or sideways while the phone is being picked up.
+	Input.set_gravity(Vector3(0, 0, -9.81))
+	controls.step(phone, 0.1)
+	Input.set_gravity(Vector3(0, 9.81, 0))
+	for i in 12: controls.step(phone, 1.0 / 30)
+	assert(star.stick == Vector2.ZERO and phone.view.piloted == 0.0 and phone.view.flight_speed == 1.0)
+	# No touch. Settle at the first of two iPhone samples about 22 degrees apart.
+	Input.set_gravity(Vector3(0.342516, 0.392725, -0.853493) * 9.81)
+	for i in 40: controls.step(phone, 1.0 / 30)
+	await frames()
+	assert(star.stick == Vector2.ZERO and not phone.tilt.visible)
+	assert(phone.view.piloted == 0.0 and phone.view.flight_speed == 1.0)
+	Input.set_gravity(Vector3(0.257909, 0.714461, -0.650406) * 9.81)
+	var earth = phone.view.earth
+	var normal: Vector3 = earth.at(star.s).normalized()
+	var start: Vector3 = earth.frame(star.s).x
+	controls.step(phone, 0.25)
+	assert(star.stick.x > 0.95 and star.stick.y == 0.0, "Landscape bank changed pitch")
+	assert(phone.view.mode() == star.Modes.IDLE and phone.view.flight_speed == 1.0)
+	var right: Vector3 = earth.frame(star.s).x
+	assert(rad_to_deg(start.signed_angle_to(right, normal)) < -10.0)
+	Input.set_gravity(Vector3(0.342516, -0.392725, -0.853493) * 9.81)
+	controls.step(phone, 0.25)
+	assert(rad_to_deg(right.signed_angle_to(earth.frame(star.s).x, normal)) > 10.0)
+	await frames()
+	assert(phone.tilt.visible and star.stick == Vector2.LEFT and phone.tilt.rotation < 0)
+	Input.set_gravity(Vector3(0.257909, 0.714461, -0.650406) * 9.81)
+	await frames()
+	assert(phone.tilt.rotation > 0 and phone.tilt.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	# Drag overrides tilt and release sets the new neutral angle.
+	await drag(sky, sky + Vector2.DOWN * 200)
+	Input.set_gravity(level)
+	await frames()
+	assert(star.stick == Vector2(0, 1) and not phone.tilt.visible)
+	assert(phone.view.piloted > 0.0)
+	finger(sky + Vector2.DOWN * 200, false)
+	await frames()
+	assert(star.stick == Vector2.ZERO and not phone.gauges.visible)
+	Input.set_gravity(level.rotated(Vector3.UP, deg_to_rad(2)))
+	await frames()
+	assert(star.stick == Vector2.ZERO)
+	Input.set_gravity(Vector3(0, 0, -9.81))
+	await frames()
+	assert(star.stick == Vector2(0, -1))
+	Input.set_gravity(Vector3(9.81, 0, 0))
+	await frames()
+	assert(star.stick == Vector2(0, 1))
+	await tap(sky)
+	assert(phone.gauges.visible and star.stick == Vector2.ZERO)
+	await tap(sky)
+	phone.open_settings()
+	Input.set_gravity(level)
+	await frames()
+	assert(star.stick == Vector2.ZERO and not phone.tilt.visible)
+	panel.close()
+	await frames()
+	assert(star.stick == Vector2.ZERO)
+	Input.set_gravity(Vector3.ZERO)
+	await frames()
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
+	await tilt_flight()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")
 	assert(root.get_visible_rect().encloses(panel.done.get_global_rect()) and root.get_visible_rect().encloses(panel.amounts.voice.get_global_rect()))

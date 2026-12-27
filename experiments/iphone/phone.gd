@@ -21,6 +21,7 @@ var pair := Button.new() # Until a Mac is paired.
 var gear := Button.new()
 var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
+var tilt := Control.new()
 var show_button := Button.new()
 var go_home := Button.new()
 var wind := preload("res://plane/phone_wind.gd").new()
@@ -87,6 +88,12 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
+	layer.add_child(tilt)
+	tilt.hide()
+	tilt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tilt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	tilt.position.y = 72
+	tilt.draw.connect(draw_wings)
 	layer.add_child(pairing)
 	pairing.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pairing.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -245,6 +252,15 @@ func tap_sky(undo: bool) -> void:
 		peek = 0
 		view.instruments.on = false
 	else: show_buttons()
+
+# Seen from behind. Outline the wings so they also read against a cloud.
+func draw_wings() -> void:
+	var wings := PackedVector2Array([Vector2(-47,-7), Vector2(-42,0), Vector2(42,0), Vector2(47,-7)])
+	for ink in [StatusBar.INK, StatusBar.MINT]:
+		var width := 11.0 if ink == StatusBar.INK else 6.0
+		tilt.draw_polyline(wings, ink, width, true)
+		tilt.draw_line(Vector2.ZERO, Vector2(0,-17), ink, width, true)
+		tilt.draw_circle(Vector2.ZERO, width + 1.0, ink, true, -1, true)
 
 # Drawn, as not every system font has a gear.
 func draw_gear() -> void:
@@ -458,6 +474,8 @@ func show_status() -> void:
 
 func _process(dt: float) -> void:
 	flight_controls.step(self, dt)
+	tilt.visible = flight_controls.fingers.is_empty() and view.star.stick != Vector2.ZERO
+	if tilt.visible: tilt.rotation = view.star.stick.x * flight_controls.TILT_FULL
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	if panel.visible: panel.show_link(link_text(), token != "", state != "")

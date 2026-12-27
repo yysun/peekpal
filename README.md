@@ -49,18 +49,21 @@ The top line shows who’s working and what they’re doing.
 
 ## Fly on iPhone
 
-Take the controls while your agents work, or fly offline without a Mac.
+Take the controls while your agents work, or fly offline without a Mac. Hold the phone steady in landscape for about a second to set the neutral angle. Small mint wings at the top bank with the phone and disappear when you level out.
 
 | Gesture | What happens |
 | --- | --- |
+| Tilt the phone without touching the screen | Lower either side to turn that way. Tilt forward to dive or back to climb. |
 | Drag left or right and hold | Bank and turn |
 | Drag up and hold | Dive and speed up |
 | Drag down and hold | Climb and slow down |
 | Drag or pinch with two fingers | Look around or zoom |
 | Tap a plane | Perform a stunt. A working plane also takes the lead. |
-| Tap the sky | Show the buttons. Tap again to hide them and the flight instruments. |
+| Tap the sky | Recenter tilt and show the buttons. Tap again to recenter and hide the buttons and flight instruments. |
 
-Tap the three planes to start the airshow and the gold square to stop it. The other buttons show green flight instruments, fly the plane home and open settings. Lift your finger to level out. [See all iPhone controls](docs/iphone.md#fly-offline).
+Dragging takes priority over tilt. Lift your finger to level out and set a new neutral angle.
+
+Tap the three planes to start the airshow and the gold square to stop it. The other buttons show green flight instruments, fly the plane home and open settings. [See all iPhone controls](docs/iphone.md#fly-offline).
 
 ## Ollama summaries and TTS
 

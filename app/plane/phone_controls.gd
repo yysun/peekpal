@@ -7,6 +7,9 @@ extends RefCounted
 const TAP := 30.0 # A finger that stays this close only taps.
 const DEAD := 16.0
 const FULL := 200.0
+const TILT_DEAD := deg_to_rad(3.0)
+const TILT_FULL := deg_to_rad(22.0)
+const SETTLE := 0.8 # Seconds at a steady angle before tilt takes over on launch or resume.
 const TURN_RATE := deg_to_rad(45.0)
 const CLIMB_RATE := 7.0
 const SINK_RATE := 1.5 # Back to the usual height, gently enough to look level.
@@ -16,6 +19,8 @@ const DIVE := 2.0 # How much faster a full dive is. A full climb is as much slow
 const HASTE := 2.5 # Speed builds up and wears off within about a second.
 const PILOTED := 30.0 # As long as the camera stays close behind the plane.
 var flying := false
+var neutral := Vector3.ZERO
+var steady := 0.0
 var lift := 0.0
 var fingers := {}
 var origin := Vector2.ZERO
@@ -27,6 +32,8 @@ func cancel() -> void:
 	fingers.clear()
 	multi = false
 	flying = false
+	neutral = Vector3.ZERO
+	steady = 0.0
 
 func press(e: InputEventScreenTouch, view) -> void:
 	if fingers.is_empty(): origin = e.position
@@ -73,10 +80,41 @@ func release(e: InputEventScreenTouch, view) -> void:
 	if not e.canceled: camera(view)
 	fingers.erase(e.index)
 	if multi or e.canceled: cancel_tap(view)
-	if fingers.is_empty(): cancel()
+	if fingers.is_empty():
+		cancel()
+		# A tap or drag explicitly sets center. No startup delay here.
+		if not e.canceled:
+			neutral = Input.get_gravity()
+			if not neutral.is_zero_approx(): steady = SETTLE
 
-func axis(distance: float) -> float:
-	return signf(distance) * clampf((absf(distance) - DEAD) / (FULL - DEAD), 0.0, 1.0)
+func axis(distance: float, dead := DEAD, full := FULL) -> float:
+	return signf(distance) * clampf((absf(distance) - dead) / (full - dead), 0.0, 1.0)
+
+# The iPhone export is locked to landscape-left. Godot 4.8 on this phone
+# reports portrait gravity, so the screen's right edge is the device's +Y.
+func angles(raw: Vector3) -> Vector2:
+	var g := Vector3(raw.y, -raw.x, raw.z)
+	return Vector2(atan2(g.x, Vector2(g.y, g.z).length()), atan2(-g.y, -g.z))
+
+func tilt(dt: float) -> Vector2:
+	var g := Input.get_gravity()
+	if g.is_zero_approx():
+		neutral = Vector3.ZERO
+		steady = 0.0
+		return Vector2.ZERO
+	# Ignore the rotation from picking up the phone and turning it sideways.
+	if steady < SETTLE:
+		if neutral.is_zero_approx() or neutral.angle_to(g) > TILT_DEAD:
+			neutral = g
+			steady = 0.0
+		else:
+			steady += dt
+			if steady >= SETTLE: neutral = g
+		return Vector2.ZERO
+	var start := angles(neutral)
+	var now := angles(g)
+	return Vector2(axis(now.x - start.x, TILT_DEAD, TILT_FULL),
+		axis(angle_difference(start.y, now.y), TILT_DEAD, TILT_FULL))
 
 # The lift that still clears the ground below and for the next second or so.
 func lowest(plane, earth) -> float:
@@ -89,7 +127,11 @@ func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
 	var stick := Vector2.ZERO # Drag right to turn right, down to pull the nose up.
-	if flying and not multi and fingers.size() == 1:
+	if phone.suspended or phone.panel.visible or phone.candidate != "":
+		cancel()
+	elif fingers.is_empty():
+		stick = tilt(dt)
+	elif flying and not multi and fingers.size() == 1:
 		var offset := finger(0) - origin
 		stick = Vector2(axis(offset.x), axis(offset.y))
 	var speed := pow(DIVE, -stick.y)
@@ -101,9 +143,10 @@ func step(phone, dt: float) -> void:
 		plane.stick = stick
 		plane.lift = maxf(lift, lowest(plane, view.earth))
 	if stick == Vector2.ZERO: return
-	phone.peek = 0 # No buttons under the thumb that flies.
+	if flying:
+		phone.peek = 0
+		view.piloted = PILOTED # Only a deliberate drag raises idle speed for 30 seconds.
 	view.idle = 0.0
-	view.piloted = PILOTED
 	if stick.x == 0.0: return
 	if view.homing: view.fly_home()
 	var angle := stick.x * TURN_RATE * dt
