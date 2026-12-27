@@ -24,7 +24,7 @@ jobs:
       - run: npm ci --prefix web/viewer
       - run: npm run build:pages
       - run: node --test web/viewer/tests/pages.test.mjs
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist/pages
   publish:
@@ -37,5 +37,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment
