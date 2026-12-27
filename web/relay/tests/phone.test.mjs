@@ -45,8 +45,15 @@ test('Settings to direct iPhone, automatic Node fallback and private Sites hando
   // reach a GET. Feed the phone the same current flight as the Node viewer.
   const siteDb = openStore(join(home, 'site.sqlite'))
   t.after(() => siteDb.close())
+  let claims = 0
   let verifier
   const site = gateway(async (req, res) => {
+    if (req.url === '/api/publisher/claim') {
+      if (++claims === 1) return res.writeHead(503).end('Restarting')
+      const response = await fetch(relay.origin + req.url, { method: 'POST', headers: { authorization: req.headers.authorization } })
+      res.writeHead(response.status)
+      return res.end(await response.text())
+    }
     const read = req.method === 'GET'
     if (req.headers['oai-sites-authorization'] !== 'Bearer test-site-access-token' ||
         req.headers.authorization || (read && req.headers['x-peekpal-publisher'])) return res.writeHead(403).end()
@@ -93,7 +100,7 @@ esac`)
 	address = "127.0.0.1"
 
 # The phone's owner`)
-  substitute('relay_approval.gd','request(url + path,','request(OS.get_environment("TEST_SITES" if Address.sites(url) else "TEST_HTTP") + path,')
+  substitute('relay_approval.gd','request(url + path,','request(OS.get_environment("TEST_SITES" if Address.sites(url) or path.ends_with("/claim") else "TEST_HTTP") + path,')
   substitute('sites.gd','http.request(endpoint,','http.request(OS.get_environment("TEST_SITES" if destination == "Sites" else "TEST_HTTP") + "/api/flight",')
   substitute('iphone/remote.gd','http.request(origin +','http.request(OS.get_environment("TEST_SITES" if Address.sites(origin) else "TEST_HTTP") +')
   chat(user('test'))
@@ -105,6 +112,7 @@ esac`)
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
   const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--','--project='+project,'--view=plane'],{env,timeout:40000})
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
+  assert.ok(claims >= 2)
   assert.match(result.stdout,/Node approved and remembered/)
   assert.match(result.stdout,/Guarded Site approved and remembered/)
   assert.match(result.stdout,/stop and forget passed/)

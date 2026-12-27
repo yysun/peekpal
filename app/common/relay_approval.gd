@@ -96,10 +96,11 @@ func post(path: String, headers: Array, body: String) -> void:
 func completed(result: int, status: int, _headers: PackedStringArray, data: PackedByteArray) -> void:
 	if not valid(): return
 	var reply := data.get_string_from_utf8()
+	# Cloud settings can restart the process while the Mac is waiting.
+	if not Address.sites(url) and code != "" and status in [0,502,503,504] and result != RESULT_REDIRECT_LIMIT_REACHED:
+		due = Time.get_ticks_msec() + 2500
+		return
 	if result != RESULT_SUCCESS:
-		if not Address.sites(url) and code != "" and status == 0 and result != RESULT_REDIRECT_LIMIT_REACHED:
-			due = Time.get_ticks_msec() + 2500
-			return
 		finished.emit("","Could not contact the relay directly. Check the HTTPS address.")
 		return
 	if Address.sites(url):
@@ -118,7 +119,7 @@ func completed(result: int, status: int, _headers: PackedStringArray, data: Pack
 			finished.emit("","Check the address and update the Node relay to support approval.")
 			return
 		code = reply
-		progress.emit("Run this on the relay server within five minutes. Keep Settings open.","node server.mjs approve " + code)
+		progress.emit("Run this on the server within five minutes. For a new cloud relay, set PEEKPAL_APPROVE to the code and restart. Keep Settings open.","node server.mjs approve " + code)
 		due = Time.get_ticks_msec() + 1500
 		return
 	elif status == 202:

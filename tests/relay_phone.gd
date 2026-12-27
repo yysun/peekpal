@@ -36,6 +36,7 @@ func run() -> void:
 	screen.relay_url.text = "https://relay.example.org/"
 	screen.relay_save.pressed.emit()
 	await wait_for(func(): return screen.relay_copy.visible)
+	assert(screen.relay_code.visible)
 	var command: PackedStringArray = screen.relay_instruction.text.split(" ")
 	assert(host.sites == null and command.size() == 4 and command[2] == "approve")
 	var shell = preload("res://common/shell.gd")
@@ -111,6 +112,11 @@ func run() -> void:
 	screen.relay_save.pressed.emit()
 	screen.relay_save.pressed.emit()
 	assert(screen.approval == null and original.access.current())
+	screen.relay_save.pressed.emit()
+	assert(not screen.relay_code.visible)
+	screen.approval.project = "/another-workspace"
+	await wait_for(func(): return screen.approval == null)
+	assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("Workspace changed"))
 	screen.relay_save.pressed.emit()
 	screen.approval.deadline = 1
 	await wait_for(func(): return screen.approval == null)

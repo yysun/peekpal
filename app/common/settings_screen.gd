@@ -46,6 +46,7 @@ var relay_url := LineEdit.new()
 const Approval := preload("res://common/relay_approval.gd")
 var approval: Approval
 var relay_copy := Button.new()
+var relay_code := Button.new()
 var relay_instruction: Label
 var relay_save := Button.new()
 var relay_note: Label
@@ -124,6 +125,10 @@ func build_relay(page: Control) -> void:
 	relay_copy.pressed.connect(func(): DisplayServer.clipboard_set(relay_instruction.text))
 	relay_copy.hide()
 	actions.add_child(relay_copy)
+	relay_code.text = "Copy code"
+	relay_code.pressed.connect(func(): DisplayServer.clipboard_set(approval.code))
+	relay_code.hide()
+	actions.add_child(relay_code)
 	relay_error = text("",23,AMBER)
 	page.add_child(relay_error)
 	relay_instruction = text("",25,Color.WHITE)
@@ -138,6 +143,7 @@ func cancel_approval() -> void:
 	relay_error.text = ""
 	relay_instruction.text = ""
 	relay_copy.hide()
+	relay_code.hide()
 
 func save_relay() -> void:
 	if approval != null:
@@ -161,6 +167,7 @@ func save_relay() -> void:
 		relay_error.text = message
 		relay_instruction.text = instruction
 		relay_copy.text = "Copy command" if instruction.begins_with("node ") else "Copy request"
+		relay_code.visible = instruction.begins_with("node ")
 		relay_copy.visible = instruction != "")
 	approval.finished.connect(accept_relay)
 	approval.begin(host.client,url)
