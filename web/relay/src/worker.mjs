@@ -1,5 +1,10 @@
 import { lifetime, packet } from './schema.mjs'
 
+// Ordinary snapshots remain capped at 64 KiB. Only a validated five-chunk
+// voice window can use the extra room (24 kHz, mono 16-bit, base64).
+const eventLimit = 65536
+export const maxUpload = eventLimit + 5 * 32000
+export const trackPath = /^\/music\/([0-9]|1[01])$/
 const headers = { 'Cache-Control': 'private, no-store' }
 const reply = (status, data = null) => Response.json(data, { status, headers })
 
@@ -13,8 +18,36 @@ export async function flight(request, db, now = Date.now()) {
       .first()
     if (!row || row.snapshot === 'null') return reply(200)
     const snapshot = JSON.parse(row.snapshot)
+    const until = snapshot.listenUntil ?? 0
+    delete snapshot.listenUntil
     // Older tabs validate exact field names. Keep their feed working until reload.
-    const version = new URL(request.url).searchParams.get('events')
+    const params = new URL(request.url).searchParams
+    const version = params.get('events')
+    if (!['4', '5'].includes(version) || params.get('activity') !== '1') delete snapshot.activity
+    // A signed-in, foreground player opts in with a custom header. Only
+    // the server sets the short expiry. It cannot extend the Mac's heartbeat.
+    if (version === '5') {
+      const want = request.headers.get('X-PeekPal-Voice')
+      const cursor = /^(\d{1,9})[.](\d{1,9})$/.exec(want)
+      if (cursor && snapshot.voice) {
+        if (until < now + 6000)
+          await db
+            .prepare(
+              "UPDATE flight SET snapshot=json_set(CASE WHEN json_extract(snapshot,'$.listenUntil')>? THEN snapshot ELSE json_remove(snapshot,'$.voice.line') END,'$.listenUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND received>?",
+            )
+            .bind(now, now + 12000, row.run, now - lifetime)
+            .run()
+        const line = snapshot.voice.line
+        if (line && until <= now) delete snapshot.voice.line
+        else if (line && line.id === Number(cursor[1])) {
+          const skip = Math.min(line.chunks.length, Math.max(0, Number(cursor[2]) - line.first))
+          line.first += skip
+          line.chunks = line.chunks.slice(skip)
+        }
+      } else if (snapshot.voice) delete snapshot.voice.line
+      return reply(200, { run: row.run, seq: row.seq, snapshot })
+    }
+    delete snapshot.voice
     if (version !== '4' && snapshot.story) delete snapshot.story.turn
     if (!['3', '4'].includes(version)) delete snapshot.story
     if (!['2', '3', '4'].includes(version)) delete snapshot.flight
@@ -31,42 +64,42 @@ export async function flight(request, db, now = Date.now()) {
     request.headers.has('Sec-Fetch-Site')
   )
     return reply(403)
-  if (
-    request.headers.get('Content-Type') !== 'application/json' ||
-    !(Number(request.headers.get('Content-Length')) > 0 && Number(request.headers.get('Content-Length')) <= 65536)
-  )
+  const length = Number(request.headers.get('Content-Length'))
+  if (request.headers.get('Content-Type') !== 'application/json' || !(length > 0 && length <= maxUpload))
     return reply(400)
   const input = await request.json().catch(() => null)
-  // A newer Mac can advertise voice availability. This viewer never requests
-  // audio. Drop only the known status fields, and reject any audio payload.
-  const voice = input?.snapshot?.voice
-  if (
-    voice &&
-    Object.keys(voice).length === 2 &&
-    ['ready', 'off', 'system', 'muted', 'listening'].includes(voice.state) &&
-    Number.isInteger(voice.volume) &&
-    voice.volume >= 0 &&
-    voice.volume <= 100
-  )
-    delete input.snapshot.voice
+  if (length > eventLimit && !input?.snapshot?.voice?.line) return reply(413)
   if (!packet(input)) return reply(400)
+  if (length > eventLimit && length - input.snapshot.voice.line.chunks.reduce((n, c) => n + c.length, 0) > eventLimit)
+    return reply(413)
   const { run, seq, snapshot } = input
   // Clear the payload but retain its sequence for the lease. An old request
   // cannot resurrect the flight. A different run can claim a cleared slot.
   // Old clients can clear at their last sequence without incrementing it.
+  const raw = JSON.stringify(snapshot)
   const result = await db
     .prepare(
-      `INSERT INTO flight VALUES(1,?,?,?,?)
+      `INSERT INTO flight VALUES(1,?,?,?,CASE WHEN EXISTS(
+      SELECT 1 FROM flight WHERE id=1 AND run=? AND json_extract(snapshot,'$.listenUntil')>?
+    ) THEN ? ELSE json_remove(?,'$.voice.line') END)
     ON CONFLICT(id) DO UPDATE SET run=excluded.run,seq=excluded.seq,
-    received=excluded.received,snapshot=excluded.snapshot
+    received=excluded.received,snapshot=CASE
+      WHEN excluded.snapshot='null' THEN 'null'
+      WHEN flight.run=excluded.run AND json_extract(flight.snapshot,'$.listenUntil')>excluded.received
+      THEN json_set(excluded.snapshot,'$.listenUntil',json_extract(flight.snapshot,'$.listenUntil'))
+      ELSE excluded.snapshot END
     WHERE flight.received<=?
        OR (flight.run=excluded.run AND (flight.seq<excluded.seq OR
           (flight.seq=excluded.seq AND excluded.snapshot='null' AND flight.snapshot!='null')))
-       OR (flight.run!=excluded.run AND flight.snapshot='null' AND excluded.snapshot!='null')`,
+       OR (flight.run!=excluded.run AND flight.snapshot='null' AND excluded.snapshot!='null')
+    RETURNING json_extract(snapshot,'$.listenUntil') AS until_ms`,
     )
-    .bind(run, seq, now, JSON.stringify(snapshot), now - lifetime)
-    .run()
-  return reply(result.meta.changes ? 200 : 409)
+    .bind(run, seq, now, run, now, raw, raw, now - lifetime)
+    .first()
+  if (!result) return reply(409)
+  const response = reply(200, result.until_ms ? result.until_ms - now : null)
+  response.headers.set('X-PeekPal-Activity', '1')
+  return response
 }
 
 // Worker requests may run in different isolates. D1 holds the single source of
@@ -78,7 +111,7 @@ function stream(request, db) {
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reply(426)
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
-  const read = new Request(url.origin + '/api/flight?events=4')
+  const read = new Request(url.origin + '/api/flight?events=4' + (url.searchParams.get('activity') === '1' ? '&activity=1' : ''))
   let timer,
     last,
     reads = 0
@@ -118,6 +151,15 @@ export default {
       const response = await flight(request, env.DB)
       if (response.ok) response.headers.set('X-PeekPal-Write-Guard', '1')
       return response
+    }
+    const track = trackPath.exec(path)
+    if (track && request.method === 'GET') {
+      const raw = atob(MUSIC[Number(track[1])])
+      const bytes = new Uint8Array(raw.length)
+      for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i)
+      return new Response(bytes, {
+        headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=3600' },
+      })
     }
     if (path !== '/') return reply(404)
     return new Response(PLANE_HTML, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })

@@ -5,6 +5,8 @@
 !src/*.mjs
 !public/
 !public/*.html
+!public/music/
+!public/music/*.mp3
 !LICENSE
 !drizzle/
 !drizzle/0000_flight.sql

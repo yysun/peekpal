@@ -70,6 +70,11 @@ test(
     assert.equal(response.status, 303)
     assert.equal((await pair(code)).status, 403)
     const cookie = response.headers.get('set-cookie').split(';')[0]
+    const music = (headers) => fetch(server.origin + '/music/1', { headers })
+    assert.equal((await music()).status, 401)
+    const track = await music({ cookie })
+    assert.equal(track.headers.get('content-type'), 'audio/mpeg')
+    assert.ok((await track.arrayBuffer()).byteLength > 250000)
     assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/)
     for (const value of [secret, code, cookie.split('=')[1]]) assert.ok(!readFileSync(file).includes(value))
     assert.match(
@@ -132,9 +137,30 @@ test(
     sql.prepare('UPDATE flight SET received=?').run(Date.now() - lifetime)
     assert.equal(await expired, null)
     assert.equal(await (await get()).json(), null)
+    const listen = async (cursor) =>
+      (await fetch(server.origin + '/api/flight?events=5', {
+        headers: cursor ? { cookie, 'X-PeekPal-Voice': cursor } : { cookie },
+      })).json()
+    const voice = { state: 'ready', volume: 80 }
+    const spoken = (seq) => ({ ...sample, seq, snapshot: { ...snapshot, voice } })
+    const ready = next(restored)
+    await post(spoken(5))
+    assert.equal((await ready).snapshot.voice, undefined)
+    assert.deepEqual((await listen('0.0')).snapshot.voice, voice)
+    const pcm = Buffer.alloc(24000).toString('base64')
+    voice.state = 'listening'
+    voice.line = { id: 7, first: 0, end: true, chunks: Array(5).fill(pcm) }
+    const muted = next(restored)
+    assert.ok((await (await post(spoken(6))).json()) > 0)
+    assert.equal((await muted).snapshot.voice, undefined)
+    assert.equal((await listen('7.4')).snapshot.voice.line.chunks.length, 1)
+    assert.equal((await listen()).snapshot.voice.line, undefined)
+    assert.equal((await (await get()).json()).snapshot.voice, undefined)
     const closed = once(restored, 'close')
     admin('forget')
     assert.equal((await closed)[0], 1008)
+    assert.equal((await music({ cookie })).status, 401)
+    assert.equal(JSON.parse(sql.prepare('SELECT snapshot FROM flight').get().snapshot).voice.line, undefined)
     assert.equal((await get()).status, 401)
     admin('publisher')
     assert.equal((await post(sample)).status, 401)

@@ -2,11 +2,12 @@
 import { createServer } from 'node:http'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, sessionSeconds } from './store.mjs'
-import { flight } from './worker.mjs'
+import { flight, maxUpload, trackPath } from './worker.mjs'
 
 const read = (name) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
 const local = '127.0.0.1'
@@ -17,6 +18,7 @@ export const defaults = {
   origin: process.env.PEEKPAL_ORIGIN,
 }
 const latest = new Request('https://relay.invalid/api/flight?events=4')
+const withActivity = new Request(latest.url + '&activity=1')
 const reject = (status) => {
   throw Object.assign(new Error(), { status })
 }
@@ -40,7 +42,8 @@ export async function start(options = {}) {
       throw Error('PEEKPAL_ORIGIN must be an HTTPS origin without a path or trailing slash')
   } else if (host !== local) throw Error('Set PEEKPAL_ORIGIN behind your HTTPS proxy before binding externally')
   const html = read('plane.html')
-  if (!html.includes('data-relay-stream')) throw Error('Rebuild the live viewer with npm --prefix web/viewer run build:live from the repository root')
+  if (!html.includes('data-relay-stream'))
+    throw Error('Rebuild the live viewer with npm --prefix web/viewer run build:live from the repository root')
   const pair = read('pair.html')
   const db = openStore(file)
   const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
@@ -51,22 +54,25 @@ export async function start(options = {}) {
       .find((entry) => entry.startsWith(cookie + '='))
       ?.slice(cookie.length + 1)
   let origin, authority, page
-  let previous
+  let previous, legacy
   // A phone grant is replaced on every accepted publish. It never grants
   // access to the browser session, the publisher endpoint or a future run.
   let phoneGrant
-  function send(client, value) {
+  function send(client) {
     if (client.readyState !== WebSocket.OPEN) return
     if (!db.viewer(client.session)) return client.close(1008)
     if (client.bufferedAmount > 128 * 1024) return client.terminate()
-    client.send(value)
+    client.send(client.activity ? previous : legacy)
   }
   // Re-read after writes so rejected, obsolete and foreign clears never reach viewers.
   async function broadcast() {
-    const value = await (await flight(latest, db)).text()
+    const value = await (await flight(withActivity, db)).text()
     if (value === previous) return
     previous = value
-    for (const client of ws.clients) send(client, value)
+    const old = JSON.parse(value)
+    if (old) delete old.snapshot.activity
+    legacy = JSON.stringify(old)
+    for (const client of ws.clients) send(client)
   }
   async function handle(req, res) {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -100,6 +106,13 @@ export async function start(options = {}) {
           (publicOrigin ? '; Secure' : ''),
       })
       return res.end()
+    }
+    const track = trackPath.exec(path)
+    if (track && req.method === 'GET') {
+      if (!view()) reject(401)
+      const bytes = await readFile(new URL('../public/music/' + track[1] + '.mp3', import.meta.url))
+      res.setHeader('Content-Type', 'audio/mpeg')
+      return res.end(bytes)
     }
     if (['/api/publisher/request', '/api/publisher/claim', '/api/publisher/pair'].includes(req.url)) {
       if (req.method !== 'POST') reject(405)
@@ -141,12 +154,13 @@ export async function start(options = {}) {
       if (!db.canPublish(token)) reject(401)
       if (req.headers.origin || req.headers['sec-fetch-site']) reject(403)
     } else reject(405)
-    const input = req.method === 'POST' ? await body(req, 65536) : undefined
+    const input = req.method === 'POST' ? await body(req, maxUpload) : undefined
     // A publisher can be revoked while a slow upload is still arriving.
     if (input && !db.canPublish(token)) reject(401)
     const request = new Request(origin + req.url, { method: req.method, headers: req.headers, body: input })
     const response = await flight(request, db)
     if (input && response.ok) {
+      res.setHeader('X-PeekPal-Activity', '1')
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
       phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest) ? { run, seq, digest } : undefined
@@ -163,7 +177,7 @@ export async function start(options = {}) {
   })
   server.on('upgrade', (req, socket, head) => {
     if (
-      req.url !== '/api/stream' ||
+      !['/api/stream', '/api/stream?activity=1'].includes(req.url) ||
       req.headers.host !== authority ||
       req.headers.origin !== origin ||
       !db.viewer(session(req)) ||
@@ -173,6 +187,7 @@ export async function start(options = {}) {
     }
     ws.handleUpgrade(req, socket, head, (client) => {
       client.session = session(req)
+      client.activity = req.url === '/api/stream?activity=1'
       client.alive = true
       client.on('error', () => client.terminate())
       client.on('pong', () => {
@@ -180,7 +195,7 @@ export async function start(options = {}) {
       })
       client.on('message', () => client.close(1008))
       // Supply the baseline immediately, including null when no Mac is active.
-      send(client, previous)
+      send(client)
     })
   })
   db.expire()
@@ -210,7 +225,7 @@ export async function start(options = {}) {
         else if (ping) {
           client.alive = false
           client.ping()
-          if (previous === 'null') send(client, previous)
+          if (previous === 'null') send(client)
         }
       }
     } catch {

@@ -7,6 +7,7 @@ if (process.argv.includes('--push')) {
     .replace("connect-src 'self';", "connect-src 'self' wss://*.chatgpt.site;")
 }
 new Script(page.split('<script>')[1].split('</script>')[0])
+const music = Array.from({ length: 12 }, (_, i) => readFileSync('public/music/' + i + '.mp3').toString('base64'))
 const schema = readFileSync('src/schema.mjs', 'utf8')
 const worker = readFileSync('src/worker.mjs', 'utf8').replace(
   "import { lifetime, packet } from './schema.mjs'",
@@ -15,4 +16,7 @@ const worker = readFileSync('src/worker.mjs', 'utf8').replace(
 mkdirSync('dist/server', { recursive: true })
 mkdirSync('dist/.openai', { recursive: true })
 copyFileSync('.openai/hosting.json', 'dist/.openai/hosting.json')
-writeFileSync('dist/server/index.js', 'const PLANE_HTML=' + JSON.stringify(page) + ';\n' + worker)
+writeFileSync(
+  'dist/server/index.js',
+  'const MUSIC=' + JSON.stringify(music) + ';\nconst PLANE_HTML=' + JSON.stringify(page) + ';\n' + worker,
+)

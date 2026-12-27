@@ -76,14 +76,81 @@ function story(value, crew) {
   )
 }
 
-export function valid(s) {
+// The two Godot voice engines emit 24 kHz, mono, signed 16-bit PCM.
+function voice(value, hasStory) {
+  if (!keys(value, 'state volume') && !keys(value, 'state volume line')) return false
+  if (
+    !['ready', 'listening', 'off', 'system', 'muted'].includes(value.state) ||
+    !count(value.volume) ||
+    value.volume > 100
+  )
+    return false
+  if (!Object.hasOwn(value, 'line')) return true
+  const line = value.line
   return (
-    (keys(s, 'claude codex commits kind lead ready') ||
-      (flightData(s?.flight) &&
-        (keys(s, 'claude codex commits kind lead ready flight') ||
-          (keys(s, 'claude codex commits kind lead ready flight story') &&
-            s.ready &&
-            story(s.story, s.flight.crew))))) &&
+    hasStory &&
+    value.state === 'listening' &&
+    keys(line, 'id first chunks end') &&
+    count(line.id) &&
+    line.id > 0 &&
+    count(line.first) &&
+    typeof line.end === 'boolean' &&
+    Array.isArray(line.chunks) &&
+    line.chunks.length <= 5 &&
+    line.chunks.every((chunk, i) => {
+      if (
+        typeof chunk !== 'string' ||
+        !chunk.length ||
+        chunk.length > 32000 ||
+        chunk.length % 4 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(chunk)
+      )
+        return false
+      const bytes = (chunk.length * 3) / 4 - (chunk.endsWith('==') ? 2 : chunk.endsWith('=') ? 1 : 0)
+      return bytes % 2 === 0 && (bytes === 24000 || (line.end && i === line.chunks.length - 1))
+    })
+  )
+}
+
+const doing = ['working', 'thinking', 'running a command', 'editing', 'reading', 'searching',
+  'on the web', 'working with a helper', 'using a tool']
+function activityLine(line, crew) {
+  const ended = ['completed', 'interrupted', 'stopped'].includes(line?.doing)
+  const fields = 'app turn doing elapsed' + (ended ? ' tools' : '')
+  if (!keys(line, fields) && !keys(line, fields + ' usage')) return false
+  if (!pilot([line.turn, line.app]) || !count(line.elapsed)) return false
+  if (ended ? !count(line.tools) : !doing.includes(line.doing) ||
+    !crew.some(([turn, app]) => turn === line.turn && app === line.app)) return false
+  if (!Object.hasOwn(line, 'usage')) return true
+  const u = line.usage
+  return keys(u, 'tokens thinking costUsd') &&
+    [u.tokens, u.thinking].every(n => Number.isSafeInteger(n) && n >= 0) &&
+    (u.costUsd === null || (Number.isFinite(u.costUsd) && u.costUsd >= 0 && u.costUsd <= 1e6))
+}
+
+export function valid(s) {
+  if (!s || typeof s !== 'object') return false
+  let fields = 'claude codex commits kind lead ready'
+  if (Object.hasOwn(s, 'flight')) {
+    if (!flightData(s.flight)) return false
+    fields += ' flight'
+    if (Object.hasOwn(s, 'activity')) {
+      if (!s.ready || !activityLine(s.activity, s.flight.crew)) return false
+      fields += ' activity'
+    }
+    if (Object.hasOwn(s, 'story')) {
+      if (!s.ready || !story(s.story, s.flight.crew)) return false
+      fields += ' story'
+    }
+  }
+  // A status-only publisher can omit the roster. Sound always requires
+  // a matching live story and therefore a validated flight.
+  if (Object.hasOwn(s, 'voice')) {
+    if (!s.ready || !voice(s.voice, !!s.story)) return false
+    fields += ' voice'
+  }
+  return (
+    keys(s, fields) &&
     typeof s.ready === 'boolean' &&
     ['codex', 'claude'].includes(s.lead) &&
     count(s.commits) &&
