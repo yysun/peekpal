@@ -2,126 +2,118 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**Watch Codex Desktop and Claude Code work, live** (macOS and [Windows x64 preview](docs/reference.md#windows-x64-preview)).
+**See what Codex Desktop and Claude Code are doing without switching back to chat.**
 
-Watch your agents on a second screen. Choose from four views, replay missed updates, or listen to a local model narrate changes in your language (English or Mandarin). [Try the Plane demo in your browser](https://yysun.github.io/peekpal/).
+Put PeekPal on a second screen. Each plane tracks one task. If a command fails, the plane dips and swerves. A gold **?** tells you which chat needs an answer. Back from lunch? Replay the last hour.
 
-[Quick start](#quick-start) · [Use it from your agent](#use-it-from-your-agent) · [Watch away from your Mac](#watch-away-from-your-mac) · [Ollama summaries and TTS](#ollama-summaries-and-tts)
+[Try the browser demo with sample data](https://yysun.github.io/peekpal/) · [Quick start](#quick-start) · [Desktop controls](#desktop-controls) · [Watch on iPhone or in a browser](#watch-away-from-your-mac)
 
-![An orange plane and two blue planes fly toward the Mediterranean past a hot-air balloon, below the headline “Agents at work”](docs/plane.jpg)
+![An orange plane and two blue planes fly past a hot-air balloon over the Mediterranean.](docs/plane.jpg)
 
-*Plane with sample data. Orange is Claude Code, blue is Codex, and the hot-air balloon is a Git commit. In live Plane, click a commit balloon on desktop or tap it on iPhone to pop it.*
+*In Plane, blue means Codex, orange means Claude Code, and a hot-air balloon marks a Git commit.*
 
 ## Quick start
 
-You’ll need [Node.js 18 or later](https://nodejs.org/) and [Git](https://git-scm.com/). PeekPal runs on macOS. The [Windows x64 preview](docs/reference.md#windows-x64-preview) hasn’t been tested on a Windows PC yet.
+On a Mac, you’ll need [Node.js 18 or later](https://nodejs.org/), [Git](https://git-scm.com/) and a local Codex Desktop or Claude Code chat. The [Windows x64 preview](docs/reference.md#windows-x64-preview) hasn’t been tested on a Windows PC yet.
 
-**Open a terminal in the exact folder your agent uses.** Run this command.
+PeekPal reads local chats across projects. It can show the start of your messages and your agent’s replies. [Check what’s visible before sharing your screen](#privacy).
+
+### Use it from your agent
+
+Paste this into the chat for the project you want to watch.
+
+> Run `npx "github:yysun/peekpal#semver:*"` in this project.
+
+Or open a terminal in the **exact folder your agent uses** and run the same command.
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
 
-Confirm the installation if prompted. PeekPal downloads and verifies Godot if needed, then opens in **Plane**.
+Approve the install if prompted. PeekPal downloads and verifies Godot if needed, then opens **Plane** on first launch.
 
-One window follows all your projects. When you start a new turn in Codex Desktop or Claude Code, PeekPal follows it. The top left shows the project name followed by the current activity. Click the padlock at the bottom left to **lock** the window to that project. Linked Git worktrees still count as the same project. Click again to resume [automatic switching](docs/guide.md#follow-projects).
-
-Switch views in the bottom-right corner. Close the window to stop watching.
-
-## Use it from your agent
-
-Ask Codex Desktop or Claude Code to run the same command in the workspace you want to watch.
-
-> Run `npx "github:yysun/peekpal#semver:*"` in this project.
-
-To switch the open window to Kart, ask it to run `npx "github:yysun/peekpal#semver:*" kart`. [See all views](docs/guide.md#switch-views).
+Ask your agent **“What does this project do?”** The plane waggles its wings. Look at the top left for the project name and the agent’s current activity.
 
 ## Four ways to watch
 
-| View | What you see | Events | Failure | Git commit |
+[Switch views](docs/guide.md#switch-views) in the bottom-right corner.
+
+| View | What you see | Activity | Tool failure | Git commit |
 | --- | --- | --- | --- | --- |
-| **Plane** | Parallel tasks fly in formation around a small Earth. | Wing waggles, orange trails | Crosswind pushes the plane sideways, then it recovers | Hot-air balloon |
-| **Voyage** | A ship flies through space. | Glowing stars | Red star | Planet |
-| **Kart** | Cars race through a park. | Shattering glass cubes | Red cube | Gold cup |
-| **Living Type** | Updated sentences dissolve and reform in place. | Text below headline | Red text | Green text |
+| **Plane** | Planes fly in formation around a tiny Earth | Wings waggle, trails turn orange | The plane swerves in a gust | Hot-air balloon |
+| **Voyage** | A ship flies through space | Stars light up | Red star | Planet |
+| **Kart** | Karts race through a park | Glass cubes shatter | Red cube | Gold cup |
+| **Living Type** | Sentences dissolve and reform in place | Text below the headline | Red text | Green text |
 
-The top line shows who’s working and what they’re doing. When an agent opens a [question form](docs/guide.md#questions-in-plane), a gold **?** pulses above its plane. Answer the form or send a message in that chat to clear it.
+When a gold **?** pulses above a plane, open that chat. [Answer the form](docs/guide.md#questions-in-plane) or send a message there to clear the mark.
 
-In live Plane, press **I** to show or hide the flight instruments. The coordinates below the compass follow your plane on the globe.
+## Desktop controls
+
+Start a task in another project and PeekPal follows it, even if the first task is still running. Click the **padlock** at the bottom left to stay with one project. Click again to [follow new tasks](docs/guide.md#follow-projects).
+
+| To do this | Use |
+| --- | --- |
+| [Replay recent activity](docs/guide.md#replay) | **1** for the last hour, **2** for the last day, **3** for the last week |
+| Pause or resume a replay | **Space** |
+| Return to live activity | **Esc** during replay |
+| Open [Settings](docs/guide.md#settings) | **Esc** in live view or the gear at bottom right |
+| Mute or unmute music and sound effects | **M** |
+| Turn spoken updates on or off | **V** |
+| Show or hide flight instruments in live Plane | **I** |
+
+Close the window to stop watching.
 
 ## Watch away from your Mac
 
-Open PeekPal in the folder you want to watch. Keep your Mac awake and PeekPal running in that folder. If you only want to watch in a browser, skip pairing and [set up the relay](#set-up-a-private-relay-with-chatgpt-sites).
+Keep your Mac awake and PeekPal open in the folder you want to watch. Version 4.2.0 connects directly to your iPhone over Wi-Fi. **For live browser or cellular viewing, you’ll need the development build.**
+
+| Where you want to watch Plane | What you need |
+| --- | --- |
+| [iPhone on the same Wi-Fi](#pair-your-iphone-over-wi-fi) | Build the app with Xcode and pair it once |
+| [Browser](#watch-in-a-browser) | A WebGL 2 browser and a [private ChatGPT Site](#set-up-a-private-relay-with-chatgpt-sites). No iPhone app needed. |
+| [iPhone on cellular or another network](#set-up-a-private-relay-with-chatgpt-sites) | The paired app and a private ChatGPT Site |
 
 ### Pair your iPhone over Wi-Fi
 
-1. [Install the iPhone app using Xcode](docs/iphone.md#developer-setup). Connect your iPhone and Mac to the same trusted Wi-Fi network.
+1. [Build and install the app with Xcode](docs/iphone.md#developer-setup). Join the same trusted Wi-Fi network on both devices.
 2. Click **Pair iPhone** on your Mac. Open PeekPal on your iPhone in landscape and tap **Connect**.
-3. Compare the codes on both screens. Tap **Codes match** only if all 12 characters match. Otherwise, click **Cancel** on your Mac and [try again](docs/iphone.md#first-flight).
+3. Compare all 12 characters. If they match, tap **Codes match**. Otherwise, click **Cancel** on your Mac and [try again](docs/iphone.md#first-flight).
 
-When you see **LIVE · Wi-Fi**, you’re watching Plane directly from your Mac. You can stop here if you only watch on that network.
+Look for **LIVE · Wi-Fi** on your iPhone to confirm the connection.
+
+### Fly on iPhone
+
+Tilt or drag to steer. Tap a plane for a stunt. You can [fly offline](docs/iphone.md#fly-offline) without a Mac.
 
 ### Set up a private relay with ChatGPT Sites
 
-The relay lets you watch over cellular, on another Wi-Fi network, or in a browser. If [Relay is missing from Settings](docs/guide.md#if-relay-is-missing), follow the setup guide first.
-
-On your Mac, send this request to Codex in the folder you’re watching.
+The relay sends live updates from your Mac to your private Site. [Open the development build](docs/guide.md#if-relay-is-missing), then send this to Codex in the project you want to share.
 
 > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
-Wait for **Sites live** in **Settings → Relay** on your Mac. You can now [watch in a browser](#watch-in-a-browser).
+Check **Settings → Relay** for **Sites live**. To pause sharing, click **Stop**. It stays off until you click **Start**.
 
-**For the iPhone app**, [connect to your Mac once over Wi-Fi](docs/iphone.md#watch-away-from-wi-fi) after setup. The app switches to **LIVE · Relay** when you leave that network and back to **LIVE · Wi-Fi** when you return.
-
-To pause remote sharing, choose **Settings → Relay → Stop** on your Mac. Sharing stays off until you choose **Start**.
+For the iPhone app, [connect over Wi-Fi once more](docs/iphone.md#watch-away-from-wi-fi). The app switches to **LIVE · Relay** when you leave that network and back to **LIVE · Wi-Fi** when you return.
 
 ### Watch in a browser
 
-Open the link from [relay setup](#set-up-a-private-relay-with-chatgpt-sites) in a browser that supports WebGL 2. Sign in with the ChatGPT account that owns the Site. Bookmark the link to watch again. You don’t need the iPhone app.
+After [relay setup](#set-up-a-private-relay-with-chatgpt-sites), open the link Codex gives you. Sign in with the ChatGPT account that owns the Site. The browser starts muted. Tap the speaker for [audio options](web/README.md#audio).
 
-Sound is off by default. Tap the speaker in the bottom bar to [turn on music, sound effects or spoken headlines](web/README.md#audio).
+## Spoken updates and Ollama summaries
 
-## Fly on iPhone
+By default, PeekPal shows your agent’s own words. You can turn on speech and summaries separately.
 
-Take the controls while your agents work, or fly offline without a Mac. Hold the phone steady in landscape for about a second to set the neutral angle. Small mint wings at the top bank with the phone and disappear when you level out.
-
-| Gesture | What happens |
-| --- | --- |
-| Tilt the phone without touching the screen | Lower either side to turn that way. Tilt forward to dive or back to climb. |
-| Drag left or right and hold | Bank and turn |
-| Drag up and hold | Dive and speed up |
-| Drag down and hold | Climb and slow down |
-| Drag or pinch with two fingers | Look around or zoom |
-| Tap a plane | Perform a stunt. A working plane also takes the lead. |
-| Tap the sky | Recenter tilt and show the buttons. Tap again to recenter and hide the buttons and flight instruments. |
-
-Dragging takes priority over tilt. Lift your finger to level out and set a new neutral angle.
-
-Tap the three planes to start the airshow and the gold square to stop it. The other buttons show green flight instruments, fly the plane home and open settings. [See all iPhone controls](docs/iphone.md#fly-offline).
-
-## Ollama summaries and TTS
-
-PeekPal shows agent updates directly by default. Both features are optional and work independently.
-
-**[Ollama summaries](docs/guide.md#local-headlines)** — Select a local model from the model picker. Each headline summarizes the latest agent update. Up to four recent topics stay in view across updates. In Plane, the topics that changed light up.
-
-![Ollama summarizes PeekPal development. “Voice settings are now simpler” appears beside four topics — offline map, photo mode, balloons and voice settings. The last one is lit.](docs/ollama-headline.png)
-
-**[Text-to-speech (TTS)](docs/guide.md#spoken-headlines)** — Press **V**, or turn on **Read aloud** in **Settings → Headlines**, to hear updates aloud. Choose how they sound in **Settings → Voice**.
-
-![Headlines settings, where Read aloud turns speech on or off, with the Ollama model and headline language above it](docs/headlines-settings.png)
-
-![Voice settings with Kokoro selected, English and Mandarin voice menus, and volume controls](docs/voice-settings.png)
+- **[Listen to updates](docs/guide.md#spoken-headlines).** Press **V** to hear updates in English or Mandarin. You can use your computer’s voice without installing Ollama. Choose a voice and volume in **Settings → Voice**.
+- **[Get shorter headlines](docs/guide.md#local-headlines).** Select an installed Ollama model beside the view picker. It summarizes each update and tracks up to four recent topics. In Plane, the topics that changed light up.
 
 ## Privacy
 
-By default, PeekPal checks local chats across projects for new turns. Lock the window before sharing your screen to keep other projects out. [Message previews](docs/guide.md#your-messages-on-screen), agent replies and spoken headlines can expose private details.
+- **Before sharing your screen**, lock the project. The lock includes linked Git worktrees. To hide your words, set [Settings → Messages → Your messages](docs/guide.md#your-messages-on-screen) to **Off**. Agent replies still appear. Press **V** to turn off speech if it’s on.
+- When you enable **Ollama summaries**, PeekPal sends chat excerpts, activity counts and the previous summary to your local model.
+- **iPhone sharing** is off by default. The phone shows the paired folder’s name and activity. It disconnects when you switch to an unpaired folder and reconnects when you return.
+- If you enable the [private relay](web/README.md#privacy-and-authorization), your Site receives activity, usage, headlines and topics, plus short voice clips when a browser listens. **Stop** asks the Site to clear the feed. **Advanced → Forget** also removes this workspace’s credentials from your Mac.
 
-[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. The phone disconnects when the viewer switches to an unpaired folder and reconnects automatically when you return to the paired folder.
-
-Relay sharing is opt-in. [Activity, usage, headlines and topics](web/README.md#privacy-and-authorization) can reveal private work. When a browser listens, short clips of the spoken headline also reach the relay. **Stop** requests that the Site clear the feed. **Forget** also removes this workspace’s credentials from the Mac. **Forget address** only clears the demo’s saved destination.
-
-The Mac keeps the publishing key. The iPhone stores the Sites service token in iOS Keychain. That token can read the whole Site. **If the phone is lost, rotate the Sites token.**
+The publishing key stays on your Mac. Your iPhone stores the Sites service token in Keychain. That token can read the entire Site. **If you lose your phone, rotate the Sites service token.**
 
 ## Further documentation
 
@@ -129,4 +121,4 @@ The Mac keeps the publishing key. The iPhone stores the Sites service token in i
 
 ## License
 
-PeekPal is released under the [MIT License](LICENSE). The [Kenney Car Kit](app/kart/kit/License.txt) retains its own license.
+PeekPal uses the [MIT License](LICENSE). The [Kenney Car Kit](app/kart/kit/License.txt) has its own license.
