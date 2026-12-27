@@ -26,6 +26,8 @@ npx "github:yysun/peekpal#semver:*"
 
 如果出现安装提示，请确认安装。PeekPal 会按需下载并验证 Godot，然后打开 **Plane** 视图。
 
+一个窗口就能跟进所有项目。在 Codex Desktop 或 Claude Code 中开始新一轮对话时，窗口会自动切换到对应项目。左上角显示项目名，工作时在项目名后显示当前活动。点击左下角的锁形图标即可锁定当前项目。同一 Git 仓库的其他工作树仍属于该项目。再点一次恢复[自动切换](docs/guide.md#follow-projects)。
+
 在右下角切换视图。关闭窗口即可停止观看。
 
 ## 在编程助手中使用
@@ -81,9 +83,9 @@ PeekPal 默认直接显示助手的进度和回答。以下两项功能均可单
 
 ## 隐私
 
-PeekPal 读取所选工作区的本地会话。[消息预览](docs/guide.md#your-messages-on-screen)、助手的回答和语音朗读都可能透露隐私。
+默认情况下，PeekPal 会检查各项目的本地会话，发现新一轮对话。共享屏幕前请锁定当前项目，以免显示其他项目的内容。[消息预览](docs/guide.md#your-messages-on-screen)、助手的回答和语音朗读都可能透露隐私。
 
-启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段、活动统计和上一次的摘要。PeekPal 不会为生成摘要而读取 README。[iPhone 共享](docs/guide.md#iphone)默认关闭。开启后，重新打开工作区会自动恢复共享。
+启用摘要后，[本机 Ollama](docs/guide.md#local-headlines) 会收到会话片段、活动统计和上一次的摘要。PeekPal 不会为生成摘要而读取 README。[iPhone 共享](docs/guide.md#iphone)默认关闭。手机会在实时动态旁显示已配对的文件夹名称。重新打开该文件夹时会自动恢复共享。
 
 ## 更多文档
 

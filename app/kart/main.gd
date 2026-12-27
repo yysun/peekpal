@@ -65,8 +65,9 @@ func hud() -> void:
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT); flash.color = Color(1.0, 0.98, 0.92, 0.0); flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(flash)
 	for low in [false, true]: # The words are light, so the sky and the lawn darken behind them.
 		var g := Gradient.new(); g.set_color(0, Color(0.03, 0.05, 0.12, 0.85)); g.set_color(1, Color(0.03, 0.05, 0.12, 0.0)); var t := GradientTexture2D.new(); t.gradient = g
+		if not low: g.add_point(0.52,Color(0.03,0.05,0.12,0.78)) # Keep both activity lines legible against the sky.
 		t.fill_from = Vector2(0, 1.0 if low else 0.0); t.fill_to = Vector2(0, 0.0 if low else 1.0); var r := TextureRect.new(); r.texture = t; layer.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if low else Control.PRESET_TOP_WIDE)
-		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -200 if low else 0; r.offset_bottom = 0 if low else 110
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -200 if low else 0; r.offset_bottom = 0 if low else 190
 	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for activity"; layer.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
 	title.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.14)); title.add_theme_constant_override("outline_size", 14); title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; layer.add_child(title)

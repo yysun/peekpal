@@ -11,7 +11,7 @@ var track := Label.new()
 const Music := preload("res://plane/music.gd")
 var music: Music
 
-func _init(note: Label, player: Music) -> void:
+func _init(note: Label, player: Music, project_lock: Button = null) -> void:
 	music = player
 	note.get_parent().add_child(self)
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -21,6 +21,9 @@ func _init(note: Label, player: Music) -> void:
 	var gap := roundi(14 * ratio)
 	add_theme_constant_override("separation", gap)
 	var face := note.get_theme_font("font")
+	if project_lock:
+		offset_left = 16
+		add_child(project_lock)
 	add_child(live)
 	live.add_theme_constant_override("separation", gap)
 	var badge := Label.new()

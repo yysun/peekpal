@@ -15,9 +15,9 @@ static func run(action: String, path: String, output := [], extra := "") -> bool
 	if extra != "": args.append(Marshalls.utf8_to_base64(extra))
 	return helper.is_absolute_path() and Shell.run(helper,args,output) == 0
 
-static func list_logs(folder: String, flat: bool):
+static func list_logs(folder: String, flat: bool, projects := false):
 	var output := []
-	if not run("claude" if flat else "codex",folder,output): return null
+	if not run("projects" if projects else ("claude" if flat else "codex"),folder,output): return null
 	return decode(folder, output[0])
 
 static func decode(folder: String, text: String):

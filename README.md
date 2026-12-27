@@ -26,6 +26,8 @@ npx "github:yysun/peekpal#semver:*"
 
 Confirm the installation if prompted. PeekPal downloads and verifies Godot if needed, then opens in **Plane**.
 
+One window follows all your projects. When you start a new turn in Codex Desktop or Claude Code, PeekPal follows it. The top left shows the project name followed by the current activity. Click the padlock at the bottom left to **lock** the window to that project. Linked Git worktrees still count as the same project. Click again to resume [automatic switching](docs/guide.md#follow-projects).
+
 Switch views in the bottom-right corner. Close the window to stop watching.
 
 ## Use it from your agent
@@ -81,9 +83,9 @@ PeekPal shows agent updates directly by default. Both features are optional and 
 
 ## Privacy
 
-PeekPal reads local chats for the selected workspace. [Message previews](docs/guide.md#your-messages-on-screen), agent replies and spoken headlines can expose private details.
+By default, PeekPal checks local chats across projects for new turns. Lock the window before sharing your screen to keep other projects out. [Message previews](docs/guide.md#your-messages-on-screen), agent replies and spoken headlines can expose private details.
 
-[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. Once enabled, it resumes when you reopen the workspace.
+[Local Ollama](docs/guide.md#local-headlines) receives chat excerpts, activity counts and the previous story when enabled. PeekPal doesn’t read your README for summaries. [iPhone sharing](docs/guide.md#iphone) is off by default. The phone shows the paired folder’s name alongside live activity. Sharing resumes when you reopen that folder.
 
 ## Further documentation
 

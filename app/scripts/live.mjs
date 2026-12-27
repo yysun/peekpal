@@ -80,10 +80,11 @@ function running(log) {
 }
 
 // The viewer removes the request once it has done it.
-async function ask({ request }, view, pid) {
+async function ask({ request, log }, view, pid) {
   if (!windows) spawnSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
     `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${pid}).activateWithOptions(2)`], { stdio: 'ignore', timeout: 5000 })
-  if (!windows && !view) return // A window that stays behind can still change its view.
+  // An auto-following window may be showing a different workspace.
+  if (!windows && !view && [...read(log).matchAll(/^following (home|away)$/gm)].pop()?.[1] !== 'away') return
   const draft = request + '.' + process.pid
   writeFileSync(draft, view || 'focus')
   renameSync(draft, request)

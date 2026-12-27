@@ -8,7 +8,7 @@ class Reader extends Node:
 	signal changes(counts)
 	var now := {}
 	func count_changes() -> void: changes.emit(now)
-	var project := "/test"
+	var project := "/private/hidden-parent/peekpal"
 	var store_home := OS.get_environment("HOME").path_join(".peekpal")
 	var uid := OS.get_environment("TEST_UID")
 	var worker := Thread.new()
@@ -204,7 +204,7 @@ func run() -> void:
 	phone.retry = Time.get_ticks_msec() + 60000 # Not before it has the pairing.
 	root.add_child(phone)
 	var bar = phone.status_bar
-	assert(not bar.live.visible)
+	assert(not bar.live.visible and phone.project_name == "")
 	var marks = phone.view.cities
 	assert(marks.SIZE * marks.scale.y >= phone.view.foot.get_theme_font_size("font_size"))
 	await until(func(): return phone.is_processing() and mac.address != "")
@@ -234,10 +234,12 @@ func run() -> void:
 		await until(func(): return speech.kokoro.complete)
 		assert(mac.audio and not mac.voice and mac.waiting.is_empty() and not mac.line_sent)
 		await until(func(): return not phone.view.live.heads.is_empty())
-		assert(phone.state == "watching" and not phone.voice.opened)
+		assert(phone.state == "watching" and not phone.voice.opened and phone.project_name == "")
 		quit()
 		return
 	assert(mac.voice)
+	await until(func(): return phone.view.act.status.text == "peekpal")
+	assert(phone.project_name == "peekpal" and phone.view.act.status.material.get_shader_parameter("sweep") == 1.0)
 
 	# The bottom line names the track that plays on the phone, also after a change of track.
 	var music = phone.view.music
@@ -257,8 +259,12 @@ func run() -> void:
 			mac.forward("model.replied", {"app":app, "turn":turn, "total":{"elapsedMs":1000, "costUsd":cost[0],
 				"tokens":{"input":900, "output":100, "cacheRead":0, "cacheWrite":0, "thinking":0}}})
 			await until(func(): return phone.view.act.meter.text.ends_with(cost[1]))
+			var line = phone.view.act.status
+			assert(line.text.begins_with("peekpal · " + app.capitalize() + " is "))
+			assert(line.material.get_shader_parameter("sweep") == 1.0)
+			assert(line.get_minimum_size().x * line.scale.x <= phone.view.act.header_room + 0.1)
 			mac.forward("turn.finished", {"app":app, "turn":turn, "outcome":"completed"})
-			await until(func(): return phone.view.act.turns.is_empty())
+			await until(func(): return phone.view.act.turns.is_empty() and phone.view.act.status.text == "peekpal")
 
 	# Opened again, the phone starts with a plane in the color of the agent that worked last.
 	for app in ["codex", "claude"]:
@@ -589,6 +595,7 @@ func run() -> void:
 	mac.status("waiting", 0)
 	await until(func(): return phone.state == "waiting" and not phone.voice.opened and not bar.live.visible)
 	assert(phone.view.foot.text == "Connected · Waiting for activity")
+	assert(phone.view.act.status.text == "peekpal")
 	await create_timer(0.3).timeout
 	assert(mac.waiting.is_empty() and phone.state == "waiting" and mac.paired)
 	mac.status("watching", 1)
@@ -649,6 +656,7 @@ func offline_flight() -> void:
 	await until(func(): return phone.go_home.visible and not phone.go_home.disabled)
 	phone.lost()
 	assert(not phone.status_bar.live.visible and not phone.voice.opened)
+	assert(phone.project_name == "" and phone.view.act.idle_project == "")
 	await until(func(): return phone.go_home.visible and not mac.paired)
 	touch(phone.go_home.get_global_rect().get_center())
 	await until(func(): return phone.view.star.stunt == "victory_roll")

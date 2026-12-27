@@ -237,3 +237,6 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	# An answer often starts with a thinking row that already says end_turn. Its words come in the next row.
 	if stop == "end_turn" and not parts.any(func(part): return part is Dictionary and part.get("type") == "text"): return
 	if stop is String and stop not in ["tool_use","pause_turn"]: finish(out, "completed" if stop == "end_turn" else "stopped")
+
+func starts_turn(row: Dictionary) -> bool:
+	return row.get("type") == "user" and not row.get("isSidechain") and row.get("message") is Dictionary and row.get("cwd") is String and in_workspace(row.cwd) and typed(row).has("text")

@@ -26,8 +26,8 @@ static class Inventory {
             try {
                 FileAttributes flags = File.GetAttributes(path);
                 if ((flags & FileAttributes.ReparsePoint) != 0) continue;
-                if ((flags & FileAttributes.Directory) != 0) { if (mode == "codex") Visit(path, mode); continue; }
-                if (!path.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)) continue;
+                if ((flags & FileAttributes.Directory) != 0) { if (mode == "codex") Visit(path, mode); else if (mode == "projects") Visit(path, "claude"); continue; }
+                if (mode == "projects" || !path.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)) continue;
                 using (var file = new FileStream(path, FileMode.Open, FileAccess.Read,
                                                 FileShare.ReadWrite | FileShare.Delete)) {
                     Info info;
@@ -87,7 +87,8 @@ static class Inventory {
                 new DriveInfo(path.Substring(0,1)).DriveType != DriveType.Fixed) return 1;
             var dir = new DirectoryInfo(path);
             CheckParents(dir);
-            if (mode == "codex" || mode == "claude") {
+            if (mode == "workspace") return dir.Exists ? 0 : 1;
+            if (mode == "codex" || mode == "claude" || mode == "projects") {
                 try { File.GetAttributes(path); }
                 catch (FileNotFoundException) { return 0; }
                 catch (DirectoryNotFoundException) { return 0; }

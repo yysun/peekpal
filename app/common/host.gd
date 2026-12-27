@@ -17,6 +17,12 @@ var picker := OptionButton.new()
 var narrator := preload("res://common/ollama.gd").new()
 var models := preload("res://common/model_picker.gd").new()
 var iphone
+const ProjectLock := preload("res://common/project_lock.gd")
+const ProjectTurns := preload("res://common/project_turns.gd")
+var project_lock: ProjectLock
+var destination := {}
+var pending_project := {}
+var automatic_view := ""
 var view
 const StatusBar := preload("res://common/status.gd")
 var status_bar: StatusBar
@@ -87,7 +93,10 @@ func _ready() -> void:
 	replay.note.connect(func(text):
 		message = text
 		footer())
-	client.follow_project(arg)
+	client.follow_project(func(key, fallback):
+		if key == "project" and not destination.is_empty(): return destination.path
+		return arg(key,fallback))
+	client.arrival = destination
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
 	settings.changed.connect(func(key):
 		if key in ["messages", "labels", "events", ""]: choose_words()
@@ -98,6 +107,17 @@ func _ready() -> void:
 	choose_words()
 	screen.host = self
 	add_child(screen)
+	if client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
+		project_lock = ProjectLock.new()
+		project_lock.setup(client.project)
+		if client.tracker == null: client.tracker = ProjectTurns.new()
+		project_lock.set_pressed_no_signal(client.tracker.locked_to != "")
+		project_lock.toggled.connect(func(locked):
+			pending_project = {}
+			client.tracker = ProjectTurns.new(client.project if locked else "")
+			screen.say("Locked to " + project_lock.project_name if locked else "Following new turns across projects"))
+		client.project_started.connect(func(item):
+			pending_project = {} if client.matches_project(item.path) else item)
 	if OS.get_name() == "macOS" and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
 		iphone = preload("res://common/iphone/button.gd").new()
 		ui.add_child(iphone)
@@ -115,7 +135,7 @@ func _ready() -> void:
 		var key: String = VIEWS.keys()[index]
 		select_view(key)
 		if not last.remember(key): push_warning("Could not save the view choice."))
-	var start := arg("view")
+	var start := arg("view") if destination.is_empty() else automatic_view
 	if start == "": start = last.recall()
 	select_view(start if VIEWS.has(start) else "plane")
 	client.status.connect(status)
@@ -124,7 +144,7 @@ func _ready() -> void:
 	models.picked.connect(func(name):
 		if not choice.remember(name): push_warning("Could not save the model choice."))
 	# A saved selection is enough to read the story. Validate it before sending anything.
-	var selected_model := narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
+	var selected_model := narrator.DEFAULT if arg("ollama") == "on" and client.project == arg("project") else choice.recall()
 	narrator.resume_model(selected_model)
 	models.refresh()
 
@@ -142,6 +162,7 @@ func select_view(key: String, force := false) -> void:
 				t.since -= view.act.clock
 				t.touched -= view.act.clock
 			if selected == "plane": view.set_photo(false)
+			if project_lock: status_bar.remove_child(project_lock)
 			view.free()
 		selected = key
 		for button in [picker, models]:
@@ -158,14 +179,19 @@ func select_view(key: String, force := false) -> void:
 		add_child(view)
 		move_child(screen, -1) # The last child gets input first.
 		screen.fill_keys()
-		status_bar = StatusBar.new(view.foot, music)
+		status_bar = StatusBar.new(view.foot, music, project_lock)
+		if project_lock:
+			var room: float = Activity.RIGHT - Activity.LEFT
+			if iphone: room = (room - iphone.size.x) / 2 - 24
+			for activity in [view.act,view.past]:
+				activity.project_header(project_lock.project_name,room)
 		view.act.turns.assign(previous)
 		view.awake_to = 1.0 if client.up else 0.0
 		replay.past = view.past
 		if replay.playing: replay.seek(replay.spot)
 		else: resume_delivery()
 		picker.select(VIEWS.keys().find(key))
-		get_window().title = "PeekPal · " + VIEWS[key]
+		get_window().title = "PeekPal · " + (project_lock.project_name + " · " if project_lock else "") + VIEWS[key]
 		footer()
 	print("view ", key)
 
@@ -325,11 +351,34 @@ func resume_delivery() -> void:
 	elif not headlines.is_empty(): advance_delivery()
 	else: display_live()
 
+# A fresh scene owns every workspace-bound object, including speech, phone,
+# narration and replay. Only the window, view choice and turn offsets carry over.
+func follow_turn() -> void:
+	if pending_project.is_empty() or client.worker.is_started() or client.tracker == null: return
+	if replay.playing or replay.waiting or screen.cover.visible or not ui.visible or (iphone and iphone.dialog.visible): return
+	var item := pending_project
+	pending_project = {}
+	if not DirAccess.dir_exists_absolute(item.path): return
+	var next = load("res://main.tscn").instantiate()
+	next.destination = item
+	next.automatic_view = selected
+	next.client.tracker = client.tracker
+	next.client.window_owner = client.window_owner
+	var tree := get_tree()
+	var parent := get_parent()
+	var main := tree.current_scene == self
+	parent.remove_child(self)
+	queue_free()
+	parent.add_child(next)
+	if main: tree.current_scene = next
+	print("following ", "home" if next.client.project == next.arg("project") else "away")
+
 func _exit_tree() -> void:
 	settings.flush()
 
 func _process(d: float) -> void:
 	settings.step(d)
+	if not pending_project.is_empty(): follow_turn.call_deferred()
 	# Plane drives the same player after its formation and Airshow update.
 	if selected != "plane" and view != null:
 		var mood := music.for_turns(view.act.live_turns().size())
@@ -340,10 +389,12 @@ func _process(d: float) -> void:
 	interval = 0.25
 	if FileAccess.file_exists(request):
 		var key := FileAccess.get_file_as_string(request).strip_edges()
-		if client.windows:
-			get_window().grab_focus()
-			if key == "focus": key = selected
+		if client.windows: get_window().grab_focus()
+		if key == "focus": key = selected
 		if VIEWS.has(key):
+			if client.tracker and client.tracker.locked_to == "" and not client.matches_project(arg("project")):
+				pending_project = {"path":arg("project")}
+				return
 			select_view(key)
 			if selected == key: DirAccess.remove_absolute(request)
 

@@ -65,7 +65,8 @@ func build_hud() -> void:
 	flash = ColorRect.new(); flash.set_anchors_preset(Control.PRESET_FULL_RECT); flash.color = Color(0.55, 0.70, 1.0, 0.0); flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glass := CanvasLayer.new(); glass.layer = 0; add_child(glass); glass.add_child(flash)
 	foot = Label.new(); foot.add_theme_font_override("font", kit.thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET)
-	foot.position = Vector2(96, 1036); foot.text = "waiting for activity"; hud.add_child(foot)
+	foot.text = "waiting for activity"; hud.add_child(foot)
+	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
 	act = Pulse.new(); past = Pulse.new(); past.visible = false
 	for a in [act, past]: a.font = kit.thin; hud.add_child(a)
 
@@ -167,8 +168,9 @@ func _process(d: float) -> void:
 	speed = lerpf(speed, want, 1.0 - exp(-d * 1.2)); road.s += speed * d; road.app = app; fly(d, now.busy)
 	road.step(d, clock, eye)
 	for g in {"clock": clock, "busy": now.busy * awake, "think": think, "hit": hit, "loose": loose}.keys(): RenderingServer.global_shader_parameter_set(g, {"clock": clock, "busy": now.busy * awake, "think": think, "hit": hit, "loose": loose}[g])
-	var full := get_viewport().get_visible_rect().size; hud.offset = Vector2((full.x - 1920.0) / 2.0, full.y - 1080.0)
-	for a in [act, past]: a.position.y = 1080.0 - full.y # The top line keeps to the top.
+	# Only center the activity. The footer already anchors to the viewport.
+	var full := get_viewport().get_visible_rect().size
+	for a in [act, past]: a.position.x = (full.x - 1920.0) / 2.0
 
 func fly(d: float, busy: float) -> void:
 	var s: float = road.s; var b: Basis = kit.along(s); var bend: float = (kit.along(s + 14.0).z - b.z).dot(b.x)

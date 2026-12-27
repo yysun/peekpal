@@ -47,6 +47,7 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var state := ""
+var project_name := "" # Only for the current authenticated connection.
 var voice := preload("res://common/streamed_sound.gd").new()
 var check_mix_at := 0
 
@@ -390,6 +391,8 @@ func lost() -> void:
 	started = 0
 	frames = 0
 	state = ""
+	project_name = ""
+	view.act.project_header("")
 	status_bar.live.hide()
 	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
@@ -409,7 +412,7 @@ func connect_pinned(now: int) -> void:
 	socket = WebSocketPeer.new()
 	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.VOICE_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.PROJECT_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
 	if probe == null:
@@ -573,6 +576,13 @@ func _process(dt: float) -> void:
 			continue
 		if packet.begins_with("display ") and state != "":
 			var flags = JSON.parse_string(packet.substr(8))
+			if flags is Array and flags.size() == 5:
+				var name_only = flags.pop_back()
+				if not name_only is String or name_only.length() > 255 or name_only.get_file() != name_only or name_only.contains("\n") or name_only.contains("\r"):
+					lost()
+					return
+				project_name = name_only
+				update_project()
 			if not flags is Array or flags.size() != 4 or not flags.all(func(flag): return flag is bool):
 				lost()
 				return
@@ -592,6 +602,7 @@ func _process(dt: float) -> void:
 			state = packet
 			if state != "watching":
 				clear_activity()
+			update_project()
 			print("Source ",state)
 			if started == 0: started = now
 			continue
@@ -608,6 +619,13 @@ func _process(dt: float) -> void:
 			if item[1] == "turn.started": worked(item[2].app)
 		print("Received ",item[1])
 		acks.append(item[0])
+
+func update_project() -> void:
+	# Leave the center clear for the tilt indicator.
+	if project_name != "" and state in ["waiting","watching"]:
+		view.act.project_header(project_name,(Activity.RIGHT - Activity.LEFT) / 2 - 72)
+	else:
+		view.act.project_header("")
 
 func tell_changes(now) -> bool:
 	if not now is Dictionary: return false

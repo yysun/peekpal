@@ -2,9 +2,19 @@
 
 On macOS or native Windows x64, run `npx "github:yysun/peekpal#semver:*"` in the exact folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages and final answers from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
 
+## Follow projects
+
+Start PeekPal once. When idle, the top left shows the project name with the same light sweep as the activity line. During a turn, the name and activity animate together, as in **peekpal · Codex is working**. Usage stays on the right. Hover over the padlock to see the full project path. When a new turn starts in an eligible local Codex Desktop or Claude Code chat, the same window follows that project, even if the previous one is still busy. Tool activity, replies and old conversations never take over. If several turns start together, the latest timestamp wins. Once a window has a verified Codex account and user, it stays with that identity, even as it follows Claude Code into another project.
+
+Click the open padlock beside **LIVE** at the bottom left to lock the window. A solid, closed padlock means the project is locked. Click it again to resume automatic switching. A lock stays within the same local Git repository. New turns in its linked worktrees, even detached ones, still move the window. A separate clone stays out. If you started in a subfolder, PeekPal follows the corresponding subfolder in other worktrees. Outside Git, the lock holds the exact folder. After unlocking, the next new turn can switch projects. To keep two projects in view, launch PeekPal from each folder and lock each window. New windows start unlocked.
+
+Switching projects keeps your current view. During replay, photo mode, Settings or iPhone pairing, PeekPal waits until you return to live viewing before switching. **LIVE** in the footer means you are watching the current feed, even while the agents are idle.
+
+**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Even when locked, chats from linked worktrees can appear. The active folder supplies the messages, replay, saved story, voice and iPhone pairing. Moving to a project can resume its saved narration and sharing settings. The previous project's chats stay out of the new feed.
+
 ## Switch views
 
-Use the picker in the bottom right, or append a view name to the command. The same window keeps watching the same workspace. A paused replay stays at the same position.
+Use the picker in the bottom right, or append a view name to the command. Changing views keeps the current workspace. A paused replay stays at the same position.
 
 | Command | View |
 | --- | --- |
@@ -52,7 +62,7 @@ In live Plane, click a commit balloon on desktop or tap it on [iPhone](iphone.md
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.
 
-Only aggregate commit and change counts cross worktrees. Narration, session counts, replay, usage and saved stories stay scoped to the selected workspace.
+Git counts span worktrees. When a new turn moves the viewer to another worktree, narration, session counts, replay, usage and saved stories follow that folder alone.
 
 ## Local headlines
 
@@ -122,13 +132,13 @@ In live Plane, **Over Canada** identifies the country under the lead plane. **Fl
 
 The live footer shows the genre and track name when background music is audible, for example **♪ Orchestral · Reverie**. In Plane, up to eight planes fly at once. Extra turns wait for a free plane while the viewer continues monitoring their events. A successful command turns the trail orange. When a tool fails, **!!!** appears one mark at a time above the plane. A crosswind from either side lifts the wing as the third mark appears. The plane dips, then banks back onto its route. Failures during the same gust share one warning. Turn starts and edits trigger a wing waggle. The first and third successful commands trigger a barrel roll and vertical loop. The camera stays on course.
 
-Only sessions in the exact workspace count. Aliases resolving to the same folder qualify. Subfolders and other worktrees stay separate. The viewer scans local session headers, then reads matching main Codex Desktop logs under `$CODEX_HOME/sessions` or `~/.codex/sessions`. It skips hosted chats, subagents, automation, missing identities and archived files. Chats from two Codex accounts changed within a day pause Codex and clear playback. Claude Code chats continue. Chats of an account used earlier stay out. A home without chats yet waits for the first one. An unreadable folder requires checking permissions.
+Only sessions in the exact workspace count toward its feed. Aliases resolving to the same folder qualify. Subfolders and other worktrees stay separate. The viewer scans local session headers, then reads matching main Codex Desktop logs under `$CODEX_HOME/sessions` or `~/.codex/sessions`. It skips hosted chats, subagents, automation, missing identities and archived files. Chats from two Codex accounts changed within a day pause Codex and clear playback. Claude Code chats continue. Chats of an account used earlier stay out. A home without chats yet waits for the first one. An unreadable folder requires checking permissions.
 
 For Claude Code, it reads the main chats of the last week that were started in this exact folder, under `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. As in the CLI, a turn counts if it began in the folder or below it, because Claude's folder moves with every `cd`. A nested Git worktree counts as its own workspace. Subagents are skipped, and so are chats started elsewhere that moved here later.
 
 With **No Ollama**, PeekPal shows the first 300 characters of each agent update or final answer as soon as it appears in the log. Living Type highlights a short opening sentence and shows the rest in lighter text below. A long opening sentence stays with the rest of the update in one paragraph. When several arrive together, each stays long enough to read. The sentence Claude Code puts above its step list counts as one, unless the same reply already has text. Claude Code stores many of its longer updates among its thinking, in a shortened form. PeekPal shows those that are marked as narration. Its real reasoning stays out, and so does anything without that mark. When you write to Claude while it works and it replies at once, that reply becomes a headline too. Claude Code only logs it when Claude’s next step starts, so it can show a minute or two late. **Quotes, file names, paths and commands in it show on screen.** Only text that looks like a password, key, token or email address, or that repeats a prompt or tool output word for word, is held back. This filter cannot guarantee secrecy. A turn without commentary still shows tool activity. In Plane, light crosses the headline each time an agent sends a message. This does not depend on Ollama, which only writes the headline and its topics. Tool outputs, full commands and tool names stay out. Labels of tools and files are [off by default](#your-messages-on-screen).
 
-When Claude’s app keeps a plan, every view shows the current step under the activity line, such as “step 2 of 6”. Codex logs no plan. Labels and steps follow the same rule for held-back text. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory, and the unfiltered messages of the last day so that a story can start at any time. They leave memory only when you select a model. It writes diagnostic counts and event types to its cache.
+When Claude’s app keeps a plan, every view shows the current step under the activity, such as “step 2 of 6”. Codex logs no plan. Labels and steps follow the same rule for held-back text. A turn that was quiet for 15 minutes before launch appears once it continues. PeekPal keeps filtered replay events in memory, and the unfiltered messages of the last day so that a story can start at any time. They leave memory only when you select a model. It writes diagnostic counts and event types to its cache.
 
 ## Settings
 
@@ -229,4 +239,4 @@ To add an agent, write one translator in `common/` that extends `agent_log.gd`, 
 
 [Fly offline](iphone.md#fly-offline) by tilting the phone or dragging on the screen. The small wings at the top follow your tilt. Tap the sky to recenter. Motion readings stay on the phone.
 
-Sharing is off by default. On macOS, [Pair iPhone](iphone.md) mirrors new Codex and Claude Code progress, final answers, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the Mac’s time zone. The Mac keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup) with Xcode. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.
+Sharing is off by default. On macOS, [Pair iPhone](iphone.md) shares the paired folder’s name and mirrors new Codex and Claude Code progress, final answers, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the Mac’s time zone. The Mac keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup) with Xcode. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.

@@ -1,6 +1,10 @@
 # Watch PeekPal on your iPhone
 
-Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open **PeekPal** on your iPhone. The Mac window watches one workspace. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
+Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open **PeekPal** on your iPhone. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
+
+With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the paired folder’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**, with usage on the right. The Mac sends only the folder name for this label. The phone clears it on disconnect. Existing pairings still work.
+
+**The Mac controls project switching.** Its lock keeps the viewer on one Git project, including linked worktrees. Phone sharing stays with the exact folder you paired. If the Mac switches to an unpaired folder, even a linked worktree, the phone disconnects and looks for its paired folder again.
 
 ## Fly offline
 
@@ -141,7 +145,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 
 Both sources use the same Mac reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the Mac. The companion keeps its own layout and stays live during Mac replay.
 
-**Use a trusted phone and Wi-Fi.** Pairing authorizes the current story headline and topic names, which agent they came from, your home city or that of your time zone, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals, including what is not committed yet when you ask for it. The reader filters some sensitive content. Progress, final answers, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress or answers. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
+**Use a trusted phone and Wi-Fi.** Pairing authorizes the project name, the current story headline and topic names, which agent they came from, your home city or that of your time zone, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals, including what is not committed yet when you ask for it. The reader filters some sensitive content. Progress, final answers, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress or answers. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
 
 The updated phone requests the display stream on each authenticated connection. Earlier activity-only builds do not request text. If both devices retain their pairing files, the updated phone starts mirroring display text on reconnect without another code.
 

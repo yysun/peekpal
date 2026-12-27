@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **One desktop window follows new turns across projects.** PeekPal follows the latest turn in Codex Desktop or Claude Code. Click the padlock at the bottom left to lock the window before sharing your screen. Click again to resume automatic switching. Each window has its own lock. A locked window still follows new turns in linked Git worktrees of the same project.
+
+### Changed
+
+- **The project name stays visible during a turn.** It animates together with the activity at the top left. The light sweep continues across the project name when idle. Hover over the padlock to see the full project path at any time. The updated iPhone companion shows the same animated line for the paired folder.
+
 ## 4.1.0 - 2026-12-27
 
 ### Added

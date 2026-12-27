@@ -19,6 +19,9 @@ var turns := {}
 var words: Array = []
 var status: Label
 var meter: Label
+var idle_project := ""
+var active_project := ""
+var header_room := RIGHT - LEFT
 var step: Label # Where the plan stands, under the line it belongs to.
 var tool: Label # What its tool does, or the file it edits or reads, below the headline.
 var doing := "" # The same words, for a view that puts them elsewhere.
@@ -152,6 +155,15 @@ func progress(steps: Array) -> String:
 	if at < 0: return "%d of %d steps done" % [done, steps.size()]
 	return "step %d of %d" % [at + 1, steps.size()] + ("  ·  " + steps[at].text if steps[at].text != "" else "")
 
+# Keep the project and activity in a single animated label. Fit the project
+# once so a changing tool name or timer never shifts the start of the activity.
+func project_header(project: String, room := RIGHT - LEFT) -> void:
+	header_room = room
+	status.scale = Vector2.ONE
+	idle_project = fit(project,room,36)
+	active_project = fit(project,room * 0.4,36,1)
+	status.pivot_offset.y = status.get_minimum_size().y / 2.0
+
 # A line under the activity. The numbers can need part of it.
 func show_step(text: String) -> void:
 	text = fit(text, RIGHT - LEFT - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0))
@@ -166,8 +178,8 @@ func below(d: float, text: String) -> void:
 		tool.material.set_shader_parameter("born", clock + wait)
 	tool.modulate.a = doing_alpha
 
-func fit(text: String, room: float) -> String:
-	while text.length() > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > room: text = text.trim_suffix("…").left(-1).rstrip(" ,.;:·") + "…"
+func fit(text: String, room: float, pixels := 27, minimum := 12) -> String:
+	while text.length() > minimum and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > room: text = text.trim_suffix("…").left(-1).rstrip(" ,.;:·") + "…"
 	return text
 
 func show_meter(total: Dictionary) -> void:
@@ -203,6 +215,14 @@ func _process(d: float) -> void:
 		if live.size() > 1: line += "   +%d more" % (live.size() - 1)
 		show_meter(current.total)
 	elif line == "": meter.text = ""
+	var detail := progress(current.get("steps", [])) if current != null else ""
+	if idle_project != "" and prefix == "":
+		if current != null:
+			line = active_project + " · " + line
+		else:
+			detail = line # Keep the last turn's result below the project.
+			line = idle_project
+			subject = "idle"
 	if prefix != "": line = prefix + ("  ·  " + line if line != "" else "")
 	if subject != shown:
 		# Letters arrive for a new line, not for each new word in it. A replay changes too fast even for that, so they arrive once.
@@ -210,14 +230,18 @@ func _process(d: float) -> void:
 		shown = subject
 		status.add_theme_color_override("font_color", APP.get(current.app, PLAIN) if current != null else PLAIN)
 	if status.text != line: status.text = line
-	meter.position.y = 80 if status.position.x + status.get_minimum_size().x + 24 > RIGHT - meter.get_minimum_size().x else 37
+	var width := status.get_minimum_size().x
+	if idle_project != "":
+		status.scale = Vector2.ONE * minf(1.0,header_room / maxf(1.0,width))
+	var space := minf(header_room,RIGHT - status.position.x - width * status.scale.x - 24)
+	meter.position.y = 80 if meter.get_minimum_size().x > space else 37
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
 	for t in turns.values(): t.tool.step(d)
 	doing = current.tool.text if current != null else ""
 	doing_alpha = current.tool.alpha if current != null else 0.0
-	show_step(progress(current.get("steps", [])) if current != null else "")
+	show_step(detail)
 	below(d, doing if tells else "")
-	status.material.set_shader_parameter("sweep", 1.0 if current != null else 0.0)
+	status.material.set_shader_parameter("sweep", 1.0 if current != null or subject == "idle" else 0.0)
 	busy = lerpf(busy, 1.0 if current != null else 0.0, 1.0 - exp(-d * 1.5))
 	# Words drift into the past, faster while newer ones are still waiting off screen.
 	if not words.is_empty():

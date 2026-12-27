@@ -8,11 +8,21 @@ var reconnect: Button
 
 func attach(reader: Node) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	offset_top = 18
-	offset_bottom = 68
+	offset_top = 31
+	offset_bottom = 75
 	offset_left = -124
 	offset_right = 124
-	add_theme_font_size_override("font_size",24)
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_theme_font_size_override("font_size",22)
+	for state in ["normal","hover","pressed"]:
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(18)
+		box.set_border_width_all(1)
+		box.bg_color = Color(0.30,0.38,0.52,0.16 if state == "normal" else 0.42)
+		box.border_color = Color(0.62,0.70,0.82,0.35)
+		box.content_margin_left = 18
+		box.content_margin_right = 18
+		add_theme_stylebox_override(state,box)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	focus_mode = Control.FOCUS_NONE
 	add_child(dialog)
@@ -79,5 +89,5 @@ func refresh() -> void:
 	elif comparing:
 		var code := share.Link.code(share.pem,share.candidate)
 		var prompt := "Same code on your iPhone? Tap Codes match there." if share.offered else "Open PeekPal on your iPhone and tap Connect."
-		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nThis shares headlines, visible messages, tool labels and Git counts, which may reveal project details. Review Settings → Messages first." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
+		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nThis shares the project name, headlines, visible messages, tool labels and Git counts, which may reveal project details. Review Settings → Messages first." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
 	else: dialog.dialog_text = "Close this window and click Pair iPhone again."

@@ -72,9 +72,12 @@ func run() -> void:
 		n.story.headline = ""
 		host.select_view(key, true)
 		if key == "live-type":
+			# The window lock outlives the swapped view, just as in select_view.
+			host.status_bar.remove_child(host.project_lock)
 			host.view.free()
 			host.view = TestType.new()
 			host.add_child(host.view)
+			host.status_bar = host.StatusBar.new(host.view.foot,host.music,host.project_lock)
 		var v = host.view
 		v.awake = 1.0
 		n.story.streams.assign([{"name":"Topic","changed":"First","open":""}])

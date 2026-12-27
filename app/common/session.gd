@@ -1,6 +1,9 @@
 # Discover Claude Code chats and eligible Codex Desktop sessions off the render thread. Resolve ownership
 # for the complete workspace before dispatching activity to the scene.
 extends Node
+signal project_started(item: Dictionary)
+var tracker: RefCounted
+var arrival := {}
 signal invalidate
 signal snapshot(rows: Array, limited: bool)
 signal activity(event: String, data: Dictionary)
@@ -46,6 +49,7 @@ var cache := {}
 var readers := {}
 var number := 0
 var account = null
+var window_owner := [] # Survives a lock or a move through a Claude-only folder.
 var codex_baseline := true
 var claude_baseline := true
 var first_time := RegEx.create_from_string(r'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
@@ -96,6 +100,8 @@ func _process(delta: float) -> void:
 			uid = ""
 			status.emit("unavailable", 0)
 			return
+		if tracker != null and batch.get("tracker") == tracker and not batch.started.is_empty():
+			project_started.emit(batch.started)
 		dispatch(batch)
 		if batch.has("changes"): changes.emit(batch.changes)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
@@ -121,7 +127,7 @@ func _process(delta: float) -> void:
 		if count_asked:
 			count_asked = false
 			commits.ask = true
-		worker.start(scan.bind(epoch,epoch >= 0 and narrator.restore_pending))
+		worker.start(scan.bind(epoch,epoch >= 0 and narrator.restore_pending,tracker))
 
 # What is not committed yet, with the next scan. Git must not start beside one.
 func count_changes() -> void:
@@ -175,7 +181,8 @@ func show(text: String, again := false) -> void:
 	visible_text = text
 	narration.emit(text)
 
-func header(file: FileAccess, path: String) -> Dictionary:
+# Both Auto and the live reader accept the same Desktop sessions.
+func desktop_header(file: FileAccess, path: String) -> Dictionary:
 	var match_id := filename.search(path.get_file())
 	if not match_id: return {}
 	var bytes := file.get_buffer(mini(65536, file.get_length()))
@@ -187,15 +194,25 @@ func header(file: FileAccess, path: String) -> Dictionary:
 	if not m is Dictionary or m.get("id") != match_id.get_string(1) or m.get("originator") != "Codex Desktop" or not m.get("source") is String or m.source != "vscode" or not m.get("thread_source") is String or m.thread_source != "user" or m.get("parent_thread_id"): return {}
 	var cwd = m.get("cwd")
 	if not cwd is String: return {}
-	if windows:
-		if not WindowsLogs.matches(cwd,project): return {}
-	elif not cwd.is_absolute_path(): return {}
-	elif cwd != project:
-		var resolved := []
-		if cwd.contains("\n") or Shell.run("/bin/realpath", [cwd], resolved) != 0 or resolved[0].trim_suffix("\n") != project: return {}
 	var owners := [m.get("creator_account_id"), m.get("creator_user_id")]
 	if not owners.all(func(v): return v is String and not v.is_empty()): return {}
-	return {"owners":owners, "start":end+1, "id":m.id}
+	var folder := physical(cwd)
+	if folder == "": return {}
+	return {"cwd":folder, "owners":owners, "start":end+1, "id":m.id}
+
+func physical(cwd: String) -> String:
+	if cwd.contains("\n") or cwd.contains("\r"): return ""
+	if windows:
+		var local := cwd.replace("\\","/").trim_prefix("//?/")
+		return local if WindowsLogs.matches(local,local) else ""
+	if not cwd.begins_with("/"): return ""
+	if cwd == project: return project
+	var resolved := []
+	if Shell.run("/bin/realpath", [cwd], resolved) != 0: return ""
+	return resolved[0].trim_suffix("\n")
+
+func matches_project(folder: String) -> bool:
+	return WindowsLogs.matches(folder,project) if windows else folder == project
 
 func blocked(reason: String) -> Dictionary:
 	commits.reset()
@@ -207,7 +224,7 @@ func blocked(reason: String) -> Dictionary:
 # List the logs in a folder, or null if they cannot be read. Codex moves files while this runs, so
 # stat skips the ones that just left, and find gets another try before the folder counts as unreadable.
 func list(folder: String, parent: String, options := []):
-	if windows: return WindowsLogs.list_logs(folder, not options.is_empty())
+	if windows: return WindowsLogs.list_logs(folder, not options.is_empty(), "-mindepth" in options)
 	# A new home has no such folder yet. That is waiting, not an error.
 	if parent != "" and not DirAccess.dir_exists_absolute(folder):
 		return null if DirAccess.dir_exists_absolute(parent) and DirAccess.open(parent) == null else PackedStringArray()
@@ -245,7 +262,7 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
-func scan(epoch: int, restore: bool) -> Dictionary:
+func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
 	var claude_files = list(claude_root, claude_home, ["-maxdepth","1"]) if claude_home != "" else []
@@ -259,13 +276,22 @@ func scan(epoch: int, restore: bool) -> Dictionary:
 			if not file:
 				if not FileAccess.file_exists(f.path): continue
 				return blocked("unavailable")
-			entry = {"stamp":f.stamp, "meta":header(file,f.path)}
+			var desktop := desktop_header(file,f.path)
+			entry = {"stamp":f.stamp, "meta":desktop}
 		inventory[f.path] = entry
-		if entry.meta.is_empty(): continue
+		if entry.meta.is_empty() or not matches_project(entry.meta.cwd): continue
 		f.meta = entry.meta
 		found[f.meta.id] = f
 	cache = inventory
 	var now_owner = current_owner(found.values())
+	if now_owner != null and not now_owner.is_empty():
+		if window_owner.is_empty():
+			if watch: window_owner = now_owner
+		# Following Claude must not bring another Codex account along with it.
+		elif now_owner != window_owner: now_owner = []
+	var started := {}
+	if watch:
+		started = watch.poll(self,codex_files,now_owner == null)
 	var paused: bool = now_owner == null
 	# Chats of an account used earlier stay out of both live and replay.
 	for id in found.keys():
@@ -276,7 +302,8 @@ func scan(epoch: int, restore: bool) -> Dictionary:
 	var oldest := Time.get_unix_time_from_system() - 604800.0
 	for f in claude_files:
 		if f.changed >= oldest or readers.has(f.path): found[f.path] = f
-	if paused and found.is_empty(): return blocked("mixed")
+	if paused and found.is_empty():
+		return blocked("mixed").merged({"tracker":watch, "started":started})
 	var withdrawn := false
 	var events := []
 	var more := false
@@ -292,6 +319,10 @@ func scan(epoch: int, restore: bool) -> Dictionary:
 		if not readers.has(id):
 			number += 1
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
+			# The turn that moved this window is live even if it already finished.
+			if info.path == arrival.get("file") and info.inode == arrival.inode and info.size > arrival.offset and (is_claude or info.meta.owners == arrival.owners):
+				known = arrival.offset
+				arrival = {}
 			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
 			readers[id] = {"reader":reader, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
@@ -304,7 +335,7 @@ func scan(epoch: int, restore: bool) -> Dictionary:
 		if info.size == log_reader.offset and not log_reader.initial_end: continue
 		var source := FileAccess.open(info.path, FileAccess.READ)
 		if not source and FileAccess.file_exists(info.path): return blocked("unavailable")
-		if not source or (not is_claude and header(source, info.path) != info.meta):
+		if not source or (not is_claude and desktop_header(source,info.path) != info.meta):
 			# Moved or replaced since it was listed. Check it afresh in the next scan.
 			cache.erase(info.path)
 			continue
@@ -320,7 +351,7 @@ func scan(epoch: int, restore: bool) -> Dictionary:
 	else: commits.poll(project, events)
 	codex_baseline = paused
 	claude_baseline = false
-	var batch := {"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	var batch := {"tracker":watch,"started":started,"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
 	if commits.ask:
 		commits.ask = false
 		batch.changes = commits.now(project)

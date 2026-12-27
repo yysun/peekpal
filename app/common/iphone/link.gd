@@ -14,6 +14,8 @@ static func code(pem: String, challenge: String) -> String:
 const AUDIO_PATH := "/audio1"
 # Ends like the older path, so that a Mac without the phone voice still sends the sound controls.
 const VOICE_PATH := "/voice2" + AUDIO_PATH
+# Older Macs still recognize the voice and audio suffixes.
+const PROJECT_PATH := "/project1" + VOICE_PATH
 const CHUNK := 16384
 const VOICE_WAITING := 32768 # Voice in the socket. The rest of its buffer stays free for headlines.
 const BUFFER := 256 * 1024

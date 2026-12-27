@@ -197,7 +197,12 @@ func accept_phone() -> void:
 func sync_display() -> void:
 	if paired and display_requested and current():
 		var flags := [Activity.signs,ToolLabel.on,Activity.events]
-		if mirror: flags.append(source.words)
+		if mirror:
+			flags.append(source.words)
+			# Older phones require exactly four flags. Only the paired folder's
+			# last component belongs in the display, never its local path.
+			if socket.get_requested_url().ends_with(Link.PROJECT_PATH):
+				flags.append(source.project.get_file())
 		socket.send_text("display " + JSON.stringify(flags))
 
 const City := preload("res://plane/city.gd")

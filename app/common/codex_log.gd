@@ -147,3 +147,7 @@ func exclude_command(item: Dictionary) -> void:
 			var change = item.changes[path]
 			if change is Dictionary:
 				for key in ["move_path","content","unified_diff"]: exclude(change.get(key))
+
+func starts_turn(row: Dictionary) -> bool:
+	var p = row.get("payload")
+	return row.get("type") == "event_msg" and p is Dictionary and p.get("type") == "task_started" and p.get("turn_id") is String and p.turn_id != ""
