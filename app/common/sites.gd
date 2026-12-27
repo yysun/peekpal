@@ -6,6 +6,7 @@ const Shell := preload("res://common/shell.gd")
 const Cache := preload("res://common/story_cache.gd")
 const Stunts := preload("res://plane/stunts.gd")
 const RECENT := 32
+var voice := preload("res://common/sites_voice.gd").new()
 var cursor := 0
 var recent := []
 var filter := preload("res://common/iphone/project_events.gd").new()
@@ -22,6 +23,8 @@ var run := ""
 var seq := 0
 var sending := false
 var sent_clear := false
+var sent_voice := false
+var legacy_feed := false
 var clearing := false
 var stopping := false
 var due := 0
@@ -41,6 +44,8 @@ var retiring := false
 var phone_id := ""
 var writer := ""
 var protected_site := false
+var supports_activity := false
+var finished := {}
 
 func origin() -> String:
 	return endpoint.trim_suffix("/api/flight")
@@ -124,9 +129,12 @@ func cached() -> bool:
 	return DirAccess.dir_exists_absolute(folder) and socket.get_file() in DirAccess.get_files_at(folder)
 
 func attach(window: Node) -> void:
+	voice.reset()
+	voice = preload("res://common/sites_voice.gd").new()
 	host = window
 	if host.iphone != null: host.iphone.share.relay_info = phone_access
 	reset()
+	if host.client.project == project: voice.bind(window)
 	if token.is_empty(): return
 	due = 0
 	clearing = host.client.project != project
@@ -139,6 +147,8 @@ func status(text: String) -> void:
 		if host.screen.cover.visible: host.screen.sync()
 
 func reset() -> void:
+	voice.reset()
+	finished = {}
 	filter.turns.clear()
 	recent.clear()
 	lead = "codex"
@@ -173,7 +183,11 @@ func receive(event: String, data: Dictionary) -> void:
 		"turn.started":
 			kinds[d.app] = "tool"
 			if not data.has("total"): events.starts += 1
-		"turn.finished": events.ends += 1
+		"turn.finished":
+			events.ends += 1
+			finished = {"app":d.app,"turn":int(d.turn),"doing":d.outcome,
+				"elapsed":int(d.total.elapsedMs / 1000.0),"tools":d.total.tools.finished}
+			if d.total.has("tokens"): finished.usage = host.view.act.usage(d.total)
 		"question.asked": events.asks += 1
 		"question.cleared": events.clears += 1
 		"user.followup": events.followups += 1
@@ -202,6 +216,22 @@ func crew() -> Array:
 		roster.append([int(filter.turns[id].handle),app,asking])
 	return roster
 
+# Follow the same held turn as the desktop, independently of the last narrator.
+# Only the temporary flight number, fixed vocabulary and meter values leave here.
+func activity(roster: Array) -> Dictionary:
+	var act = host.view.act
+	for id in act.turns:
+		var t: Dictionary = act.turns[id]
+		if not is_same(t,act.held) or act.clock - t.touched >= 900.0: continue
+		if not filter.turns.has(id) or not roster.any(func(row): return row[0] == int(filter.turns[id].handle)): return {}
+		var line := {"app":t.app,"turn":int(filter.turns[id].handle),"doing":act.held_doing,
+			"elapsed":int(maxf(0,act.clock - t.since))}
+		if t.total.has("tokens"): line.usage = act.usage(t.total)
+		return line
+	if act.live_turns().is_empty() and act.rest != "" and act.clock < act.rest_until:
+		return finished
+	return {}
+
 func snapshot() -> Dictionary:
 	for app in counts:
 		counts[app].active = 0
@@ -215,6 +245,9 @@ func snapshot() -> Dictionary:
 	var sample := {"ready":ready,"lead":lead,"kind":kinds[lead],"commits":commits,
 		"codex":counts.codex,"claude":counts.claude,
 		"flight":{"cursor":cursor,"crew":crew() if ready else [],"recent":recent if ready else []}}
+	if supports_activity and ready and host.client.project == project and not host.replay.playing:
+		var line := activity(sample.flight.crew)
+		if not line.is_empty(): sample.activity = line
 	# The Mac keeps the phone's display snapshot even without a paired device.
 	# It already excludes typed messages, replays, evidence and topic details.
 	if ready and host.client.project == project and host.iphone != null:
@@ -226,6 +259,8 @@ func snapshot() -> Dictionary:
 				var handle := int(filter.turns[phone.told_by].handle)
 				for row in sample.flight.crew:
 					if row[0] == handle and sample.story.get("app",row[1]) == row[1]: sample.story.turn = handle
+	if ready and host.client.project == project and voice.host != null and not legacy_feed:
+		sample.voice = voice.sample(sample.get("story",{}))
 	return sample
 
 # The pairing verifier scopes the read key. Neither the publisher nor the
@@ -265,6 +300,7 @@ func stop(forget := false) -> void:
 		return
 	if socket != "" and cached() and Shell.run("/usr/bin/git",["credential-cache","--socket",socket,"exit"]) != 0:
 		host.screen.say("Stopped here. Could not clear access for other windows.")
+	voice.reset()
 	stopping = true
 	due = 0
 	status("stopping")
@@ -274,6 +310,7 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if sending or now < due or token.is_empty() or not is_instance_valid(host): return
 	if not stopping and ((expires > 0 and Time.get_unix_time_from_system() >= expires) or (now >= check_cache and not cached())):
+		voice.reset()
 		token = ""
 		status("access ended")
 		return
@@ -283,6 +320,10 @@ func _process(_delta: float) -> void:
 		due = now + 5000
 		return
 	var sample = null if clear else snapshot()
+	# The viewer ticks locally. Elapsed time alone should not trigger a write.
+	var ticking: bool = not clear and sample.has("activity") and not sample.activity.has("tools")
+	var elapsed: int = sample.activity.elapsed if ticking else 0
+	if ticking: sample.activity.erase("elapsed")
 	var body := JSON.stringify(sample)
 	due = now + 250
 	var read_key: String = "" if clear or destination != "Relay" else phone_access().get("read","")
@@ -290,6 +331,7 @@ func _process(_delta: float) -> void:
 	if body == last and grant == phone_id and now < heartbeat and not clear: return
 	phone_id = grant
 	last = body
+	if ticking: sample.activity.elapsed = elapsed
 	heartbeat = now + 5000
 	seq += 1
 	var headers := ["Content-Type: application/json",auth_header + ": Bearer " + token]
@@ -297,6 +339,7 @@ func _process(_delta: float) -> void:
 	if grant != "": headers.append("X-PeekPal-Phone: " + grant)
 	var packet := JSON.stringify({"run":run,"seq":seq,"snapshot":sample})
 	sent_clear = clear
+	sent_voice = not clear and sample.has("voice")
 	sending = true
 	if http.request(endpoint,headers,HTTPClient.METHOD_POST,packet) != OK:
 		completed(HTTPRequest.RESULT_CANT_CONNECT,0,[],PackedByteArray())
@@ -316,21 +359,39 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 			status("stopped" if access != null and access.stopped() else "")
 		return
 	if stopping or clearing: return
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and body.get_string_from_utf8().strip_edges() == "null":
+	var reply := body.get_string_from_utf8().strip_edges()
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and (reply == "null" or reply.is_valid_int()):
 		protected_site = false
+		supports_activity = false
 		for header in _headers:
 			var field: String = header.to_lower().strip_edges()
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
+			if field == "x-peekpal-activity: 1": supports_activity = true
+		voice.until = Time.get_ticks_msec() + clampi(reply.to_int(),0,12000) if reply != "null" else 0
 		if note != destination + " live": status("live")
 	elif result == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED or code in [401,403] or (code >= 300 and code < 400):
+		voice.reset()
 		token = ""
 		status("sign-in needed")
+	# Older private Workers reject unknown fields. Retry with the original
+	# activity-only snapshot and keep this session silent on those deployments.
+	elif code == 400 and supports_activity:
+		supports_activity = false
+		last = ""
+		due = 0
+	elif code == 400 and sent_voice:
+		voice.reset()
+		legacy_feed = true
+		last = ""
+		due = 0
+		status("reconnecting")
 	# The previous Worker can still serve requests briefly after a deployment.
 	elif code == 400 and seq <= 3:
 		last = ""
 		due = Time.get_ticks_msec() + 10000
 		status("reconnecting")
 	elif code in [400,404,405,413]:
+		voice.reset()
 		token = ""
 		status("rejected update")
 	else:

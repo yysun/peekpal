@@ -189,11 +189,17 @@ func fit(text: String, room: float, pixels := 27, minimum := 12) -> String:
 	while text.length() > minimum and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > room: text = text.trim_suffix("…").left(-1).rstrip(" ,.;:·") + "…"
 	return text
 
-func show_meter(total: Dictionary) -> void:
-	if not total.has("tokens"): meter.text = ""; return
+func usage(total: Dictionary) -> Dictionary:
+	if not total.has("tokens"): return {}
 	var k: Dictionary = total.tokens
-	var parts: Array[String] = [short(k.input + k.cacheRead + k.cacheWrite + k.output) + " tokens"]
-	if k.thinking != null and k.thinking > 0: parts.append(short(k.thinking) + " thinking")
+	return {"tokens":int(k.input + k.cacheRead + k.cacheWrite + k.output),
+		"thinking":int(k.thinking) if k.thinking != null else 0,"costUsd":total.get("costUsd")}
+
+func show_meter(total: Dictionary) -> void:
+	var values := usage(total)
+	if values.is_empty(): meter.text = ""; return
+	var parts: Array[String] = [short(values.tokens) + " tokens"]
+	if values.thinking > 0: parts.append(short(values.thinking) + " thinking")
 	parts.append(cost(total) if cost(total) != "" else "cost unavailable")
 	meter.text = "    ".join(parts)
 
