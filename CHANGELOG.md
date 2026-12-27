@@ -4,8 +4,7 @@
 
 ### Added
 
-- **[Install Plane on desktop and phone](web/README.md#install-plane).** PeekPal Demo gets new flights from GitHub Pages after stable releases and can reopen the last saved sample offline. PeekPal Live opens your private relay and picks up its deployed viewer on the next fresh launch.
-
+- **[Install Plane on desktop and phone](web/README.md#install-plane).** PeekPal Demo gets new flights from GitHub Pages after stable releases and can reopen the last saved sample offline. PeekPal Live opens your private relay and picks up its deployed viewer on the next fresh launch. The desktop, iPhone and web apps share the orange plane icon.
 - **Live activity in the browser.** The agent and activity stay fixed on the left and follow the same turn as Godot. Elapsed time, token counts and estimated cost scroll when space runs out.
 - **Audio and 3D headlines in the browser.** Open the speaker in the bottom bar. In the private viewer, tap the waveform for new Kokoro or Qwen headlines from the Mac, the note for Plane’s adaptive soundtrack and the propeller for engine and stunt sounds. The browser remembers each choice. One tap resumes saved audio if the browser blocks autoplay. Headlines and topics fly toward the planes and pass overhead when replaced. The offline and Pages demos include effects and two tracks.
 - **Private remote viewing.** [Ask Codex](web/relay/SITES.md) to set up a private Site and connect this Mac workspace automatically. Keychain restores access on launch. **Stop** pauses sharing until **Start**. **Advanced → Forget** removes access and lets you enter another address.

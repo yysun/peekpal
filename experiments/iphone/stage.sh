@@ -23,11 +23,8 @@ general/ios/mix_with_others=true
 EOF
     # Leave UI resolution and terrain intact. Reduce the phone's 3D fill cost.
     sed -i '' 's|anti_aliasing/quality/msaa_3d=2|anti_aliasing/quality/msaa_3d=1|' "$dir/project.godot"
-    # Use the wider phone capture at the same path as the desktop splash.
-    cp ../../docs/plane.jpg splash.png "$dir/"
-    sed -i '' '/^\[application\]/a\
-config/icon="res://plane.jpg"
-' "$dir/project.godot"
+    # Share the desktop app icon and keep the wider phone splash.
+    cp ../../app/icon.png splash.png "$dir/"
     sed -i '' '/^\[rendering\]/a\
 scaling_3d/scale=0.85\
 textures/vram_compression/import_etc2_astc=true\
