@@ -4,11 +4,11 @@ People reopening a flight on a desktop or phone currently need the right browser
 
 ## Acceptance
 
-- [ ] Supported desktop and mobile browsers can discover standalone apps with recognizable icons and stable launch addresses for the public demo under a project path and the live viewer at the relay root. Preserve the single downloadable offline HTML.
-- [ ] Publishing a stable GitHub release builds and tests the tagged public demo for Pages automatically. Keep manual deployment. A normal branch push or prerelease does not publish.
-- [ ] A returning online demo loads a newly served build without reinstallation. Check on return to the foreground without interrupting an open flight. Keep the last usable sample available on failed updates or offline when browser storage permits.
-- [ ] Watch live still needs a deliberate handoff. Only the sample can be cached by the app. The private viewer fetches its owner's deployed version on a fresh launch, requires the existing access checks and never imports code from Pages.
-- [ ] Explain installation, update timing, recovery and private deployment limits in both READMEs and web guides.
+- [x] Supported desktop and mobile browsers can discover standalone apps with recognizable icons and stable launch addresses for the public demo under a project path and the live viewer at the relay root. Preserve the single downloadable offline HTML.
+- [x] Publishing a stable GitHub release builds and tests the tagged public demo for Pages automatically. Keep manual deployment. A normal branch push or prerelease does not publish.
+- [x] A returning online demo loads a newly served build without reinstallation. Check on return to the foreground without interrupting an open flight. Keep the last usable sample available on failed updates or offline when browser storage permits.
+- [x] Watch live still needs a deliberate handoff. Only the sample can be cached by the app. The private viewer fetches its owner's deployed version on a fresh launch, requires the existing access checks and never imports code from Pages.
+- [x] Explain installation, update timing, recovery and private deployment limits in both READMEs and web guides.
 
 ## Boundaries
 
