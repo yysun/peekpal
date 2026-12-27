@@ -13,10 +13,19 @@ var roster := []
 var headline := {}
 var message := ""
 
+var vault: Callable
+
 func attach(viewer: Node) -> void:
 	phone = viewer
+	if OS.get_name() == "iOS" and Engine.has_meta("peekpal_sites_keychain"):
+		vault = Engine.get_meta("peekpal_sites_keychain")
+	# Compatibility for an earlier Mac that can send only a browser URL.
 	phone.panel.open_relay.pressed.connect(func():
-		if available() and Address.sites(origin): OS.shell_open(origin))
+		if available() and Address.sites(origin) and read_key == "": OS.shell_open(origin))
+
+func forget_key() -> bool:
+	if vault.is_valid(): return vault.call("clear","","") == "ok"
+	return OS.get_name() != "iOS" or not Address.sites(origin)
 
 func available() -> bool:
 	return origin != "" and phone.token != "" and phone.state == "" and not phone.offline and not phone.suspended
@@ -32,12 +41,31 @@ func restore() -> void:
 func configure(info, save := true) -> bool:
 	if not info is Dictionary or phone.token == "": return false
 	var url: String = info.get("url","") if info.get("url","") is String else ""
-	var key: String = info.get("read","") if info.get("read","") is String else ""
+	var key := ""
+	var stored := {}
 	if not info.is_empty():
 		if url == "" or Address.origin(url) != url: return false
+		stored.url = url
 		if Address.sites(url):
-			if info.size() != 1: return false
-		elif info.size() != 2 or key.length() != 64 or RegEx.create_from_string("^[a-f0-9]{64}$").search(key) == null: return false
+			var scope: String = (phone.token + "\n" + url).sha256_text()
+			if info.size() == 2:
+				if not vault.is_valid(): return false
+				if save and info.get("sites") is String:
+					key = info.sites
+				elif not save and info.get("keychain") == true:
+					key = vault.call("get",scope,"")
+				else: return false
+				if key.length() < 16 or key.length() > 2048 or key.contains("\n") or not RegEx.create_from_string("^[!-~]+$").search(key): return false
+				if save:
+					if vault.call("set",scope,key) != "ok" or vault.call("get",scope,"") != key: return false
+					stored.keychain = true
+			elif info.size() != 1: return false
+		else:
+			if info.size() != 2 or not info.get("read") is String: return false
+			key = info.read
+			if key.length() != 64 or RegEx.create_from_string("^[a-f0-9]{64}$").search(key) == null: return false
+			stored.read = key
+	if save and not stored.has("keychain") and not forget_key(): return false
 	stop()
 	origin = url
 	read_key = key
@@ -46,7 +74,7 @@ func configure(info, save := true) -> bool:
 	if url == "": return not FileAccess.file_exists(path) or DirAccess.remove_absolute(path) == OK
 	var file := FileAccess.open(path + ".new",FileAccess.WRITE)
 	if not file: return false
-	var written := file.store_string(JSON.stringify({"pair":phone.token.sha256_text(),"relay":info}))
+	var written := file.store_string(JSON.stringify({"pair":phone.token.sha256_text(),"relay":stored}))
 	file.close()
 	return written and DirAccess.rename_absolute(path + ".new",path) == OK
 
@@ -74,7 +102,7 @@ func tick(now: int) -> void:
 	if not available(): return
 	if due == 0: due = now + 4000
 	if now < due: return
-	if Address.sites(origin):
+	if Address.sites(origin) and read_key == "":
 		phone.panel.open_relay.show()
 		message = "Wi-Fi unavailable · Settings → Open relay"
 		return
@@ -85,7 +113,8 @@ func tick(now: int) -> void:
 	http.body_size_limit = 65536
 	add_child(http)
 	http.request_completed.connect(complete.bind(http))
-	var headers := ["Authorization: PeekPalRead " + read_key]
+	var auth := "OAI-Sites-Authorization: Bearer " if Address.sites(origin) else "Authorization: PeekPalRead "
+	var headers := [auth + read_key]
 	if http.request(origin + "/api/flight?events=4",headers) != OK:
 		complete(-1,0,[],PackedByteArray(),http)
 
@@ -129,6 +158,7 @@ func apply_snapshot(packet) -> bool:
 	if run != packet.run: clear()
 	run = packet.run
 	sequence = int(packet.seq)
+	if not active: print("PeekPal remote connected via ", "Sites" if Address.sites(origin) else "Node")
 	active = true
 	message = "Relay · Watching Mac"
 	phone.status_bar.live.show()

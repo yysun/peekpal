@@ -46,6 +46,7 @@ const ToolLabel := preload("res://common/tool_label.gd")
 var view
 const StatusBar := preload("res://common/status.gd")
 var status_bar: StatusBar
+var route := Label.new()
 var acks: Array[String] = []
 var started := 0
 var frames := 0
@@ -83,6 +84,10 @@ func _ready() -> void:
 	view.awake_to = 1.0
 	view.foot.add_theme_font_size_override("font_size",32)
 	status_bar = StatusBar.new(view.foot, view.music)
+	# The live route stays visible when music is muted or the controls hide.
+	status_bar.style(route,view.foot.get_theme_font("font"),32,StatusBar.MINT)
+	status_bar.live.add_child(route)
+	status_bar.live.move_child(route,1)
 	status_bar.live.hide()
 	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	status_bar.offset_left = 160
@@ -358,6 +363,9 @@ func retry_now() -> void:
 func forget_mac() -> void:
 	if token == "": return
 	offline = false
+	if not remote.forget_key():
+		panel.note = "Cannot forget Mac. Unlock the phone and retry."
+		return
 	# Keep the pairing available for another attempt if the city cannot be removed.
 	if cache != "":
 		for path in [cache + ".relay", cache + ".relay.new", cache + ".flight", cache + ".sound", cache]:
@@ -427,7 +435,7 @@ func connect_pinned(now: int) -> void:
 	socket = WebSocketPeer.new()
 	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.RELAY_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.SITES_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
 
 func discover(now: int) -> void:
 	if probe == null:
@@ -480,15 +488,14 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func link_text() -> String:
 	if remote.message != "": return remote.message
-	if state == "watching": return "Connected"
+	if state == "watching": return "Wi-Fi · Watching Mac"
 	if state != "": return STATUS[state]
 	if offline: return "Disconnected"
 	return "Not paired yet" if token == "" else "Looking for your Mac…"
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
-func show_status() -> void:
-	status_bar.live.visible = state == "watching"
-	var flight: String = view.flight_note(state == "watching")
+func show_status(live: bool) -> void:
+	var flight: String = view.flight_note(live)
 	if view.home_warning > 0.0: flight = "cannot find your city"
 	elif go_home.visible and go_home.disabled: flight = "Pick a home city on the Mac"
 	var message: String = STATUS.get(state, "")
@@ -501,9 +508,12 @@ func _process(dt: float) -> void:
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	remote.tick(now)
+	var live: bool = state == "watching" or remote.active
+	status_bar.live.visible = live
+	if live: route.text = "Relay" if remote.active else "Wi-Fi"
 	if panel.visible: panel.show_link(link_text(), token != "", state != "" or remote.active)
 	pair.visible = candidate == "" and token == ""
-	gear.visible = candidate == "" and (state != "watching" or now < peek)
+	gear.visible = candidate == "" and (not live or now < peek)
 	go_home.visible = candidate == "" and now < peek
 	go_home.disabled = view.city.given.is_empty() and not view.homing
 	gauges.visible = candidate == "" and now < peek
@@ -517,8 +527,8 @@ func _process(dt: float) -> void:
 	var used := row.get_combined_minimum_size().x
 	status_bar.offset_right = -160 - (used + 40 if used > 0 else 0.0)
 	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
-	if remote.message != "": view.foot.text = remote.message
-	elif state != "": show_status()
+	if live or state != "": show_status(live)
+	elif remote.message != "": view.foot.text = remote.message
 	elif offline:
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
 	elif candidate == "" and (view.homing or view.foot.text.begins_with("Offline")):

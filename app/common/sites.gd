@@ -235,7 +235,9 @@ func phone_access() -> Dictionary:
 	var share = host.iphone.share
 	var url := origin()
 	if not share.enabled or share.verifier == "" or share.stale or Address.origin(url) == "": return {}
-	if destination == "Sites": return {"url":url}
+	if destination == "Sites":
+		if protected_site and writer != "": return {"url":url,"sites":token}
+		return {"url":url}
 	var scope := JSON.stringify(["peekpal-phone-v1",project,url,share.verifier])
 	var key := Crypto.new().hmac_digest(HashingContext.HASH_SHA256,token.to_utf8_buffer(),scope.to_utf8_buffer())
 	return {"url":url,"read":key.hex_encode()}

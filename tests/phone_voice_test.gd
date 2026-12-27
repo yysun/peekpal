@@ -353,7 +353,8 @@ func run() -> void:
 	phone.view.star.position = phone.view.earth.spot(51, -110) * 239
 	phone.view.sample_country()
 	phone.view.sample_country()
-	phone.show_status()
+	assert(phone.route.text == "Wi-Fi" and phone.route.is_visible_in_tree())
+	phone.show_status(bar.live.visible)
 	assert(phone.view.foot.text == "Over Canada  ·  Flying home to Montreal")
 	assert(bar.track.get_global_rect().end.x <= phone.view.foot.get_global_rect().position.x)
 	phone.view.star.position = saved_position

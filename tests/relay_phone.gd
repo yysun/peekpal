@@ -125,6 +125,12 @@ func run() -> void:
 	for row in phone.remote.roster: agents[row[1]] = true
 	assert(agents.has("codex") and agents.has("claude"))
 	await wait_for(func(): return phone.remote.headline.get("text") == "Remote flight")
+	await wait_for(func(): return phone.route.text == "Relay")
+	assert(phone.route.is_visible_in_tree() and not phone.gear.visible)
+	phone.tap_sky(false)
+	await wait_for(func(): return phone.gear.visible)
+	phone.peek = Time.get_ticks_msec() - 1
+	await wait_for(func(): return not phone.gear.visible)
 	phone.view.act.clock += 901.0
 	assert(phone.view.act.live_turns().is_empty())
 	phone.lost()
@@ -140,13 +146,41 @@ func run() -> void:
 	phone.wifi = true
 	phone.retry = 0
 	await wait_for(func(): return phone.state != "" and not phone.remote.active)
+	var vault := {}
+	phone.remote.vault = func(action,scope,key):
+		if action == "set": vault[scope] = key
+		if action == "get": return vault.get(scope,"")
+		if action == "clear": vault.clear()
+		return "ok"
+	var site := {"url":"https://example.owner.chatgpt.site","sites":"test-site-access-token"}
+	mac.relay_info = func(): return site.duplicate()
+	await wait_for(func(): return phone.remote.read_key == site.sites)
+	assert(not FileAccess.get_file_as_string(phone.cache+".relay").contains(site.sites))
+	phone.wifi = false
+	phone.lost()
+	phone.remote.read_key = ""
+	phone.remote.restore()
+	assert(phone.remote.read_key == site.sites)
+	phone.remote.due = 1
+	await wait_for(func(): return phone.remote.active)
+	assert(not phone.panel.open_relay.visible and phone.remote.roster.size() == 2)
+	await wait_for(func(): return phone.route.text == "Relay" and not phone.gear.visible)
+	assert(phone.link_text() == "Relay · Watching Mac")
+	phone.wifi = true
+	phone.retry = 0
+	await wait_for(func(): return phone.state != "" and not phone.remote.active)
+	await wait_for(func(): return phone.route.text == "Wi-Fi" and phone.route.is_visible_in_tree())
+	assert(not phone.gear.visible)
+	print("Sites fallback restored and direct Wi-Fi resumed")
 	mac.relay_info = func(): return {"url":"https://example.owner.chatgpt.site"}
+	await wait_for(func(): return vault.is_empty())
 	await wait_for(func(): return phone.remote.origin.ends_with(".chatgpt.site"))
 	assert(phone.remote.read_key == "" and not phone.panel.open_relay.visible)
 	phone.wifi = false
 	phone.lost()
 	phone.remote.due = 1
 	await wait_for(func(): return phone.panel.open_relay.visible)
+	assert(not phone.route.is_visible_in_tree() and phone.gear.visible)
 	assert(phone.remote.http == null)
 	phone.go_offline()
 	assert(not phone.panel.open_relay.visible and not phone.remote.available())

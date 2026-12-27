@@ -298,7 +298,9 @@ func _process(_dt: float) -> void:
 		else: socket.send_text("pong")
 		deadline = now + 8000
 	if paired and mirror and socket.get_requested_url().ends_with(Link.RELAY_PATH):
-		var info := JSON.stringify(relay_info.call() if relay_info.is_valid() else {})
+		var relay: Dictionary = relay_info.call() if relay_info.is_valid() else {}
+		if not socket.get_requested_url().ends_with(Link.SITES_PATH): relay.erase("sites")
+		var info := JSON.stringify(relay)
 		if info != sent_relay and current() and socket.send_text("relay " + info) == OK: sent_relay = info
 	send_voice()
 

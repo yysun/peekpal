@@ -1,0 +1,115 @@
+// One device-only Keychain item. The account is a digest of the current
+// pairing and HTTPS origin. A new pairing replaces the previous item.
+#import <Foundation/Foundation.h>
+#import <Security/Security.h>
+#include "gdextension_interface.h"
+
+static NSString *credential(NSString *action, NSString *scope, NSString *token) {
+    NSDictionary *query = @{ (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+                              (__bridge id)kSecAttrService: @"com.yysun.peekpal.sites" };
+    if ([action isEqual:@"clear"]) {
+        OSStatus s = SecItemDelete((__bridge CFDictionaryRef)query);
+        return s == errSecSuccess || s == errSecItemNotFound ? @"ok" : @"";
+    }
+    if (scope.length != 64) return @"";
+    if ([action isEqual:@"get"]) {
+        NSMutableDictionary *find = query.mutableCopy;
+        find[(__bridge id)kSecAttrAccount] = scope;
+        find[(__bridge id)kSecReturnData] = @YES;
+        CFTypeRef data = NULL;
+        if (SecItemCopyMatching((__bridge CFDictionaryRef)find, &data) != errSecSuccess) return @"";
+        return [[NSString alloc] initWithData:CFBridgingRelease(data) encoding:NSUTF8StringEncoding] ?: @"";
+    }
+    if (![action isEqual:@"set"] || token.length < 16 || token.length > 2048) return @"";
+    NSDictionary *fields = @{ (__bridge id)kSecAttrAccount: scope,
+                               (__bridge id)kSecValueData: [token dataUsingEncoding:NSUTF8StringEncoding],
+                               (__bridge id)kSecAttrAccessible: (__bridge id)kSecAttrAccessibleWhenUnlockedThisDeviceOnly };
+    OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)query, (__bridge CFDictionaryRef)fields);
+    if (status == errSecItemNotFound) {
+        NSMutableDictionary *insert = query.mutableCopy;
+        [insert addEntriesFromDictionary:fields];
+        status = SecItemAdd((__bridge CFDictionaryRef)insert, NULL);
+    }
+    return status == errSecSuccess ? @"ok" : @"";
+}
+
+// Expose one Callable through Engine metadata. Use the running Godot's C
+// interface, so the iOS export needs no separate C++ bindings or SDK checkout.
+static GDExtensionInterfaceGetProcAddress api;
+static void *library;
+#define FN(type, name) ((GDExtensionInterface##type)api(#name))
+#define TYPE(name) GDEXTENSION_VARIANT_TYPE_##name
+#define FROM(name) FN(GetVariantFromTypeConstructor, get_variant_from_type_constructor)(TYPE(name))
+#define DROP(name) FN(VariantGetPtrDestructor, variant_get_ptr_destructor)(TYPE(name))
+typedef struct { uint64_t words[8]; } Slot;
+
+static void string_variant(void *out, const char *text) {
+    Slot s;
+    FN(StringNewWithUtf8Chars, string_new_with_utf8_chars)(&s, text);
+    FROM(STRING)(out, &s);
+    DROP(STRING)(&s);
+}
+
+static NSString *argument(const void *variant) {
+    if (FN(VariantGetType, variant_get_type)(variant) != TYPE(STRING)) return @"";
+    Slot s;
+    FN(GetVariantToTypeConstructor, get_variant_to_type_constructor)(TYPE(STRING))(&s, (void *)variant);
+    char bytes[2048];
+    int64_t n = FN(StringToUtf8Chars, string_to_utf8_chars)(&s, bytes, sizeof(bytes));
+    DROP(STRING)(&s);
+    if (n < 0 || n > sizeof(bytes)) return @"";
+    return [[NSString alloc] initWithBytes:bytes length:n encoding:NSUTF8StringEncoding] ?: @"";
+}
+
+static void call(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
+    @autoreleasepool {
+        NSString *value = count == 3 ? credential(argument(args[0]), argument(args[1]), argument(args[2])) : @"";
+        FN(VariantDestroy, variant_destroy)(out);
+        string_variant(out, value.UTF8String);
+        error->error = GDEXTENSION_CALL_OK;
+    }
+}
+
+static void metadata(bool add) {
+    Slot engine, method, object, key, callback, value, result;
+    FN(StringNameNewWithUtf8Chars, string_name_new_with_utf8_chars)(&engine, "Engine");
+    void *instance = FN(GlobalGetSingleton, global_get_singleton)(&engine);
+    DROP(STRING_NAME)(&engine);
+    if (!instance) return;
+    FROM(OBJECT)(&object, &instance);
+    FN(StringNameNewWithUtf8Chars, string_name_new_with_utf8_chars)(&method, add ? "set_meta" : "remove_meta");
+    string_variant(&key, "peekpal_sites_keychain");
+    if (add) {
+        GDExtensionCallableCustomInfo2 info = {0};
+        info.token = library;
+        info.object_id = FN(ObjectGetInstanceId, object_get_instance_id)(instance);
+        info.call_func = call;
+        FN(CallableCustomCreate2, callable_custom_create2)(&callback, &info);
+        FROM(CALLABLE)(&value, &callback);
+        DROP(CALLABLE)(&callback);
+    }
+    const void *args[] = {&key, &value};
+    GDExtensionCallError error;
+    FN(VariantCall, variant_call)(&object, &method, args, add ? 2 : 1, &result, &error);
+    DROP(STRING_NAME)(&method);
+    if (add) FN(VariantDestroy, variant_destroy)(&value);
+    FN(VariantDestroy, variant_destroy)(&key);
+    FN(VariantDestroy, variant_destroy)(&object);
+    FN(VariantDestroy, variant_destroy)(&result);
+}
+
+static void start(void *unused, GDExtensionInitializationLevel level) {
+    if (level == GDEXTENSION_INITIALIZATION_SCENE) metadata(true);
+}
+static void stop(void *unused, GDExtensionInitializationLevel level) {
+    if (level == GDEXTENSION_INITIALIZATION_SCENE) metadata(false);
+}
+__attribute__((visibility("default")))
+GDExtensionBool peekpal_keychain_init(GDExtensionInterfaceGetProcAddress get, void *lib, GDExtensionInitialization *init) {
+    api = get;
+    library = lib;
+    init->minimum_initialization_level = GDEXTENSION_INITIALIZATION_SCENE;
+    init->initialize = start;
+    init->deinitialize = stop;
+    return true;
+}

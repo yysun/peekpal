@@ -16,7 +16,7 @@ import { openStore } from '../src/store.mjs'
 const run = promisify(execFile)
 const root = join(import.meta.dirname, '../../..')
 
-test('Settings to direct iPhone, automatic Node fallback and private Sites handoff', {
+test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   skip: process.platform !== 'darwin', timeout: 75000,
 }, async t => {
   const { home, env, project, chat, user, claudeChat, claudeUser } = storyHome(t)
@@ -113,6 +113,7 @@ esac`)
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
   const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--','--project='+project,'--view=plane'],{env,timeout:40000})
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
+  assert.match(result.stdout,/Sites fallback restored and direct Wi-Fi resumed/)
   assert.ok(claims >= 2)
   assert.match(result.stdout,/Browser paired from Settings/)
   assert.match(result.stdout,/Node approved and remembered/)

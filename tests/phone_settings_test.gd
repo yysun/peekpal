@@ -154,6 +154,7 @@ func run() -> void:
 	assert(phone.save_pair())
 	await live()
 	assert(not phone.gear.visible and not phone.pair.visible and not phone.show_button.visible)
+	assert(phone.route.is_visible_in_tree() and phone.route.text == "Wi-Fi")
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.3) and near(phone.voice.level, 0.7))
 	await tap(Vector2(1300, 300))
 	assert(phone.gauges.visible and phone.go_home.visible and phone.gear.visible)
@@ -175,7 +176,7 @@ func run() -> void:
 	assert(not view.airshow and view.queued_stunts == 0 and view.star.stunt == move)
 	assert(view.music.target == view.music.IDLE and phone.show_button.tooltip_text == "Start airshow")
 	await press(phone.gear)
-	assert(panel.visible and panel.link.text == "Connected" and panel.forget.visible and panel.amounts.music.text == "40%")
+	assert(panel.visible and panel.link.text == "Wi-Fi · Watching Mac" and panel.forget.visible and panel.amounts.music.text == "40%")
 
 	# A drag on the panel, on a slider or beside it, never steers.
 	await drag(Vector2(60, 60), Vector2(400, 60))
