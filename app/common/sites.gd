@@ -396,6 +396,7 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 	# format that already worked and go straight back to text if rejected.
 	elif code == 400 and supports_activity and (not sent_voice or voice_retry_at == 0):
 		supports_activity = false
+		supports_status = false
 		last = ""
 		due = 0
 	elif code == 400 and sent_voice:

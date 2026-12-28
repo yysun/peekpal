@@ -31,3 +31,4 @@ VR passed: all acceptance criteria complete
 - Not tried: a physical iPhone (not installed, as asked) and Windows. The web page's wiring was checked by hand only.
 - The browser viewer shows this once the relay serves the new page.
 - After the review the user limited the planes beside the main one to "command" and "helper", to keep the text down. Added with tests in all three viewers.
+- Also after the review, at the user's request, the loop moved from the third successful command to the end of a turn that took a minute or more and left no question open. A plane beside the main one stays for it. The relay format gained page version 3 and status 2, so older pages and relays keep their feed without the loop. A separate review blocked the first version for breaking them, then passed the fix.

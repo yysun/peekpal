@@ -33,3 +33,7 @@ Fixed colors, no new setting, no saved state. One set of rules in Godot for desk
 Labels for thinking, which stays a token count. New sounds or moves. Descriptive tool labels (the step or file name) on the web. Codex commands while they run: Codex logs them only once they finish. Other views keep their event display. An iPhone watching through a relay gets no events, so it shows only work and questions.
 
 Changes [the Plane requirements](../24/req-plane.md) where they color trails by event, and extends [accurate agent status](req-agent-status.md), which left Codex helpers out.
+
+## Later change
+
+The user moved the loop to the end of a turn that took a minute or more, succeeded and left no question open. The third successful command no longer has a move.
