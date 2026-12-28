@@ -90,8 +90,10 @@ case "$1" in
  get) cat "$HOME/$name" ;;
  erase) unlink "$HOME/$name" ;;
 esac`)
-  patch('relay_approval','request(url + path,','request(OS.get_environment("TEST_GATEWAY") + url.trim_prefix("https://"),')
-  patch('sites','http.request(endpoint,','http.request(OS.get_environment("TEST_GATEWAY") + origin().trim_prefix("https://"),')
+  // Godot can fail to connect just after a helper program ran. Refuse the first try of every setup request and Stop.
+  const gateway = 'OS.get_environment("TEST_GATEWAY")', refused = '"http://127.0.0.1:1/"'
+  patch('relay_approval','request(url + path,',`request((${refused} if tries == 0 else ${gateway}) + url.trim_prefix("https://"),`)
+  patch('sites','http.request(endpoint,',`http.request((${refused} if clear and tries == 0 else ${gateway}) + origin().trim_prefix("https://"),`)
   const args = ['--headless','--path',app]
   await run(godot,[...args,'--import'],{env,timeout:30000})
   const setup = async (mode, origin, { workspace = project, previous, input = token, success = true } = {}) => {

@@ -19,6 +19,7 @@
 ### Fixed
 
 - The padlock now holds the whole Git repository. If you locked the window in a linked worktree that was later deleted, it stayed there and ignored new turns in the main folder.
+- Connecting a relay no longer fails now and then with **Could not contact the relay directly** when the relay is fine. **Stop** also tries again if it cannot connect, so the last update does not stay on the relay for a few more seconds.
 - A second desktop window now shows **Another window is sharing** when the relay already has a live publisher. It keeps retrying every five seconds.
 - The iPhone now shows **Relay · Mac offline** when the relay responds without a current feed. Connection errors, denied access and invalid replies still show **Relay unavailable**. Self-hosted Node relays need the server update to report expired feeds.
 

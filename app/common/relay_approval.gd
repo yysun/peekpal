@@ -18,6 +18,8 @@ var deadline := 0
 var due := 0
 var writer := ""
 var checking_writer := false
+var tries := 0
+var sent := []
 
 func begin(client: Node, origin: String, service_token := "") -> void:
 	reader = client
@@ -98,11 +100,18 @@ func probe_site() -> void:
 
 func post(path: String, headers: Array, body: String) -> void:
 	due = deadline
+	sent = [path,headers,body]
 	if request(url + path,headers,HTTPClient.METHOD_POST,body) != OK:
 		finished.emit("","Cannot reach this relay. Check the HTTPS address.")
 
 func completed(result: int, status: int, _headers: PackedStringArray, data: PackedByteArray) -> void:
 	if not valid(): return
+	# Godot can fail to connect just after a helper such as the Keychain one ran. Nothing was sent, so try again.
+	if result == RESULT_CANT_CONNECT and tries < 3:
+		tries += 1
+		post(sent[0],sent[1],sent[2])
+		return
+	tries = 0
 	var reply := data.get_string_from_utf8()
 	# Cloud settings can restart the process while the Mac is waiting.
 	if not Address.sites(url) and code != "" and status in [0,502,503,504] and result != RESULT_REDIRECT_LIMIT_REACHED:

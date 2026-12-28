@@ -40,6 +40,7 @@ const Access := preload("res://common/relay_access.gd")
 const Address := preload("res://common/relay_address.gd")
 var access: Access
 var retiring := false
+var tries := 0
 var phone_id := ""
 var writer := ""
 var protected_site := false
@@ -341,6 +342,12 @@ func _process(_delta: float) -> void:
 
 func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 	sending = false
+	# Stop clears the relay once. If Godot could not connect, nothing was sent, so try again.
+	if sent_clear and result == HTTPRequest.RESULT_CANT_CONNECT and tries < 3 and is_instance_valid(host):
+		tries += 1
+		due = 0
+		return
+	tries = 0
 	if sent_clear and retiring:
 		queue_free()
 		return
