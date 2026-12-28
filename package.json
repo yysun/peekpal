@@ -13,6 +13,7 @@
     "demo": "node tests/demo.mjs",
     "dev:godot": "node tests/dev.mjs",
     "test:e2e": "node --test tests/e2e.mjs",
+    "test:minimize": "node --test tests/minimize.mjs",
     "record:stunts": "node tests/record-stunts.mjs",
     "test": "node --test tests/*.test.mjs"
   }

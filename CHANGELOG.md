@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
 - On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. The nose eases level at low speed, and turns widen at high speed. Tilt and drag use the same flight controls.
 - On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady to recenter automatically. Tapping the sky still recenters immediately.
 - Plane on desktop, iPhone and the web cruises quietly at idle, shows brief wind streaks when work starts and on selected stunt descents and accelerates to 1.5 times working speed during airshows. The camera widens, wingtip trails brighten and the engine and wind rise. Stunt timing and frame rate limits stay the same.

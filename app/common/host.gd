@@ -463,7 +463,16 @@ func _exit_tree() -> void:
 	if is_instance_valid(sites): sites.queue_free()
 	settings.flush()
 
+# Godot keeps rendering a minimized window. Leave the GPU to Ollama. Reading, sharing and speech go on.
+func rest_when_minimized() -> void:
+	var window := get_window()
+	var rest := DisplayServer.window_get_mode(window.get_window_id()) == DisplayServer.WINDOW_MODE_MINIMIZED
+	if rest == window.get_meta("resting", false): return
+	window.set_meta("resting", rest) # On the window, as another host can take it over.
+	RenderingServer.viewport_set_active(window.get_viewport_rid(), not rest)
+
 func _process(d: float) -> void:
+	rest_when_minimized()
 	settings.step(d)
 	if observed_relay != null and Time.get_ticks_msec() >= check_relay_at:
 		check_relay_at = Time.get_ticks_msec() + 1500

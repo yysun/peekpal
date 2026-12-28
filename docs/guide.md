@@ -242,6 +242,8 @@ npm run test:e2e
 
 They use disposable copies of the app and temporary home directories and open no window. The story tests compare each request with `tests/fixtures/stories.json`. Edit that file after an intended change to what Ollama receives. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.
 
+On a Mac, run `npm run test:minimize` after changing how the window draws. It opens a silent window for a few seconds, because a headless one draws nothing.
+
 `plane/`, `voyage/`, `kart/` and `live-type/` hold the scenes. Each `*_view.gd` connects one to the shared host. `common/` holds the rest:
 
 | Resource | Responsibility |
