@@ -14,15 +14,17 @@ Keep PeekPal beside your editor or on a second screen. Each plane represents one
 
 ## Quick start
 
-Open a terminal in the **exact folder your agent uses** and run this command.
+In the project you want to watch, ask Codex or Claude Code on your computer.
+
+> Set up PeekPal using the skill from GitHub yysun/peekpal.
+
+The agent can read the [PeekPal skill](skills/peekpal/SKILL.md) directly. It checks your computer, starts the viewer, then offers summaries, voice and remote viewing. If it can’t find the skill, paste `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` into the chat.
+
+Prefer the terminal? Run the [latest release](docs/guide.md#from-a-terminal) in the same folder on macOS or [Windows x64 (preview)](docs/guide.md#windows-x64).
 
 ```sh
-npx github:yysun/peekpal
+npx "github:yysun/peekpal#semver:*"
 ```
-
-Or ask Codex to run it for you.
-
-> Run `npx github:yysun/peekpal` in this project.
 
 ## Follow multiple projects
 

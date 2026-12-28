@@ -14,15 +14,17 @@
 
 ## 快速上手
 
-在**助手正在使用的项目文件夹**里打开终端，运行以下命令。
+在想要查看的项目里，向本机的 Codex 或 Claude Code 发送这句话。
+
+> 请使用 GitHub 仓库 yysun/peekpal 中的技能为我设置 PeekPal。
+
+助手可以直接读取 [PeekPal 技能](skills/peekpal/SKILL.md)，检查运行环境并启动窗口，再询问你是否需要摘要、语音或远程观看。如果助手找不到技能，把 `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` 发给它即可。
+
+也可以在 macOS 或 [Windows x64（预览版）](docs/guide.md#windows-x64) 上进入同一项目文件夹，在终端运行[最新发布版](docs/guide.md#from-a-terminal)。
 
 ```sh
-npx github:yysun/peekpal
+npx "github:yysun/peekpal#semver:*"
 ```
-
-也可以请 Codex 帮你运行。
-
-> 请在当前项目中运行 `npx github:yysun/peekpal`。
 
 ## 跟进多个项目
 
