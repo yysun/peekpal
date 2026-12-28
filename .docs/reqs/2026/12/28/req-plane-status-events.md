@@ -14,15 +14,15 @@ The trail answers "how does this turn stand?". Labels and moves answer "what jus
 
 ## Acceptance criteria
 
-- [ ] The trail holds one look for as long as the state lasts: the plane's own color while it works, the same color in dashes while it waits for a helper, yellow while a question is open, red for 5 seconds after an error or usage limit. An idle plane leaves none.
-- [ ] A question outranks a stop, a stop outranks work. An interruption by the user is not a stop. A new turn on the same plane starts without the red of the last.
-- [ ] No event, stunt or combo changes the trail's color, and the flight home has no gold trail. Stunts and airshows leave the plane's own color when it has no turn. A manual dive on the iPhone keeps its white trails.
-- [ ] Every successful tool shows a small label above its plane: "command", "edit", "read", "search", "web", "helper" or "tool". The same word again counts up in place, for example "command ×4". A failure still shows only "!!!" and the crosswind.
-- [ ] **Event messages: Off** hides the labels and the "?", and not the trail. A plane whose question outlives its turn stays with its yellow trail. On the web a tool label does not cut short "go!" or the name of a stunt.
-- [ ] While Codex waits for its helpers, the status line in every view that gets events says "working with a helper" and Plane's trail is dashed. Each helper that completes counts once as a finished helper. A wait that ends without one counts as none.
-- [ ] A web page that opens or reconnects, or a tab that missed events in the background, shows each plane's state at once, without playing old moves or labels on opening. Limits: a tab from the background still plays the last events, as before, and a wait that began more than 32 events ago can look like work, unless the status line follows that plane.
-- [ ] No helper name, agent id or message text leaves the reader. The relay format does not change, so older relays, pages and phones keep working.
-- [ ] The guides explain the trail and the labels, and no longer describe event, combo or gold trails.
+- [x] The trail holds one look for as long as the state lasts: the plane's own color while it works, the same color in dashes while it waits for a helper, yellow while a question is open, red for 5 seconds after an error or usage limit. An idle plane leaves none.
+- [x] A question outranks a stop, a stop outranks work. An interruption by the user is not a stop. A new turn on the same plane starts without the red of the last.
+- [x] No event, stunt or combo changes the trail's color, and the flight home has no gold trail. Stunts and airshows leave the plane's own color when it has no turn. A manual dive on the iPhone keeps its white trails.
+- [x] Every successful tool shows a small label above its plane: "command", "edit", "read", "search", "web", "helper" or "tool". The same word again counts up in place, for example "command ×4". A failure still shows only "!!!" and the crosswind.
+- [x] **Event messages: Off** hides the labels and the "?", and not the trail. A plane whose question outlives its turn stays with its yellow trail. On the web a tool label does not cut short "go!" or the name of a stunt.
+- [x] While Codex waits for its helpers, the status line in every view that gets events says "working with a helper" and Plane's trail is dashed. Each helper that completes counts once as a finished helper. A wait that ends without one counts as none.
+- [x] A web page that opens or reconnects, or a tab that missed events in the background, shows each plane's state at once, without playing old moves or labels on opening. Limits: a tab from the background still plays the last events, as before, and a wait that began more than 32 events ago can look like work, unless the status line follows that plane.
+- [x] No helper name, agent id or message text leaves the reader. The relay format does not change, so older relays, pages and phones keep working.
+- [x] The guides explain the trail and the labels, and no longer describe event, combo or gold trails.
 
 ## Constraints
 
