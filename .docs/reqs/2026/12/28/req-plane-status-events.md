@@ -20,7 +20,7 @@ The trail answers "how does this turn stand?". Labels and moves answer "what jus
 - [ ] Every successful tool shows a small label above its plane: "command", "edit", "read", "search", "web", "helper" or "tool". The same word again counts up in place, for example "command ×4". A failure still shows only "!!!" and the crosswind.
 - [ ] **Event messages: Off** hides the labels and the "?", and not the trail. A plane whose question outlives its turn stays with its yellow trail. On the web a tool label does not cut short "go!" or the name of a stunt.
 - [ ] While Codex waits for its helpers, the status line in every view that gets events says "working with a helper" and Plane's trail is dashed. Each helper that completes counts once as a finished helper. A wait that ends without one counts as none.
-- [ ] A web page that opens or reconnects shows each plane's state at once, without playing old moves or labels. Limit: a wait that began more than 32 events ago can look like work, unless the status line follows that plane.
+- [ ] A web page that opens or reconnects, or a tab that missed events in the background, shows each plane's state at once, without playing old moves or labels on opening. Limits: a tab from the background still plays the last events, as before, and a wait that began more than 32 events ago can look like work, unless the status line follows that plane.
 - [ ] No helper name, agent id or message text leaves the reader. The relay format does not change, so older relays, pages and phones keep working.
 - [ ] The guides explain the trail and the labels, and no longer describe event, combo or gold trails.
 

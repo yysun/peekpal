@@ -19,7 +19,7 @@ test('free flight blends from the current speed and freezes during pause', () =>
     const show = { ...step(0.75, working, true) }
     assert.ok(Math.abs(show.speed - 1.5) < 1e-6)
     assert.equal(show.fov, 5)
-    for (const key of ['propeller', 'engine', 'wind']) assert.ok(show[key] > base[key])
+    for (const key of ['propeller', 'engine', 'show']) assert.ok(show[key] > base[key])
     assert.ok(step(1, working, false).speed > base.speed)
     assert.deepEqual(step(1, working, false), base)
     const interrupted = { ...step(0.4, working, true) }

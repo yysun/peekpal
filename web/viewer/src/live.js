@@ -21,6 +21,8 @@ export function update(now, previous) {
   const data = s.flight
   const fresh = !before?.ready || !before.flight || !s.ready
   const count = !fresh && data ? Math.max(0, data.cursor - before.flight.cursor) : 0
+  // After a long time in the background some rows are gone, so what still runs is read again.
+  const missed = !!data && count > data.recent.length
   const cues = count ? data.recent.slice(-count) : []
   const crew = data?.crew.slice() ?? []
   // A Mac on the earlier build can still show active work, without inventing stunts.
@@ -67,7 +69,8 @@ export function update(now, previous) {
     crew,
     cues,
     fresh,
-    recent: fresh ? (data?.recent ?? []) : [],
+    // Null while the cues tell it all.
+    recent: fresh || missed ? (data?.recent ?? []) : null,
     busy: active > 0 || asking,
     badge: s.ready ? 'LIVE' : 'PAUSED',
     commit: !!before && s.commits > before.commits,

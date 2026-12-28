@@ -292,7 +292,17 @@ test('a page opened late sees a helper on a plane the status line does not follo
   assert.deepEqual(look(2, ''), ['helper', '', ''])
   assert.deepEqual(look(1, 'working with a helper'), ['working', '', ''])
   assert.deepEqual(look(3, 'working with a helper'), ['helper', '', ''])
-  assert.deepEqual(update(late, late).recent, [])
+  assert.equal(update(late, late).recent, null)
+  // A tab that comes back after more rows than it can get reads them again.
+  const later = structuredClone(late)
+  later.snapshot.flight.cursor = 90
+  assert.equal(update(later, late).recent.length, 5)
+  const m = maneuver(data, shuffle(data))
+  m.turn(true)
+  m.cue([1, 'codex', 'tool.started', 'agent', ''])
+  assert.equal(m.step(0.01).status, 'helper')
+  m.recall(update(later, late).recent.filter((row) => row[0] === 1), '')
+  assert.equal(m.step(0.01).status, 'working')
 })
 
 test('web viewer connects on open, retries a dropped request and resumes when visible', async (t) => {

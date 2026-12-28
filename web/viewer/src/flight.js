@@ -241,7 +241,13 @@ function start() {
       const slots = []
       for (const [turn, app, asking] of crew) {
         let id = planes.findIndex((p, i) => !slots.includes(i) && p.turn === turn)
-        if (id < 0) id = planes.findIndex((p, i) => !slots.includes(i) && !crew.some((row) => row[0] === p.turn))
+        // Leave a plane that is still red alone while there is room for another.
+        const spare = (red) =>
+          planes.findIndex(
+            (p, i) => !slots.includes(i) && !crew.some((row) => row[0] === p.turn) && (red || !p.motion.stopping),
+          )
+        if (id < 0) id = spare(false)
+        if (id < 0 && planes.length >= positions.length) id = spare(true)
         const color = agents[app === 'codex' ? 0 : 1].color
         if (id < 0) id = planes.push(spawn(color)) - 1
         const craft = planes[id]
@@ -254,7 +260,7 @@ function start() {
         slots.push(id)
         for (const cue of cues) if (cue[0] === turn) craft.motion.cue(cue)
         craft.motion.turn(live.has(turn))
-        if (event.fresh) {
+        if (event.recent) {
           const { activity, recent } = event
           craft.motion.recall(
             recent.filter((row) => row[0] === turn),
@@ -268,7 +274,7 @@ function start() {
         if (cues.some((c) => c[0] === craft.turn && c[4] === 'spin')) craft.motion.cue([0, '', '', '', 'spin'])
         craft.motion.turn(false)
         craft.motion.asking(false) // A stop clears the question with the turn.
-        if (craft.motion.stopping) {
+        if (craft.motion.stopping && slots.length < positions.length) {
           slots.push(id)
           continue
         }

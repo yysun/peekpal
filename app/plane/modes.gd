@@ -3,10 +3,10 @@
 extends RefCounted
 enum { IDLE, WORK, SHOW, FLY }
 const ALL := [
-	{"speed": 0.93, "engine": 0.15, "propeller": 12.0, "fov": 0.0, "wind": 0.0, "opacity": 0.0, "show": 0.0},
-	{"speed": 6.2, "engine": 1.0, "propeller": 31.0, "fov": 2.0, "wind": 0.24, "opacity": 0.132, "show": 0.0},
-	{"speed": 9.3, "engine": 1.25, "propeller": 40.0, "fov": 5.0, "wind": 1.0, "opacity": 0.36, "show": 1.0},
-	{"speed": 4.0, "engine": 0.6, "propeller": 24.0, "fov": 0.0, "wind": 0.0, "opacity": 0.0, "show": 0.0}
+	{"speed": 0.93, "engine": 0.15, "propeller": 12.0, "fov": 0.0, "opacity": 0.0, "show": 0.0},
+	{"speed": 6.2, "engine": 1.0, "propeller": 31.0, "fov": 2.0, "opacity": 0.132, "show": 0.0},
+	{"speed": 9.3, "engine": 1.25, "propeller": 40.0, "fov": 5.0, "opacity": 0.36, "show": 1.0},
+	{"speed": 4.0, "engine": 0.6, "propeller": 24.0, "fov": 0.0, "opacity": 0.0, "show": 0.0}
 ]
 
 var current := IDLE

@@ -185,6 +185,7 @@ export function maneuver(data, deck) {
     },
     // A page that opens late reads what still runs from the rows it gets, without playing them.
     recall(rows, doing) {
+      running = []
       for (const [, , event, kind] of rows) follow(event, kind)
       if (!rows.length && doing === 'working with a helper') running = ['agent']
     },

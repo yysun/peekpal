@@ -254,7 +254,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01) * (0.76 if compact else 1.0)
 	prop.rotation.z -= d * now.propeller; smoke.emitting = spin > 0.0; trail(d)
 
-# Plain while it works, dashed while a helper does, gold when it needs you, red after a stop. Without work there is none,
+# Plain while it works, dashed while a helper does, yellow when it needs you, red after a stop. Without work there is none,
 # except for a stunt, the airshow and a dive on the phone.
 func trail_color() -> Color:
 	if status == "asking": return ASKING
