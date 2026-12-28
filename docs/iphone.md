@@ -4,7 +4,7 @@ Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open 
 
 With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the paired folder’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**, with usage on the right. The Mac sends only the folder name for this label. The phone clears it on disconnect. Existing pairings still work.
 
-**The Mac controls project switching.** Its lock keeps the viewer on one Git project, including linked worktrees. Phone sharing stays with the exact folder you paired. If the Mac switches to an unpaired folder, even a linked worktree, the phone disconnects and looks for its paired folder again.
+**The Mac controls project switching.** Its lock keeps the viewer on one Git project, including linked worktrees. The phone keeps watching when the Mac moves between the repository’s main folder and its linked worktrees, with a short reconnect. In any other folder, including a separate clone, the phone disconnects until the Mac returns.
 
 ## Fly offline
 
@@ -77,7 +77,7 @@ A private Site requires the separate Mac publishing key. The phone stores the Si
 
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
-3. On the Mac, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Another worktree has its own pairing.
+3. On the Mac, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Linked worktrees share through the main folder’s pairing, so the phone also shows their activity.
 4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone in landscape and tap the chain icon, **Connect**, at the bottom right. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.

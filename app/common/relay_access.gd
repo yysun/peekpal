@@ -9,7 +9,7 @@ var record := ""
 var origin := ""
 
 func _init(reader: Node) -> void:
-	super("relay",reader.project,reader.store_home,reader.uid)
+	super("relay",reader.shared,reader.store_home,reader.uid)
 	record = recall()
 	origin = Address.origin(record.get_slice(" ",0))
 

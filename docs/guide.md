@@ -10,7 +10,7 @@ Click the open padlock beside **LIVE** at the bottom left to lock the window. A 
 
 Switching projects keeps your current view. During replay, photo mode, Settings or iPhone pairing, PeekPal waits until you return to live viewing before switching. **LIVE** in the footer means you are watching the current feed, even while the agents are idle.
 
-**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Even when locked, chats from linked worktrees can appear. The active folder supplies the messages, replay, saved story, headline source and iPhone pairing. Switching projects can resume sharing. Voice playback settings carry across projects. The previous project's chats stay out of the new feed.
+**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Even when locked, chats from linked worktrees can appear. The active folder supplies the messages, replay, saved story, headline source and iPhone pairing. Switching projects can resume sharing. Linked worktrees use the main folder’s iPhone pairing and relay, so your phone and browser also show chats from them. A worktree you connected separately keeps its own connection until you forget it. Voice playback settings carry across projects. The previous project's chats stay out of the new feed.
 
 ## Switch views
 

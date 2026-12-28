@@ -113,7 +113,7 @@ Tap a plane for a stunt. Tap again while it flies to queue another. On the third
 
 ### Privacy and authorization
 
-Godot publishes one workspace through its existing Codex and Claude Code reader. The same workspace and account checks apply. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
+Godot publishes one workspace through its existing Codex and Claude Code reader. The same workspace and account checks apply. Linked Git worktrees publish through the main folder’s relay. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
 
 - **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser can also receive short clips of spoken replies. Treat the relay and its backups as private.
 - **Identifiers.** Original chat IDs, account IDs and project paths stay on the Mac. The feed uses a random run ID, a sequence number and up to eight temporary task numbers. Typed messages, tool arguments and topic evidence are excluded as separate fields. Displayed text can still disclose project details.

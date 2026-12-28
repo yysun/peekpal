@@ -5,6 +5,7 @@ const Access := preload("res://common/relay_access.gd")
 const Approval := preload("res://common/relay_approval.gd")
 class Reader extends Node:
 	var project := ""
+	var shared := ""
 	var uid := ""
 	var store_home := OS.get_environment("HOME").path_join(".peekpal")
 
@@ -42,6 +43,7 @@ func run() -> void:
 	if not reader.store_home.is_absolute_path() or not Access.Address.sites(url) or Access.Address.origin(url) != url:
 		fail("Check the exact private Site origin and history directory.")
 		return
+	reader.shared = preload("res://common/shared_folder.gd").of(reader.project,reader.store_home,reader.uid)
 	access = Access.new(reader)
 	if action == "existing":
 		if access.origin != url or not access.current() or access.read_key().is_empty():
@@ -80,7 +82,7 @@ func allowed(args: PackedStringArray) -> bool:
 			fail("Check the private relay preference before connecting.")
 			return false
 		var folder := reader.store_home.path_join("plane-web")
-		if DirAccess.dir_exists_absolute(folder) and reader.project.sha256_text().left(16) + ".sock" in DirAccess.get_files_at(folder):
+		if DirAccess.dir_exists_absolute(folder) and reader.shared.sha256_text().left(16) + ".sock" in DirAccess.get_files_at(folder):
 			fail("Stop temporary sharing before connecting a Site.")
 			return false
 	elif access.origin == "" or not access.current():

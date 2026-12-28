@@ -166,7 +166,7 @@ func show_relay_options(opened: bool) -> void:
 
 func toggle_sharing() -> void:
 	cancel_approval()
-	if host.sites == null or host.sites.stopping or host.sites.project != host.client.project: return
+	if host.sites == null or host.sites.stopping or host.sites.project != host.client.shared: return
 	# A sign-in failure can interrupt the feed while sharing is still enabled.
 	if host.sites.access != null and host.sites.access.stopped():
 		if not host.load_relay(host.sites.access,true):
@@ -176,7 +176,7 @@ func toggle_sharing() -> void:
 	sync()
 
 func forget_relay() -> void:
-	if host.sites == null or host.sites.stopping or host.sites.project != host.client.project: return
+	if host.sites == null or host.sites.stopping or host.sites.project != host.client.shared: return
 	cancel_approval()
 	host.sites.stop(true)
 	if host.sites.access.record == "":
@@ -190,7 +190,7 @@ func forget_relay() -> void:
 func can_pair() -> bool:
 	var relay = host.sites
 	return cover.visible and pages[6].visible and relay_options.visible and approval == null and is_instance_valid(relay) \
-		and relay.destination == "Relay" and relay.project == host.client.project \
+		and relay.destination == "Relay" and relay.project == host.client.shared \
 		and relay.note == "Relay live" and not relay.stopping and relay.token != "" \
 		and relay_url.text == relay.origin()
 
@@ -494,7 +494,7 @@ func home_text() -> String:
 func sync() -> void:
 	tabs[6].visible = host.iphone != null
 	var relay = host.sites
-	var elsewhere: bool = relay != null and relay.project != host.client.project
+	var elsewhere: bool = relay != null and relay.project != host.client.shared
 	var remembered: bool = relay != null and relay.access != null and relay.access.record != ""
 	var active: bool = relay != null and relay.token != ""
 	var busy: bool = relay != null and relay.stopping

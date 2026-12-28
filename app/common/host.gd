@@ -167,7 +167,7 @@ func _ready() -> void:
 		sites.attach(self)
 
 func remember_relay(url: String, secret: String) -> bool:
-	if iphone == null or (sites != null and sites.project != client.project): return false
+	if iphone == null or (sites != null and sites.project != client.shared): return false
 	var next := preload("res://common/sites.gd").new()
 	if not next.configure(client,url,secret):
 		next.free()
@@ -189,7 +189,7 @@ func install_relay(next: Node) -> void:
 # Poll only the small local preference. Consult Keychain once per new revision.
 func check_site_setup() -> void:
 	if observed_relay == null or iphone == null: return
-	if sites != null and (sites.project != client.project or sites.stopping): return
+	if sites != null and (sites.project != client.shared or sites.stopping): return
 	if not FileAccess.file_exists(observed_relay.path) or observed_relay.matches(observed_relay.record): return
 	var saved := RelayAccess.new(client)
 	observed_relay = saved
@@ -199,7 +199,7 @@ func check_site_setup() -> void:
 		screen.say("Cannot read saved relay. Check Keychain and the workspace.")
 
 func load_relay(saved: RelayAccess, start: bool) -> bool:
-	if saved == null or not saved.current() or (sites != null and (sites.project != client.project or sites.stopping)): return false
+	if saved == null or not saved.current() or (sites != null and (sites.project != client.shared or sites.stopping)): return false
 	var secret := ""
 	var writer := ""
 	if start or not saved.stopped():

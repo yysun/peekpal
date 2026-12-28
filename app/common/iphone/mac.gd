@@ -54,7 +54,7 @@ func attach(reader: Node) -> void:
 	source = reader
 	reader_worker = reader.worker
 	reader.status.connect(status)
-	store = Pairing.new(reader.project,reader.store_home,reader.uid)
+	store = Pairing.new(reader.shared,reader.store_home,reader.uid)
 	reader.invalidate.connect(reset)
 	reader.changes.connect(func(now):
 		if paired and mirror and state == "watching" and current(): socket.send_text("changes " + JSON.stringify(filter.changes(now))))
@@ -212,7 +212,7 @@ func sync_display() -> void:
 		var flags := [Activity.signs,ToolLabel.on,Activity.events]
 		if mirror:
 			flags.append(source.words)
-			# Older phones require exactly four flags. Only the paired folder's
+			# Older phones require exactly four flags. Only the shown folder's
 			# last component belongs in the display, never its local path.
 			if socket.get_requested_url().ends_with(Link.PROJECT_PATH):
 				flags.append(source.project.get_file())

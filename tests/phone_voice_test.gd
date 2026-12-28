@@ -9,6 +9,7 @@ class Reader extends Node:
 	var now := {}
 	func count_changes() -> void: changes.emit(now)
 	var project := "/private/hidden-parent/peekpal"
+	var shared := project
 	var store_home := OS.get_environment("HOME").path_join(".peekpal")
 	var uid := OS.get_environment("TEST_UID")
 	var worker := Thread.new()

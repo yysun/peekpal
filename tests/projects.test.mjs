@@ -19,6 +19,10 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
   const checkout = join(home, 'Linked worktree')
   git('worktree', 'add', '--detach', checkout)
   git('clone', '--local', project, second)
+  git('worktree', 'add', '--detach', join(home, 'Own worktree'))
+  for (const path of ['project/nested', 'Linked worktree/nested', 'Linked worktree/only here', 'Pretender']) mkdirSync(join(home, path))
+  // Copy the pointer of a real worktree into an unrelated folder.
+  writeFileSync(join(home, 'Pretender/.git'), readFileSync(join(checkout, '.git')))
   const linked = chat(user('linked task'), checkout)
   const alias = join(home, 'alias')
   symlinkSync(shared, alias)

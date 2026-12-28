@@ -22,7 +22,7 @@ var checking_writer := false
 
 func begin(client: Node, origin: String, service_token := "") -> void:
 	reader = client
-	project = reader.project
+	project = reader.shared
 	access = Access.new(reader)
 	url = origin
 	max_redirects = 0
@@ -57,7 +57,7 @@ func valid() -> bool:
 	if Time.get_ticks_msec() >= deadline:
 		finished.emit("","Approval expired. Choose Connect to try again.")
 		return false
-	if not is_instance_valid(reader) or reader.project != project:
+	if not is_instance_valid(reader) or reader.shared != project:
 		finished.emit("","Workspace changed. Connect again from the intended workspace.")
 		return false
 	return true
@@ -71,9 +71,12 @@ func _process(_delta: float) -> void:
 		post("/api/publisher/claim",["Authorization: Bearer " + candidate],"")
 
 func handoff() -> void:
-	var key := (code + project).sha256_text()
 	var folder: String = reader.store_home.path_join("plane-web")
-	if not DirAccess.dir_exists_absolute(folder) or not (key.left(16) + ".sock" in DirAccess.get_files_at(folder)): return
+	if not DirAccess.dir_exists_absolute(folder): return
+	var key := (code + project).sha256_text()
+	# Codex can have run the setup command in the worktree itself.
+	if not (key.left(16) + ".sock" in DirAccess.get_files_at(folder)): key = (code + reader.project).sha256_text()
+	if not (key.left(16) + ".sock" in DirAccess.get_files_at(folder)): return
 	var cache := Sites.new()
 	if not cache.read_cache(reader,key):
 		cache.free()

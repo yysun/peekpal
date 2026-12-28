@@ -40,7 +40,7 @@ func run():
 	host.iphone.share.status("watching",1)
 	var sites := preload("res://common/sites.gd").new()
 	sites.destination = "Relay"
-	sites.project = host.client.project
+	sites.project = host.client.shared
 	sites.token = "fixture"
 	sites.attach(host)
 	host.settings.chosen["phone_voice_muted"] = true # Saved by an older Mac.

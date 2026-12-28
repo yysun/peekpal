@@ -40,6 +40,19 @@ func expect(name):
 	print("expected ", name," got ",current_scene.client.project)
 	quit(12)
 
+func shared_folders():
+	var client = current_scene.client
+	var of := func(name): return client.SharedFolder.of(home + "/" + name,client.store_home,client.uid).trim_prefix(home + "/")
+	assert(of.call("project") == "project")
+	assert(of.call("Linked worktree/nested") == "project/nested")
+	# Not in the main checkout, a clone, a folder that only points at the repository, no Git at all.
+	for name in ["Linked worktree/only here","Another project","Pretender","Shared"]: assert(of.call(name) == name,name)
+	# A worktree connected on its own keeps that.
+	assert(of.call("Own worktree") == "project")
+	var own = preload("res://common/choice.gd").new("relay",home + "/Own worktree",client.store_home,client.uid)
+	assert(own.remember("https://own.example.org " + "c".repeat(32)) and of.call("Own worktree") == "Own worktree")
+	assert(own.remember("") and of.call("Own worktree") == "project")
+
 func run():
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
@@ -143,6 +156,14 @@ func run():
 	current_scene.screen.close()
 	await expect("project")
 	assert(current_scene.view.act.turns.size() == 2)
+	# Linked worktrees use the pairing and relay of the main checkout. Keep both off, so nothing listens or connects.
+	var share = current_scene.iphone.share
+	share.prepare()
+	var verifier := "a".repeat(64)
+	assert(share.store.remember(false,share.key,share.pem,verifier))
+	share.verifier = verifier
+	var relay := "https://relay.example.org " + "b".repeat(32) + " stopped"
+	assert(preload("res://common/choice.gd").new("relay",home + "/project",current_scene.client.store_home,current_scene.client.uid).remember(relay))
 	# The lock follows a second checkout, even detached, and rejects a clone.
 	await click(current_scene.project_lock)
 	current_scene.select_view("plane")
@@ -153,6 +174,11 @@ func run():
 	current_scene.view.set_photo(false)
 	await expect("Linked worktree")
 	assert(current_scene.project_lock.button_pressed)
+	assert(current_scene.client.shared == home + "/project")
+	assert(current_scene.iphone.share.verifier == verifier and not current_scene.iphone.share.enabled)
+	assert(current_scene.sites.note == "Stopped" and current_scene.sites.origin() == "https://relay.example.org")
+	assert(current_scene.sites.project == current_scene.client.shared)
+	shared_folders()
 	turn("clone")
 	await create_timer(1.3).timeout
 	assert(current_scene.client.project == home + "/Linked worktree")

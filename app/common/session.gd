@@ -20,6 +20,8 @@ var up := false
 var since := 0.0
 var root := ""
 var project := ""
+var shared := "" # Whose iPhone pairing and relay this workspace uses.
+const SharedFolder := preload("res://common/shared_folder.gd")
 var home := "" # Codex. Empty when watching a single file.
 var claude_home := ""
 var claude_root := "" # Claude files a chat under the folder it started in.
@@ -74,6 +76,7 @@ func follow_project(arg: Callable) -> void:
 
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
 	project = workspace
+	shared = workspace
 	home = codex if path == "" else ""
 	claude_home = claude if path == "" else ""
 	claude_root = claude.path_join("projects").path_join(unnamed.sub(project, "-", true))
@@ -87,6 +90,7 @@ func follow(path: String, workspace: String, codex: String, claude: String) -> v
 		status.emit("unavailable", 0)
 		return
 	uid = result[0].strip_edges()
+	if path == "": shared = SharedFolder.of(project,store_home,uid)
 
 func _exit_tree() -> void:
 	if worker.is_started(): worker.wait_to_finish()

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Sharing continues in linked Git worktrees.** They now use the main folder's iPhone pairing and relay, so your phone and browser also show their activity. Stop and Forget apply to all of them. Before, moving to a worktree disconnected both. Separate clones and other projects stay out, and a worktree you already connected on its own keeps that connection until you forget it.
+
 ### Fixed
 
 - A second desktop window now shows **Another window is sharing** when the relay already has a live publisher. It keeps retrying every five seconds.

@@ -1,5 +1,7 @@
 # Follow the active project
 
+> Superseded in part: linked worktrees now share the main folder’s phone pairing. See [Share across linked worktrees](share-across-worktrees.md).
+
 ## Summary
 
 One desktop window follows the latest eligible turn in Codex Desktop or Claude Code. The padlock beside **LIVE** keeps that window on a project while allowing new turns in linked Git worktrees. The project name shares the original activity animation on desktop and on the paired iPhone. Usage stays on the right.

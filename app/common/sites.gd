@@ -57,7 +57,7 @@ func configure(reader: Node, url: String, secret: String) -> bool:
 	return use_saved(reader,secret)
 
 func use_saved(reader: Node, secret: String) -> bool:
-	project = reader.project
+	project = reader.shared
 	token = "" if access.stopped() else secret
 	var url := access.origin
 	endpoint = url + "/api/flight"
@@ -80,18 +80,19 @@ func restore(reader: Node) -> bool:
 		var secret := access.read_key()
 		if not Access.suitable(access.origin,secret):
 			# Keep the saved destination visible so it can be replaced or forgotten.
-			project = reader.project
+			project = reader.shared
 			endpoint = access.origin + "/api/flight"
 			note = "Cannot read Keychain"
 			return true
 		return use_saved(reader,secret)
-	return read_cache(reader,reader.project.sha256_text())
+	# The setup command can have run in the worktree itself.
+	return read_cache(reader,reader.shared.sha256_text()) or (reader.shared != reader.project and read_cache(reader,reader.project.sha256_text()))
 
 func read_cache(reader: Node, key: String) -> bool:
 	var folder: String = reader.store_home.path_join("plane-web")
 	socket = folder.path_join(key.left(16) + ".sock")
 	if not cached(): return false
-	if not Cache.new(reader.project,reader.store_home,reader.uid,[]).private_path(folder,true): return false
+	if not Cache.new(reader.shared,reader.store_home,reader.uid,[]).private_path(folder,true): return false
 	var out := []
 	var get_access := """printf 'protocol=https\\nhost=peekpal.local\\npath=%s\\n\\n' "$1" | /usr/bin/git credential-cache --socket "$2" get"""
 	if Shell.run("/bin/sh",["-c",get_access,"peekpal",key,socket],out) != 0 or out.is_empty(): return false
@@ -101,7 +102,7 @@ func read_cache(reader: Node, key: String) -> bool:
 		if line.begins_with("password="): token = line.trim_prefix("password=")
 		if line.begins_with("password_expiry_utc="): expires = line.trim_prefix("password_expiry_utc=").to_int()
 	if token.is_empty() or "\r" in token or expires <= Time.get_unix_time_from_system(): return false
-	project = reader.project
+	project = reader.shared
 	if RegEx.create_from_string(r"^[a-z0-9-]+\.[a-z0-9-]+\.chatgpt\.site$").search(site):
 		endpoint = "https://" + site + "/api/flight"
 	else:
@@ -135,10 +136,10 @@ func attach(window: Node) -> void:
 	host = window
 	if host.iphone != null: host.iphone.share.relay_info = phone_access
 	reset()
-	if host.client.project == project: voice.bind(window)
+	if host.client.shared == project: voice.bind(window)
 	if token.is_empty(): return
 	due = 0
-	clearing = host.client.project != project
+	clearing = host.client.shared != project
 	status("paused" if clearing else "connecting")
 
 func status(text: String) -> void:
@@ -165,7 +166,7 @@ func reset() -> void:
 	last = ""
 
 func receive(event: String, data: Dictionary) -> void:
-	if token.is_empty() or stopping or host.client.project != project or not host.client.up: return
+	if token.is_empty() or stopping or host.client.shared != project or not host.client.up: return
 	var d: Dictionary = filter.project(event,data,true,false,false)
 	if d.is_empty(): return
 	if event == "git.changed":
@@ -249,12 +250,12 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 	var sample := {"ready":ready,"lead":lead,"kind":kinds[lead],"commits":commits,
 		"codex":counts.codex,"claude":counts.claude,
 		"flight":{"cursor":cursor,"crew":crew() if ready else [],"recent":recent if ready else []}}
-	if supports_activity and ready and host.client.project == project and not host.replay.playing:
+	if supports_activity and ready and host.client.shared == project and not host.replay.playing:
 		var line := activity(sample.flight.crew)
 		if not line.is_empty(): sample.activity = line
 	# The Mac keeps the phone's display snapshot even without a paired device.
 	# It already excludes typed messages, replays, evidence and topic details.
-	if ready and host.client.project == project and host.iphone != null:
+	if ready and host.client.shared == project and host.iphone != null:
 		var phone = host.iphone.share
 		if phone.state == "watching" and not phone.snapshot.is_empty():
 			sample.story = phone.snapshot.duplicate()
@@ -263,14 +264,14 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 				var handle := int(filter.turns[phone.told_by].handle)
 				for row in sample.flight.crew:
 					if row[0] == handle and sample.story.get("app",row[1]) == row[1]: sample.story.turn = handle
-	if ready and host.client.project == project and voice.host != null and now >= voice_retry_at:
+	if ready and host.client.shared == project and voice.host != null and now >= voice_retry_at:
 		sample.voice = voice.sample(sample.get("story",{}))
 	return sample
 
 # The pairing verifier scopes the read key. Neither the publisher nor the
 # native pairing key crosses the network as a viewer credential.
 func phone_access() -> Dictionary:
-	if stopping or token == "" or not is_instance_valid(host) or host.client.project != project or host.iphone == null: return {}
+	if stopping or token == "" or not is_instance_valid(host) or host.client.shared != project or host.iphone == null: return {}
 	var share = host.iphone.share
 	var url := origin()
 	if not share.enabled or share.verifier == "" or share.stale or Address.origin(url) == "": return {}
@@ -292,7 +293,7 @@ func stop(forget := false) -> void:
 	if access != null and access.record != "":
 		# The helper may have saved a new revision since the last desktop poll.
 		# Apply this workspace's choice before adopting any new publisher.
-		if not access.current() and host.client.project == project:
+		if not access.current() and host.client.shared == project:
 			var latest := Access.new(host.client)
 			if latest.path == access.path and latest.current(): access = latest
 		if forget:
@@ -319,7 +320,7 @@ func _process(_delta: float) -> void:
 		status("access ended")
 		return
 	if now >= check_cache: check_cache = now + 5000
-	var clear: bool = stopping or host.client.project != project
+	var clear: bool = stopping or host.client.shared != project
 	if clear and not (stopping or clearing):
 		due = now + 5000
 		return
