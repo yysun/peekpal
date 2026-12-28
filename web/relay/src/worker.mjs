@@ -1,5 +1,5 @@
 // The Sites gateway authenticates live viewers. Share the fixed install paths with Node.
-import { lifetime, olderActivity, packet } from './schema.mjs'
+import { forPage, lifetime, packet } from './schema.mjs'
 
 // Ordinary snapshots remain capped at 64 KiB. Only a validated five-chunk
 // voice window can use the extra room (24 kHz, mono 16-bit, base64).
@@ -24,7 +24,7 @@ export async function flight(request, db, now = Date.now()) {
       .bind(now - lifetime)
       .first()
     if (!row || row.snapshot === 'null') return reply(200)
-    const snapshot = JSON.parse(row.snapshot)
+    let snapshot = JSON.parse(row.snapshot)
     // A snapshot from the previous deployment can survive for one heartbeat.
     delete snapshot.voice?.volume
     const until = snapshot.listenUntil ?? 0
@@ -33,8 +33,7 @@ export async function flight(request, db, now = Date.now()) {
     const params = new URL(request.url).searchParams
     const version = params.get('events')
     const wants = params.get('activity')
-    if (!['4', '5'].includes(version) || !['1', '2'].includes(wants)) delete snapshot.activity
-    else if (wants === '1' && snapshot.activity) snapshot.activity = olderActivity(snapshot.activity)
+    snapshot = forPage(snapshot, ['4', '5'].includes(version) ? wants : null)
     // A signed-in, foreground player opts in with a custom header. Only
     // the server sets the short expiry. It cannot extend the Mac's heartbeat.
     if (version === '5') {
@@ -113,7 +112,7 @@ export async function flight(request, db, now = Date.now()) {
   if (!result) return reply(409)
   const response = reply(200, result.until_ms ? result.until_ms - now : null)
   response.headers.set('X-PeekPal-Activity', '1')
-  response.headers.set('X-PeekPal-Status', '1')
+  response.headers.set('X-PeekPal-Status', '2')
   return response
 }
 
@@ -127,7 +126,7 @@ function stream(request, db) {
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
   const wants = url.searchParams.get('activity')
-  const read = new Request(url.origin + '/api/flight?events=4' + (['1', '2'].includes(wants) ? '&activity=' + wants : ''))
+  const read = new Request(url.origin + '/api/flight?events=4' + (['1', '2', '3'].includes(wants) ? '&activity=' + wants : ''))
   let timer,
     last,
     reads = 0

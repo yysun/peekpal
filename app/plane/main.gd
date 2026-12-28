@@ -462,7 +462,7 @@ func crew(d := 0.0) -> void:
 			continue
 		# Keep a bounded pool per color. Let a departing lead finish peeling away.
 		var fleet := planes.filter(func(p): return p.app == t.app)
-		var spare := fleet.filter(func(p): return p.turn == null and p.spin <= 0.0 and (not p.visible or p.place.z >= 0.0))
+		var spare := fleet.filter(func(p): return p.turn == null and p.spin <= 0.0 and not p.finishing() and (not p.visible or p.place.z >= 0.0))
 		if spare.is_empty() and fleet.size() >= MOST: continue
 		var p: Node3D = hire(t.app) if spare.is_empty() else spare[0]
 		assigned += 1
@@ -489,7 +489,7 @@ func free_place(p: Node3D) -> Vector3:
 
 # The plane to follow: one that is working, and the same one for as long as it works. A tumble or a loop is seen to its end.
 func pick() -> void:
-	if star.turn != null or star.spin > 0.0 or star.finishing(): return
+	if star.turn != null or star.spin > 0.0 or (star.finishing() and queued_stunts == 0): return
 	# Hold the shot until the new plane is full size. A short turn may already be over.
 	var working := planes.filter(func(p): return p.turn != null and p.here >= 0.95)
 	if working.is_empty(): working = planes.filter(func(p): return p.called and p.here >= 0.95)

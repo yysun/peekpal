@@ -45,7 +45,7 @@ var phone_id := ""
 var writer := ""
 var protected_site := false
 var supports_activity := false
-var supports_status := false # Whether the relay knows the words of 28 December 2026.
+var supports_status := false # Whether the relay knows the words and the loop of 28 December 2026. Status 1, never released, lacks the loop.
 var finished := {}
 
 func origin() -> String:
@@ -381,7 +381,7 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 			var field: String = header.to_lower().strip_edges()
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
-			if field == "x-peekpal-status: 1": supports_status = true
+			if field == "x-peekpal-status: 2": supports_status = true
 		if sent_voice:
 			voice_retry_at = 0
 			voice.until = Time.get_ticks_msec() + clampi(reply.to_int(),0,12000) if reply != "null" else 0

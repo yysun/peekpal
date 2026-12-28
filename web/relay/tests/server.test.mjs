@@ -136,18 +136,20 @@ test(
     const restored = connect()
     assert.deepEqual(await next(restored), sample)
     // Pages opened before new status words keep a feed they accept.
-    const feeds = ['', '?activity=1', '?activity=2'].map(
+    const feeds = ['', '?activity=1', '?activity=2', '?activity=3'].map(
       (query) => new WebSocket(server.origin.replace('http:', 'ws:') + '/api/stream' + query, { origin: server.origin, headers: { cookie } }),
     )
     await Promise.all(feeds.map(next))
     const limited = structuredClone(sample)
     limited.seq = 2
+    limited.snapshot.flight = { ...snapshot.flight, recent: [[1, 'claude', 'turn.finished', 'completed', 'loop']] }
     limited.snapshot.activity = { app: 'claude', turn: 1, doing: 'limited', elapsed: 1, tools: 1 }
     const words = Promise.all([...feeds.map(next), next(restored)])
     const accepted = await post(limited)
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.headers.get('x-peekpal-status'), '1')
-    assert.deepEqual((await words).map((row) => row.snapshot.activity?.doing), [undefined, 'stopped', 'limited', undefined])
+    assert.equal(accepted.headers.get('x-peekpal-status'), '2')
+    const got = (await words).map(({ snapshot }) => [snapshot.activity?.doing, snapshot.flight.recent[0][4]])
+    assert.deepEqual(got, [[undefined, ''], ['stopped', ''], ['limited', ''], ['limited', 'loop'], [undefined, '']])
     for (const ws of feeds) ws.close()
     const removed = next(restored)
     await post({ ...sample, seq: 3, snapshot: null })

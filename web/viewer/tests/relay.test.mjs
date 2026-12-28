@@ -157,7 +157,9 @@ test('ordered cues survive missed polls, without replay on load, heartbeat or an
   assert.deepEqual(update({ ...latest, run: 'b'.repeat(32) }, m).cues, [])
   assert.deepEqual(update(latest, m).crew, m.snapshot.flight.crew)
   assert.equal((await flight(write(latest), db)).status, 200)
-  assert.deepEqual(await (await flight(new Request(url + '?events=2'), db)).json(), latest)
+  const earlier = structuredClone(latest)
+  earlier.snapshot.flight.recent[3][4] = '' // This page does not know the loop at the end of a turn.
+  assert.deepEqual(await (await flight(new Request(url + '?events=2'), db)).json(), earlier)
   assert.deepEqual(await (await flight(new Request(url + '?events=1'), db)).json(), message())
   for (const invalid of [
     [1, 'codex', 'tool.finished', 'secret', 'barrel'],
@@ -343,7 +345,7 @@ test('web viewer connects on open, retries a dropped request and resumes when vi
   watch((event) => events.push(event))
   await wait(0)
   assert.equal(events.at(-1).badge, 'OFFLINE')
-  assert.equal(calls[0].path, '/api/flight?events=4&activity=2')
+  assert.equal(calls[0].path, '/api/flight?events=4&activity=3')
   assert.equal(calls[0].options.redirect, 'manual')
   await retry()
   assert.equal(events.at(-1).badge, 'LIVE')
@@ -836,7 +838,7 @@ test('opting in moves from push to a private cursor and restores push on mute', 
   changed()
   await wait(0)
   assert.equal(sockets[0].closed, true)
-  assert.deepEqual(requests, [['/api/flight?events=5&activity=2', { 'X-PeekPal-Voice': '9.2' }]])
+  assert.deepEqual(requests, [['/api/flight?events=5&activity=3', { 'X-PeekPal-Voice': '9.2' }]])
   assert.deepEqual(played, [[1, '9.2']])
   assert.equal(seen.length, 1)
   listen = false
@@ -893,7 +895,7 @@ test('new words reach new pages, and pages opened earlier get the old ones', asy
   }
   s.activity = { app: 'claude', turn: 2, doing: 'waiting for you', elapsed: 5 }
   const response = await flight(write(data), db)
-  assert.equal(response.headers.get('X-PeekPal-Status'), '1')
+  assert.equal(response.headers.get('X-PeekPal-Status'), '2')
   assert.deepEqual([await words(1), await words(2)], ['using a tool', 'waiting for you'])
   assert.deepEqual(statusText(update(data), 1), ['Claude is waiting for you', '6s'])
   s.activity = { app: 'claude', turn: 2, doing: 'limited', elapsed: 5, tools: 1 }
@@ -902,6 +904,14 @@ test('new words reach new pages, and pages opened earlier get the old ones', asy
   data.seq++
   assert.equal((await flight(write(data), db)).status, 200)
   assert.deepEqual([await words(1), await words(2)], ['stopped', 'limited'])
+  // Only a page that knows the loop at the end of a turn gets it.
+  s.flight = { cursor: 1, crew: [], recent: [[2, 'claude', 'turn.finished', 'completed', 'loop']] }
+  data.seq++
+  assert.equal((await flight(write(data), db)).status, 200)
+  for (const [query, move] of [['4', ''], ['4&activity=1', ''], ['4&activity=2', ''], ['4&activity=3', 'loop'], ['5&activity=3', 'loop']]) {
+    const got = await (await flight(new Request(url + '?events=' + query), db)).json()
+    assert.equal(got.snapshot.flight.recent[0][4], move, query)
+  }
   assert.deepEqual(statusText(update(data)), ['Claude hit its usage limit', '5s · 1 tool'])
   // Codex ended its turn with a question. The question matters more than another chat's result.
   s.flight.crew = [[3, 'codex', true]]

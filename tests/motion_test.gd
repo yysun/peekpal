@@ -55,6 +55,9 @@ func run() -> void:
 		if frame == 299:
 			if moves != ["waggle", "barrel"]: print("Before the end ", moves); quit(57); return
 			scene.act.receive("turn.finished", data.merged({"outcome":"completed","total":{"elapsedMs":61000,"tools":{"finished":7}}}))
+		if scene.star.turn == null and scene.star.stunt == "loop": # The next turn does not cut it short.
+			scene.act.receive("turn.started", data)
+			scene.star.pending = ""
 		scene._process(1.0 / 30.0)
 		var plane = scene.star
 		if frame == 9 and (not scene.wind.visible or scene.wind.multimesh.visible_instance_count != 4):
@@ -77,8 +80,6 @@ func run() -> void:
 	print("Stunts ", moves, " inside camera: ", inside)
 	var code := 0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1
 	if code == 0:
-		scene.act.receive("turn.started", data)
-		scene.star.pending = ""
 		scene.act.receive("user.words", {"turn":"test","app":source,"text":"Show my words again"})
 		cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
 		if not looks(scene, cues[-1]): quit(27); return

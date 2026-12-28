@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, sessionSeconds } from './store.mjs'
-import { olderActivity } from './schema.mjs'
+import { forPage } from './schema.mjs'
 import { flight, installTypes, maxUpload, trackPath } from './worker.mjs'
 
 const read = (name) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
@@ -19,9 +19,9 @@ export const defaults = {
   origin: process.env.PEEKPAL_ORIGIN,
 }
 const latest = new Request('https://relay.invalid/api/flight?events=4')
-const withActivity = new Request(latest.url + '&activity=2')
+const withActivity = new Request(latest.url + '&activity=3')
 // What each kind of page understands. Pages from before a change keep their stream until they reload.
-const streams = { '/api/stream': 'legacy', '/api/stream?activity=1': 'older', '/api/stream?activity=2': 'full' }
+const streams = { '/api/stream': '0', '/api/stream?activity=1': '1', '/api/stream?activity=2': '2', '/api/stream?activity=3': '3' }
 const reject = (status) => {
   throw Object.assign(new Error(), { status })
 }
@@ -73,12 +73,9 @@ export async function start(options = {}) {
     const value = await (await flight(withActivity, db)).text()
     if (value === previous) return
     previous = value
-    sent.full = value
-    const old = JSON.parse(value)
-    if (old?.snapshot.activity) old.snapshot.activity = olderActivity(old.snapshot.activity)
-    sent.older = JSON.stringify(old)
-    if (old) delete old.snapshot.activity
-    sent.legacy = JSON.stringify(old)
+    const now = JSON.parse(value)
+    for (const wants of Object.values(streams))
+      sent[wants] = JSON.stringify(now && { ...now, snapshot: forPage(now.snapshot, wants) })
     for (const client of ws.clients) send(client)
   }
   async function handle(req, res) {
@@ -179,7 +176,7 @@ export async function start(options = {}) {
     const response = await flight(request, db)
     if (input && response.ok) {
       res.setHeader('X-PeekPal-Activity', '1')
-      res.setHeader('X-PeekPal-Status', '1')
+      res.setHeader('X-PeekPal-Status', '2')
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
       phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest)

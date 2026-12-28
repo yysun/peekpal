@@ -116,7 +116,18 @@ const doing = ['working', 'thinking', 'running a command', 'editing', 'reading',
 const endings = ['completed', 'interrupted', 'stopped', 'limited']
 // Pages opened before these words existed reject them. The Mac does the same for older relays.
 const older = { 'waiting for you': 'using a tool', limited: 'stopped' }
-export const olderActivity = (line) => ({ ...line, doing: older[line.doing] ?? line.doing })
+const olderActivity = (line) => ({ ...line, doing: older[line.doing] ?? line.doing })
+// Version 1 has the status line, 2 its newer words and 3 the loop at the end of a turn.
+export function forPage(snapshot, wants) {
+  if (!snapshot || wants === '3') return snapshot
+  const { activity, ...copy } = snapshot
+  if (activity && wants === '2') copy.activity = activity
+  if (activity && wants === '1') copy.activity = olderActivity(activity)
+  const looped = (row) => row[2] === 'turn.finished' && row[4] === 'loop'
+  if (copy.flight)
+    copy.flight = { ...copy.flight, recent: copy.flight.recent.map((row) => (looped(row) ? [...row.slice(0, 4), ''] : row)) }
+  return copy
+}
 function activityLine(line, crew) {
   const ended = endings.includes(line?.doing)
   const fields = 'app turn doing elapsed' + (ended ? ' tools' : '')

@@ -99,7 +99,7 @@ export function watch(receive, voice) {
     if (voice?.header() || !push || typeof WebSocket === 'undefined') return poll()
     let current
     try {
-      const url = new URL('/api/stream?activity=2', location.href)
+      const url = new URL('/api/stream?activity=3', location.href)
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = current = new WebSocket(url)
     } catch {
@@ -140,7 +140,7 @@ export function watch(receive, voice) {
     const deadline = setTimeout(() => current.abort(), 3500)
     const cursor = voice?.header()
     try {
-      const response = await fetch(cursor ? '/api/flight?events=5&activity=2' : '/api/flight?events=4&activity=2', {
+      const response = await fetch(cursor ? '/api/flight?events=5&activity=3' : '/api/flight?events=4&activity=3', {
         headers: cursor ? { 'X-PeekPal-Voice': cursor } : {},
         cache: 'no-store',
         signal: current.signal,

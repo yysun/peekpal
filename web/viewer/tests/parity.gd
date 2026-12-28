@@ -74,7 +74,7 @@ func run():
 		var end = sites.snapshot().activity
 		assert(end.doing == "completed" and end.tools == 2 and end.usage == line.usage)
 		# Older relays reject the new words, so each waits for the header.
-		for status in [[], ["X-PeekPal-Status: 1"]]:
+		for status in [[], ["X-PeekPal-Status: 2"]]:
 			sites.completed(HTTPRequest.RESULT_SUCCESS,200,["X-PeekPal-Activity: 1"] + status,"null".to_utf8_buffer())
 			host.view.act.receive("turn.started",task)
 			sites.receive("turn.started",task)
