@@ -162,8 +162,18 @@ func momentum() -> void:
 		hold_angle(grip, 9 * fps, fps)
 		hold_angle(dive, 4 * fps, fps)
 		assert(view.flight_speed == 2.0 and view.star.lift >= controls.lowest(view.star, earth))
+		for i in fps / 2: view._process(1.0 / fps)
+		assert(view.streaks.visible and view.streaks.speed > 0.9)
+		# The camera can look sideways independently of the plane's dive angle.
+		var saved: Vector3 = view.eye.view
+		view.eye.view.x += PI / 2
+		view._process(0.0)
+		assert(not view.streaks.visible)
+		view.eye.view = saved
 		hold_angle(grip, fps, fps)
 		assert(absf(view.flight_speed - 1.53) < 0.02)
+		for i in fps / 2: view._process(1.0 / fps)
+		assert(not view.streaks.visible and view.wind.visible) # Still coasting.
 		var low: float = controls.lift
 		hold_angle(climb, 6 * fps, fps)
 		assert(controls.lift - low > 2.0 * usual and controls.lift <= controls.FARTHEST)
@@ -320,6 +330,74 @@ func formation() -> void:
 	assert(view.star == lead and story.fit == 1.0)
 	for plane in view.planes: assert(plane == lead or plane.place in view.PLACES)
 
+# Move the lead through real puffs in a drifting cloud. No device haptics in tests.
+func cloud_pass() -> void:
+	var view = phone.view
+	var plane = view.star
+	var body: Node3D = plane.body
+	var saved := body.transform
+	var clouds = view.clouds
+	var low: Node3D = view.earth.low_clouds
+	var puffs: Array[Transform3D] = view.earth.low_puffs
+	var original := low.transform
+	low.rotate_y(0.04)
+	var pulses := []
+	Engine.set_meta("peekpal_cloud_touch", func(): pulses.append(true))
+	var bus := AudioServer.get_bus_index(view.engine.bus)
+	assert(bus > 0 and view.music.bus != view.engine.bus and phone.voice.bus != view.engine.bus)
+	var middle := low.global_transform * puffs[2].orthonormalized()
+	assert(middle.origin.length() > view.earth.R)
+	var above := middle.translated_local(Vector3.UP * 20)
+	var dt := 1.0 / 60
+	# Just the tip of one wing enters the end puff.
+	for i in 2:
+		var edge := low.global_transform * puffs[4 if i == 0 else 0]
+		var sign_x := 1.0 if i == 0 else -1.0
+		body.global_transform = edge.orthonormalized().translated_local(Vector3(sign_x * (edge.basis.x.length() + 1.25), 0.12, 0.2))
+		clouds._process(dt)
+		assert(clouds.passes[plane].vapor[i].emitting and not clouds.passes[plane].vapor[1 - i].emitting)
+		assert(pulses.is_empty() and clouds.mist == 0.0 and clouds.sunlight == 0.0)
+	# A nearby aircraft can cross the center while the phone stays clear and quiet.
+	body.global_transform = above
+	var other = view.hire("claude")
+	other.visible = true
+	other.body.global_transform = middle
+	clouds._process(dt)
+	assert(clouds.passes[other].bump > 0.0 and clouds.passes[plane].bump == 0.0)
+	assert(pulses.is_empty() and clouds.mist == 0.0 and AudioServer.is_bus_bypassing_effects(bus))
+	other.hide()
+	var course: Vector3 = view.earth.ahead(plane.s)
+	var slow := 0.0
+	for speed in [1.0, 2.0]:
+		view.flight_speed = speed
+		var peak := 0.0
+		for i in 90:
+			body.global_transform = middle
+			clouds._process(dt)
+			peak = maxf(peak, body.global_basis.x.cross(middle.basis.x).length() + body.global_position.distance_to(middle.origin))
+		assert(clouds.veil.visible and clouds.mist > 0.95 and clouds.passes[plane].bump == 0.0)
+		assert(not AudioServer.is_bus_bypassing_effects(bus) and clouds.filter.cutoff_hz < 500)
+		assert(view.earth.ahead(plane.s).is_equal_approx(course))
+		assert(pulses.size() == int(speed))
+		if speed == 1.0: slow = peak
+		else: assert(slow > 0.0 and peak > 1.7 * slow and clouds.passes[plane].vapor[0].lifetime > 0.8)
+		body.global_transform = above
+		clouds._process(dt)
+		assert(clouds.sunlight == 1.0 and clouds.veil.visible)
+		for i in 99: clouds._process(dt)
+		assert(clouds.sunlight == 0.0)
+		assert(not clouds.veil.visible and AudioServer.is_bus_bypassing_effects(bus))
+		assert(not clouds.passes[plane].vapor[0].emitting and not clouds.passes[plane].vapor[1].emitting)
+	plane.gust.start()
+	body.global_transform = middle
+	clouds._process(dt)
+	assert(clouds.passes[plane].bump == 0.0 and pulses.size() == 2)
+	plane.gust.clear()
+	body.transform = saved
+	low.transform = original
+	view.flight_speed = 1.0
+	Engine.remove_meta("peekpal_cloud_touch")
+
 func frame_rate() -> void:
 	assert(ProjectSettings.get_setting("application/run/max_fps") == 30)
 	assert(Engine.max_fps == 60)
@@ -351,6 +429,7 @@ func frame_rate() -> void:
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
+	cloud_pass()
 	await frame_rate()
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))

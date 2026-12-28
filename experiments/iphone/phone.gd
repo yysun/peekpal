@@ -76,6 +76,8 @@ func _ready() -> void:
 		if state != "watching" or not can_count: return
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
+	view.clouds.lead_entered.connect(func():
+		if Engine.has_meta("peekpal_cloud_touch"): Engine.get_meta("peekpal_cloud_touch").call())
 	add_child(view)
 	# A commit or short turn can arrive and finish between two frames.
 	view.act.happened.connect(func(_event, _data): quiet_time = 0.0)
@@ -557,6 +559,7 @@ func show_status(live: bool) -> void:
 
 func _process(dt: float) -> void:
 	flight_controls.step(self, dt)
+	view.clouds.enabled = not suspended and not panel.visible and candidate == ""
 	# Plane already tracks quiet flight, including tilt, new headlines and work.
 	# A pinch or a settings tap should wake rendering without resetting the camera.
 	quiet_time += dt

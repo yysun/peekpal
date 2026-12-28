@@ -26,6 +26,8 @@ var cooldown := 0.0
 var age := 0.0
 var duration := 0.0
 var gentle := false
+var descent := ""
+var edge_speed := 0.0
 
 func _init() -> void:
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -52,6 +54,7 @@ func burst(dt: float, mode: int, homing: bool, move: String, elapsed: float) -> 
 	if dt > 0.0:
 		cooldown = maxf(0.0, cooldown - dt)
 		var seconds := 0.0
+		var dive_move := ""
 		var starting_work := mode == Modes.WORK and previous in [Modes.IDLE, Modes.FLY]
 		if homing or (previous == Modes.SHOW and mode != Modes.SHOW) or (gentle and mode != Modes.WORK):
 			duration = 0.0
@@ -62,9 +65,12 @@ func burst(dt: float, mode: int, homing: bool, move: String, elapsed: float) -> 
 				seconds = BURSTS.work.seconds
 			elif BURSTS.descents.has(move):
 				var cue: Array = BURSTS.descents[move]
-				if elapsed >= cue[0] and elapsed - dt < cue[0]: seconds = cue[1]
+				if elapsed >= cue[0] and elapsed - dt < cue[0]:
+					seconds = cue[1]
+					dive_move = move
 		previous = mode
 		if seconds > 0.0:
+			descent = dive_move
 			gentle = starting_work
 			duration = seconds
 			age = 0.0
@@ -76,6 +82,10 @@ func burst(dt: float, mode: int, homing: bool, move: String, elapsed: float) -> 
 
 func update_wind(plane: Node3D, homing: bool, dive: float, fade: float, dt: float) -> void:
 	var pulse := burst(dt, plane.profile.current, homing, plane.stunt, plane.elapsed)
+	# Screen streaks only on the dive itself. The local airflow can outlast it.
+	var manual := smoothstep(0.42, 0.95, dive) * smoothstep(0.025, 0.105, -plane.nose)
+	var automatic := pulse if descent != "" and descent == plane.stunt else 0.0
+	edge_speed = maxf(manual, automatic) * fade
 	var diving := dive > 0.01
 	visible = maxf(plane.now.wind, dive) * fade > 0.01 if diving else pulse > 0.0001 and fade > 0.01
 	if not visible: return

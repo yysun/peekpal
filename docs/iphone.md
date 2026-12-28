@@ -34,7 +34,13 @@ Touch takes priority over tilt. Drag farther from your starting point for a stro
 
 Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. A tight bank costs a little speed. When you let go, the plane keeps its new heading and eases back to its usual height. Near high ground the planes rise by themselves to stay clear of it.
 
-The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. Airflow fades as the extra speed wears off. These controls affect only this phone. Music and stunts keep their timing.
+The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. In a fast dive, streaks race past the screen edges. They fade as you level out, while airflow around the wings continues until the extra speed wears off. The same edge streaks appear on selected stunt descents. These controls affect only this phone. Music and stunts keep their timing.
+
+**Fly through a cloud.** Watch for a bank at cruising height or dive toward a low cloud over water. Brush the edge with one wing to pull a curl of vapor from that tip. A direct pass rocks the wings and opens a gap that closes behind the plane. Dive faster for longer wisps and a stronger bump.
+
+Each plane reacts independently. When the plane you follow flies through a cloud, wisps sweep past the camera, the view briefly narrows and the propeller sounds muffled. Supported iPhones give a soft tap. Fly through the thick part and warm sunlight breaks through as you emerge. Speech and music stay clear.
+
+You keep your heading and control. A stunt, tumble or failed command’s crosswind takes priority over the bump and tap.
 
 The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
 

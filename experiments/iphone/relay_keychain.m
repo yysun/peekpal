@@ -126,9 +126,20 @@ static void metadata(bool add, const char *name, GDExtensionCallableCustomCall h
     FN(VariantDestroy, variant_destroy)(&result);
 }
 
+static void cloud_touch(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
+#if TARGET_OS_IOS
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIImpactFeedbackGenerator *pulse = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleSoft];
+        [pulse impactOccurredWithIntensity:0.35];
+    });
+#endif
+    error->error = GDEXTENSION_CALL_OK;
+}
+
 static void register_callbacks(bool add) {
     metadata(add, "peekpal_sites_keychain", call);
     metadata(add, "peekpal_gravity_frame", gravity_frame);
+    metadata(add, "peekpal_cloud_touch", cloud_touch);
 }
 
 static void start(void *unused, GDExtensionInitializationLevel level) {

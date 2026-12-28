@@ -200,31 +200,36 @@ func low_bank(dir: Vector3, wind: RandomNumberGenerator) -> Vector3:
 		dir = Vector3(wind.randfn(), wind.randfn() * 0.8, wind.randfn()).normalized()
 	return dir
 
+const PUFFS := 7 # Five across the base and two on top. The same shapes drive contact and rendering.
+var low_puffs: Array[Transform3D] = [] # Keep the source poses. Headless MultiMesh reads return identity.
+
 func build_clouds() -> void:
 	add_child(clouds); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 1.5; ball.radial_segments = 10; ball.rings = 5; var m := paint(Color.WHITE); m.emission_enabled = true; m.emission = Color(0.36, 0.40, 0.48); ball.material = m; cloud_paint = m
 	add_child(low_clouds)
 	var upper: Array[Transform3D] = []
-	var lower: Array[Transform3D] = []
 	var dice := RandomNumberGenerator.new(); dice.seed = 11
 	var wind := RandomNumberGenerator.new(); wind.seed = 12
 	for i in 270:
 		var high := i < 240 and i % 4 == 0 # 60 high, 210 low
-		var spots := upper if high else lower
+		var spots := upper if high else low_puffs
 		var dir := Vector3(dice.randfn(), dice.randfn() * 0.8, dice.randfn()).normalized()
 		if not high: dir = low_bank(dir, wind)
 		var far := R + (dice.randf_range(58.0, 70.0) if high else dice.randf_range(5.5, 8.5))
 		var b := Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, dice.randf() * TAU)
 		var size := dice.randf_range(2.2, 5.4 if high else 4.5)
 		var cloud := Transform3D(b.scaled(Vector3.ONE * size), dir * far)
-		# Overlapping puffs form a wide base with a raised, off-centre crown.
-		for x in range(-2, 3):
-			var radius := 1.0 - absf(x) * 0.19
-			var at := Vector3(x * 0.86, 0, dice.randf_range(-0.48, 0.48))
-			spots.append(cloud.translated_local(at).scaled_local(Vector3.ONE * radius))
-		spots.append(cloud.translated_local(Vector3(-0.42, 0.65, 0.12)))
-		spots.append(cloud.translated_local(Vector3(0.68, 0.42, -0.25)).scaled_local(Vector3.ONE * 0.78))
+		add_cloud(spots, cloud, dice)
 	scatter(ball, upper, clouds)
-	scatter(ball, lower, low_clouds)
+	scatter(ball, low_puffs, low_clouds)
+
+func add_cloud(spots: Array[Transform3D], cloud: Transform3D, dice: RandomNumberGenerator) -> void:
+	# Overlapping puffs form a wide base with a raised, off-centre crown.
+	for x in range(-2, 3):
+		var radius := 1.0 - absf(x) * 0.19
+		var at := Vector3(x * 0.86, 0, dice.randf_range(-0.48, 0.48))
+		spots.append(cloud.translated_local(at).scaled_local(Vector3.ONE * radius))
+	spots.append(cloud.translated_local(Vector3(-0.42, 0.65, 0.12)))
+	spots.append(cloud.translated_local(Vector3(0.68, 0.42, -0.25)).scaled_local(Vector3.ONE * 0.78))
 
 # They thin out as the camera leaves, so nothing covers the globe from space.
 func thin_clouds(away: float) -> void:
