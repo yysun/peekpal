@@ -4,6 +4,7 @@
 
 ### Changed
 
+- The Plane browser viewer and native iPhone app now target 60 FPS during activity and 30 FPS after 30 quiet seconds. The desktop viewer stays at 30 FPS.
 - The Plane browser viewer shows country names on the terrain and marks nearby cities. City labels stay upright as you turn the camera.
 - In the Plane browser viewer, clouds and aircraft cast shadows across land and water. Sunlight glints on the sea, and the edges of the wings and fuselage catch the light as planes bank.
 

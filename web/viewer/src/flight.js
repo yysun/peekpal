@@ -4,6 +4,7 @@ import * as T from 'three'
 import { headlines, signs, speaker } from './sky.js'
 import { effects } from './effects.js'
 import { layout } from './layout.js'
+import { frameRate } from './frame-rate.js'
 import { world } from './world.js'
 import { aircraft, balloon } from './models.js'
 import { maneuver, shuffle } from './motion.js'
@@ -161,11 +162,20 @@ function start() {
   addEventListener('resize', resize)
   resize()
 
+  const rate = frameRate(performance.now())
+  const wake = () => rate.wake(performance.now())
+  document.addEventListener('pointerdown', wake)
+  document.addEventListener('keydown', wake)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) wake()
+  })
+
   let shown = ''
   function showStory(story) {
     const key = JSON.stringify(story ?? null)
     if (key === shown) return
     shown = key
+    if (story) wake()
     const names = story?.points.map((point) => point.name) ?? []
     const text = story?.text ?? ''
     banner.classList.toggle('story', !!story)
@@ -219,6 +229,7 @@ function start() {
       if (event.badge !== 'LIVE') commit.group.visible = false
       const crew = event.crew ?? []
       const cues = event.cues ?? []
+      if (event.commit || cues.length) wake()
       if (cues.some((row) => ['turn.started', 'user.followup'].includes(row[2]))) sound.cue('message')
       if (event.fresh || !event.crew)
         for (const plane of planes) {
@@ -357,6 +368,7 @@ function start() {
   const changeZoom = (ratio) => (zoom = T.MathUtils.clamp(zoom * ratio, 0.58, 2.45))
   canvas.onwheel = (e) => {
     e.preventDefault()
+    wake()
     changeZoom(Math.exp(e.deltaY * 0.001))
   }
   canvas.onpointerdown = (e) => {
@@ -410,11 +422,13 @@ function start() {
     el = 0,
     range = 1
   function frame(now) {
+    requestAnimationFrame(frame)
+    // Repeated relay snapshots and automatic demo steps are not user input.
+    if (!rate.due(now, (HOSTED && busy) || remaining || airshow > 0 || fingers.size)) return
     const delta = T.MathUtils.clamp((now - last) / 1000, 0, 0.06)
     last = now
     const dt = paused || dialog.open ? 0 : delta
     strip.frame(HOSTED ? now : t * 1000, HOSTED ? delta : dt)
-    requestAnimationFrame(frame)
     if (
       !dt &&
       !resized &&

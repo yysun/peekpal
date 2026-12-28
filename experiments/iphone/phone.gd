@@ -58,12 +58,14 @@ var route := Label.new()
 var acks: Array[String] = []
 var started := 0
 var frames := 0
+var quiet_time := 0.0
 var state := ""
 var project_name := "" # Only for the current authenticated connection.
 var voice := preload("res://common/streamed_sound.gd").new()
 var check_mix_at := 0
 
 func _ready() -> void:
+	Engine.max_fps = 60
 	set_process(false)
 	add_child(voice)
 	add_child(replay)
@@ -76,6 +78,8 @@ func _ready() -> void:
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
 	add_child(view)
+	# A commit or short turn can arrive and finish between two frames.
+	view.act.happened.connect(func(_event, _data): quiet_time = 0.0)
 	wind.view = view
 	add_child(wind)
 	view.eye.set_process_unhandled_input(false) # Native phone touches own orbit and pinch.
@@ -440,6 +444,7 @@ func _notification(what: int) -> void:
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		suspended = false
+		quiet_time = 0.0
 		if is_node_ready(): arrange()
 		retry = 0
 
@@ -528,6 +533,7 @@ func footer() -> void:
 	pass
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag: quiet_time = 0.0
 	if panel.visible: return
 	if e is InputEventScreenDrag: flight_controls.drag(e, view)
 	elif e is InputEventScreenTouch and not e.pressed:
@@ -554,6 +560,12 @@ func show_status(live: bool) -> void:
 
 func _process(dt: float) -> void:
 	flight_controls.step(self, dt)
+	# Plane already tracks quiet flight, including tilt, new headlines and work.
+	# A pinch or a settings tap should wake rendering without resetting the camera.
+	quiet_time += dt
+	var resting: bool = view.idle >= view.LINGER and quiet_time >= view.LINGER and not view.airshow
+	var fps := 30 if resting else 60
+	if Engine.max_fps != fps: Engine.max_fps = fps
 	tilt.visible = flight_controls.fingers.is_empty() and view.star.stick != Vector2.ZERO
 	if tilt.visible: tilt.rotation = view.star.stick.x * flight_controls.TILT_FULL
 	voice.play_on()

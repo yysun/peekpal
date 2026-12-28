@@ -12,6 +12,8 @@ A six-step demo loops every 48 seconds over the Mediterranean. Blue planes repre
 
 Country names follow the terrain. White dots mark cities, with up to seven nearby names shown where they fit. The lower left shows the city nearest the flight. The map and names come from the same local data as the desktop viewer.
 
+Plane draws up to 60 frames per second during work, questions, airshows and manual controls. After 30 quiet seconds it drops to 30 FPS. A new headline or a tap brings it back up. An unattended demo also settles to 30 FPS while the sample flight keeps playing.
+
 Both the offline and live viewers reframe the planes when the window changes size or the phone rotates. Short landscape screens place the activity beside the status badge. The map coordinates and mouse hint appear when there is room beside the flight controls.
 
 | Control | Action |

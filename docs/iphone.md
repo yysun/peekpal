@@ -32,6 +32,8 @@ Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you
 
 The plane flies slowly when nothing is running and faster while an agent works. Banking by tilt keeps that speed. Steering by drag raises the idle speed for about 30 seconds. With either control, a climb slows the plane and a dive speeds it up. In a dive, wind streaks past, the wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
 
+The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
+
 The buttons are icons:
 
 | Button | What it does |

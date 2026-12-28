@@ -227,9 +227,38 @@ func formation() -> void:
 	assert(view.star == lead and story.fit == 1.0)
 	for plane in view.planes: assert(plane == lead or plane.place in view.PLACES)
 
+func frame_rate() -> void:
+	assert(ProjectSettings.get_setting("application/run/max_fps") == 30)
+	assert(Engine.max_fps == 60)
+	var view = phone.view
+	view.awake = 1.0
+	phone.quiet_time = 30.0
+	view.idle = 29.0
+	await frames()
+	assert(Engine.max_fps == 60)
+	view.idle = 30.0
+	await frames()
+	assert(Engine.max_fps == 30)
+	var drag := InputEventScreenDrag.new()
+	root.push_input(drag, true)
+	await frames()
+	assert(Engine.max_fps == 60 and view.idle >= 30.0)
+	phone.quiet_time = 30.0
+	await frames()
+	assert(Engine.max_fps == 30)
+	view.act.receive("turn.started", {"app":"codex", "turn":"1"})
+	await frames(2)
+	assert(Engine.max_fps == 60)
+	await frames(6)
+	phone.quiet_time = 30.0
+	await frames()
+	assert(Engine.max_fps == 60)
+	phone.clear_activity()
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
+	await frame_rate()
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
