@@ -109,7 +109,7 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 test('the live viewer identifies each track by the MP3 bytes served by the relay', () => {
   const root = new URL('../../relay/public/', import.meta.url)
   const html = readFileSync(new URL('plane.html', root), 'utf8')
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 21; i++) {
     assert.ok(html.includes(hash(readFileSync(new URL('music/' + i + '.mp3', root)))), 'track ' + i)
   }
 })
@@ -193,8 +193,9 @@ test('updating music preserves the live Voice choice and the current speech curs
 
 test('synth fades compensate for shared parts and stay continuous on interruption', async (t) => {
   const { button, sources, ctx } = environment(t)
-  t.mock.method(Math, 'random', () => 0.34) // Shuffle Retro Synth to the front.
-  const score = Array.from({ length: 15 }, (_, i) => ({ title: String(i), gain: 0.75 }))
+  // Swap Retro Synth into slot zero, then leave it there.
+  t.mock.method(Math, 'random', () => 0.99).mock.mockImplementationOnce(() => 0, 4)
+  const score = Array.from({ length: 21 }, (_, i) => ({ title: String(i), gain: 0.75 }))
   const music = soundtrack(button, score, async () => new ArrayBuffer(0))
   const tick = () => new Promise((resolve) => setImmediate(resolve))
   const check = (index, power) => assert.ok(Math.abs(sources[index].node.gain.value - 0.75 * Math.sqrt(power)) < 1e-6)
@@ -220,42 +221,44 @@ test('synth fades compensate for shared parts and stay continuous on interruptio
   assert.ok(sources[0].stopped && sources[1].stopped)
 })
 
-test('music fetches on tap and crosses between idle, work and airshow in the same set', async (t) => {
-  const { button, sources, ctx } = environment(t)
-  t.mock.method(Math, 'random', () => 0.21) // Start on Bossa Nova.
-  const gets = []
-  const original = globalThis.fetch
-  globalThis.fetch = async (path) => {
-    gets.push(path)
-    return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) }
-  }
-  t.after(() => (globalThis.fetch = original))
-  const music = soundtrack(
-    button,
-    Array.from({ length: 15 }, (_, i) => ({ title: String(i), gain: 0.75 })),
-    fetchTrack,
-  )
-  const tick = () => new Promise((resolve) => setImmediate(resolve))
-  music.follow(0, false)
-  assert.equal(gets.length, 0)
-  await button.onclick()
-  await tick()
-  const idle = Number(button.title)
-  assert.equal(idle, 12)
-  ctx.currentTime = 2
-  music.follow(1, false)
-  await tick()
-  assert.equal(Number(button.title), idle + 1)
-  ctx.currentTime = 4
-  music.follow(1, true)
-  await tick()
-  assert.equal(Number(button.title), idle + 2)
-  ctx.currentTime = 6
-  music.follow(2, false)
-  assert.deepEqual(gets, ['/music/12', '/music/13', '/music/14'])
-  assert.equal(sources[2].node.gain.value, 0.75)
-  assert.ok(sources[0].stopped)
-  document.hidden = true
-  document.dispatchEvent(new Event('visibilitychange'))
-  assert.ok(sources.every((s) => s.stopped))
-})
+for (const [genre, first] of [['Bossa Nova', 12], ['Impressionist Piano', 15], ['Lo-Fi Hip-Hop', 18]]) {
+  test(`${genre} fetches on tap and crosses between idle, work and airshow`, async (t) => {
+    const { button, sources, ctx } = environment(t)
+    t.mock.method(Math, 'random', () => 0.99).mock.mockImplementationOnce(() => 0, 6 - first / 3)
+    const gets = []
+    const original = globalThis.fetch
+    globalThis.fetch = async (path) => {
+      gets.push(path)
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) }
+    }
+    t.after(() => (globalThis.fetch = original))
+    const music = soundtrack(
+      button,
+      Array.from({ length: 21 }, (_, i) => ({ title: String(i), gain: 0.75 })),
+      fetchTrack,
+    )
+    const tick = () => new Promise((resolve) => setImmediate(resolve))
+    music.follow(0, false)
+    assert.equal(gets.length, 0)
+    await button.onclick()
+    await tick()
+    const idle = Number(button.title)
+    assert.equal(idle, first)
+    ctx.currentTime = 2
+    music.follow(1, false)
+    await tick()
+    assert.equal(Number(button.title), idle + 1)
+    ctx.currentTime = 4
+    music.follow(1, true)
+    await tick()
+    assert.equal(Number(button.title), idle + 2)
+    ctx.currentTime = 6
+    music.follow(2, false)
+    assert.deepEqual(gets, [first, first + 1, first + 2].map(i => '/music/' + i))
+    assert.equal(sources[2].node.gain.value, 0.75)
+    assert.ok(sources[0].stopped)
+    document.hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    assert.ok(sources.every((s) => s.stopped))
+  })
+}

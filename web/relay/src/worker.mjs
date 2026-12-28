@@ -5,7 +5,7 @@ import { forPage, lifetime, packet } from './schema.mjs'
 // voice window can use the extra room (24 kHz, mono 16-bit, base64).
 const eventLimit = 65536
 export const maxUpload = eventLimit + 5 * 32000
-export const trackPath = /^\/music\/([0-9]|1[0-4])$/
+export const trackPath = /^\/music\/([0-9]|1[0-9]|20)$/
 export const installTypes = {
   '/manifest.webmanifest': 'application/manifest+json',
   '/plane-180.png': 'image/png',

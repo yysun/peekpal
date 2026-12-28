@@ -39,8 +39,10 @@ test('Sites packages the live install files behind the same gateway as the viewe
     assert.equal(image.headers.get('cache-control'), 'private, no-store')
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync(join(cwd, 'public', icon)))
   }
-  const finale = await get('/music/14')
-  assert.equal(finale.headers.get('content-type'), 'audio/mpeg')
-  assert.deepEqual(Buffer.from(await finale.arrayBuffer()), readFileSync(join(cwd, 'public/music/14.mp3')))
-  for (const path of ['/sw.js', '/plane.html', '/plane-200.png', '/music/15']) assert.equal((await get(path)).status, 404)
+  for (const index of [14, 15, 16, 17, 18, 19, 20]) {
+    const track = await get('/music/' + index)
+    assert.equal(track.headers.get('content-type'), 'audio/mpeg')
+    assert.deepEqual(Buffer.from(await track.arrayBuffer()), readFileSync(join(cwd, 'public/music/' + index + '.mp3')))
+  }
+  for (const path of ['/sw.js', '/plane.html', '/plane-200.png', '/music/21']) assert.equal((await get(path)).status, 404)
 })

@@ -11,9 +11,10 @@ func run() -> void:
 	while not panel.visible or not scene.client.up: await process_frame
 	var titles := ["Reverie", "Momentum", "Crescendo", "Side Street", "Night Express", "Fly By",
 		"Moonrise", "Orbit", "Supernova", "Open Sky", "Sunward", "Updraft",
-		"Café Brasileiro", "Copacabana", "Voo Livre"]
+		"Café Brasileiro", "Copacabana", "Voo Livre",
+		"Reflected Light", "Waterlines", "Swifts", "Night Shift", "Open Tabs", "Overpass"]
 	for index in titles.size():
-		var genre: String = ["Orchestral", "Jazz", "Synth", "Ambient", "Bossa Nova"][index / 3]
+		var genre: String = ["Orchestral", "Jazz", "Synth", "Ambient", "Bossa Nova", "Impressionist Piano", "Lo-Fi Hip-Hop"][index / 3]
 		if scene.music.track_caption(index) != "♪ %s  ·  %s" % [genre, titles[index]]: return quit(37)
 	scene.footer()
 	await process_frame
