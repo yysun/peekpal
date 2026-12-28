@@ -383,14 +383,15 @@ func manual_moves(host) -> bool:
 	other.cooldown = 10.0
 	click_at(wing)
 	var seen := []
-	var total: int = scene.show_moves.DURATION.size()
+	# All but the two that tell what happened in a turn.
+	var total: int = scene.show_moves.DURATION.size() - scene.show_moves.SIGNALS.size()
 	for i in total:
 		scene._process(0.01)
 		var move: String = plane.stunt
 		# Two active turns raise the music without starting the show.
 		if scene.airshow or scene.music.target != scene.music.AIRSHOW: return false
 		print("Manual ", i, " ", move)
-		if not scene.show_moves.DURATION.has(move) or seen.has(move): return false
+		if not scene.show_moves.DURATION.has(move) or move in scene.show_moves.SIGNALS or seen.has(move): return false
 		seen.append(move)
 		if i == 0:
 			var labels = plane.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
@@ -427,7 +428,7 @@ func manual_moves(host) -> bool:
 		for frame in 60:
 			scene._process(0.1)
 			if plane.stunt == "": break
-	if plane.combo != 0 or scene.show_moves.remaining.size() != total - 3: return false
+	if plane.combo != 0 or scene.show_moves.remaining.size() != scene.show_moves.DURATION.size() - 3: return false
 	# A command milestone goes between two moves without ending the chain.
 	plane.requested = true
 	scene._process(0.01)
@@ -445,6 +446,7 @@ func manual_moves(host) -> bool:
 	# Two active turns can select Airshow music, but only Q boosts the flight.
 	if not is_equal_approx(plane.speed, 6.2) or absf(scene.eye.fov - 66.0) > 0.01: return false
 	if scene.wind.visible: return false # Steady work.
+	total = scene.show_moves.DURATION.size() # The airshow has them all.
 	var queue := InputEventKey.new()
 	queue.keycode = KEY_Q
 	queue.pressed = true

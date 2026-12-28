@@ -460,7 +460,7 @@ function start() {
     } else if (ready) {
       airshow -= dt
       if (airshow <= 0) {
-        const name = deck.draw()
+        const name = deck.draw(0, true)
         for (const id of state.slots) planes[id].motion.group(name, id === state.slots[0])
         remaining--
         airshow = STUNTS.gap

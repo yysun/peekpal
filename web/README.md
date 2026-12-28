@@ -120,7 +120,7 @@ The wing trails show how a task stands, in the [same colors as on the Mac](../do
 
 Idle flight moves at 15% of working speed. When work starts, the propeller spins faster, the view widens by 2° and four faint streaks pass the nose for 0.8 seconds. Tap **Airshow** for 1.5 times working speed, longer and brighter trails, stronger wind and engine sounds, and a 5° wider view than idle. The formation accelerates over 1.5 seconds and eases back over two seconds. Airflow appears for 1.2 seconds at launch and briefly on selected descents in loops, spiral dives and hammerheads. Automatic bursts start at least eight seconds apart. Stunts keep their original timing. The sample demo uses the same effects for its formation roll.
 
-Tap a plane for a stunt. Tap again while it flies to queue another. On the third in a chain, up to two nearby free planes join in. Airshow runs the full 32-move deck. The hosted build samples Godot’s own flight paths at 60 Hz. Shuffle order, wind direction and rendering timing are local to each viewer.
+Tap a plane for a random stunt, never the barrel roll or loop that mark a command and a finished task. Tap again while it flies to queue another. On the third in a chain, up to two nearby free planes join in. Airshow runs all 32 moves. The hosted build samples Godot’s own flight paths at 60 Hz. Shuffle order, wind direction and rendering timing are local to each viewer.
 
 ### Privacy and authorization
 

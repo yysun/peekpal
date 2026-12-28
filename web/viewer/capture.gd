@@ -35,7 +35,7 @@ func _initialize() -> void:
 	file.store_string(JSON.stringify({"audio":{"motor":Marshalls.raw_to_base64(EngineSound.make_loop(false).data),
 		"wind":Marshalls.raw_to_base64(EngineSound.make_loop(true).data),"rate":EngineSound.RATE,"levels":Cues.LEVEL,"gaps":Cues.GAP},
 		"tracks":tracks,"rate":RATE,"cooldown":Stunts.COOLDOWN,
-		"gap":Stunts.SHOW_GAP,"twists":Stunts.TWISTS,"finishes":Stunts.FINISHES,
+		"gap":Stunts.SHOW_GAP,"signals":Stunts.SIGNALS,"twists":Stunts.TWISTS,"finishes":Stunts.FINISHES,
 		"delay":Wind.WIND_START,"warning":Wind.WARNING_LEAD,"gust":Wind.DURATION}))
 	file.close()
 	gust.free()

@@ -195,8 +195,12 @@ test('the hosted build uses native pose tracks, cooldown, loop priority and gust
   const data = capture(),
     deck = shuffle(data)
   assert.equal(deck.reset(), 32)
-  const moves = new Set(Array.from({ length: 32 }, () => deck.draw()))
+  const moves = new Set(Array.from({ length: 32 }, () => deck.draw(0, true)))
   assert.equal(moves.size, 32)
+  // A tap never plays a move that tells what happened in a turn.
+  const tapped = new Set(Array.from({ length: 30 }, () => deck.draw(1)))
+  assert.equal(tapped.size, 30)
+  assert.ok(!tapped.has('barrel') && !tapped.has('loop'))
   for (const name of [...moves, 'waggle', 'wind']) assert.ok(data.tracks[name].every(Number.isFinite))
   assert.deepEqual(poseAt(data, 'barrel', 1.25), [0, 1.3, -0.8, 0, 0, -3.1416])
   assert.deepEqual(poseAt(data, 'loop', 1.7), [0, 3.9, -1.6, 3.1416, 0, 0])

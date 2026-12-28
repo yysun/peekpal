@@ -19,9 +19,11 @@ export function shuffle(data) {
       remaining = []
       return moves.length
     },
-    draw(chain = 0) {
-      if (!remaining.length) remaining = [...moves]
-      const candidates = remaining.filter((key) => key !== last || remaining.length === 1)
+    // Some moves tell what happened in a turn, so only an airshow plays them for fun.
+    draw(chain = 0, show = false) {
+      const fits = (key) => key !== last && (show || !data.signals.includes(key))
+      if (!remaining.some(fits)) remaining = [...moves]
+      const candidates = remaining.filter(fits)
       const group = chain === 2 ? data.twists : data.finishes
       const preferred = chain >= 2 ? candidates.filter((key) => group.includes(key)) : []
       const pool = preferred.length ? preferred : candidates

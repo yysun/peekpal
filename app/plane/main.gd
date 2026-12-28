@@ -364,7 +364,7 @@ func formation_stunt(d: float) -> void:
 		return
 	# A full show starts a fresh shuffle, even after a few solo tricks.
 	if queued_stunts == show_moves.DURATION.size(): show_moves.remaining.clear()
-	var move := show_moves.draw()
+	var move := show_moves.draw(0, airshow)
 	idle = 0.0
 	for p in planes:
 		if p.visible: p.start_manual(move)

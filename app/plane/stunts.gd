@@ -43,18 +43,20 @@ var last := ""
 const TWISTS := ["corkscrew", "side_loop", "four_point", "victory_roll", "hammerhead", "outside_loop", "spiral_dive", "tumble"]
 const FINISHES := ["clover", "heart", "figure_eight", "double_loop", "rolling_circle", "twisted_loop", "bow_tie"]
 
-func draw(chain := 0) -> String:
-	if remaining.is_empty():
+# These two tell what happened in a turn, so only an airshow plays them for fun.
+const SIGNALS := ["barrel", "loop"]
+
+func draw(chain := 0, show := false) -> String:
+	var fits := func(move: String) -> bool: return move != last and (show or not move in SIGNALS)
+	if not remaining.any(fits):
 		remaining = DURATION.keys()
 		remaining.shuffle()
-		if remaining.back() == last: remaining.push_front(remaining.pop_back())
+	var pool := remaining.filter(fits)
 	if chain >= 2:
-		var choices := TWISTS if chain == 2 else FINISHES
-		for i in range(remaining.size() - 1, -1, -1):
-			if remaining[i] in choices and remaining[i] != last:
-				last = remaining.pop_at(i)
-				return last
-	last = remaining.pop_back()
+		var fancy := pool.filter(func(move): return move in (TWISTS if chain == 2 else FINISHES))
+		if not fancy.is_empty(): pool = fancy
+	last = pool.back()
+	remaining.erase(last)
 	return last
 
 # Local offsets only. All paths ease back to the same position and attitude.
