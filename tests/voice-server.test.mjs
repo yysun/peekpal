@@ -157,3 +157,41 @@ test('a line is split where the voice may pause', { skip }, () => {
   assert.deepEqual(JSON.parse(run.stdout), [['All 39 tests pass,', 'and the settings page now fits.'], ['Yes, it works.', 'Version 1.2.3 is out:', 'done'],
     ['好，Codex 发现了一个 API 问题，', '正在修改 host 文件。'], ['Ok'], []])
 })
+
+test('Kokoro gets every number and word of an English line', { skip }, () => {
+  const known = { scan: 'SCAN', of: 'OF', label: 'LABEl', work: 'WˈORk', tree: 'TRˈEi', "i'll": 'ILL', restore: 'RESTOɹ', test: 'TESt', box: 'BOks', retry: 'RETRi',
+    stop: 'STOp', minus: 'MINUS', point: 'POINT', percent: 'PERCENT', git: 'GIt', hub: 'HUb', g: 'G', p: 'P', x: 'X' }
+  for (const word of 'zero one two three four five eight eighteen twenty forty fifty hundred thousand first'.split(' ')) known[word] = word.toUpperCase()
+  const says = {
+    'Scan 18 of 20 labels.': 'SCAN EIGHTEEN OF TWENTY LABElz.',
+    'I’ll test, 2,048': 'ILL TESt,TWO THOUSAND FORTY EIGHT',
+    '0.35 1.2.3 -5 50% 21st 404': 'ZERO POINT THREE FIVE ONE POINT TWO POINT THREE MINUS FIVE FIFTY PERCENT TWENTY FIRST FOUR HUNDRED FOUR',
+    'restored tested boxes retries stopped testing': 'RESTOɹd TEStᵻd BOksᵻz RETRiz STOpt TEStɪŋ',
+    'worktrees GitHub GPX': 'WˈORkTRˌEiz GItHUb G P X',
+    '🎉': '',
+  }
+  const run = spawnSync('python3', ['-c', load + 'known, lines = json.loads(sys.argv[1]); print(json.dumps([v.english(t, known) for t in lines]))', JSON.stringify([known, Object.keys(says)])], { encoding: 'utf8' })
+  assert.equal(run.stderr, '')
+  assert.deepEqual(JSON.parse(run.stdout), Object.values(says))
+})
+
+test('Kokoro gets numbers in Chinese, and English words it has, in a Chinese line', { skip }, () => {
+  const lines = ['修复了 2 个问题，404 错误，进度 50%', '共 110 项，10010 行，1.5 秒', '更新 labels 和 GPX，I’ll 看 worktree', 'No Chinese 18']
+  const run = spawnSync('python3', ['-c', load + 'known = dict.fromkeys(["label", "g", "p", "x", "i\'ll", "work", "tree"], "a"); print(json.dumps([v.mandarin(t, known) for t in json.loads(sys.argv[1])]))', JSON.stringify(lines)], { encoding: 'utf8' })
+  assert.deepEqual(JSON.parse(run.stdout), ['修复了 两 个问题，四百零四 错误，进度 百分之五十', '共 一百一十 项，一万零一十 行，一点五 秒', '更新 label 和 g p x，i\'ll 看 work tree', 'No Chinese 18'])
+})
+
+test('a Qwen line gets time for its text, and no more', { skip }, () => {
+  const lines = ['Crash reproduced with empty GPX file', 'Log shows 9 model replied but only 3 headlines', '三个路线已同步']
+  const run = spawnSync('python3', ['-c', load + `
+class Model:
+    def generate_custom_voice(self, max_tokens, **_): asked.append(max_tokens); return []
+asked, qwen = [], object.__new__(v.Qwen); qwen.model, qwen.speakers = Model(), {}
+sys.modules["numpy"] = type(sys)("numpy") # Not used without sound.
+for text in json.loads(sys.argv[1]): list(qwen.speak(text, "en", ""))
+print(json.dumps(asked))`, JSON.stringify(lines)], { encoding: 'utf8' })
+  assert.equal(run.stderr, '')
+  const seconds = JSON.parse(run.stdout).map(tokens => tokens / 12.5)
+  // The longest usual takes were 5.8 and 7.3 seconds. A runaway one had passed 12.
+  assert(seconds[0] > 6.5 && seconds[0] < 9 && seconds[1] > 8 && seconds[1] < 12 && seconds[2] > 4 && seconds[2] < 8, seconds.join(' '))
+})

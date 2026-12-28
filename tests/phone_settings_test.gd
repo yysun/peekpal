@@ -13,7 +13,7 @@ func _initialize() -> void:
 	root.content_scale_size = Vector2i(2596, 1200)
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	run.call_deferred()
-	create_timer(40.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
+	create_timer(90.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
 
 func frames(count := 3) -> void:
 	for i in count: await process_frame
@@ -492,6 +492,198 @@ func frame_rate() -> void:
 	assert(Engine.max_fps == 60)
 	phone.clear_activity()
 
+# Fly home is automatic: the button turns it on and off, tilt does nothing, and stunts still play.
+func home_flight() -> void:
+	var view = phone.view
+	var controls = phone.flight_controls
+	var sky := Vector2(440, 280)
+	var level := Vector3(0, -1, -1).normalized() * 9.81
+	var leaning := (level.normalized() + Vector3.RIGHT * 0.5).normalized() * 9.81
+	controls.gravity_frame = ""
+	phone.go_offline()
+	# Paired without a city, the faint house says what is missing.
+	phone.show_buttons()
+	await frames()
+	assert(phone.go_home.disabled and phone.view.foot.text == "Offline · Pick a home city on the Mac, then connect")
+	view.city.given = ["Montreal", 45.5, -73.6]
+	view.city.reset()
+	phone.remote.message = "Cannot reach relay · Looking for Mac"
+	await frames()
+	assert(view.foot.text == phone.remote.message)
+	# Tap the house while the phone already leans, and keep leaning.
+	controls.cancel()
+	hold_angle(level.normalized(), 60, 60)
+	hold_angle(leaning.normalized(), 5, 60)
+	assert(controls.stick.x > 0.5)
+	await press(phone.go_home)
+	assert(view.homing and view.star.stick == Vector2.ZERO and not phone.tilt.visible)
+	assert(view.foot.text.begins_with("Offline · ") and view.foot.text.contains("Flying home to Montreal"))
+	for i in 400:
+		view._process(0.02)
+		if view.flight == view.Flight.HOME and view.star.stunt == "": break
+	assert(view.flight == view.Flight.HOME and view.star.stunt == "")
+	# A tapped plane does its stunt on the way.
+	await tap(view.eye.unproject_position(view.star.global_position))
+	view._process(0.02)
+	assert(view.star.stunt != "" and view.homing)
+	for i in 400:
+		if view.star.stunt == "": break
+		view._process(0.02)
+	assert(view.star.stunt == "" and view.homing)
+	# So does the whole formation in the airshow, which the Mac starts with Q.
+	phone.show_buttons()
+	await frames()
+	await press(phone.show_button)
+	view._process(0.02)
+	assert(view.airshow and view.star.stunt != "" and view.homing)
+	for i in 3000:
+		if view.lap > 0.0: break
+		view._process(0.02)
+	assert(view.lap > 0.0 and view.airshow and view.homing)
+	# The button turns it off. The held angle becomes neutral, so the plane does not swerve.
+	phone.show_buttons()
+	await frames()
+	await press(phone.go_home)
+	assert(not view.homing and view.airshow)
+	hold_angle(leaning.normalized(), 60, 60)
+	assert(controls.stick == Vector2.ZERO)
+	hold_angle(level.normalized(), 5, 60)
+	assert(controls.stick.x < -0.5)
+	view.toggle_airshow()
+	# A sideways drag takes over by hand. Up and down does not.
+	view.fly_home()
+	await drag(sky, sky + Vector2.UP * 200)
+	assert(view.homing)
+	finger(sky + Vector2.UP * 200, false)
+	await drag(sky, sky + Vector2.RIGHT * 200)
+	assert(not view.homing)
+	finger(sky + Vector2.RIGHT * 200, false)
+	Input.set_gravity(Vector3.ZERO)
+	view.city.given = []
+	view.city.reset()
+	phone.remote.message = ""
+	await frames()
+
+func fly(seconds: float, until := Callable()) -> float:
+	var t := 0.0
+	while t < seconds and not (until.is_valid() and until.call()):
+		phone._process(0.05)
+		phone.view.act._process(0.05)
+		phone.view._process(0.05)
+		t += 0.05
+	return t
+
+# Left alone, the phone visits home and flies on, again and again, and never shows the whole Earth by itself.
+func autopilot() -> void:
+	var view = phone.view
+	var heard := []
+	var listen := func(kind): heard.append(kind)
+	view.heard.connect(listen)
+	var level := Vector3(0, -1, -1).normalized()
+	phone.flight_controls.gravity_frame = ""
+	Input.set_gravity(level * 9.81)
+	phone.flight_controls.cancel()
+	var home := func(): return view.homing
+	var free := func(): return not view.homing
+	var fresh := func():
+		view.idle = 0.0
+		phone.quiet_time = 0.0
+		phone.free_time = 0.0
+	# Without a city nothing happens.
+	fresh.call()
+	fly(40.0, home)
+	assert(not view.homing and view.idle > 35.0 and view.rest == 0.0 and view.away < 0.02 and view.earth.city == Vector3.ZERO)
+	view.city.given = ["Montreal", 45.5, -73.6]
+	view.city.reset()
+	fresh.call()
+	var waited := fly(60.0, home)
+	assert(absf(waited - 30.0) < 1.0 and view.auto and view.star.stunt == "")
+	assert(fly(120.0, func(): return view.lap > 0.0 or not view.homing) < 120.0 and view.auto)
+	assert(Engine.max_fps == 30 and view.away < 0.02 and view.music.target == view.music.IDLE)
+	assert(absf(fly(60.0, free) - 30.0) < 1.0)
+	# Free for as long again, then the next visit. The frame rate stays low all along.
+	assert(Engine.max_fps == 30)
+	assert(absf(fly(60.0, home) - 30.0) < 1.0 and view.auto)
+	assert(heard.is_empty())
+	# A stunt and the airshow play on the way.
+	fly(1.0)
+	view.star.requested = true
+	fly(0.2)
+	assert(view.star.stunt != "" and view.auto)
+	fly(12.0, func(): return view.star.stunt == "")
+	view.toggle_airshow()
+	fly(0.2)
+	assert(view.star.stunt != "" and view.auto)
+	view.toggle_airshow()
+	# Tilt takes over at once, unlike on a tapped trip.
+	fly(2.0)
+	Input.set_gravity((level + Vector3.RIGHT * 0.5).normalized() * 9.81)
+	fly(0.1)
+	assert(not view.homing and phone.flight_controls.stick.x > 0.5)
+	fly(40.0, home)
+	assert(not view.homing) # Still steering.
+	Input.set_gravity(level * 9.81)
+	# So do the button and new work.
+	fresh.call()
+	assert(fly(60.0, home) < 60.0)
+	phone.show_buttons()
+	await frames()
+	await press(phone.go_home)
+	assert(not view.homing and not view.auto)
+	fresh.call()
+	assert(fly(60.0, home) < 60.0)
+	view.act.receive("turn.started", {"app":"claude", "turn":"9"})
+	fly(1.0, free)
+	assert(not view.homing)
+	fly(40.0, home)
+	assert(not view.homing)
+	phone.clear_activity()
+	fly(5.0)
+	# Pinched out to the whole Earth, the camera stays there.
+	view.eye.zoom(100.0)
+	fly(5.0)
+	assert(view.away > 0.9)
+	fresh.call()
+	assert(fly(60.0, home) < 60.0)
+	fly(3.0)
+	assert(view.away > 0.9 and view.homing)
+	view.eye.home()
+	# The switch ends an automatic trip and is remembered. The settings hold the next one back.
+	phone.open_settings()
+	await frames()
+	assert(panel.autopilot.text == "On" and view.auto)
+	for size in [Vector2i(1200, 2130), Vector2i(2596, 1200)]:
+		root.content_scale_size = size
+		await frames(6)
+		assert(root.get_visible_rect().encloses(panel.done.get_global_rect()) and root.get_visible_rect().encloses(panel.autopilot.get_global_rect()))
+	await press(panel.autopilot)
+	assert(panel.autopilot.text == "Off" and not view.homing)
+	await press(panel.done)
+	fresh.call()
+	fly(40.0, home)
+	assert(not view.homing and view.rest == 0.0)
+	phone.settings.own.erase("autopilot")
+	phone.restore_sound()
+	assert(not phone.settings.autopilot)
+	# The house works with the switch off, stays as long, and keeps its sounds.
+	heard.clear()
+	view.fly_home()
+	assert(fly(120.0, func(): return view.lap > 0.0) < 120.0 and not view.auto)
+	assert(heard == ["home", "arrive"])
+	assert(absf(fly(60.0, free) - 30.0) < 1.0)
+	phone.open_settings()
+	await frames()
+	await press(panel.autopilot)
+	fresh.call()
+	fly(40.0, home)
+	assert(phone.settings.autopilot and not view.homing)
+	await press(panel.done)
+	view.heard.disconnect(listen)
+	Input.set_gravity(Vector3.ZERO)
+	view.city.given = []
+	view.city.reset()
+	await frames()
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
@@ -575,6 +767,11 @@ func run() -> void:
 
 	panel.close()
 
+	await live()
+	await home_flight()
+	await autopilot()
+	phone.offline = false
+
 	# Disconnect stays offline, also after a pause of the app. Reconnect goes back to automatic.
 	await live()
 	phone.open_settings()
@@ -608,9 +805,11 @@ func run() -> void:
 	await frames()
 	assert(phone.token != "" and phone.state == "watching")
 	await press(panel.forget)
+	phone.settings.autopilot = false
 	phone.warning.get_ok_button().pressed.emit()
 	await frames()
 	assert(phone.token == "" and phone.state == "" and panel.link.text == "Not paired yet" and not panel.forget.visible)
+	assert(phone.settings.autopilot and panel.autopilot.text == "On")
 	for end in ["", ".flight", ".sound"]: assert(not FileAccess.file_exists(phone.cache + end))
 	assert(phone.settings.own.is_empty() and near(phone.settings.gain("music"), 0.4) and near(phone.voice.level, 0.4))
 	panel.close()

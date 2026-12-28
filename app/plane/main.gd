@@ -16,6 +16,7 @@ var flash := ColorRect.new()
 var city := preload("res://plane/city.gd").new()
 var cities := preload("res://plane/city_marks.gd").new()
 var idle := 0.0 # Seconds without work or a new story, live only.
+var globe := true # Whether a long idle shows the whole Earth. The phone stays behind the plane.
 var awake := 0.0
 var awake_to := 0.0
 # Slot identities survive a resize, including a handoff between leads.
@@ -189,7 +190,10 @@ enum Flight { FREE, WAITING, ROLLING, HOME }
 var flight := Flight.FREE
 var homing: bool:
 	get: return flight != Flight.FREE
+var auto := false # Nobody asked for this trip, so it goes quietly and gives way to anything.
 var lap := 0.0 # How far they have come around it.
+var stayed := 0.0 # Seconds since they arrived.
+var home_stay := 0.0 # How long they stay. 0 is once around.
 var facing := false # The camera looks towards home, unless it was already turned by hand.
 var greeted := false
 var arrival := 0.0 # How far the camera has come round to it.
@@ -328,16 +332,19 @@ func from_star(at: Vector2) -> Vector3:
 	return earth.frame(star.s).inverse() * (seen.origin + ray * far - star.position) / star.scale.x
 
 # There, or on again.
-func fly_home() -> void:
+func fly_home(by_itself := false) -> void:
+	var quietly := by_itself or auto
 	# Cancel the route immediately, but let any airborne stunt finish smoothly.
 	if homing: flight = Flight.FREE
-	elif airshow:
+	elif airshow or by_itself:
 		flight = Flight.HOME
 	else: flight = Flight.WAITING
-	if homing and pops == live: heard.emit("home")
+	auto = by_itself and homing
+	if homing and pops == live and not auto: heard.emit("home")
 	lap = 0.0
+	stayed = 0.0
 	home_warning = 0.0
-	idle = 0.0
+	if not quietly: idle = 0.0 # Nobody touched anything on an automatic trip.
 
 func formation_ready() -> bool:
 	for p in planes:
@@ -380,6 +387,7 @@ func switch_view(back: bool) -> void:
 	set_photo(false)
 	live.take_back()
 	flight = Flight.FREE
+	auto = false
 	airshow = false
 	show_wait = 0.0
 	queued_stunts = 0
@@ -573,7 +581,7 @@ func react(event: String, d: Dictionary) -> void:
 # Close behind the plane, turning a little later than it does. Resting, it draws back until the whole Earth is in view.
 func film(d: float) -> void:
 	if eye.homed: eye.homed = false; idle = 0.0; rest = 0.0
-	pick(); glide += d; rest = move_toward(rest, 1.0 if idle > float(arg("linger", str(LINGER))) else 0.0, d * (0.16 if idle > 0.0 else 0.45))
+	pick(); glide += d; rest = move_toward(rest, 1.0 if lingering() else 0.0, d * (0.16 if idle > 0.0 else 0.45))
 	# Ease the whole camera frame along the route. Keep moving forward through the handoff.
 	var target := Vector3(star.off.x, star.off.y, star.s)
 	if glide < 2.5 and d > 0.0:
@@ -658,12 +666,15 @@ func in_front() -> Array[Rect2]:
 		boxes.append(Rect2(at - Vector2(wide, wide * 0.6), Vector2(wide * 2.0, wide * 1.2)))
 	return boxes
 
+func lingering() -> bool: return globe and idle > float(arg("linger", str(LINGER)))
+
 func _process(d: float) -> void:
 	clock += d; crew(d); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
-	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star) and act.questions.is_empty()
+	var quiet: bool = pops == live and (not homing or auto) and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star) and act.questions.is_empty()
 	idle = idle + d if quiet else 0.0
+	if auto and (not act.live_turns().is_empty() or not act.questions.is_empty()): fly_home()
 	var before := city.label
-	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)
+	var point := city.update(homing or quiet and lingering() and not eye.homed)
 	if home_warning > 0.0:
 		home_warning = 0.0 if city.target != Vector3.ZERO else maxf(0.0, home_warning - d)
 		if home_warning == 0.0: update_count()
@@ -672,7 +683,7 @@ func _process(d: float) -> void:
 		home_warning = 5.0
 		foot.text = "Choose a home city in Settings → Home"
 	elif homing != was_homing or homing and before != city.label:
-		if homing and not was_homing and (away >= 0.9 or (rest > 0.0 and not eye.moved)): eye.home()
+		if homing and not was_homing and not auto and (away >= 0.9 or (rest > 0.0 and not eye.moved)): eye.home()
 		if homing and not was_homing: facing = not eye.moved
 		update_count()
 	was_homing = homing
@@ -705,10 +716,14 @@ func _process(d: float) -> void:
 		# The fireworks wait until the city is in the picture.
 		if not greeted and (not facing or arrival > 0.7):
 			greeted = true
-			live.homecoming(point, eye, facing)
-			heard.emit("arrive")
+			if not auto:
+				live.homecoming(point, eye, facing)
+				heard.emit("arrive")
 		lap += star.speed * d
-		if lap > TAU * earth.ORBIT: fly_home()
+		if home_stay == 0.0 and lap > TAU * earth.ORBIT: fly_home()
+	if homing and lap > 0.0:
+		stayed += d
+		if home_stay > 0.0 and stayed >= home_stay: fly_home()
 	if not homing: facing = false
 	# The last move is still flying after the queue empties.
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false

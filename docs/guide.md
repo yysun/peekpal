@@ -73,7 +73,7 @@ Narration, session counts, replay and usage span worktrees too.
 
 ## Local headlines
 
-By default, PeekPal shows progress and final answers directly from local Codex and Claude Code sessions. PeekPal asks Ollama to base each headline on the latest agent update, including any unresolved problem it mentions. The previous headline and topics help the model match ongoing work. Up to four labels show recent topics, including work that may already be finished. The first headline can appear before any topics exist. In Plane, sending a message leaves the current headline and topics visible until the next update.
+By default, PeekPal shows progress and final answers directly from local Codex and Claude Code sessions. PeekPal asks Ollama to say in each headline what the agent did in its latest update, as in “I ran the tests and they all pass”, including any unresolved problem it mentions. The previous headline and topics help the model match ongoing work. Up to four labels show recent topics, including work that may already be finished. The first headline can appear before any topics exist. In Plane, sending a message leaves the current headline and topics visible until the next update.
 
 Open **Settings → Headlines → Headline source**. The default, **Agent messages**, shows the original updates. Open the dropdown to check for installed local Ollama chat models. Select a model to summarize the updates and track topics. It receives more than the visible progress line. Choose **Agent messages** to stop summaries and return to the original updates immediately. The menu beside the view picker controls the same choice and calls this option **No Ollama**.
 
@@ -113,7 +113,7 @@ Three voices can read. **System** is the voice that comes with your computer. It
 
 The first requested line or voice sample starts a local Kokoro or Qwen server. With **Play on this Mac** on and **Engine** set to **Qwen**, opening PeekPal already starts it, so Qwen is loaded before the first headline. All PeekPal windows share it. It exits about 15 seconds after the last window disconnects. It opens no network port: windows reach it through a socket in `/tmp` that only your user can open. Headlines never appear in process arguments, logs or files. On an M5 Mac the first sound came after about 1.3 to 2.1 seconds with Kokoro and 0.7 to 0.9 seconds with Qwen. The first headline after you turn reading on also waits for the voice to load, up to about 10 seconds. A voice that keeps failing gives way to another one until you restart PeekPal.
 
-For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.
+For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal. Kokoro spells out words it doesn’t know.
 
 #### Qwen TTS
 
@@ -213,7 +213,7 @@ PeekPal never requests device location. If you haven’t picked a city and your 
 
 ## Idle flight
 
-After 30 quiet seconds in live Plane, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route.
+After 30 quiet seconds in live Plane on desktop, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route. The iPhone app has its own [Autopilot](iphone.md#autopilot) instead.
 
 ## Replay
 
