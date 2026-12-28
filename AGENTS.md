@@ -10,6 +10,12 @@ After debugging, remove temporary data you created and stop dev servers you star
 
 Run Godot headless when the check does not need a visible window. Track the processes each test starts and close its temporary windows on success, failure, timeout or cancellation. Verify cleanup before reporting completion. Leave the user's live viewer and unrelated development sessions running. Never quit every Godot process by name.
 
+## Which tests to run
+
+Run `npm test` after a change. It looks at the changed files and runs only the tests they need. Docs and design files need none. On a branch it covers the branch's commits and uncommitted work. On `main` it covers uncommitted work, or the last commit when there is none. Use `npm test -- --list` to see the choice and `npm test -- --since <ref>` for a longer range. Don't run the full suite for an ordinary change. It is for releases.
+
+The table in `tests/run.mjs` maps each kind of change to its tests. When a test breaks that the table did not pick, add it to that row. A file that matches no row runs every app test, so give a new area its own row.
+
 ## Screenshots
 
 PeekPal uses Godot HDR 2D. For viewport screenshots, wait for `RenderingServer.frame_post_draw`. Convert linear HDR pixels to sRGB with `Color.linear_to_srgb()` before writing 8-bit PNG or JPEG files. Skipping this step makes screenshots too dark. Apply the conversion only once and skip it for captures already in sRGB. Check the exported image against the viewer, especially the sky, settings panels and text.
@@ -24,7 +30,7 @@ A version tag is a release. `npx "github:yysun/peekpal#semver:*"`, the command i
    - `README.md` and `README.zh-CN.md`: features, controls, requirements and privacy. Both say the same thing.
    - `docs/`: the guides the READMEs link to.
    - `.docs/README.md`: an accurate row, status and link for each area, and removed paths under "Older paths". Leave the dated records as they are.
-4. Run `npm test` and `npm run test:e2e`. Stop if either fails. Report skipped tests and anything not tried on a real device, such as Windows or an iPhone.
+4. Run `npm run test:all` and `npm run test:e2e`. Stop if either fails. Report skipped tests and anything not tried on a real device, such as Windows or an iPhone.
 5. Set the version in `package.json` and the pinned example in `docs/guide.md`. Rename "Unreleased" to `## X.Y.Z - YYYY-MM-DD`.
 6. Commit as `chore: release X.Y.Z`, then tag it with `git tag -a X.Y.Z -m "PeekPal X.Y.Z"`. Tags have no `v`.
 7. Show the user the version, changelog and test results. After they approve, run `git push --atomic origin main X.Y.Z`.

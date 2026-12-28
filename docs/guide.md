@@ -256,10 +256,11 @@ Run the checks with:
 
 ```sh
 npm test
-npm run test:e2e
 ```
 
-They use disposable copies of the app and temporary home directories and open no window. The story tests compare each request with `tests/fixtures/stories.json`. Edit that file after an intended change to what Ollama receives. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.
+It runs only the tests that your changed files need, including the web and end-to-end ones. Add `-- --list` to see the choice first, or `-- --since 5.1.0` to cover everything since a tag. The table in [tests/run.mjs](../tests/run.mjs) maps each kind of change to its tests. If the web tests are needed, run `npm ci --prefix web/viewer` and `npm ci --prefix web/relay` once. Before a release run `npm run test:all` and `npm run test:e2e`.
+
+The tests use disposable copies of the app and temporary home directories and open no window. The story tests compare each request with `tests/fixtures/stories.json`. Edit that file after an intended change to what Ollama receives. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.
 
 On a Mac, run `npm run test:minimize` after changing how the window draws. It opens a silent window for a few seconds, because a headless one draws nothing.
 

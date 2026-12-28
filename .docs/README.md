@@ -43,7 +43,7 @@ The HTML viewer and private relay share a flight format. The public demo uses sa
 | Area | Covers | Guide | Status |
 |---|---|---|---|
 | Local development | Edit [app/](../app/) directly. Run the demo, restart on save or record Plane stunts. | [Development](../docs/guide.md#development), [stunt recording](../docs/reference.md#record-the-plane-stunts) | current |
-| Verification | `npm test` includes the [packaged npx command](../tests/package.test.mjs) and [reader fixtures](../tests/reader.test.mjs). `npm run test:e2e` checks [all four views](../tests/e2e.mjs). | [Test instructions](../docs/guide.md#development) | current |
+| Verification | `npm test` runs the tests that the [changed files need](../tests/run.mjs). `npm run test:all` runs every app test, including the [packaged npx command](../tests/package.test.mjs) and [reader fixtures](../tests/reader.test.mjs). `npm run test:e2e` checks [all four views](../tests/e2e.mjs). | [Test instructions](../docs/guide.md#development) | current |
 | Release | Versioning, approval, tags and installation checks. Pushing a version tag releases the desktop app. | [Release process](../AGENTS.md#release), [changelog](../CHANGELOG.md) | current |
 
 ## iPhone
@@ -76,7 +76,7 @@ Tag `1.0.0` contains the retired desktop server, CLI and four viewers. The curre
 | `clients/`, or before 1.0.0 `godot/`, `godot-space/`, `godot-kart/`, `godot-plane/` | removed. The same views are in `app/` |
 | `serve`, `watch`, `export`, `report`, `/stories`, `/history`, `usage.sqlite` | removed |
 | `docs/terminal.md` | [From a terminal](../docs/guide.md#from-a-terminal) |
-| `npm run test:skill` | `npm test` |
+| `npm run test:skill` | `npm run test:all` |
 | `npm run show:godot`, `skill-tests/show.mjs` | `npm run demo`, and `npm run test:e2e` for all four views |
 | `godot-views/`, `godot-common/`, `scripts/build-skill.sh` | `app/`, edited directly |
 
