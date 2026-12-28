@@ -136,6 +136,55 @@ func tilt_flight() -> void:
 	Input.set_gravity(Vector3.ZERO)
 	await frames()
 
+func hold_angle(g: Vector3, frames_held: int, fps: int) -> void:
+	Input.set_gravity(g * 9.81)
+	for i in frames_held: phone.flight_controls.step(phone, 1.0 / fps)
+
+func put_down_and_pick_up() -> void:
+	var controls = phone.flight_controls
+	var star = phone.view.star
+	var flat := Vector3.FORWARD
+	var grip := flat.rotated(Vector3.RIGHT, deg_to_rad(-45))
+	var desk := flat.rotated(Vector3.RIGHT, deg_to_rad(-2))
+	controls.gravity_frame = ""
+	for fps in [30, 60]:
+		controls.cancel()
+		hold_angle(grip, fps, fps)
+		# Steady hands alone must never cancel a bank or a dive.
+		hold_angle((grip + Vector3.RIGHT * 0.5).normalized(), 4 * fps, fps)
+		assert(star.stick == Vector2.RIGHT)
+		hold_angle(flat.rotated(Vector3.RIGHT, deg_to_rad(-15)), 4 * fps, fps)
+		assert(star.stick == Vector2.UP)
+		Input.set_gyroscope(Vector3(0, 0, 0.1))
+		hold_angle(flat, 3 * fps, fps)
+		assert(star.stick == Vector2.UP)
+		Input.set_gyroscope(Vector3.ZERO)
+		# A brief pass through flat, and motion even close to flat, still steer.
+		hold_angle(flat, fps, fps)
+		for i in 4:
+			hold_angle(desk if i % 2 == 0 else flat, fps / 2, fps)
+			assert(star.stick == Vector2.UP)
+		hold_angle(desk, fps, fps)
+		assert(star.stick == Vector2.UP)
+		hold_angle(desk, fps + 3, fps)
+		assert(star.stick == Vector2.ZERO, "A phone at rest kept diving")
+		hold_angle(desk, 9 * fps, fps)
+		assert(phone.view.flight_speed == 1.0 and controls.lift == 0.0)
+		# A tap on the table should still allow an immediate pickup.
+		if fps == 30: await tap(Vector2(440, 280))
+		# A new grip, with a pause on the way up, must never steer during pickup.
+		var next := flat.rotated(Vector3.RIGHT, deg_to_rad(-65))
+		hold_angle(grip, fps / 2, fps)
+		assert(star.stick == Vector2.ZERO)
+		hold_angle(next, fps / 2, fps)
+		assert(star.stick == Vector2.ZERO)
+		hold_angle(next, fps / 2, fps)
+		assert(star.stick == Vector2.ZERO)
+		hold_angle(grip, 1, fps)
+		assert(star.stick.y < -0.8, "Steering did not resume from the new grip")
+	Input.set_gravity(Vector3.ZERO)
+	controls.cancel()
+
 # Rotate with the same scene and settings. The axis correction is supplied only
 # when Godot has left gravity in the device frame.
 func rotate() -> void:
@@ -262,6 +311,7 @@ func run() -> void:
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
+	await put_down_and_pick_up()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")
 	assert(root.get_visible_rect().encloses(panel.done.get_global_rect()) and root.get_visible_rect().encloses(panel.amounts.voice.get_global_rect()))

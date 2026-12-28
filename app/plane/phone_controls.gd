@@ -10,6 +10,9 @@ const FULL := 200.0
 const TILT_DEAD := deg_to_rad(3.0)
 const TILT_FULL := deg_to_rad(22.0)
 const SETTLE := 0.8 # Seconds at a steady angle before tilt takes over on launch or resume.
+const DESK_ANGLE := deg_to_rad(5.0) # Face up, with room for a case or camera bump.
+const DESK_DRIFT := deg_to_rad(0.35)
+const DESK_TIME := 2.0
 const TURN_RATE := deg_to_rad(45.0)
 const CLIMB_RATE := 7.0
 const SINK_RATE := 1.5 # Back to the usual height, gently enough to look level.
@@ -22,6 +25,8 @@ var flying := false
 var gravity_frame := ""
 var neutral := Vector3.ZERO
 var steady := 0.0
+var desk_sample := Vector3.ZERO
+var desk_time := 0.0
 var lift := 0.0
 var fingers := {}
 var origin := Vector2.ZERO
@@ -35,6 +40,7 @@ func cancel() -> void:
 	flying = false
 	neutral = Vector3.ZERO
 	steady = 0.0
+	desk_time = 0.0
 
 func press(e: InputEventScreenTouch, view) -> void:
 	if fingers.is_empty(): origin = e.position
@@ -82,11 +88,15 @@ func release(e: InputEventScreenTouch, view) -> void:
 	fingers.erase(e.index)
 	if multi or e.canceled: cancel_tap(view)
 	if fingers.is_empty():
+		var on_desk := desk_time >= DESK_TIME
 		cancel()
 		# A tap or drag explicitly sets center. No startup delay here.
 		if not e.canceled:
 			neutral = Input.get_gravity()
 			if not neutral.is_zero_approx(): steady = SETTLE
+			# Tapping a resting phone must not turn the next pickup into a climb.
+			if on_desk and not neutral.is_zero_approx() and desk_sample.angle_to(neutral) <= TILT_DEAD:
+				desk_time = DESK_TIME
 
 func axis(distance: float, dead := DEAD, full := FULL) -> float:
 	return signf(distance) * clampf((absf(distance) - dead) / (full - dead), 0.0, 1.0)
@@ -99,12 +109,27 @@ func angles(g: Vector3) -> Vector2:
 		"inverted": g = Vector3(-g.x, -g.y, g.z)
 	return Vector2(atan2(g.x, Vector2(g.y, g.z).length()), atan2(-g.y, -g.z))
 
+# A held turn or dive is valid input. Only a motionless, face-up phone can rest.
+# The screen normal is the same in portrait and both landscape orientations.
+func resting(g: Vector3, dt: float) -> bool:
+	if desk_time >= DESK_TIME:
+		if desk_sample.angle_to(g) <= TILT_DEAD: return true
+		cancel() # Picked up. Settle in the new grip before allowing any steering.
+	if dt > 0.1 or g.angle_to(Vector3.FORWARD) > DESK_ANGLE or Input.get_gyroscope().length() > deg_to_rad(1.0):
+		desk_time = 0.0
+	elif desk_time == 0.0 or desk_sample.angle_to(g) > DESK_DRIFT:
+		desk_sample = g
+		desk_time = dt
+	else:
+		desk_time += dt
+	return desk_time >= DESK_TIME
+
 func tilt(dt: float) -> Vector2:
 	var g := Input.get_gravity()
 	if g.is_zero_approx():
-		neutral = Vector3.ZERO
-		steady = 0.0
+		cancel()
 		return Vector2.ZERO
+	if resting(g, dt): return Vector2.ZERO
 	# Ignore the rotation from picking up the phone and turning it sideways.
 	if steady < SETTLE:
 		if neutral.is_zero_approx() or neutral.angle_to(g) > TILT_DEAD:

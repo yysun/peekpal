@@ -24,7 +24,9 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
-Small mint wings at the top of the screen bank with the phone and disappear when you return to neutral. Tap the sky to recenter after changing your grip or picking up the phone from a table. When you resume the app, it sets the neutral angle again. Motion readings stay on the phone.
+Small mint wings at the top of the screen bank with the phone and disappear when you return to neutral. Set the phone face up on a nearly flat surface for two seconds and the plane starts to level out. Pick it up and hold it steady for about a second to set the new neutral angle. You can still tap the sky to recenter immediately. Resuming the app also resets the neutral angle. Motion readings stay on the phone.
+
+You can hold a bank or dive without losing steering. A motionless phone within 5° of flat can look like a phone on a table. For a long dive, keep the phone slightly above that angle or drag up and hold.
 
 Touch takes priority over tilt. Drag farther from your starting point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Use two fingers to move the camera without steering. After you lift the last finger, tilt steering resumes with the current angle as neutral.
 
