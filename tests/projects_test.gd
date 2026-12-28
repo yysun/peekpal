@@ -103,6 +103,15 @@ func saved_files():
 func git(args):
 	assert(OS.execute("/usr/bin/git",["-C",home + "/project"] + args) == 0)
 
+func names():
+	var reader = load("res://common/session.gd").new()
+	assert(preload("res://common/shell.gd").run("/bin/sh",["-c",'cd "$1" && mkdir -p "Linked worktree/part" && /usr/bin/git clone -q --bare project tools.git && /usr/bin/git clone -q --bare project hidden/.bare && /usr/bin/git -C tools.git worktree add -q --detach ../odd-name && /usr/bin/git -C hidden/.bare worktree add -q --detach ../odd-too',"test",home]) == 0)
+	for pair in [["project","project"],["Linked worktree/part","part"],["Another project","Another project"],["Shared","Shared"],["odd-name","tools"],["hidden/odd-too","hidden"]]:
+		reader.project = home + "/" + pair[0]
+		reader.name_project()
+		assert(reader.label == pair[1],pair[0] + " shows " + reader.label)
+	reader.free()
+
 # What has to be the same in every project.
 func same(verifier):
 	assert(current_scene.iphone.share.verifier == verifier and not current_scene.iphone.share.enabled)
@@ -237,6 +246,9 @@ func run():
 	await expect("Linked worktree")
 	assert(current_scene.project_lock.button_pressed)
 	same(verifier)
+	# Its folder is called Linked worktree.
+	assert(current_scene.project_lock.project_name == "project" and current_scene.client.label == "project")
+	names()
 	saved_files()
 	turn("clone")
 	await create_timer(1.3).timeout

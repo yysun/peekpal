@@ -2,7 +2,7 @@
 
 Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open **PeekPal** on your iPhone. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
 
-With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the Mac. During a turn it shows a line like **peekpal · Codex is working · 23s**, with usage on the right. The Mac sends only the folder name for this label. The phone clears it on disconnect. Existing pairings still work.
+With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the Mac. A linked worktree shows its repository’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**, with usage on the right. The Mac sends only that name, never the path. The phone clears it on disconnect. Existing pairings still work.
 
 **The Mac controls project switching.** One pairing covers every project, and the phone shows the one in the Mac window. It reconnects briefly when the Mac moves to another project. To keep other projects off the phone, click the padlock on the Mac. It keeps the viewer on one Git project, including linked worktrees.
 

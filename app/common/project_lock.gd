@@ -2,8 +2,8 @@
 extends Button
 var project_name := ""
 
-func setup(project: String) -> void:
-	project_name = project.get_file() if project.get_file() != "" else project
+func setup(project: String, label: String) -> void:
+	project_name = label if label != "" else project
 	custom_minimum_size = Vector2(42,42)
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	toggle_mode = true

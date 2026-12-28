@@ -3,6 +3,7 @@
 extends Node
 signal project_started(item: Dictionary)
 var tracker: RefCounted
+var label := "" # The name to show for the project.
 var arrival := {}
 signal invalidate
 signal snapshot(rows: Array, limited: bool)
@@ -72,8 +73,19 @@ func follow_project(arg: Callable) -> void:
 	labels = messages == "on"
 	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", codex), arg.call("claude-home", claude))
 
+# Agents give their worktrees made-up names. Show the repository instead. A subfolder keeps its own name.
+func name_project() -> void:
+	label = project.get_file()
+	if not project.is_absolute_path(): return
+	# The last line is the subfolder, so it is missing at the top of a checkout.
+	var found: PackedStringArray = commits.git(project,["rev-parse","--path-format=absolute","--git-dir","--git-common-dir","--show-prefix"]).split("\n")
+	if found.size() != 2 or found[0] == found[1]: return
+	var shared := found[1].get_file()
+	label = found[1].get_base_dir().get_file() if shared.begins_with(".") else shared.trim_suffix(".git")
+
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
 	project = workspace
+	name_project()
 	home = codex if path == "" else ""
 	claude_home = claude if path == "" else ""
 	claude_root = claude.path_join("projects").path_join(unnamed.sub(project, "-", true))

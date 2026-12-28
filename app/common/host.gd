@@ -116,7 +116,7 @@ func _ready() -> void:
 	add_child(screen)
 	if client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
 		project_lock = ProjectLock.new()
-		project_lock.setup(client.project)
+		project_lock.setup(client.project,client.label)
 		if client.tracker == null: client.tracker = ProjectTurns.new()
 		project_lock.set_pressed_no_signal(client.tracker.locked_to != "")
 		project_lock.toggled.connect(func(locked):

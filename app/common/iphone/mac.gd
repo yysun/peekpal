@@ -212,10 +212,10 @@ func sync_display() -> void:
 		var flags := [Activity.signs,ToolLabel.on,Activity.events]
 		if mirror:
 			flags.append(source.words)
-			# Older phones require exactly four flags. Only the shown folder's
-			# last component belongs in the display, never its local path.
+			# Older phones require exactly four flags. Only the name of the
+			# project belongs in the display, never its local path.
 			if socket.get_requested_url().ends_with(Link.PROJECT_PATH):
-				flags.append(source.project.get_file())
+				flags.append(source.label)
 		socket.send_text("display " + JSON.stringify(flags))
 
 const City := preload("res://plane/city.gd")

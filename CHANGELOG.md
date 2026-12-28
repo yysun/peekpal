@@ -10,6 +10,7 @@
   - If your iPhone watches through a self-hosted Node relay, connect it to the Mac over Wi-Fi once.
 - **One headline source for the whole Mac.** The model, or **Agent messages**, that you picked last now applies to every project, so a new worktree no longer goes back to **Agent messages**. A project you left on **Agent messages** can start using your local model.
 - **The view you picked last now opens in every project.** No setting is saved per project any more.
+- **Linked worktrees show the repository name** on the Mac and iPhone, instead of a folder name such as `wonderful-bhaskara-306381`. Hover over the padlock to see the folder.
 
 ### Fixed
 
