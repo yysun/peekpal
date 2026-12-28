@@ -39,7 +39,7 @@ Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. 
 
 In free flight the airshow accelerates to 1.5 times working speed over 1.5 seconds. The view widens by 5° from idle, the trails grow longer and brighter, and the engine and wind rise. Airflow appears for 1.2 seconds at launch and briefly on selected descents in loops, spiral dives and hammerheads. During those fast descents, streaks also sweep past the edges of the screen in the chase view. The center stays clear. Solo stunts use the same cues. Automatic bursts start at least eight seconds apart. The formation eases back over two seconds when the show ends. Stunt timing stays the same. Flying home still slows the formation near the city.
 
-The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles the four sets once. Each has a one-in-four chance of playing first. When a track nears its end, the next set fades in. All four sets play before the order repeats.
+The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles the five sets once. Each has a one-in-five chance of playing first. When a track nears its end, the next set fades in. All five sets play before the order repeats.
 
 | Set | Idle | Working | Airshow |
 |---|---|---|---|
@@ -47,8 +47,9 @@ The live engine follows the plane in focus. It revs as the plane speeds up or st
 | [Jazz Funk](jazz-funk.md) | Side Street | Night Express | Fly By |
 | Retro Synth | Moonrise | Orbit | Supernova |
 | [Ambient](ambient.md) | Open Sky | Sunward | Updraft |
+| [Bossa Nova](bossa-nova.md) | Café Brasileiro | Copacabana | Voo Livre |
 
-Activity changes stay within the same row. Each activity counts down only while it plays. The player matches tracks to −26 LUFS, then raises Open Sky and Sunward by 2 dB before applying your volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient fits 40, 48 and 60 measures into three loops of 96 seconds each. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
+Activity changes stay within the same row. Each activity counts down only while it plays. The player matches tracks to −26 LUFS, then raises Open Sky and Sunward by 2 dB before applying your volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient fits 40, 48 and 60 measures into three loops of 96 seconds each. Bossa Nova fits 48, 60 and 84 measures into three two-minute loops. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
 
 In every live view, you hear **Idle** with no active turns, **Working** with one, and **Airshow** with two or more. A turn stops counting when it ends or goes quiet for 15 minutes. Multiple tools in one turn still count as one turn. The music keeps rotating across sets, and the planes keep flying normally.
 

@@ -32,8 +32,8 @@ export async function fetchTrack({ hash }, index) {
   return bytes
 }
 
-// Match Plane's four rotating sets. Fetch recordings only on demand.
-// All loops share one clock so a change of activity keeps the same beat.
+// Match Plane's rotating sets. Fetch recordings only on demand.
+// All loops share one clock so a change of activity keeps the same playback position.
 export function soundtrack(button, score, read, output = playback()) {
   const order = Array.from({ length: score.length / 3 }, (_, i) => i)
   for (let i = order.length - 1; i > 0; i--) {

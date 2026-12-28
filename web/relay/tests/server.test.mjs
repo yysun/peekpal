@@ -84,6 +84,14 @@ test(
     const track = await music({ cookie })
     assert.equal(track.headers.get('content-type'), 'audio/mpeg')
     assert.ok((await track.arrayBuffer()).byteLength > 250000)
+    for (const index of [12, 13, 14]) {
+      const url = server.origin + '/music/' + index
+      assert.equal((await fetch(url)).status, 401)
+      const song = await fetch(url, { headers: { cookie } })
+      assert.equal(song.headers.get('content-type'), 'audio/mpeg')
+      assert.deepEqual(Buffer.from(await song.arrayBuffer()), readFileSync(new URL('../public/music/' + index + '.mp3', import.meta.url)))
+    }
+    assert.equal((await fetch(server.origin + '/music/15', { headers: { cookie } })).status, 404)
     assert.match(response.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/)
     for (const value of [secret, code, cookie.split('=')[1]]) assert.ok(!readFileSync(file).includes(value))
     const page = await fetch(server.origin, { headers: { cookie } })

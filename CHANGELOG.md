@@ -4,6 +4,7 @@
 
 ### Added
 
+- Bossa Nova joins the music rotation. Café Brasileiro plays at idle, Copacabana accompanies one active turn and Voo Livre plays for two or more turns or a manual airshow.
 - In Plane on desktop and iPhone, each aircraft can brush a cloud with one wing or fly through it. Look for curls of vapor, a brief wing rock and a gap that closes behind each plane. Only the plane you follow adds moving mist and muffles the propeller. Sunlight breaks through as you emerge from dense clouds. Supported iPhones also give a soft tap.
 - In Plane on desktop and iPhone, streaks sweep past the screen edges on selected stunt descents. On iPhone, a fast manual dive also brings them into view until you level out.
 

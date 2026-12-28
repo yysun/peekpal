@@ -52,7 +52,7 @@ func check_synth(music) -> bool:
 
 func check_rotation(music, working: bool, gain: float) -> bool:
 	var mood: int = music.WORKING if working else music.IDLE
-	var choices := [1, 4, 7, 10] if working else [0, 3, 6, 9]
+	var choices := [1, 4, 7, 10, 13] if working else [0, 3, 6, 9, 12]
 	var recent := []
 	# Start a fresh shuffle with the current set and exercise its wrap.
 	var script = music.get_script()
@@ -88,16 +88,16 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 
 func check_shuffle(music) -> bool:
 	var script = music.get_script()
-	var shows := [2, 5, 8, 11]
-	# Every other set can follow each starting set, including Ambient.
+	var shows := [2, 5, 8, 11, 14]
+	# With a fixed first set, the other four can play in any of 24 orders.
 	script.rng.seed = 42
 	for start in shows.size():
 		script.score = start
 		var orders := []
-		for draw in 100:
+		for draw in 500:
 			script.start_shuffle()
 			if script.queue not in orders: orders.append(script.queue.duplicate())
-		if orders.size() != 6: return false
+		if orders.size() != 24: return false
 		music.select_score()
 		music.follow(music.AIRSHOW, 0.0, music.BAR)
 		if music.current != shows[start] or not level_matched(music, music.current): return false
@@ -120,8 +120,10 @@ func run() -> void:
 	elif "--test-orchestra" in OS.get_cmdline_user_args(): score_script.score = 0
 	score_script.start_shuffle()
 	var expected := ["Idle", "Working", "Airshow", "SideStreet", "NightExpress", "FlyBy",
-		"Moonrise", "Orbit", "Supernova", "OpenSky", "Sunward", "Updraft"]
-	var lengths := [30.0, 30.0, 30.0, 84.706, 60.0, 30.0, 30.0, 30.0, 30.0, 96.0, 96.0, 96.0]
+		"Moonrise", "Orbit", "Supernova", "OpenSky", "Sunward", "Updraft",
+		"CafeBrasileiro", "Copacabana", "VooLivre"]
+	var lengths := [30.0, 30.0, 30.0, 84.706, 60.0, 30.0, 30.0, 30.0, 30.0, 96.0, 96.0, 96.0,
+		120.0, 120.0, 120.0]
 	capture.buffer_length = 1.0
 	AudioServer.add_bus_effect(0, capture)
 	var host = load("res://main.tscn").instantiate()
@@ -153,6 +155,19 @@ func run() -> void:
 	if music.tracks.get_sync_stream_volume(10) > -80.0: quit(38); return
 	music.seek(95.6)
 	if music.current != 11 or await peak(0.6) < 0.0005: quit(36); return
+	# Check all six Bossa Nova transitions, including the middle of each fade.
+	score_script.score = 4
+	score_script.start_shuffle()
+	music.select_score()
+	# The host may have started another fade while we sampled Ambient.
+	music.follow(music.IDLE, 0.4, music.BAR)
+	for mood in [music.WORKING, music.AIRSHOW, music.IDLE, music.AIRSHOW, music.WORKING, music.IDLE]:
+		var outgoing: int = music.current
+		music.follow(mood, 0.4, music.BAR * 0.5)
+		if music.current != 12 + mood: quit(55); return
+		if not level_matched(music, outgoing, 0.5) or not level_matched(music, music.current, 0.5): quit(56); return
+		music.follow(mood, 0.4, music.BAR * 0.5)
+		if not level_matched(music, music.current): quit(57); return
 	score_script.score = initial
 	score_script.start_shuffle()
 	music.select_score()

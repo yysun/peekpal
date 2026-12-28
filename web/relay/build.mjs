@@ -12,7 +12,7 @@ new Script(page.split('<script>')[1].split('</script>')[0])
 const install = Object.fromEntries(
   Object.keys(installTypes).map(path => [path, readFileSync('public' + path).toString('base64')]),
 )
-const music = Array.from({ length: 12 }, (_, i) => readFileSync('public/music/' + i + '.mp3').toString('base64'))
+const music = Array.from({ length: 15 }, (_, i) => readFileSync('public/music/' + i + '.mp3').toString('base64'))
 const schema = readFileSync('src/schema.mjs', 'utf8')
 const worker = readFileSync('src/worker.mjs', 'utf8').replace(
   /^import \{[^}]*\} from '\.\/schema\.mjs'$/m,
