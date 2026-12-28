@@ -12,7 +12,7 @@ const [, , , script, engine, path] = process.argv
 if (!script.endsWith('voice_server.py')) process.exit(1)
 const note = text => appendFileSync(process.env.HOME + '/' + engine, text + '\\n')
 const leave = code => { rmSync(path, {force:true}); process.exit(code) }
-let windows = 0, timer
+let windows = 0, timer = setTimeout(leave, 15000, 0) // As the real one, when no window ever comes.
 mkdirSync(dirname(path), {recursive:true, mode:0o700}); rmSync(path, {force:true}); note('start')
 require('node:net').createServer(link => {
   windows++; clearTimeout(timer)

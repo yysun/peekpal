@@ -95,6 +95,10 @@ func release_if_idle() -> void:
 func busy() -> bool:
 	return listening() and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
 
+# Whether the headline on screen is still being read here. A voice that gives no sound holds nothing up for long.
+func reading() -> bool:
+	return live and busy() and (saying > 0 or served().complete or served().spent < 12.0)
+
 func hold(value: bool) -> void:
 	held = value
 	for one in [kokoro, qwen]: one.hold(value)
@@ -119,11 +123,11 @@ func speak(text: String, now := false) -> void:
 	cancel()
 	if not heard(now, text): return
 	var language := "zh" if han.search(text) else "en"
+	live = now
 	if engine() == "system":
 		speak_system(text, language)
 		return
 	last = text
-	live = now
 	served().speak(text, language, picked[key(language)])
 
 func served() -> Served:

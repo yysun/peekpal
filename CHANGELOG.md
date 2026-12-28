@@ -10,6 +10,8 @@
 ### Changed
 
 - Headlines and speech start sooner after a pause. Ollama keeps its model loaded for 10 minutes after a headline instead of 1. With **Play on this Mac** on, Qwen loads when PeekPal opens and stays loaded when it follows a turn to another project.
+- A spoken headline now stays until it has been read, instead of being cut off by the next one. Every headline still shows. When several wait, only the newest is read aloud. Questions are always read and don’t wait for the line before them.
+- When PeekPal follows a turn to another project, headlines that are still waiting show first, for up to 30 seconds. Before, they were lost.
 - In Plane on desktop, iPhone and the web, wing trails now show how a turn stands instead of the last event. They have the plane’s own color while it works, dashes while it waits for a helper, yellow while a question is open and red for 5 seconds after an error or usage limit. An idle plane leaves none. Stunt combos and the flight home no longer color the trails.
 - In Plane, every successful tool shows its name above the plane you follow, such as “read” or “command ×4”. The other planes name only commands and helpers. Before, only edits had a name. **Event messages** turns them off. A plane with an open question now stays in view when they are off.
 - In Plane, a loop now means a turn is done. It flies when a turn of a minute or more finishes, and a plane beside the main one stays until its loop is over. Before, the third successful command looped. Tapping a plane or pressing **Space** no longer picks the loop or the barrel roll. The airshow still flies all 32 stunts. The browser viewer needs an updated relay for it.

@@ -2,6 +2,7 @@
 extends Node
 const Controls := preload("res://common/controls.gd")
 const Activity := preload("res://common/activity.gd")
+const Chat := preload("res://common/story_chat.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
 const Choice := preload("res://common/choice.gd")
 var agent: Choice
@@ -44,6 +45,7 @@ var interval := 0.0
 # Keep each headline with the topics it arrived with, even across a view switch.
 var headlines: Array[Dictionary] = []
 var showing := {}
+var switch_by := 0 # When a waiting project switch no longer waits for headlines.
 var asked := "" # Your last message.
 var stale_since := 0 # When that made the headline old.
 
@@ -391,7 +393,7 @@ func source() -> Dictionary:
 
 func enqueue_headline(text: String, yours := false) -> void:
 	var by := source()
-	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn})
+	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn, "asks":not yours and Chat.question(text) != ""})
 	advance_delivery()
 
 # Plane shows which of several planes said it.
@@ -413,9 +415,20 @@ func present() -> void:
 		present_headline(showing.text, showing.points, showing.app, showing.turn)
 	footer()
 
+# A headline stays until it has been read aloud, unless your message is next or a question waits.
+func voice_holds() -> bool:
+	if not speech.reading() or (not headlines.is_empty() and headlines[0].yours): return false
+	return showing.get("asks", false) or not headlines.any(func(one): return one.asks)
+
+# Every headline shows. Reading each one aloud would fall behind, so of those that wait only the newest and questions are.
+func gets_voice(item: Dictionary) -> bool:
+	if item.yours or client.pattern.search(item.text): return false
+	return not speech.listening() or item.asks or headlines.all(func(one): return one.yours)
+
 func advance_delivery() -> void:
 	if replay.playing: return
 	if not showing.is_empty() and not view.headline_ready(): return
+	if voice_holds(): return
 	showing = {}
 	while not headlines.is_empty():
 		var item := headlines.pop_front() as Dictionary
@@ -423,7 +436,7 @@ func advance_delivery() -> void:
 		showing = item
 		present()
 		# Speak once, as the headline appears. Showing it again after a view switch stays silent.
-		if not item.yours and not client.pattern.search(item.text):
+		if gets_voice(item):
 			speech.speak(item.text, not replay.playing)
 		return
 
@@ -433,11 +446,18 @@ func resume_delivery() -> void:
 	elif not headlines.is_empty(): advance_delivery()
 	else: display_live()
 
+# An automatic switch lets the headlines of this project finish first, but a busy one must not keep the window.
+func delivering() -> bool:
+	return not showing.is_empty() or not headlines.is_empty() or narrator.pending != null or not narrator.queue.is_empty()
+
 # A fresh scene owns every workspace-bound object, including speech, phone,
 # narration and replay. Only the window, view choice and turn offsets carry over.
 func follow_turn() -> void:
 	if pending_project.is_empty() or client.worker.is_started() or client.tracker == null: return
 	if replay.playing or replay.waiting or screen.cover.visible or not ui.visible or (iphone and iphone.dialog.visible): return
+	if pending_project.has("file") and delivering():
+		if switch_by == 0: switch_by = Time.get_ticks_msec() + 30000
+		if Time.get_ticks_msec() < switch_by: return
 	var item := pending_project
 	pending_project = {}
 	if not DirAccess.dir_exists_absolute(item.path): return
@@ -477,7 +497,8 @@ func _process(d: float) -> void:
 	if observed_relay != null and Time.get_ticks_msec() >= check_relay_at:
 		check_relay_at = Time.get_ticks_msec() + 1500
 		check_site_setup()
-	if not pending_project.is_empty(): follow_turn.call_deferred()
+	if pending_project.is_empty(): switch_by = 0
+	else: follow_turn.call_deferred()
 	# Plane drives the same player after its formation and Airshow update.
 	if selected != "plane" and view != null:
 		var mood := music.for_turns(view.act.live_turns().size())

@@ -131,6 +131,8 @@ func run():
 	await wait_for_read("zh")
 	host.narrator.story.headline = "The tests passed."
 	host.narrator.changed.emit()
+	assert(line == k.saying)
+	k.spent = 12.0 # This voice stays silent. It no longer holds the next headline.
 	await wait_for_read("en")
 	assert(k.saying == line + 1)
 	await until(func(): return k.playing)

@@ -1,0 +1,121 @@
+// The pace of live headlines while this Mac reads them, with a stand-in for the voice server.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { standIn } from './stand-in-voice.js'
+import { storyHome } from './story-home.js'
+import { godot, install } from './app.js'
+
+test('every headline shows in order and waits for the voice, which skips to the newest and to questions', {skip: process.platform !== 'darwin'}, t => {
+  const { home, project, env } = storyHome(t)
+  const app = join(home, 'app')
+  install(app)
+  standIn(home)
+  mkdirSync(join(home, 'other'))
+  writeFileSync(join(app, 'check.gd'), `extends SceneTree
+var host
+var shown := []
+func _initialize():
+	run.call_deferred()
+func until(what, limit := 10.0):
+	var end = Time.get_ticks_msec() + limit * 1000
+	while Time.get_ticks_msec() < end:
+		if what.call(): return
+		await process_frame
+	assert(false, "Waited too long")
+func say(text):
+	host.narrator.story.headline = text
+	host.narrator.changed.emit()
+	look()
+# Time to read is tested elsewhere. Here only the voice may hold a headline.
+func look():
+	host.view.check_headline = false
+	for h in host.view.pops.heads: h.read_until = 0.0
+	var now = host.showing.get("text", "")
+	if now != "" and (shown.is_empty() or shown[-1] != now): shown.append(now)
+func watch(limit := 10.0):
+	await until(func():
+		look()
+		return host.showing.is_empty() and host.headlines.is_empty(), limit)
+func run():
+	host = preload("res://common/host.gd").new()
+	root.add_child(host)
+	host.client.up = true
+	host.settings.write("play_voice", true)
+	host.select_view("plane")
+	host.narrator.model = "test"
+	host.narrator.asked_at = 1
+	var s = host.speech
+	# The first one shows at once. The others wait for its voice, then all show, and the newest is read.
+	say("One.")
+	assert(host.showing.text == "One." and s.last == "One." and s.reading())
+	say("Two."); say("Three."); say("Four.")
+	await until(func(): return s.kokoro.started)
+	for i in 10:
+		look(); await process_frame
+	assert(host.showing.text == "One." and host.headlines.size() == 3 and s.busy())
+	await watch()
+	assert(shown == ["One.", "Two.", "Three.", "Four."], str(shown))
+	# A question ends the hold and is read, also with a later one behind it. What waits before it still shows.
+	shown = []
+	say("Five."); say("Six."); say("Merge it now?"); say("Seven.")
+	await until(func(): look(); return host.showing.get("text") == "Merge it now?", 1.0)
+	assert(s.last == "Merge it now?")
+	say("Or wait?") # Another question lets the first one finish.
+	for i in 10:
+		look(); await process_frame
+	assert(host.showing.text == "Merge it now?")
+	await watch(15.0)
+	assert(shown == ["Five.", "Six.", "Merge it now?", "Seven.", "Or wait?"], str(shown))
+	# A voice without sound lets go, long before it counts as failed.
+	say("Codex is silent."); say("Eight.")
+	await create_timer(0.3).timeout
+	look()
+	assert(host.showing.text == "Codex is silent." and s.reading())
+	s.kokoro.spent = 12.0
+	assert(s.busy() and not s.reading())
+	await until(func(): look(); return host.showing.get("text") == "Eight.", 1.0)
+	await watch()
+	# Turning the voice off lets go too. Without it nothing waits, and all still show.
+	shown = []
+	say("Nine."); say("Ten.")
+	host.settings.write("play_voice", false)
+	say("Eleven.")
+	await watch(1.0)
+	assert(shown == ["Nine.", "Ten.", "Eleven."], str(shown))
+	# A phone or browser still asks for each line.
+	s.elsewhere = func(_text): return true
+	var lines = s.kokoro.line
+	say("Twelve."); say("Thirteen."); say("Fourteen.")
+	assert(s.last != "" and not s.reading())
+	await watch(1.0)
+	assert(s.kokoro.line == lines + 3)
+	s.elsewhere = func(_text): return false
+	# An automatic switch waits for them, up to its limit. A folder opened by hand does not.
+	host.client.tracker = preload("res://common/project_turns.gd").new()
+	await until(func(): return not host.client.worker.is_started())
+	host.settings.write("play_voice", true)
+	var other = {"path":OS.get_environment("HOME").path_join("other"), "file":"none", "inode":"0", "offset":0}
+	say("Before the switch.")
+	host.pending_project = other
+	host.follow_turn()
+	assert(host.is_inside_tree() and host.pending_project == other and host.switch_by > Time.get_ticks_msec() + 29000)
+	host.narrator.queue.append({"sessions":[]})
+	host.showing = {}
+	assert(host.delivering())
+	host.narrator.queue.clear()
+	say("Still here.")
+	host.switch_by = 1
+	host.follow_turn()
+	assert(not host.is_inside_tree())
+	quit()
+`)
+  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
+    {env,encoding:'utf8',timeout:60000})
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+  assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
+  assert.deepEqual(readFileSync(join(home, 'kokoro'), 'utf8').trim().split('\n').filter(row => row !== 'start').slice(0, 5),
+    ['en One.', 'en Four.', 'en Five.', 'en Merge it now?', 'en Or wait?'])
+})
