@@ -194,6 +194,48 @@ func momentum() -> void:
 	Input.set_gravity(Vector3.ZERO)
 	controls.cancel()
 
+# In every mode the streaks grow and fade with the extra speed of a dive.
+func streak_fade() -> void:
+	var view = phone.view
+	var controls = phone.flight_controls
+	var wind = view.wind
+	var star = view.star
+	var Modes = star.Modes
+	var profile = star.profile
+	var stunt: String = star.stunt
+	star.stunt = "" # An idle trick has its own bursts.
+	star.profile = Modes.new()
+	for mode in [Modes.IDLE, Modes.WORK, Modes.SHOW]:
+		star.profile.current = mode
+		star.profile.now = Modes.ALL[mode].duplicate()
+		for fps in [30, 60]:
+			controls.cancel()
+			controls.lift = 0.0
+			view.flight_speed = 1.0
+			wind.previous = mode # Already under way, so no burst.
+			wind.duration = 0.0
+			var last := 0.0
+			for frame in 12 * fps:
+				controls.stick = Vector2.UP if frame < 2 * fps else Vector2.ZERO
+				controls.fly(view, -controls.FARTHEST, 1.0 / fps)
+				wind.update_wind(star, false, clampf(view.flight_speed - 1.0, 0.0, 1.0), 1.0, 1.0 / fps)
+				var ink: float = wind.ink.albedo_color.a if wind.visible else 0.0
+				assert(absf(ink - last) < 0.05, "Streaks appeared or vanished at once")
+				if frame == 2 * fps - 1: assert(ink > 0.5 and wind.multimesh.visible_instance_count == 20)
+				if frame >= 2 * fps: assert(ink <= last)
+				last = ink
+			assert(not wind.visible)
+	# A shallow dive must not hide the burst when an airshow starts.
+	wind.previous = Modes.IDLE
+	for i in 30: wind.update_wind(star, false, 0.05, 1.0, 1.0 / 60)
+	assert(is_equal_approx(wind.ink.albedo_color.a, 0.30) and wind.multimesh.visible_instance_count == 8)
+	wind.previous = Modes.IDLE
+	wind.duration = 0.0
+	wind.cooldown = 0.0
+	star.profile = profile
+	star.stunt = stunt
+	controls.cancel()
+
 func put_down_and_pick_up() -> void:
 	var controls = phone.flight_controls
 	var star = phone.view.star
@@ -312,6 +354,7 @@ func formation() -> void:
 		for i in 240: view._process(1.0 / 30)
 		assert(view.star == lead and view.planes.size() == 8 and view.live.heads.back() == story)
 		assert(view.act.status.get_global_rect().end.x < phone.tilt.position.x - 48)
+		assert(not view.act.meter.visible)
 		var screen := root.get_visible_rect()
 		assert(view.instruments.position.y + view.instruments.scale.y * view.instruments.BOX.y < phone.row.position.y)
 		var centers: Array[Vector2] = []
@@ -327,7 +370,7 @@ func formation() -> void:
 			assert(screen.has_point(end) and end.y < centers[0].y)
 	root.content_scale_size = Vector2i(2596, 1200)
 	await frames()
-	assert(view.star == lead and story.fit == 1.0)
+	assert(view.star == lead and story.fit == 1.0 and view.act.meter.visible)
 	for plane in view.planes: assert(plane == lead or plane.place in view.PLACES)
 
 # Move the lead through real puffs in a drifting cloud. No device haptics in tests.
@@ -435,6 +478,7 @@ func run() -> void:
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
 	momentum()
+	streak_fade()
 	await put_down_and_pick_up()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")

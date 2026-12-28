@@ -16,7 +16,6 @@ const BURSTS := {
 	}
 }
 const CRUISE := 8
-const SHOW := 12
 const DIVE := 20
 var ink := StandardMaterial3D.new()
 var lanes := PackedVector3Array()
@@ -87,29 +86,28 @@ func update_wind(plane: Node3D, homing: bool, dive: float, fade: float, dt: floa
 	var automatic := pulse if descent != "" and descent == plane.stunt else 0.0
 	edge_speed = maxf(manual, automatic) * fade
 	var diving := dive > 0.01
-	visible = maxf(plane.now.wind, dive) * fade > 0.01 if diving else pulse > 0.0001 and fade > 0.01
+	visible = (diving or pulse > 0.0001) and fade > 0.01
 	if not visible: return
 	global_transform = plane.body.global_transform.translated_local(Vector3(0, 0, -4.5))
 	var effect: Dictionary = BURSTS.work if gentle else BURSTS.show
 	var strength := 0.24 if gentle else 1.0
 	var opacity: float = effect.opacity * pulse
 	var count: int = effect.count
-	var extra := 0.0
 	var deep := 0.0
 	# Stick and tilt keep their continuous airflow, independent of the cooldown.
-	if diving:
-		strength = maxf(plane.now.wind, dive) * fade
-		opacity = maxf(plane.now.opacity, 0.55 * dive)
-		extra = smoothstep(0.24, 1.0, strength)
-		deep = smoothstep(0.24, 1.0, dive * fade)
-		count = DIVE if deep > 0.0 else SHOW if extra > 0.0 else CRUISE
+	# It follows the extra speed alone in every mode, so it fades out with it.
+	# A stronger burst still shows through a shallow dive.
+	if diving and 0.55 * dive >= opacity:
+		strength = dive * fade
+		opacity = 0.55 * dive
+		deep = smoothstep(0.24, 1.0, strength)
+		count = DIVE if deep > 0.0 else CRUISE
 	ink.albedo_color = Color(1, 1, 1, opacity * fade)
 	phase = fmod(phase + dt * (1.4 + strength + 0.5 * dive), 1.0)
 	multimesh.visible_instance_count = count
 	for i in count:
 		var life := fmod(phase + i * 0.137, 1.0)
 		var size := smoothstep(0.0, 0.25, life) * (1.0 - smoothstep(0.55, 1.0, life))
-		if i >= SHOW: size *= deep
-		elif i >= CRUISE: size *= extra
+		if i >= CRUISE: size *= deep
 		var at := lanes[i] + Vector3.BACK * (life * 9.0)
 		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), at))

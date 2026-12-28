@@ -218,7 +218,7 @@ func arrange() -> void:
 	# Keep tilt beside the project in portrait and between the columns in landscape.
 	var width := minf(Activity.RIGHT - Activity.LEFT, screen.x - 2 * edge)
 	view.act.meter.size.x = width
-	view.act.stack_meter = portrait
+	view.act.meter.visible = not portrait # Too narrow for tokens and cost beside the activity.
 	view.act.position.y = safe.position.y
 	header_room = width - 132 if portrait else width / 2 - 72
 	update_project()
