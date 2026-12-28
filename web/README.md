@@ -10,7 +10,7 @@ One Three.js viewer produces three HTML builds. Use a WebGL 2 browser. [Build co
 
 A six-step demo loops every 48 seconds over the Mediterranean. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it.
 
-Country names follow the terrain. White dots mark cities, with up to seven nearby names shown where they fit. The lower left shows the city nearest the flight. The map and names come from the same local data as the desktop viewer.
+Country names follow the terrain. Up to seven cities show a name and a white dot, with large ones first. Large cities have a ringed dot and a bolder name. The lower left shows the city nearest the flight. The map and names come from the same local data as the desktop viewer.
 
 Plane draws up to 60 frames per second during work, questions, airshows and manual controls. After 30 quiet seconds it drops to 30 FPS. A new headline or a tap brings it back up. An unattended demo also settles to 30 FPS while the sample flight keeps playing.
 

@@ -16,11 +16,13 @@ for (const name of ['LAND', 'LAKES', 'GROUND', 'PEAKS', 'NAMES']) {
   const array = map.split('const ' + name + ' := ')[1].split('const ')[0]
   data[name] = JSON.parse(array.replace(/,\s*\]/g, ']'))
 }
-const cities = read('../../app/plane/cities.gd').split('const CITIES := ')[1]
+const [large, cities] = read('../../app/plane/cities.gd').split('const MAJOR := ')[1].split('const CITIES := ')
+const major = new Set(JSON.parse(large.replace(/#.*/g, '').replace(/,\s*\]/g, ']')))
 data.cities = Object.entries(JSON.parse(cities.replace(/,\s*}/g, '}'))).map(([name, [lat, lon]]) => [
   name.split(',')[0],
   lat,
   lon,
+  major.has(name),
 ])
 const poses = hosted ? (await import('./capture.mjs')).capture() : { audio: JSON.parse(read('cues.json')) }
 // Static builds use the captured Godot sounds without needing a local Godot install.

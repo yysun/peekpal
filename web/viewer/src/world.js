@@ -244,7 +244,7 @@ export function world(scene) {
   const right = new T.Vector3().crossVectors(start, back)
   const initial = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, start, back)).invert()
   const axis = center.applyQuaternion(initial)
-  const places = cities.map(([name, lat, lon]) => ({ name, lat, lon, dir: spot(lat, lon) }))
+  const places = cities.map(([name, lat, lon, major]) => ({ name, lat, lon, major, dir: spot(lat, lon) }))
   const countries = MAP_DATA.NAMES.map(([name, lon, lat, tall]) => ({ name, lat, lon, tall, dir: spot(lat, lon) }))
   const labels = mapLabels(globe, surface, countries, places, R)
   return (t, updateLocation, camera, viewport) => {

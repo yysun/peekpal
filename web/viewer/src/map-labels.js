@@ -17,22 +17,30 @@ export function elevation({ ground, heights }, lat, lon) {
   return Math.max(0, u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v))
 }
 
-function ink(name, size, weight) {
+function ink(name, size, weight, color, gap = 0) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const font = weight + ' ' + size + 'px Nunito, sans-serif'
   ctx.font = font
-  canvas.width = Math.ceil(ctx.measureText(name).width + size * 0.52)
+  // Not every browser has letterSpacing. Place spaced letters one by one.
+  const parts = gap ? [...name] : [name]
+  const widths = parts.map((part) => ctx.measureText(part).width + gap)
+  const total = widths.reduce((a, b) => a + b, -gap)
+  canvas.width = Math.ceil(total + size * 0.52)
   canvas.height = Math.ceil(size * 1.56)
   ctx.font = font
   ctx.lineJoin = 'round'
-  ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineWidth = size * 0.29
   ctx.strokeStyle = '#0c192e'
-  ctx.fillStyle = 'white'
-  ctx.strokeText(name, canvas.width / 2, canvas.height / 2)
-  ctx.fillText(name, canvas.width / 2, canvas.height / 2)
+  ctx.fillStyle = color
+  for (const draw of ['strokeText', 'fillText']) {
+    let x = (canvas.width - total) / 2
+    parts.forEach((part, i) => {
+      ctx[draw](part, x, canvas.height / 2)
+      x += widths[i]
+    })
+  }
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   return map
@@ -41,8 +49,9 @@ function ink(name, size, weight) {
 // Project onto just the land and sea triangles around the anchor. Reusing
 // their coordinates lets trees, mountains and clouds occlude the lettering.
 function country(globe, surface, { point: center, name, tall, dir }, radius) {
-  const map = ink(name, 72, 900)
-  const scale = ((radius / 220) * T.MathUtils.clamp(tall * 0.8, 1.3, 2.4)) / 52
+  // Cream capitals, spaced as on an atlas. Long names stay together to fit their land.
+  const map = ink(name.toUpperCase(), 72, 900, '#fff5db', name.length < 9 ? 12 : 0)
+  const scale = ((radius / 220) * T.MathUtils.clamp(tall * 0.8, 1.3, 2.4)) / 54
   const size = new T.Vector2(map.image.width, map.image.height).multiplyScalar(scale)
   const reach = (Math.hypot(size.x, size.y * 3.2) / 2 + 8) ** 2
   const points = [],
@@ -102,19 +111,15 @@ const contains = (a, p) => a.x <= p.x && p.x < a.right && a.y <= p.y && p.y < a.
 // Match city_marks.gd's pursuit view. Keep previously visible captions
 // ahead of similarly distant challengers to avoid flicker in dense areas.
 export function placeCities(candidates, bounds, unit, taken = []) {
-  const dots = [],
-    cells = new Set()
-  let count = 0
+  const named = []
   candidates.sort((a, b) => a.rank - b.rank)
+  // Only a named city gets a dot. Hundreds of bare ones hide the land.
   for (const p of candidates) {
+    if (named.length >= 7) break
     const { x, y, width } = p
-    const cell = Math.floor(x / (15 * unit)) + ',' + Math.floor(y / (15 * unit))
-    if (cells.has(cell) || taken.some((box) => contains(box, p))) continue
-    cells.add(cell)
-    dots.push(p)
-    if (count >= 7 || p.alpha < 0.35) continue
-    const left = x + 8 * unit + width > bounds.right
-    const start = left ? x - width - 8 * unit : x + 8 * unit
+    if (p.alpha < 0.35 || taken.some((box) => contains(box, p))) continue
+    const left = x + 11 * unit + width > bounds.right
+    const start = left ? x - width - 11 * unit : x + 11 * unit
     const end = start + width
     if (start < bounds.x || end > bounds.right || y - 12 * unit < bounds.y || y + 12 * unit > bounds.bottom) continue
     const area = {
@@ -124,25 +129,30 @@ export function placeCities(candidates, bounds, unit, taken = []) {
       bottom: y + 22 * unit,
     }
     if (taken.some((box) => overlaps(box, area))) continue
-    if (dots.some((d) => d.x > start - 5 * unit && d.x < end + 5 * unit && Math.abs(d.y - y) < 17 * unit)) continue
     p.side = left ? -1 : 1
-    count++
+    named.push(p)
     taken.push(area)
   }
-  return dots
+  return named
 }
 
-function cityDot() {
+// Large cities have a ring around the dot.
+function cityDot(ring) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 32
+  canvas.width = canvas.height = 64
   const ctx = canvas.getContext('2d')
-  ctx.beginPath()
-  ctx.arc(16, 16, 10, 0, Math.PI * 2)
-  ctx.lineWidth = 8
-  ctx.strokeStyle = '#0c192e'
-  ctx.stroke()
-  ctx.fillStyle = 'white'
-  ctx.fill()
+  function disc(radius, color) {
+    ctx.beginPath()
+    ctx.arc(32, 32, radius, 0, Math.PI * 2)
+    ctx.fillStyle = color
+    ctx.fill()
+  }
+  disc(31, '#0c192e')
+  if (ring) {
+    disc(25, 'white')
+    disc(18, '#0c192e')
+  }
+  disc(ring ? 11 : 20, 'white')
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   return map
@@ -168,13 +178,17 @@ export function mapLabels(globe, surface, countries, places, radius) {
     screen = new T.Vector3(),
     inverse = new T.Quaternion()
   let ready = false,
-    dot
+    before = performance.now(),
+    dots
   if (places.length)
     document.fonts.load('800 36px Nunito').then(() => {
-      dot = cityDot()
+      dots = { large: cityDot(true), small: cityDot(false) }
       ready = true
     })
   return (camera, { width, height, top, bottom }) => {
+    const now = performance.now()
+    const step = (now - before) / 300 // A city takes 0.3 seconds to come or go, also while the flight is paused.
+    before = now
     if (!ready) return
     inverse.copy(globe.quaternion).invert()
     eye.copy(camera.position).sub(globe.position).applyQuaternion(inverse)
@@ -207,33 +221,38 @@ export function mapLabels(globe, surface, countries, places, radius) {
     for (const p of places) {
       if (p.dot) p.dot.visible = false
       if (p.label) p.label.visible = false
-      const previous = p.side
-      p.side = 0
+      const previous = p.named
+      p.named = false
       const facing = p.dir.dot(eye) - radius
-      if (facing <= 0) continue
-      const pos = project(p.point)
-      if (pos.z < -1 || pos.z > 1) continue
+      const pos = facing > 0 && project(p.point)
+      if (!pos || pos.z < -1 || pos.z > 1) {
+        p.show = 0
+        continue
+      }
       p.x = ((1 + pos.x) * width) / 2
       p.y = ((1 - pos.y) * height) / 2
-      if (!contains(bounds, p)) continue
       p.alpha = T.MathUtils.smoothstep(facing, 0, (8 * radius) / 220)
-      p.rank = (eye.distanceTo(p.point) * 5 * 220) / radius - (previous ? 50 : 0)
-      p.map ??= ink(p.name, 36, 700)
+      if (!contains(bounds, p)) continue
+      p.rank = (eye.distanceTo(p.point) * 5 * 220) / radius - (previous ? 50 : 0) - (p.major ? 120 : 0)
+      p.map ??= p.major ? ink(p.name, 36, 800, 'white') : ink(p.name, 32, 600, '#dbe8f5')
       p.width = (p.map.image.width * unit) / 2
       candidates.push(p)
     }
-    for (const p of placeCities(candidates, bounds, unit, taken)) {
-      p.dot ??= marker(globe, dot)
+    for (const p of placeCities(candidates, bounds, unit, taken)) p.named = true
+    for (const p of places) {
+      p.show = T.MathUtils.clamp((p.show ?? 0) + (p.named ? step : -step), 0, 1)
+      if (!p.show) continue
+      p.dot ??= marker(globe, p.major ? dots.large : dots.small)
       p.dot.visible = true
       p.dot.position.copy(p.point)
-      p.dot.scale.setScalar(10 * unit * pixel)
-      if (!p.side) continue
+      p.dot.scale.setScalar((p.major ? 14 : 8) * unit * pixel)
+      p.dot.material.opacity = p.alpha * p.show
       p.label ??= marker(globe, p.map)
       p.label.visible = true
       p.label.position.copy(p.point)
-      p.label.material.opacity = p.alpha
+      p.label.material.opacity = p.alpha * p.show
       p.label.scale.set(p.width * pixel, (p.map.image.height * unit * pixel) / 2, 1)
-      p.label.center.set(0.5 - p.side * (0.5 + (8 * unit) / p.width), 0.5)
+      p.label.center.set(0.5 - p.side * (0.5 + (11 * unit) / p.width), 0.5)
     }
   }
 }
