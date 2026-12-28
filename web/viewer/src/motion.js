@@ -207,9 +207,9 @@ export function maneuver(data, deck) {
     get busy() {
       return !!move || wind !== null || spin > 0
     },
-    // Tumbling, or still red.
-    get stopping() {
-      return spin > 0 || halted > 0
+    // Tumbling, still red or in the loop of a turn that is done.
+    get ending() {
+      return spin > 0 || halted > 0 || pending === 'loop' || move === 'loop'
     },
   }
 }

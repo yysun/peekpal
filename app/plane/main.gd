@@ -487,9 +487,9 @@ func free_place(p: Node3D) -> Vector3:
 	for spot in places: if not planes.any(func(o): return o != p and o != star and o.visible and o.place == spot): return spot
 	return places[-1]
 
-# The plane to follow: one that is working, and the same one for as long as it works. A tumble is seen to its end.
+# The plane to follow: one that is working, and the same one for as long as it works. A tumble or a loop is seen to its end.
 func pick() -> void:
-	if star.turn != null or star.spin > 0.0: return
+	if star.turn != null or star.spin > 0.0 or star.finishing(): return
 	# Hold the shot until the new plane is full size. A short turn may already be over.
 	var working := planes.filter(func(p): return p.turn != null and p.here >= 0.95)
 	if working.is_empty(): working = planes.filter(func(p): return p.called and p.here >= 0.95)
@@ -531,9 +531,12 @@ func react(event: String, d: Dictionary) -> void:
 	if event == "turn.started" and pops == live and (away >= 0.9 or (rest > 0.0 and not eye.moved)):
 		eye.home()
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
-	if event == "turn.finished" and p != null and Stunts.reaction(event,d,p) == "spin":
-		p.spin = 1.6
-		p.halted = p.HALT
+	if event == "turn.finished" and p != null:
+		var end := Stunts.reaction(event, d, p, now().questions.has(d.turn))
+		if end == "spin":
+			p.spin = 1.6
+			p.halted = p.HALT
+		elif end != "": p.perform(end)
 	crew()
 	if event == "git.changed":
 		commits(d); var text := files(d)

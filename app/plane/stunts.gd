@@ -15,23 +15,25 @@ const ROLL_CREST := 0.5
 const WAGGLE := 1.65
 const COOLDOWN := 1.4
 const SHOW_GAP := 1.5
+const LONG_TURN := 60000 # Milliseconds. A quick reply ends without a loop.
 
 # The phone, desktop and Sites publisher decide milestones at the same point
-# in each turn. Only successful command completions advance the counter.
-static func reaction(event: String, data: Dictionary, pilot) -> String:
+# in each turn. The first successful command rolls and a long turn ends in a loop.
+static func reaction(event: String, data: Dictionary, pilot, asking := false) -> String:
 	match event:
 		"turn.started":
 			pilot.successes = 0
 			return "waggle"
 		"turn.finished":
 			if data.outcome == "stopped": return "spin"
+			# One that leaves a question open is not done yet.
+			if data.outcome == "completed" and not asking and data.get("total", {}).get("elapsedMs", 0) >= LONG_TURN: return "loop"
 		"tool.finished":
 			if not data.ok: return "wind"
 			if data.kind == "edit": return "waggle"
 			if data.kind == "command":
 				pilot.successes += 1
 				if pilot.successes == 1: return "barrel"
-				if pilot.successes == 3: return "loop"
 	return ""
 
 var remaining := []

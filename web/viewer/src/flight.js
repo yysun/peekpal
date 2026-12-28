@@ -241,10 +241,10 @@ function start() {
       const slots = []
       for (const [turn, app, asking] of crew) {
         let id = planes.findIndex((p, i) => !slots.includes(i) && p.turn === turn)
-        // Leave a plane that is still red alone while there is room for another.
-        const spare = (red) =>
+        // Leave a plane that still ends its turn alone while there is room for another.
+        const spare = (ending) =>
           planes.findIndex(
-            (p, i) => !slots.includes(i) && !crew.some((row) => row[0] === p.turn) && (red || !p.motion.stopping),
+            (p, i) => !slots.includes(i) && !crew.some((row) => row[0] === p.turn) && (ending || !p.motion.ending),
           )
         if (id < 0) id = spare(false)
         if (id < 0 && planes.length >= positions.length) id = spare(true)
@@ -271,10 +271,11 @@ function start() {
       }
       for (const [id, craft] of planes.entries()) {
         if (slots.includes(id)) continue
-        if (cues.some((c) => c[0] === craft.turn && c[4] === 'spin')) craft.motion.cue([0, '', '', '', 'spin'])
+        const end = cues.find((c) => c[0] === craft.turn && c[2] === 'turn.finished')
+        if (end) craft.motion.cue(end)
         craft.motion.turn(false)
         craft.motion.asking(false) // A stop clears the question with the turn.
-        if (craft.motion.stopping && slots.length < positions.length) {
+        if (craft.motion.ending && slots.length < positions.length) {
           slots.push(id)
           continue
         }

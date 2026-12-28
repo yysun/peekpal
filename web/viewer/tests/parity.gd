@@ -49,10 +49,10 @@ func run():
 		deliver("tool.finished",a.merged({"kind":"command","ok":false}),"wind")
 		deliver("tool.finished",a.merged({"kind":"command","ok":true}),"")
 		deliver("tool.finished",b.merged({"kind":"command","ok":true}),"barrel")
-		deliver("tool.finished",a.merged({"kind":"command","ok":true}),"loop")
+		deliver("tool.finished",a.merged({"kind":"command","ok":true}),"") # The third one.
 		deliver("tool.finished",a.merged({"kind":"command","ok":true}),"")
 		deliver("model.replied",a.merged({"tokens":{"thinking":7}}),"")
-		deliver("turn.finished",a.merged({"outcome":"completed"}),"")
+		deliver("turn.finished",a.merged({"outcome":"completed","total":{"elapsedMs":61000}}),"loop")
 		deliver("turn.finished",b.merged({"outcome":"stopped"}),"spin")
 	assert(sites.recent.size()==32)
 	print("FLIGHT ",JSON.stringify(sites.snapshot()))
@@ -84,6 +84,13 @@ func run():
 			host.view.act._process(0.01)
 			assert(sites.snapshot().activity.doing == ("using a tool" if status.is_empty() else "waiting for you"))
 			host.view.act.receive("question.cleared",task)
+			# So does the loop at the end of a turn.
+			var long = {"app":app,"turn":app+"-long","outcome":"completed","total":total}
+			host.view.act.receive("turn.started",long)
+			sites.receive("turn.started",long)
+			host.view.act.receive("turn.finished",long)
+			sites.receive("turn.finished",long)
+			assert(sites.snapshot().flight.recent.back()[4] == ("" if status.is_empty() else "loop"))
 			var limit = task.merged({"outcome":"stopped","reason":"limit"},true)
 			host.view.act.receive("turn.finished",limit)
 			sites.receive("turn.finished",limit)

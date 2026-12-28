@@ -89,6 +89,36 @@ func check(app: String) -> void:
 	looks(p, "", p.tint)
 	assert(p.trail_color().a > 0.0)
 	p.stunt = ""
+	# A long turn that is done ends in a loop, also beside the main plane. A short, interrupted or asking one does not.
+	var long := {"elapsedMs":60000,"tools":{"finished":1}}
+	for how in [["completed", long, false, "loop"], ["completed", total, false, ""], ["interrupted", long, false, ""], ["completed", long, true, ""]]:
+		for beside in [false, true]:
+			var id := "%s-%s-%s" % [app, how, beside]
+			var main := {"app":app, "turn":id + "-main", "session":3}
+			if beside:
+				host.receive("turn.started", main)
+				v.take_lead(v.pilot(main.turn))
+			var e := {"app":app, "turn":id, "session":4}
+			host.receive("turn.started", e)
+			var one = v.pilot(id)
+			if not beside: v.take_lead(one)
+			one.here = 1.0; one.pending = ""; one.stunt = ""; one.cooldown = 0.0
+			if how[2]: host.receive("question.asked", e)
+			host.receive("turn.finished", e.merged({"outcome":how[0],"total":how[1]}))
+			assert(one.pending == how[3] and one.finishing() == (how[3] != ""), str(how, beside, one.pending))
+			if how[3] != "":
+				# It stays, and keeps the lead, until the loop is over.
+				for i in 60:
+					one.step(0.05, 1.0, false, v.star if beside else null, one.Modes.IDLE)
+					if one.stunt == "loop": assert(one.visible and one.here == 1.0)
+				var lead = v.star
+				v.pick()
+				assert(v.star == lead and one.stunt == "loop")
+				for i in 30: one.step(0.05, 1.0, false, v.star if beside else null, one.Modes.IDLE)
+				assert(not one.finishing() and (one.here < 1.0) == beside)
+			if how[2]: host.receive("question.cleared", e)
+			if beside: host.receive("turn.finished", main.merged({"outcome":"interrupted","total":total}))
+			v.crew()
 	# A stop stays red for a while. An interruption does not, and new work has its own color.
 	t.turn = app + "-2"
 	host.receive("turn.started", t)

@@ -28,12 +28,16 @@ function cue(row) {
     case 'turn.started':
       return kind === '' && action === 'waggle'
     case 'turn.finished':
-      return ['completed', 'interrupted', 'stopped'].includes(kind) && action === (kind === 'stopped' ? 'spin' : '')
+      return (
+        ['completed', 'interrupted', 'stopped'].includes(kind) &&
+        (kind === 'completed' ? ['', 'loop'].includes(action) : action === (kind === 'stopped' ? 'spin' : ''))
+      )
     case 'tool.started':
       return kinds.includes(kind) && action === ''
     case 'tool.finished':
       return (
         kinds.includes(kind) &&
+        // Up to 5.1.0 the third command looped.
         (action === 'wind' ||
           (kind === 'command' ? ['', 'barrel', 'loop'].includes(action) : action === (kind === 'edit' ? 'waggle' : '')))
       )

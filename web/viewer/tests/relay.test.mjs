@@ -146,7 +146,8 @@ test('ordered cues survive missed polls, without replay on load, heartbeat or an
   const batch = [
     [1, 'codex', 'tool.finished', 'command', 'barrel'],
     [2, 'codex', 'tool.finished', 'read', ''],
-    [1, 'codex', 'tool.finished', 'command', 'loop'],
+    [1, 'codex', 'tool.finished', 'command', 'loop'], // An older publisher.
+    [1, 'codex', 'turn.finished', 'completed', 'loop'],
   ]
   latest.snapshot.flight.recent = batch
   latest.snapshot.flight.cursor = batch.length
@@ -162,6 +163,8 @@ test('ordered cues survive missed polls, without replay on load, heartbeat or an
     [1, 'codex', 'tool.finished', 'secret', 'barrel'],
     ['session-id', 'codex', 'turn.started', '', 'waggle'],
     [1, 'codex', 'question.asked', '', '', 'text'],
+    [1, 'codex', 'turn.finished', 'interrupted', 'loop'],
+    [1, 'codex', 'turn.finished', 'stopped', 'loop'],
   ]) {
     const bad = structuredClone(latest)
     bad.snapshot.flight.recent[0] = invalid
@@ -209,11 +212,13 @@ test('the hosted build uses native pose tracks, cooldown, loop priority and gust
   m.cue([1, 'codex', 'turn.started', '', 'waggle'])
   assert.equal(m.step(0.1).move, 'waggle')
   m.cue([1, 'codex', 'tool.finished', 'command', 'barrel'])
-  m.cue([1, 'codex', 'tool.finished', 'command', 'loop'])
+  m.cue([1, 'codex', 'turn.finished', 'completed', 'loop'])
+  assert.equal(m.ending, true)
   m.cue([1, 'codex', 'tool.finished', 'edit', 'waggle'])
   m.step(1.56)
   assert.equal(m.step(1.3).move, '')
   assert.equal(m.step(0.11).move, 'loop')
+  assert.equal(m.ending, true)
   m.cue([1, 'codex', 'tool.finished', 'read', 'wind'])
   assert.equal(m.step(0.43).warning, '!')
   assert.equal(m.step(0.36).warning, '!!!')
@@ -260,9 +265,9 @@ test('the trail shows how a turn stands, and labels what happened', () => {
   assert.equal(now().status, '')
   cue('turn.finished', 'stopped', 'spin')
   assert.equal(now(4).status, 'stopped')
-  assert.equal(m.stopping, true)
+  assert.equal(m.ending, true)
   assert.equal(now(1.1).status, '')
-  assert.equal(m.stopping, false)
+  assert.equal(m.ending, false)
   cue('turn.finished', 'stopped', 'spin')
   cue('turn.started')
   m.turn(true)

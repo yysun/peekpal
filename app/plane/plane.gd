@@ -157,7 +157,10 @@ func hit_distance(origin: Vector3, ray: Vector3) -> float:
 		if hit != null: nearest = minf(nearest, origin.distance_to(body.to_global(hit)))
 	return nearest
 
-# A burst can reserve one follow-up. Always give the milestone priority.
+# A turn that is done stays for its loop.
+func finishing() -> bool: return pending == "loop" or stunt == "loop"
+
+# A burst can reserve one follow-up. Always give the loop priority.
 func perform(move: String) -> void:
 	if move == stunt or pending == "loop": return
 	if move == "loop" or pending == "": pending = move
@@ -216,7 +219,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	else:
 		profile = lead.profile
 	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
-	var leaving := lead != null and turn == null and not called and not unmet and spin <= 0.0
+	var leaving := lead != null and turn == null and not called and not unmet and spin <= 0.0 and not finishing()
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; combo = 0; return
 	var want := maxf(now.speed, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
 	if lead == null: want = earth.pace(want, s) * awake * flight_speed

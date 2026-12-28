@@ -171,7 +171,7 @@ func receive(event: String, data: Dictionary) -> void:
 	# and temporary handles to the browser, never the original event dictionary.
 	var pilot: Dictionary = filter.turns.get(data.turn,{})
 	if not pilot.has("successes"): pilot.successes = 0
-	var action := Stunts.reaction(event,d,pilot)
+	var action := Stunts.reaction(event,d,pilot,host.view.act.questions.has(data.turn))
 	var kind: String = d.get("kind",d.get("outcome",""))
 	if event == "model.replied" and d.tokens.thinking > 0: kind = "thought"
 	cursor += 1
@@ -249,6 +249,9 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 	var sample := {"ready":ready,"lead":lead,"kind":kinds[lead],"commits":commits,
 		"codex":counts.codex,"claude":counts.claude,
 		"flight":{"cursor":cursor,"crew":crew() if ready else [],"recent":recent if ready else []}}
+	# Such a relay does not know the loop at the end of a turn either.
+	if not supports_status:
+		sample.flight.recent = sample.flight.recent.map(func(row): return row.slice(0,4) + [""] if row[2] == "turn.finished" and row[4] == "loop" else row)
 	if supports_activity and ready and not host.replay.playing:
 		var line := activity(sample.flight.crew)
 		if not line.is_empty():
