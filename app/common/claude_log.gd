@@ -7,7 +7,7 @@ const TOOLS := {"Bash":"command", "Read":"read", "Grep":"search", "Glob":"search
 static var injected := RegEx.create_from_string(r"(?s)<(system-reminder|local-command-[a-z]+|ide_[a-z]+)>.*?</\1>|</?pasted_content[^>]*>")
 static var injected_only := RegEx.create_from_string(r"(?s)<(system-reminder|local-command-[a-z]+|ide_[a-z]+)>.*?</\1>") # Leaves pasted blocks marked, for cue.
 static var command := RegEx.create_from_string(r"^\s*<(?:command-message|command-name|bash-input)>")
-var project := ""
+var folders: Dictionary # The checkouts whose turns count. The owner adds to it while this runs.
 var in_project := false
 var last_reply = null
 # Helpers work on after Claude ends its reply, and they outlive a turn. The turn stays open until all have reported
@@ -17,11 +17,11 @@ var unread := {} # Those that reported, until Claude picks the report up.
 var resting := false # Claude ended its reply, and the turn waits for a helper.
 var shown := {} # Messages shown when they were sent, until Claude picks them up.
 
-func _init(label: int, workspace: String, start: int, end: int) -> void:
+func _init(label: int, places: Dictionary, start: int, end: int) -> void:
 	super(label, [], start, end)
 	app = "claude"
 	blocks = true
-	project = workspace
+	folders = places
 	skipping = start > 0 # It starts in the middle of a row.
 	chat.earlier = skipping
 
@@ -130,8 +130,11 @@ func place(row: Dictionary) -> void:
 	var cwd = row.get("cwd")
 	in_project = cwd is String and in_workspace(cwd)
 
-# A nested Git checkout has its own conversations.
+# A chat can move between the checkouts. Any other nested Git checkout has its own conversations.
 func in_workspace(cwd: String) -> bool:
+	return folders.values().any(func(folder): return is_inside(cwd, folder))
+
+func is_inside(cwd: String, project: String) -> bool:
 	if OS.get_name() == "Windows":
 		cwd = cwd.replace("\\","/").trim_prefix("//?/")
 		if cwd.left(project.length()).nocasecmp_to(project) != 0: return false

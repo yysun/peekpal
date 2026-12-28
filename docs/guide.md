@@ -1,16 +1,16 @@
 # PeekPal views
 
-On macOS or native Windows x64, run `npx "github:yysun/peekpal#semver:*"` in the exact folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages and final answers from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
+On macOS or native Windows x64, run `npx "github:yysun/peekpal#semver:*"` in the folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages and final answers from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
 
 ## Follow projects
 
-Start PeekPal once. When idle, the top left shows the project name with the same light sweep as the activity line. During a turn, the name and activity animate together, as in **peekpal · Codex is working**. Usage stays on the right. Hover over the padlock to see the full project path. When a new turn starts in an eligible local Codex Desktop or Claude Code chat, the same window follows that project, even if the previous one is still busy. Tool activity, replies and old conversations never take over. If several turns start together, the latest timestamp wins. Once a window has a verified Codex account and user, it stays with that identity, even as it follows Claude Code into another project.
+Start PeekPal once. One window shows the working chats of the whole local Git repository: its main folder and all its linked worktrees, even detached ones. In Plane, each chat that is working or has an open question gets its own plane, up to eight. When idle, the top left shows the project name with the same light sweep as the activity line. During a turn, the name and activity animate together, as in **peekpal · Codex is working**. Usage stays on the right. Hover over the padlock to see the full project path. When a new turn starts in an eligible local Codex Desktop or Claude Code chat of another project, the same window follows that project, even if the previous one is still busy. Tool activity, replies and old conversations never take over. If several turns start together, the latest timestamp wins. Once a window has a verified Codex account and user, it stays with that identity, even as it follows Claude Code into another project.
 
-Click the open padlock beside **LIVE** at the bottom left to lock the window. A solid, closed padlock means the project is locked. Click it again to resume automatic switching. A lock holds the local Git repository: its main folder and all its linked worktrees, wherever you click it. New turns in any of them, even detached ones, still move the window. The lock stays when a worktree is deleted. At the top left, a linked worktree shows its repository’s name. Hover over the padlock to see the folder. A separate clone stays out. If you started in a subfolder, PeekPal follows the corresponding subfolder in other worktrees. Outside Git, the lock holds the exact folder. After unlocking, the next new turn can switch projects. To keep two projects in view, launch PeekPal from each folder and lock each window. New windows start unlocked.
+Click the open padlock beside **LIVE** at the bottom left to lock the window. A solid, closed padlock means the project is locked. Click it again to resume automatic switching. A lock holds the local Git repository: its main folder and all its linked worktrees, wherever you click it. The lock stays when a worktree is deleted. If that was the folder the window opened in, the next turn in the repository moves the window to a folder that exists. At the top left, a linked worktree shows its repository’s name. Hover over the padlock to see the folder. A separate clone stays out. If you started in a subfolder, PeekPal reads the corresponding subfolder in other worktrees. Outside Git, the lock holds the exact folder. After unlocking, the next new turn can switch projects. To keep two projects in view, launch PeekPal from each folder and lock each window. New windows start unlocked.
 
 Switching projects keeps your current view. During replay, photo mode, Settings or iPhone pairing, PeekPal waits until you return to live viewing before switching. It also lets the headlines of the current project finish first, for up to 30 seconds. **LIVE** in the footer means you are watching the current feed, even while the agents are idle.
 
-**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Even when locked, chats from linked worktrees can appear. The active folder supplies the messages, replay and saved story. The iPhone pairing, relay, headline source and voice playback settings cover every project on this Mac. Your phone and browser show whatever this window shows, so the lock limits them too. The lock belongs to one window. If you close it while another PeekPal window is open, the other one can take over sharing and show its own project. The previous project's chats stay out of the new feed.
+**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Locked or not, the window shows messages from chats in every linked worktree, and so do your phone and browser. Messages, replay and the four topics cover them all. The saved story belongs to the folder the window opened in. The iPhone pairing, relay, headline source and voice playback settings cover every project on this Mac. Your phone and browser show whatever this window shows, so the lock limits them too. The lock belongs to one window. If you close it while another PeekPal window is open, the other one can take over sharing and show its own project. The previous project's chats stay out of the new feed.
 
 ## Switch views
 
@@ -39,7 +39,7 @@ Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. 
 
 In free flight the airshow accelerates to 1.5 times working speed over 1.5 seconds. The view widens by 5° from idle, the trails grow longer and brighter, and the engine and wind rise. Airflow appears for 1.2 seconds at launch and briefly on selected descents in loops, spiral dives and hammerheads. During those fast descents, streaks also sweep past the edges of the screen in the chase view. The center stays clear. Solo stunts use the same cues. Automatic bursts start at least eight seconds apart. The formation eases back over two seconds when the show ends. Stunt timing stays the same. Flying home still slows the formation near the city.
 
-The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles the four sets once. Each has a one-in-four chance of playing first. When a track nears its end, the next set fades in. All four sets play before the order repeats.
+The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles seven sets once. Each set has an equal chance of playing first. When a track nears its end, the next set fades in. All seven play before the order repeats.
 
 | Set | Idle | Working | Airshow |
 |---|---|---|---|
@@ -47,8 +47,11 @@ The live engine follows the plane in focus. It revs as the plane speeds up or st
 | [Jazz Funk](jazz-funk.md) | Side Street | Night Express | Fly By |
 | Retro Synth | Moonrise | Orbit | Supernova |
 | [Ambient](ambient.md) | Open Sky | Sunward | Updraft |
+| [Bossa Nova](bossa-nova.md) | Café Brasileiro | Copacabana | Voo Livre |
+| [Impressionist](impressionist-piano.md) | Reflected Light | Waterlines | Swifts |
+| [Lo-Fi Hip-Hop](lo-fi-hip-hop.md) | Night Shift | Open Tabs | Overpass |
 
-Activity changes stay within the same row. Each activity counts down only while it plays. The player matches tracks to −26 LUFS, then raises Open Sky and Sunward by 2 dB before applying your volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient fits 40, 48 and 60 measures into three loops of 96 seconds each. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
+Activity changes stay within the same row. Each activity counts down only while it plays. The player matches tracks to −26 LUFS, then raises Open Sky and Sunward by 2 dB before applying your volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient, Impressionist and Lo-Fi Hip-Hop use 96-second loops. Bossa Nova uses two-minute loops. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
 
 In every live view, you hear **Idle** with no active turns, **Working** with one, and **Airshow** with two or more. A turn stops counting when it ends or goes quiet for 15 minutes. Multiple tools in one turn still count as one turn. The music keeps rotating across sets, and the planes keep flying normally.
 
@@ -68,11 +71,11 @@ In live Plane, click a commit balloon on desktop or tap it on [iPhone](iphone.md
 
 With an eligible session open, Plane shows balloons for new commits across all worktrees of the same local Git repository, including detached worktrees. Kart shows cups and Voyage shows planets. The viewer checks Git about every two seconds and shows up to three effects per advancing worktree per scan. Each worktree starts at the commit seen on discovery or branch switch. Amendments and fast-forwards to an already observed worktree tip add no balloons. Git is optional.
 
-Git counts span worktrees. When a new turn moves the viewer to another worktree, narration, session counts, replay, usage and saved stories follow that folder alone.
+Narration, session counts, replay and usage span worktrees too.
 
 ## Local headlines
 
-By default, PeekPal shows progress and final answers directly from local Codex and Claude Code sessions. PeekPal asks Ollama to base each headline on the latest agent update, including any unresolved problem it mentions. The previous headline and topics help the model match ongoing work. Up to four labels show recent topics, including work that may already be finished. The first headline can appear before any topics exist. In Plane, sending a message leaves the current headline and topics visible until the next update.
+By default, PeekPal shows progress and final answers directly from local Codex and Claude Code sessions. PeekPal asks Ollama to say in each headline what the agent did in its latest update, as in “I ran the tests and they all pass”, including any unresolved problem it mentions. The previous headline and topics help the model match ongoing work. Up to four labels show recent topics, including work that may already be finished. The first headline can appear before any topics exist. In Plane, sending a message leaves the current headline and topics visible until the next update.
 
 Open **Settings → Headlines → Headline source**. The default, **Agent messages**, shows the original updates. Open the dropdown to check for installed local Ollama chat models. Select a model to summarize the updates and track topics. It receives more than the visible progress line. Choose **Agent messages** to stop summaries and return to the original updates immediately. The menu beside the view picker controls the same choice and calls this option **No Ollama**.
 
@@ -80,7 +83,7 @@ PeekPal remembers the last pick for every project on this Mac. With a model sele
 
 For a fresh window, `npx "github:yysun/peekpal#semver:*" voyage --ollama` requests `gemma4:e4b` for that window only, in every project it follows. Reopening a window keeps its current selection. If the list is empty, start Ollama with a local chat model installed and reopen the menu. PeekPal never downloads models.
 
-With local stories enabled, Godot sends recent user requests, progress, final answers, session state, activity counts and the previous on-screen story directly to Ollama at `127.0.0.1:11434`. PeekPal doesn’t read the project README or add a project description. Chat excerpts can still include private information, including file contents quoted in conversation. Use a trusted local model. Stories read Codex and Claude Code chats of this project, with the same rules as live activity. Tool inputs and outputs, private reasoning and subagents stay out.
+With local stories enabled, Godot sends recent user requests, progress, final answers, session state, activity counts and the previous on-screen story directly to Ollama at `127.0.0.1:11434`. PeekPal doesn’t read the project README or add a project description. Chat excerpts can still include private information, including file contents quoted in conversation. Use a trusted local model. Stories read Codex and Claude Code chats of this project and its linked worktrees, with the same rules as live activity. Tool inputs and outputs, private reasoning and subagents stay out.
 
 PeekPal sends [summary instructions](../app/common/local-update.md) and marks the agent message that triggered each request. Messages already present at startup, including those in unfinished turns, provide context only. Each new agent progress message and final answer gets its own Ollama request, with no timer. If Ollama is busy, messages wait in order. All four views show headlines in order, including repeats. Each view finishes its animation and leaves time to read before showing the next headline. Switching views keeps your place. Live headlines wait during replay. Switching models or losing access clears pending work. Your messages give the model context. Tool activity alone cannot start generation.
 
@@ -112,7 +115,7 @@ Three voices can read. **System** is the voice that comes with your computer. It
 
 The first requested line or voice sample starts a local Kokoro or Qwen server. With **Play on this Mac** on and **Engine** set to **Qwen**, opening PeekPal already starts it, so Qwen is loaded before the first headline. All PeekPal windows share it. It exits about 15 seconds after the last window disconnects. It opens no network port: windows reach it through a socket in `/tmp` that only your user can open. Headlines never appear in process arguments, logs or files. On an M5 Mac the first sound came after about 1.3 to 2.1 seconds with Kokoro and 0.7 to 0.9 seconds with Qwen. The first headline after you turn reading on also waits for the voice to load, up to about 10 seconds. A voice that keeps failing gives way to another one until you restart PeekPal.
 
-For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal.
+For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal. Kokoro spells out words it doesn’t know.
 
 #### Qwen TTS
 
@@ -167,9 +170,9 @@ The trails from a plane’s wing tips show how its turn stands. What just happen
 
 Stunts and airshows leave trails in the plane’s own color. An open question outranks the other states.
 
-Only sessions in the exact workspace count toward its feed. Aliases resolving to the same folder qualify. Subfolders and other worktrees stay separate. The viewer scans local session headers, then reads matching main Codex Desktop logs under `$CODEX_HOME/sessions` or `~/.codex/sessions`. It skips hosted chats, subagents, automation, missing identities and archived files. Chats from two Codex accounts changed within a day pause Codex and clear playback. Claude Code chats continue. Chats of an account used earlier stay out. A home without chats yet waits for the first one. An unreadable folder requires checking permissions.
+Sessions in the workspace and in the same folder of every linked worktree count toward its feed. Aliases resolving to one of those folders qualify. Subfolders and separate clones stay out. A worktree that is removed while the window is open keeps its chats there until the window closes or moves to another folder. The viewer scans local session headers, then reads matching main Codex Desktop logs under `$CODEX_HOME/sessions` or `~/.codex/sessions`. It skips hosted chats, subagents, automation, missing identities and archived files. Chats from two Codex accounts changed within a day, in any of those folders, pause Codex and clear playback. Claude Code chats continue. Chats of an account used earlier stay out. A home without chats yet waits for the first one. An unreadable folder requires checking permissions.
 
-For Claude Code, it reads the main chats of the last week that were started in this exact folder, under `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. As in the CLI, a turn counts if it began in the folder or below it, because Claude's folder moves with every `cd`. A nested Git worktree counts as its own workspace. Subagents are skipped, and so are chats started elsewhere that moved here later.
+For Claude Code, it reads the main chats of the last week that were started in one of those folders, under `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`. As in the CLI, a turn counts if it began in one of them or below it, because Claude's folder moves with every `cd`. A chat that moves to another worktree of the repository stays the same chat. Any other nested Git checkout counts as its own workspace. Subagents are skipped, and so are chats started in another project that moved here later.
 
 While Codex waits for a helper, the line says “working with a helper” too. The status line follows Claude’s helpers through the main chat. While a helper works in the background, the turn stays open and the line says “working with a helper”, even after Claude has ended its reply. The turn finishes once the last helper has reported and Claude has answered. A new message from you ends the turn at once, and the helper then keeps the next one open. If a helper never reports, the turn leaves the line after 15 quiet minutes. Commands that Claude leaves running in the background don’t count, since a development server never ends. A turn that ran into a usage limit says “hit its usage limit”. Codex waits for its subagents by itself, and its log doesn’t name a usage limit. PeekPal can’t tell a permission prompt from a running tool.
 
@@ -212,7 +215,7 @@ PeekPal never requests device location. If you haven’t picked a city and your 
 
 ## Idle flight
 
-After 30 quiet seconds in live Plane, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route.
+With nothing happening, the planes stay in slow free flight and the camera stays behind them. Zoom out to see the whole Earth and press **R** to return. New work also brings the camera back from there. Only **H** takes the planes home.
 
 ## Replay
 
@@ -265,6 +268,7 @@ On a Mac, run `npm run test:minimize` after changing how the window draws. It op
 | Resource | Responsibility |
 | --- | --- |
 | `host.gd` | Keep the reader and timeline alive, switch views, restore active turns and update the picker and footer. |
+| `checkouts.gd` | List the folders of the workspace: the project and its linked worktrees. |
 | `session.gd` | Select the Claude Code and Codex Desktop chats of the workspace and supply live events and replay snapshots. |
 | `agent_log.gd` | Read one chat step by step and turn facts into events for the views and messages for stories. Holds the one rule for which text may show. |
 | `codex_log.gd`, `claude_log.gd` | Translate one agent’s log rows into those facts. |

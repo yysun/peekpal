@@ -1,2 +1,12 @@
 api ˌ A p ˌ i ˈ I
 peekpal p ˈ i k p ˌ æ l
+json ʤ ˈ A s ə n
+ollama O l ˈ ɑ m ə
+qwen k w ˈ ɛ n
+godot ɡ ə d ˈ O
+plugin p l ˈ ʌ ɡ ˌ ɪ n
+readme ɹ ˈ i d m ˌ i
+param p ˈ ɛ ɹ ə m
+dev d ˈ ɛ v
+xcode ˈ ɛ k s k ˌ O d
+oauth ˈ O ˌ ɔ θ

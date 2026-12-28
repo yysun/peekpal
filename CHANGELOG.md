@@ -4,13 +4,17 @@
 
 ### Added
 
+- Impressionist and Lo-Fi Hip-Hop join the live soundtrack. Each has an Idle, Working and Airshow track. In the Impressionist set, Swifts turns the theme from Waterlines into a faster Airshow finale. The private web viewer needs an updated relay to play the new sets.
+- Bossa Nova joins the music rotation. Café Brasileiro plays at idle, Copacabana accompanies one active turn and Voo Livre plays for two or more turns or a manual airshow.
 - In Plane on desktop and iPhone, each aircraft can brush a cloud with one wing or fly through it. Look for curls of vapor, a brief wing rock and a gap that closes behind each plane. Only the plane you follow adds moving mist and muffles the propeller. Sunlight breaks through as you emerge from dense clouds. The iPhone also gives a firm bump.
 - The iPhone vibrates briefly for a new headline, a question, and a turn that finishes or stops on an error. In flight you feel when tilt is ready and when you reach the greatest height.
 - In Plane on desktop and iPhone, streaks sweep past the screen edges on selected stunt descents. On iPhone, a fast manual dive also brings them into view until you level out.
 
 ### Changed
 
+- One window now shows the working chats of the whole repository. A chat in a linked worktree gets its own plane beside the others, and its messages join the headlines, topics, usage and replay, also on your phone and in the browser. Before, the window showed one folder and jumped to another worktree with each new turn there. It still follows turns into other projects unless locked. Two Codex accounts used within a day in any of the worktrees now pause Codex for the repository.
 - Headlines and speech start sooner after a pause. Ollama keeps its model loaded for 10 minutes after a headline instead of 1. With **Play on this Mac** on, Qwen loads when PeekPal opens and stays loaded when it follows a turn to another project.
+- With an Ollama model on, headlines now say what the agent did, such as “I ran the tests and they all pass”, instead of summarizing the result. They are full sentences that sound natural when read aloud, so they are a little longer.
 - A spoken headline now stays until it has been read, instead of being cut off by the next one. Every headline still shows. When several wait, only the newest is read aloud. Questions are always read and don’t wait for the line before them.
 - When PeekPal follows a turn to another project, headlines that are still waiting show first, for up to 30 seconds. Before, they were lost.
 - In Plane on desktop, iPhone and the web, wing trails now show how a turn stands instead of the last event. They have the plane’s own color while it works, dashes while it waits for a helper, yellow while a question is open and red for 5 seconds after an error or usage limit. An idle plane leaves none. Stunt combos and the flight home no longer color the trails.
@@ -27,6 +31,10 @@
 - Plane on desktop and the iPhone app open on a new picture. On iPhone it fits both portrait and landscape. The old one was cut off in portrait.
 - On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
 - On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. Tilting back takes less effort than tilting into a dive. The nose rises more visibly in a climb. The nose stays up in a held climb, and turns widen at high speed. Tilt and drag use the same flight controls.
+- On iPhone, tilting no longer cancels **Fly home**. Before, a lean of a few degrees could end the trip as soon as you tapped the house. Turn it on and off with the button. Dragging left or right also ends it. Stunts and the airshow still play on the way.
+- In Plane on desktop and iPhone, 30 quiet seconds no longer pull the camera back to the whole Earth or move the planes to your home city. They stay in free flight. Zoom out to see the whole Earth, and press **H** or tap the house to fly home.
+- On iPhone, **Fly home** stays for 30 seconds instead of one lap.
+- On iPhone, the footer shows the flight home while the relay is unreachable. Offline without a home city, it says to pick one on the Mac.
 - On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady for about half a second to recenter automatically. Tilt steering also starts sooner after launch and screen rotation. The small wings at the top are amber until the angle is set, then turn mint and fade. Tapping the sky still recenters immediately.
 - Plane on desktop, iPhone and the web cruises quietly at idle, shows brief wind streaks when work starts and on selected stunt descents and accelerates to 1.5 times working speed during airshows. The camera widens, wingtip trails brighten and the engine and wind rise. Stunt timing and frame rate limits stay the same.
 - The Plane browser viewer and native iPhone app now target 60 FPS during activity and 30 FPS after 30 quiet seconds. The desktop viewer stays at 30 FPS.
@@ -35,6 +43,8 @@
 
 ### Fixed
 
+- Qwen no longer goes on for many seconds, or minutes, when it misses the end of a headline. Each line now has a time limit that follows the length of its text.
+- Kokoro no longer leaves out numbers and words its dictionary lacks, such as “18”, “labels” or “GitHub”. It works out regular forms and compounds, and spells out words it can’t work out. In Chinese headlines it reads numbers in Chinese, and English words it lacks in their basic form or letter by letter.
 - The iPhone reaches the relay sooner after it leaves Wi-Fi. Its search for the Mac could hold up the relay request until it timed out, several times in a row. Rebuild the iPhone app to get this.
 - The iPhone keeps its saved key for a private Site when the Mac viewer restarts. Leaving Wi-Fi in that moment could stop remote viewing until the next direct connection.
 - When the relay fails, the iPhone now says why: **No internet**, **Cannot reach relay**, **Relay timed out**, **Relay refused access**, **Relay sent a bad reply** or **Relay error** with its code. These replace **Relay unavailable**. Rebuild the iPhone app to see them.

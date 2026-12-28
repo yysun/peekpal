@@ -21,6 +21,7 @@ import struct
 import sys
 import threading
 import time
+import unicodedata
 from collections import deque
 from pathlib import Path
 
@@ -35,7 +36,7 @@ class Kokoro:
 
     def __init__(self):
         import sherpa_onnx as sherpa
-        self.voices, self.speakers = {}, {}
+        self.voices, self.speakers, self.known = {}, {}, {}
         for language, folder in (("en", "english"), ("zh", "model")):
             model = Path(sys.prefix).parent / folder
             lexicons = [Path(__file__).with_name("pronunciations.txt"),
@@ -44,16 +45,28 @@ class Kokoro:
                 model=str(model / "model.int8.onnx"), voices=str(model / "voices.bin"),
                 tokens=str(model / "tokens.txt"), data_dir=str(model / "espeak-ng-data"),
                 lexicon=",".join(map(str, lexicons)))
+            for file in lexicons[:2]:
+                for row in file.read_text("utf-8").splitlines():
+                    word, _, sounds = row.partition(" ")
+                    self.known.setdefault(word, sounds.replace(" ", ""))
             self.speakers[language] = speakers(model / "model.int8.onnx")
             self.voices[language] = sherpa.OfflineTts(sherpa.OfflineTtsConfig(
                 model=sherpa.OfflineTtsModelConfig(kokoro=voice, num_threads=4)))
 
     def speak(self, text, language, voice):
         import numpy as np
+        import sherpa_onnx as sherpa
         # Speaker 3 is the default of both models, af_heart and zf_001.
         speaker = self.speakers[language].get(voice, 3)
         for part in clauses(text):  # The first is heard while the next is made.
-            samples = np.asarray(self.voices[language].generate(part, sid=speaker, speed=1.0).samples, dtype="<f4").copy()
+            how = sherpa.GenerationConfig()
+            how.sid, how.speed = speaker, 1.0
+            if language == "en":  # From text, sherpa leaves out every word that its lexicon lacks.
+                sounds = english(part, self.known)
+                if not sounds.strip(" ,;:.!?—"):
+                    continue
+                how.phoneme_codepoints = [[ord(sound) for sound in sounds]]
+            samples = np.asarray(self.voices[language].generate(mandarin(part, self.known), how).samples, dtype="<f4").copy()
             edge = min(len(samples) // 2, round(self.rate * 0.015))  # Smooth both ends.
             if edge:
                 ramp = np.linspace(0, 1, edge, dtype="<f4")
@@ -80,8 +93,14 @@ class Qwen:
         import numpy as np
         default, name = self.defaults[language]
         for part in self.model.generate_custom_voice(text=text, speaker=voice if voice in self.speakers else default, language=name, stream=True,
-                                                     streaming_interval=0.4):
+                                                     streaming_interval=0.4, max_tokens=round(longest(text) * 12.5)):
             yield (np.clip(np.asarray(part.audio).reshape(-1), -1, 1) * 32767).astype("<i2").tobytes()
+
+
+def longest(text):
+    """Seconds a line may take. Qwen sometimes misses its end and would go on for minutes. Usual takes stay well below."""
+    han, digits = len(re.findall(r"[\u3400-\u9fff]", text)), len(re.findall(r"\d", text))
+    return 3 + 0.12 * (len(text) + 2 * han + 4 * digits)
 
 
 def speakers(model):
@@ -102,6 +121,132 @@ def clauses(text):
             parts.append(start)
             start = ""
     return parts + [start] if start.strip() else parts
+
+
+ONES = """zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen
+eighteen nineteen""".split()
+TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+ORDINALS = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
+SIGNS = {"%": " percent ", "°": " degrees ", "&": " and ", "+": " plus ", "=": " equals ", "×": " times "}
+NUMBER = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)*"
+
+
+def count(n):
+    """A whole number in English words."""
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10 - 2] + (" " + ONES[n % 10] if n % 10 else "")
+    for size, name in ((10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand"), (100, "hundred")):
+        if n >= size:
+            return f"{count(n // size)} {name}" + (" " + count(n % size) if n % size else "")
+
+
+def count_mandarin(n):
+    if n < 10:
+        return "零一二三四五六七八九"[n]
+    if n < 20:
+        return "十" + (count_mandarin(n % 10) if n % 10 else "")
+    for size, name in ((10 ** 8, "亿"), (10 ** 4, "万"), (1000, "千"), (100, "百"), (10, "十")):
+        if n >= size:
+            rest = n % size
+            gap = "零" if rest and rest < size // 10 else ""
+            if 10 <= rest < 20:  # 一百一十, not 一百十.
+                return count_mandarin(n // size) + name + gap + "一" + count_mandarin(rest)
+            return count_mandarin(n // size) + name + gap + (count_mandarin(rest) if rest else "")
+
+
+def number(text, whole, point, join):
+    """2,048 and 0.35 and 1.2.3. Long numbers and those with a leading zero are read digit by digit."""
+    first, *rest = text.replace(",", "").split(".")
+    digits = lambda part: join.join(whole(int(one)) for one in part)
+    say = lambda part: digits(part) if len(part) > 12 or (len(part) > 1 and part[0] == "0") else whole(int(part))
+    return (join + point + join).join([say(first)] + ([digits(rest[0])] if len(rest) == 1 else [say(part) for part in rest]))
+
+
+def ordinal(match):
+    *before, last = count(int(match[1])).split() if len(match[1]) < 13 else [match[1]]
+    return " ".join(before + [ORDINALS.get(last) or (last[:-1] + "ieth" if last.endswith("y") else last + "th")])
+
+
+def sounds_of(word, known):
+    """The sounds of a word. The lexicon has few regular forms, such as labels or restored, so make them from the word."""
+    if word in known:
+        return known[word]
+    for end, stems in (("'s", [word[:-2]]), ("s", [word[:-1], word[:-2] if word.endswith("es") else "", word[:-3] + "y" if word.endswith("ies") else ""]),
+                       ("ed", [word[:-1], word[:-2], word[:-3] + "y" if word.endswith("ied") else "", word[:-3] if word[-3:-2] == word[-4:-3] else ""]),
+                       ("ing", [word[:-3], word[:-3] + "e", word[:-4] if word[-4:-3] == word[-5:-4] else ""])):
+        if not word.endswith(end) or word.endswith("ss"):
+            continue
+        for stem in stems:
+            sounds = known.get(stem) or compound(stem, known) if len(stem) > 2 else None
+            if not sounds:
+                continue
+            last = sounds[-1]
+            if end == "ing":
+                return sounds + "ɪŋ"
+            if end == "ed":
+                return sounds + ("ᵻd" if last in "td" else "t" if last in "pkfθʃsʧ" else "d")
+            return sounds + ("ᵻz" if last in "szʃʒʧʤ" else "s" if last in "ptkfθ" else "z")
+    return compound(word, known)
+
+
+def compound(word, known):
+    """Two known words in one, such as worktree."""
+    for at in range(3, len(word) - 2):
+        if word[:at] in known and word[at:] in known:
+            return known[word[:at]] + known[word[at:]].replace("ˈ", "ˌ")
+    return None
+
+
+def pieces(word, known):
+    """A word as the parts that can be read: itself, the parts of a name such as GitHub, or its letters."""
+    if sounds_of(word.lower(), known):
+        return [word.lower()]
+    parts = re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+(?:'[a-z]+)?", word)
+    if len(parts) > 1:
+        return [piece for part in parts for piece in (list(part.lower()) if part.isupper() and len(part) < 4 else pieces(part, known))]
+    return [letter for letter in word.lower() if letter != "'"]
+
+
+def plain(text):
+    return unicodedata.normalize("NFKC", text.replace("’", "'"))
+
+
+def english(text, known):
+    """Text as the sounds of its words, with its punctuation."""
+    text = re.sub(r"\$(" + NUMBER + ")", r"\1 dollars", plain(text))
+    text = re.sub(r"(?<![\w.])[-−](?=\d)", " minus ", text)
+    text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", ordinal, text)
+    text = re.sub(NUMBER, lambda match: f" {number(match[0], count, 'point', ' ')} ", text)
+    text = re.sub("[" + "".join(SIGNS) + "]", lambda match: SIGNS[match[0]], text)
+    text = "".join(one for one in unicodedata.normalize("NFD", text) if not unicodedata.combining(one))
+    spoken = ""
+    for word, mark in re.findall(r"([A-Za-z]+(?:'[A-Za-z]+)*)|([,;:.!?—…])(?=\s|$)", text):
+        if mark:
+            spoken += mark
+        else:
+            for piece in pieces(word, known):
+                spoken += (" " if spoken and spoken[-1].isalpha() else "") + sounds_of(piece, known)
+    return spoken
+
+
+def mandarin(text, known):
+    """Text that the voice can read whole: numbers in Chinese, and other words in parts that the lexicon has."""
+    def word(match):
+        parts = []
+        for piece in pieces(match[0], known):
+            # Only words of the lexicon can be read here. The plain word is closer than nothing.
+            near = [piece] + [piece[:-cut] + end for cut in (1, 2, 3) for end in ("", "e", "y")]
+            halves = [[piece[:at], piece[at:]] for at in range(3, len(piece) - 2)]
+            parts += next(([one] for one in near if one in known), None) or next((two for two in halves if all(one in known for one in two)), list(piece))
+        return " ".join(parts)
+    if not re.search(r"[\u3400-\u9fff]", text):
+        return text
+    text = re.sub(f"({NUMBER})%", r"百分之\1", text.replace("’", "'"))
+    text = re.sub(r"(?<![\d.])2(?=\s*[个条次项处种名张份位])", "两", text)
+    text = re.sub(NUMBER, lambda match: number(match[0], count_mandarin, "点", ""), text)
+    return re.sub(r"[A-Za-z]+(?:'[A-Za-z]+)*", word, text)
 
 
 class Window:

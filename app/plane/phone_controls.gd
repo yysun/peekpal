@@ -214,7 +214,9 @@ func step(phone, dt: float) -> void:
 	if phone.suspended or phone.panel.visible or phone.candidate != "":
 		cancel()
 	elif fingers.is_empty():
-		stick = tilt(dt)
+		# Fly home steers by itself. Tilt starts again from the angle held when it ends.
+		if view.homing: cancel()
+		else: stick = tilt(dt)
 	elif flying and not multi and fingers.size() == 1:
 		var offset := finger(0) - origin
 		stick = Vector2(axis(offset.x), axis(offset.y))
@@ -232,7 +234,7 @@ func step(phone, dt: float) -> void:
 		view.piloted = PILOTED # Only a deliberate drag raises idle speed for 30 seconds.
 	view.idle = 0.0
 	if stick.x == 0.0: return
-	if view.homing: view.fly_home()
+	if view.homing: view.fly_home() # Only a sideways drag gets here on the way home.
 	# A coordinated turn widens at speed. Cap the rate at low airspeed.
 	var angle := clampf(tan(bank) / (tan(BANK) * view.flight_speed), -1.0, 1.0) * TURN_RATE * dt
 	var earth = view.earth

@@ -1,5 +1,7 @@
 # One table for how Plane flies
 
+> On the iPhone, the one-lap rule is superseded by [phone autopilot](../28/req-phone-autopilot.md): 30 seconds at home.
+
 Asked for on 25 December 2026. Flying home first felt like idling. The user wanted it "like the working mode, bigger turns and engine sounds", then pointed out that speed, engine sound, propeller, turns and music should be one fixed set for idle, work and stunt, "not to set one by one".
 
 ## Problem

@@ -2,7 +2,6 @@
 # main.gd decides where it is when nobody touches it. This only holds how far it is turned and moved away from there.
 extends "res://common/chase.gd"
 const WHOLE := HOME.z * 79.2 # The whole Earth is in view, so there is nothing further out.
-var homed := false
 
 # Plane checks what was clicked before resetting the camera.
 func _unhandled_input(e: InputEvent) -> void:
@@ -12,12 +11,9 @@ func _unhandled_input(e: InputEvent) -> void:
 func zoom(by: float) -> void:
 	super(by); want.z = minf(want.z, WHOLE)
 
-func home() -> void:
-	super(); homed = true
-
-# How far out it is, from 0 behind the plane to 1 for the whole Earth. Untouched, it follows the given one.
-func out(d: float, given: float) -> float:
-	if not moved: want = Vector3(HOME.x, HOME.y, lerpf(HOME.z, WHOLE, given * given))
+# How far out it is, from 0 behind the plane to 1 for the whole Earth.
+func out(d: float) -> float:
+	if not moved: want = HOME
 	var soft := 1.0 - exp(-d * (7.0 if moved else 2.2))
 	view.x = lerpf(view.x, want.x, soft); view.y = lerpf(view.y, want.y, soft); view.z = exp(lerpf(log(view.z), log(want.z), soft))
 	return sqrt(clampf(inverse_lerp(HOME.z, WHOLE, view.z), 0.0, 1.0))

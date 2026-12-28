@@ -70,51 +70,27 @@ func run() -> void:
 	scene.city.zone = "UTC" # No time-zone city.
 	scene.awake = 1.0
 	scene.awake_to = 1.0
-	scene.idle = 29.85
-	scene._process(0.1)
-	if scene.city.idle or scene.rest > 0.0: return quit(30)
-	scene._process(0.1)
-	if not scene.city.idle or earth.city != Vector3.ZERO: quit(2); return
-	var city := City.Earth.spot(43.7, -79.4)
-	for point in [city, -earth.at(plane.s).normalized(), Vector3.UP, Vector3.DOWN]:
-		scene.city.idle = true
-		scene.city.target = point
-		for i in 75:
+	# Left alone, the planes stay in free flight and the camera behind them, without a city and with one.
+	for zone in ["UTC", "Tokyo Standard Time"]:
+		scene.city.zone = zone
+		var start: float = plane.s
+		for i in 1000:
 			scene._process(0.1)
-			if earth.city == point: break
-		if scene.away < 0.9 or earth.city != point: quit(7); return
-		if plane.position.normalized().angle_to(point) > 0.025: quit(8); return
-		if plane.tips[0].size() > 1: quit(9); return
-		for i in 900: scene._process(0.1)
-		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
-		print("idle orbit ",radius," speed ",plane.speed)
-		if absf(radius - earth.ORBIT) > 3.0 or not scene.eye.transform.is_finite(): quit(4); return
-		if not scene.cities.home_visible: quit(10); return
-	scene.display_headline("Work resumed")
-	scene._process(0.1)
-	if earth.city != Vector3.ZERO or scene.city.idle: quit(5); return
-	# A new idle period without a city still shows the globe and keeps flying.
-	scene.idle = 31
-	var start: float = plane.s
+			if scene.away > 0.02 or earth.city != Vector3.ZERO or scene.homing: quit(2); return
+		if scene.idle < 90.0 or plane.s <= start or not scene.eye.transform.is_finite(): quit(4); return
+	# Zoomed out to the whole Earth, it stays there. Fly home brings the roll back into view.
+	scene.eye.zoom(100.0)
 	for i in 80: scene._process(0.1)
-	if scene.away < 0.95 or plane.s <= start or scene.cities.home_visible or earth.city != Vector3.ZERO: quit(11); return
-	# The time zone gives idle flight its city.
-	scene.display_headline("Work resumed")
-	scene._process(0.1)
-	scene.city.zone = "Tokyo Standard Time"
-	scene.idle = 31
-	for i in 80: scene._process(0.1)
-	if earth.city != earth.spot(35.6, 139.7) or scene.cities.home_name != "Tokyo" or not scene.cities.home_visible: quit(12); return
-	# Fly home brings the roll back into view even from an idle orbit.
+	if scene.away < 0.95 or earth.city != Vector3.ZERO: quit(11); return
 	scene.fly_home()
 	for i in 20: scene._process(0.1)
-	if plane.stunt != "victory_roll" or scene.away > 0.1 or earth.city != scene.city.target: quit(21); return
+	if plane.stunt != "victory_roll" or scene.away > 0.1 or earth.city != earth.spot(35.6, 139.7) or scene.cities.home_name != "Tokyo": quit(21); return
 	scene.fly_home()
 	for i in 25: scene._process(0.1)
 	if scene.homing or earth.city != Vector3.ZERO or plane.stunt != "": quit(22); return
-	# Looking around the idle globe must not pin the camera there when work starts.
+	# So does new work, also after looking around out there.
 	for source in ["codex", "claude", "codex"]:
-		scene.idle = 31
+		scene.eye.zoom(100.0)
 		for i in 80: scene._process(0.1)
 		if scene.away < 0.95: quit(18); return
 		scene.eye.turn(Vector2(80, 20))
@@ -122,7 +98,7 @@ func run() -> void:
 		for i in 30: scene._process(0.1)
 		if scene.star.app != source or scene.star.tint != scene.TINT[source]: quit(20); return
 		if plane.app != initial_agent or plane.tint != scene.TINT[initial_agent]: quit(23); return
-		if scene.away > 0.02 or scene.eye.moved or scene.city.idle: quit(19); return
+		if scene.away > 0.02 or scene.eye.moved: quit(19); return
 		host.receive("turn.finished", {"turn":source, "app":source, "outcome":"completed", "total":{"elapsedMs":3000, "tools":{"finished":0}}})
 	# Two quick handoffs. Watch the actual camera, including the first wing waggle.
 	for source in ["claude", "codex"]:
@@ -150,8 +126,5 @@ func run() -> void:
 	for i in 120: scene._process(1.0 / 30)
 	if scene.star != scene.pilot("claude"): return quit(30)
 	scene.switch_view(true)
-	scene.idle = 100
-	scene._process(0.1)
-	if scene.city.idle: quit(6); return
 	print("idle flight passed")
 	quit()

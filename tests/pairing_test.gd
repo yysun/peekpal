@@ -137,15 +137,13 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	share.address = "127.0.0.1"
 	share.set_process(true)
 	var reopened := Time.get_ticks_msec()
-	# Alone for a while, its camera shows the whole Earth. Reconnecting brings it back, also without a headline.
-	phone.view.idle = 1000.0
-	phone.view.rest = 1.0
+	phone.view.idle = 1000.0 # Reconnecting counts as something new, also without a headline.
 	await until(func(): return share.paired and phone.state != "")
 	print("Automatic reconnect after ",Time.get_ticks_msec() - reopened," ms")
 	assert(Time.get_ticks_msec() - reopened < 3000, "Waited on Bonjour despite a reachable paired Mac")
 	assert(phone.query == -1 and phone.last_ip == "127.0.0.1")
 	assert(phone.view.pops.heads.is_empty())
-	await until(func(): return phone.view.rest == 0.0)
+	assert(phone.view.idle < 100.0)
 
 	# The gear leaves the picture alone while live. A tap brings it back for a moment, and a loss for good.
 	assert(phone.state == "waiting" and phone.gear.visible)

@@ -1,5 +1,7 @@
 # Follow the active project
 
+> Superseded in part: one window now shows all linked worktrees together and no longer moves between them. See [Follow projects](../../../../../docs/guide.md#follow-projects).
+>
 > Superseded in part: linked worktrees now share the main folder’s phone pairing. See [Share across linked worktrees](share-across-worktrees.md).
 
 ## Summary

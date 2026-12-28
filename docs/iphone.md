@@ -4,7 +4,7 @@ Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open 
 
 With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the Mac. A linked worktree shows its repository’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**. In landscape the tokens and cost appear on the right. The Mac sends only that name, never the path. The phone clears it on disconnect. Existing pairings still work.
 
-**The Mac controls project switching.** One pairing covers every project, and the phone shows the one in the Mac window. It reconnects briefly when the Mac moves to another project. To keep other projects off the phone, click the padlock on the Mac. It keeps the viewer on one Git project, including linked worktrees.
+**The Mac controls project switching.** One pairing covers every project, and the phone shows the one in the Mac window. It reconnects briefly when the Mac moves to another project. To keep other projects off the phone, click the padlock on the Mac. It keeps the viewer on one Git project. Chats in all its linked worktrees show together.
 
 ## Fly offline
 
@@ -32,7 +32,7 @@ Touch takes priority over tilt. Drag farther from your starting point for a stro
 
 **Try a dive and pull-up.** Tilt the top edge away for two seconds, level out for a moment, then pull back. The plane carries speed out of the dive and climbs farther than it could from cruise. Hold a climb and the nose stays up while the plane slows. Return to neutral to regain cruising speed.
 
-Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. A tight bank costs a little speed. When you let go, the plane keeps its new heading and eases back to its usual height. Near high ground the planes rise by themselves to stay clear of it.
+After you tap **Fly home**, the planes steer themselves and ignore tilt. Dragging left or right cancels it and gives you control. Dragging up or down keeps you on course. A tight bank costs a little speed. When you let go, the plane keeps its new heading and eases back to its usual height. Near high ground the planes rise by themselves to stay clear of it.
 
 The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. In a fast dive, streaks race past the screen edges. They fade as you level out, while airflow around the wings continues until the extra speed wears off. The same edge streaks appear on selected stunt descents. These controls affect only this phone. Music and stunts keep their timing.
 
@@ -55,6 +55,8 @@ You keep your heading and control. A stunt, tumble or failed command’s crosswi
 
 The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
 
+The planes stay in free flight with the camera behind them, however long the phone is quiet. To see the whole Earth, pinch to zoom out. Double-tap the sky to return.
+
 The buttons are icons:
 
 | Button | What it does |
@@ -67,7 +69,7 @@ The buttons are icons:
 
 Dragging to steer hides the buttons. Tilting leaves them available.
 
-Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
+Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**, also offline once you tap the sky. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
 
 ## Phone settings
 
@@ -170,7 +172,7 @@ The phone shows the country under its own lead plane, for example **Over Japan �
 
 White dots mark the cities named on screen. Large cities have a ring around the dot and a bolder name. They fade in and out and stay clear of country names and planes. An amber ring and house mark home.
 
-Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and then the plane. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle for 30 seconds, then fly on by themselves. Tilting the phone does not disturb the trip. You can tap a plane for a stunt or start an airshow on the way. They begin after the Victory Roll. To cancel, tap the screen and then the plane button, or drag left or right. Tilt then starts from the angle you are holding. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 
@@ -263,7 +265,7 @@ sequenceDiagram
 
 - **After a Mac restart**, run the same command in any project. No login item runs. Either device can open first. There is no 30-minute session limit.
 - **When the viewer restarts or moves to another project**, the Mac accepts the phone while it reads session history. You may see **Connected · Waiting for activity** first. The open phone app retries the last connected address while Bonjour looks for changes. It checks the saved certificate every time and never saves the address to disk.
-- **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. After 30 seconds without activity the camera shows the whole Earth. It returns behind the plane on reconnect. Missed events do not replay.
+- **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
 
 ### Force a fresh connection
 
