@@ -52,7 +52,7 @@ func check_synth(music) -> bool:
 
 func check_rotation(music, working: bool, gain: float) -> bool:
 	var mood: int = music.WORKING if working else music.IDLE
-	var choices := [1, 4, 7, 10, 13] if working else [0, 3, 6, 9, 12]
+	var choices := [1, 4, 7, 10, 13, 16, 19] if working else [0, 3, 6, 9, 12, 15, 18]
 	var recent := []
 	# Start a fresh shuffle with the current set and exercise its wrap.
 	var script = music.get_script()
@@ -68,8 +68,10 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			recent.append(index)
 			if recent.size() >= choices.size(): recent.pop_front()
 			if not level_matched(music, index): return false
-			music.seek(music.tracks.get_sync_stream(index).get_length() - 0.4)
-			if await peak(0.6) < 0.0005: return false
+			# Capture each loop seam once. The second cycle checks the shuffle wrap.
+			if cycle == 0:
+				music.seek(music.tracks.get_sync_stream(index).get_length() - 0.4)
+				if await peak(0.6) < 0.0005: return false
 			print("Rotation ", mood, " ", music.NAMES[index])
 			# Sample just before the join, halfway through it, and at the
 			# old loop boundary. An unrelated track must never fade to silence.
@@ -88,16 +90,17 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 
 func check_shuffle(music) -> bool:
 	var script = music.get_script()
-	var shows := [2, 5, 8, 11, 14]
-	# With a fixed first set, the other four can play in any of 24 orders.
+	var shows := [2, 5, 8, 11, 14, 17, 20]
+	# With a fixed first set, the other six can play in any of 720 orders.
 	script.rng.seed = 42
 	for start in shows.size():
 		script.score = start
-		var orders := []
-		for draw in 500:
+		var orders := {}
+		for draw in 15000:
 			script.start_shuffle()
-			if script.queue not in orders: orders.append(script.queue.duplicate())
-		if orders.size() != 24: return false
+			orders[script.queue] = true
+			if orders.size() == 720: break
+		if orders.size() != 720: return false
 		music.select_score()
 		music.follow(music.AIRSHOW, 0.0, music.BAR)
 		if music.current != shows[start] or not level_matched(music, music.current): return false
@@ -121,9 +124,10 @@ func run() -> void:
 	score_script.start_shuffle()
 	var expected := ["Idle", "Working", "Airshow", "SideStreet", "NightExpress", "FlyBy",
 		"Moonrise", "Orbit", "Supernova", "OpenSky", "Sunward", "Updraft",
-		"CafeBrasileiro", "Copacabana", "VooLivre"]
+		"CafeBrasileiro", "Copacabana", "VooLivre",
+		"ReflectedLight", "Waterlines", "Swifts", "NightShift", "OpenTabs", "Overpass"]
 	var lengths := [30.0, 30.0, 30.0, 84.706, 60.0, 30.0, 30.0, 30.0, 30.0, 96.0, 96.0, 96.0,
-		120.0, 120.0, 120.0]
+		120.0, 120.0, 120.0, 96.0, 96.0, 96.0, 96.0, 96.0, 96.0]
 	capture.buffer_length = 1.0
 	AudioServer.add_bus_effect(0, capture)
 	var host = load("res://main.tscn").instantiate()
@@ -155,19 +159,19 @@ func run() -> void:
 	if music.tracks.get_sync_stream_volume(10) > -80.0: quit(38); return
 	music.seek(95.6)
 	if music.current != 11 or await peak(0.6) < 0.0005: quit(36); return
-	# Check all six Bossa Nova transitions, including the middle of each fade.
-	score_script.score = 4
-	score_script.start_shuffle()
-	music.select_score()
-	# The host may have started another fade while we sampled Ambient.
-	music.follow(music.IDLE, 0.4, music.BAR)
-	for mood in [music.WORKING, music.AIRSHOW, music.IDLE, music.AIRSHOW, music.WORKING, music.IDLE]:
-		var outgoing: int = music.current
-		music.follow(mood, 0.4, music.BAR * 0.5)
-		if music.current != 12 + mood: quit(55); return
-		if not level_matched(music, outgoing, 0.5) or not level_matched(music, music.current, 0.5): quit(56); return
-		music.follow(mood, 0.4, music.BAR * 0.5)
-		if not level_matched(music, music.current): quit(57); return
+	# Check all six activity transitions for each set with full-length fades.
+	for group in [4, 5, 6]:
+		score_script.score = group
+		score_script.start_shuffle()
+		music.select_score()
+		music.follow(music.IDLE, 0.4, music.BAR)
+		for mood in [music.WORKING, music.AIRSHOW, music.IDLE, music.AIRSHOW, music.WORKING, music.IDLE]:
+			var outgoing: int = music.current
+			music.follow(mood, 0.4, music.BAR * 0.5)
+			if music.current != group * 3 + mood: quit(55); return
+			if not level_matched(music, outgoing, 0.5) or not level_matched(music, music.current, 0.5): quit(56); return
+			music.follow(mood, 0.4, music.BAR * 0.5)
+			if not level_matched(music, music.current): quit(57); return
 	score_script.score = initial
 	score_script.start_shuffle()
 	music.select_score()
