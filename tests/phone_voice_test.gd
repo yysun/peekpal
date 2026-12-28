@@ -9,7 +9,6 @@ class Reader extends Node:
 	var now := {}
 	func count_changes() -> void: changes.emit(now)
 	var project := "/private/hidden-parent/peekpal"
-	var shared := project
 	var store_home := OS.get_environment("HOME").path_join(".peekpal")
 	var uid := OS.get_environment("TEST_UID")
 	var worker := Thread.new()
@@ -193,7 +192,7 @@ func run() -> void:
 	speech.kokoro.line_sound.connect(func(bytes): heard.append_array(bytes))
 	mac.key = mac.crypto.generate_rsa(2048)
 	mac.cert = mac.crypto.generate_self_signed_certificate(mac.key, "CN=peekpal.local,O=PeekPal,C=CA")
-	var pair = load("res://common/iphone/pairing.gd").new(reader.project, reader.store_home, reader.uid)
+	var pair = load("res://common/iphone/pairing.gd").new(reader.store_home, reader.uid)
 	assert(pair.remember(true, mac.key, mac.cert.save_to_string(), "a".repeat(64).sha256_text()))
 	mac.attach(reader)
 	assert(mac.enabled and mac.problem == "")

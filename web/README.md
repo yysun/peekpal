@@ -46,7 +46,7 @@ Visitors see a sample flight. **Watch live** takes them to a private relay they 
 
 ## Live preview on a phone
 
-[Ask Codex to connect your private Site](#private-sites-deployment) from the Mac workspace. In a browser, open the link Codex gives you and sign in with the owning ChatGPT account. For the iPhone app, pair with the Mac over Wi-Fi once. Both can watch the same workspace.
+[Ask Codex to connect your private Site](#private-sites-deployment) on the Mac. In a browser, open the link Codex gives you and sign in with the owning ChatGPT account. For the iPhone app, pair with the Mac over Wi-Fi once. Both show the project in the Mac window.
 
 ```mermaid
 flowchart LR
@@ -61,17 +61,17 @@ Keep the Mac awake and PeekPal running. The [iPhone app](../docs/iphone.md#watch
 
 ### Approve the Mac once
 
-Codex sets up publishing for the selected workspace. You can leave Settings closed. A running viewer picks up the connection automatically. The private preference under `~/.peekpal/skills/` records the destination, an identifier and your Stop choice. macOS Keychain holds the credentials. Opening the same workspace restores the connection. No login item starts.
+Codex sets up publishing for this Mac. It covers every project the desktop window follows. You can leave Settings closed. A running viewer picks up the connection automatically. The private preference under `~/.peekpal/skills/` records the destination, an identifier and your Stop choice. macOS Keychain holds the credentials. Opening PeekPal in any project restores the connection. No login item starts.
 
 **Settings → Relay** shows **Sites live** after the first accepted update. **Stop** requests a clear and keeps sharing off across restarts and credential changes until **Start**. **Advanced → Forget** also deletes the local credentials, including the publishing key. It opens an empty address field. Enter a replacement URL or leave it blank for Codex. Reconnecting a forgotten Site requires authorizing a new publishing key.
 
 If automatic setup is unavailable, use **Advanced**, enter your Site’s HTTPS origin and choose **Connect**. Send **Copy request** to Codex on this Mac and keep Settings open for up to five minutes. Editing the address, closing Settings or choosing **Cancel** cancels the request. The old destination remains active until the replacement is verified and saved.
 
-The visible Mac viewer sends updates directly over HTTPS. Leave it running in the authorized workspace. Any desktop view works. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage.
+The visible Mac viewer sends updates directly over HTTPS. Leave it running. Lock it with the padlock to share only one project. Any desktop view works. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage.
 
 Only one window can publish to a relay at a time. A second authorized window shows **Another window is sharing** and retries every five seconds. It can take over after the current window clears the feed or the relay goes 15 seconds without an update.
 
-Switching folders pauses an active feed and requests removal of the last sample. Return to the original folder to resume, or lock the viewer to that project. Closing the window stops updates. After 15 seconds without an update, the browser shows **OFFLINE**.
+When the Mac window moves to another project, the feed continues with that project. Lock the window with the padlock to share only one. Closing the window stops updates. After 15 seconds without an update, the browser shows **OFFLINE**.
 
 **LIVE** means the reader is available. Standing by means no active work. **PAUSED** means the reader is unavailable. Each active task or unanswered question keeps its own plane, up to eight planes. A single agent can have two tasks in flight. During standby, a single plane cruises.
 
@@ -113,7 +113,7 @@ Tap a plane for a stunt. Tap again while it flies to queue another. On the third
 
 ### Privacy and authorization
 
-Godot publishes one workspace through its existing Codex and Claude Code reader. The same workspace and account checks apply. Linked Git worktrees publish through the main folder’s relay. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
+Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
 
 - **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser can also receive short clips of spoken replies. Treat the relay and its backups as private.
 - **Identifiers.** Original chat IDs, account IDs and project paths stay on the Mac. The feed uses a random run ID, a sequence number and up to eight temporary task numbers. Typed messages, tool arguments and topic evidence are excluded as separate fields. Displayed text can still disclose project details.
@@ -121,12 +121,12 @@ Godot publishes one workspace through its existing Codex and Claude Code reader.
 
 ### Private Sites deployment
 
-To watch live in a browser, connect your Mac to a private ChatGPT Site. You can skip iPhone pairing. Keep the Mac awake and PeekPal open in the folder you want to share.
+To watch live in a browser, connect your Mac to a private ChatGPT Site. You can skip iPhone pairing. Keep the Mac awake and PeekPal open.
 
 1. Open **Settings** on your Mac. The **Relay** tab needs PeekPal 5.0.0 or later. If it’s missing, close the window and [run PeekPal again](../docs/guide.md#from-a-terminal).
-2. In that project on your Mac, send this request to Codex. It follows the [Sites setup guide](relay/SITES.md).
+2. On your Mac, send this request to Codex. It follows the [Sites setup guide](relay/SITES.md).
 
-   > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+   > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
 3. Wait for **Sites live** in **Settings → Relay**. Open the link Codex gives you in a WebGL 2 browser and sign in with the ChatGPT account that owns the Site.
 

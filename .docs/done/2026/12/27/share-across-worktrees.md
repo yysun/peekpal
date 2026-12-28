@@ -1,5 +1,7 @@
 # Share across linked worktrees
 
+> Superseded by [one pairing, relay and headline source for the whole Mac](share-whole-mac.md).
+
 ## Summary
 
 The desktop window already followed new turns into linked Git worktrees, but the iPhone pairing and the relay were saved per exact folder. Moving to a worktree therefore disconnected the phone and paused the browser. The owner chose to let linked worktrees share through the main folder.

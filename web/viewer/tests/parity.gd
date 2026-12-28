@@ -21,7 +21,6 @@ func run():
 	host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	host.client.up = true
-	sites.project = host.client.shared
 	sites.token = "fixture"
 	sites.attach(host)
 	for app in ["codex","claude"]:

@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFile, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, renameSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, renameSync, utimesSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -16,6 +17,7 @@ import { openStore } from '../src/store.mjs'
 
 const root = join(import.meta.dirname, '../../..')
 const run = promisify(execFile)
+const sha = text => createHash('sha256').update(text).digest('hex')
 test('Codex connects a live Mac, respects Stop and keeps credentials out of Settings', {
   skip: process.platform !== 'darwin', timeout: 100000,
 }, async t => {
@@ -121,7 +123,6 @@ esac`)
   }
   await launch()
   await setup('prepare',first)
-  await setup('connect',first,{workspace:other,success:false})
   await setup('connect',first,{input:'incorrect-token-value',success:false})
   await setup('connect',first,{input:'short',success:false})
   const guard = writers.get(first)
@@ -132,7 +133,8 @@ esac`)
   await setup('connect',first,{success:false})
   redirect = false
   assert.ok(!redirected && !active)
-  await setup('connect',first)
+  // One relay for the Mac, whichever project Codex works in.
+  await setup('connect',first,{workspace:other})
   await until(() => log.includes('live ' + first))
   const original = log.match(/live https:\/\/first.owner.chatgpt.site (\w+)/)[1]
   await setup('connect',first)
@@ -183,9 +185,15 @@ esac`)
   assert.match(JSON.parse(readFileSync(pref, 'utf8')).relay, / stopped$/)
   assert.ok(!log.includes('live '))
   await refreshBeforePoll('new-before-forget-token')
+  // Another folder's relay from 5.0.0, with its keys.
+  const older = join(dir, 'relay-' + sha('older folder') + '.json'), entry = 'https://old.owner.chatgpt.site ' + 'a'.repeat(32)
+  writeFileSync(older, JSON.stringify({ relay: entry, version: 1 }), { mode: 0o600 })
+  utimesSync(older, 1000, 1000)
+  for (const name of [entry, 'publisher https://old.owner.chatgpt.site']) writeFileSync(join(home, sha(older + '\n' + name)), 'password=older')
   action('forget')
   await until(() => log.includes('forgotten'))
   await exitViewer()
+  for (const name of readdirSync(dir).filter(name => name.startsWith('relay-'))) assert.equal(JSON.parse(readFileSync(join(dir, name), 'utf8')).relay, '')
   assert.deepEqual(readdirSync(home).filter(name => /^[a-f0-9]{64}$/.test(name)),[])
   await launch()
   action('empty')

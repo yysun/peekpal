@@ -2,9 +2,9 @@
 
 Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open **PeekPal** on your iPhone. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
 
-With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the paired folder’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**, with usage on the right. The Mac sends only the folder name for this label. The phone clears it on disconnect. Existing pairings still work.
+With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the Mac. During a turn it shows a line like **peekpal · Codex is working · 23s**, with usage on the right. The Mac sends only the folder name for this label. The phone clears it on disconnect. Existing pairings still work.
 
-**The Mac controls project switching.** Its lock keeps the viewer on one Git project, including linked worktrees. The phone keeps watching when the Mac moves between the repository’s main folder and its linked worktrees, with a short reconnect. In any other folder, including a separate clone, the phone disconnects until the Mac returns.
+**The Mac controls project switching.** One pairing covers every project, and the phone shows the one in the Mac window. It reconnects briefly when the Mac moves to another project. To keep other projects off the phone, click the padlock on the Mac. It keeps the viewer on one Git project, including linked worktrees.
 
 ## Fly offline
 
@@ -61,7 +61,7 @@ The Mac supplies messages, headlines and the home city. It also selects the voic
 
 ## Watch away from Wi-Fi
 
-1. [Pair your iPhone over Wi-Fi](#first-flight) if you haven’t already. Keep your Mac awake and PeekPal open in the paired folder.
+1. [Pair your iPhone over Wi-Fi](#first-flight) if you haven’t already. Keep your Mac awake and PeekPal open.
 2. [Connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment). This needs PeekPal 5.0.0 or later on the Mac. Once you see **Sites live**, you can skip the browser sign-in.
 3. Connect your iPhone directly over Wi-Fi once more. The Mac sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
 
@@ -77,7 +77,7 @@ A private Site requires the separate Mac publishing key. The phone stores the Si
 
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
-3. On the Mac, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. Check the workspace before sharing. Linked worktrees share through the main folder’s pairing, so the phone also shows their activity.
+3. On the Mac, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. The phone shows every project this window follows. Click the padlock first to share only this one.
 4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone in landscape and tap the chain icon, **Connect**, at the bottom right. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.
@@ -99,7 +99,7 @@ flowchart LR
   P -->|After drawing a frame| W
 ```
 
-The Mac reads local activity from eligible sessions in the selected folder. Its existing reader also checks Git. The sharing code rebuilds a small event with temporary identifiers. The phone animates that event locally. No video stream, browser, Node.js bridge or extra model is involved. The desktop launcher uses Node.js only on the Mac.
+The Mac reads local activity from eligible sessions in the project the window shows. Its existing reader also checks Git. The sharing code rebuilds a small event with temporary identifiers. The phone animates that event locally. No video stream, browser, Node.js bridge or extra model is involved. The desktop launcher uses Node.js only on the Mac.
 
 | New activity | What to look for in Plane |
 | --- | --- |
@@ -143,7 +143,7 @@ Once the phone knows your city, tap the screen online or offline and then the ho
 
 ## Mirror the Mac’s messages
 
-Press **Escape** in the Mac live view or click the gear at the bottom right, then choose **Messages**. The same controls govern the phone. Settings apply across projects using the same preferences. Pairing is separate for each workspace.
+Press **Escape** in the Mac live view or click the gear at the bottom right, then choose **Messages**. The same controls govern the phone. Settings apply across projects using the same preferences. One pairing covers every project on the Mac.
 
 | Mac control | What appears on the iPhone |
 | --- | --- |
@@ -210,7 +210,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` in the same workspace to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing and both files and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing and both files and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 
@@ -222,7 +222,7 @@ sequenceDiagram
   Note over P: Lock or leave the app
   P--xM: Connection closes or times out
   Note over M: Quit or restart the Mac
-  Note over M: Reopen PeekPal for the same workspace
+  Note over M: Reopen PeekPal in any project
   M->>M: Restore enabled pairing and advertise
   Note over P: Unlock and return to PeekPal
   P->>P: Look up the Mac again
@@ -230,8 +230,8 @@ sequenceDiagram
   M->>P: Current status, visible headline and new events
 ```
 
-- **After a Mac restart**, run the same command in the same workspace. No login item runs. Either device can open first. There is no 30-minute session limit.
-- **When the viewer restarts or returns to the paired folder**, the Mac accepts the phone while it reads session history. You may see **Connected · Waiting for activity** first. The open phone app retries the last connected address while Bonjour looks for changes. It checks the saved certificate every time and never saves the address to disk.
+- **After a Mac restart**, run the same command in any project. No login item runs. Either device can open first. There is no 30-minute session limit.
+- **When the viewer restarts or moves to another project**, the Mac accepts the phone while it reads session history. You may see **Connected · Waiting for activity** first. The open phone app retries the last connected address while Bonjour looks for changes. It checks the saved certificate every time and never saves the address to disk.
 - **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. After 30 seconds without activity the camera shows the whole Earth. It returns behind the plane on reconnect. Missed events do not replay.
 
 ### Force a fresh connection
@@ -246,23 +246,23 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 ### Manage access
 
 - **Pause** by clicking the Mac's **iPhone connected** or **iPhone waiting** button and choosing **Stop sharing**. This survives a restart. Use **Resume iPhone** then **Resume sharing** to return.
-- **Revoke** with **Forget iPhone** on the Mac. Then open the phone settings, tap **Forget Mac** and confirm. Use both steps when replacing devices or moving the workspace. Forgetting on the phone alone leaves the Mac reservation in place.
+- **Revoke** with **Forget iPhone** on the Mac. Then open the phone settings, tap **Forget Mac** and confirm. Use both steps when replacing devices. Forgetting on the phone alone leaves the Mac reservation in place.
 - **Quit** closes the Mac listener for this run. The next launch restores your previous sharing choice.
 
 ## If the phone does not connect
 
 | Symptom | Check |
 | --- | --- |
-| Relay · Mac offline | The relay answered but has no current feed. Wake the Mac, open PeekPal in the paired folder and check **Settings → Relay**. The phone retries automatically. |
+| Relay · Mac offline | The relay answered but has no current feed. Wake the Mac, open PeekPal and check **Settings → Relay**. The phone retries automatically. |
 | Relay unavailable | The phone could not reach the relay, was denied access or received an invalid reply. Check internet access and the Mac’s relay status. If access changed, reconnect over Wi-Fi to refresh it. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
-| Waiting for activity | Open a Codex Desktop or Claude Code chat in that exact folder. A nested folder is a separate workspace. |
+| Waiting for activity | Send a message in Codex Desktop or Claude Code on the Mac. If the Mac window is locked, use a chat in that project. A nested folder counts as a separate one. |
 | Multiple accounts | The Mac reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the Mac. |
 | Mac source unavailable | Check access to local session files on the Mac. |
-| Reopen PeekPal | Sharing changed in another window. Close the stale window and use the original one or rerun the command in the original workspace. |
-| Ports in use | Stop sharing in the other window. Only one active workspace can use the ports. |
-| Reconnecting after changing builds or losing a pairing file | Reopen the original workspace and history folder. If either identity is lost, forget on both sides and pair again. |
+| Reopen PeekPal | Sharing changed in another window. Close the stale window and run the command again. |
+| Another window is sharing | Only one PeekPal window can share with the phone. This one takes over when you close the other. |
+| Reconnecting after changing builds or losing a pairing file | Reopen PeekPal with the original history folder. If either identity is lost, forget on both sides and pair again. |
 | Could not save | Check disk space and folder ownership. A session-only pairing can require pairing again. Verify a stop was saved before relying on it across launches. |
 | App will no longer launch | Check development signing in Xcode. Signing renewal is separate from Wi-Fi pairing. |
 

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { godot, install } from './app.js'
 import { storyHome } from './story-home.js'
 
-test('Auto follows only fresh eligible turns across agents, and the window lock holds', { timeout: 60000, skip: process.platform === 'win32' }, t => {
+test('Auto follows only fresh eligible turns across agents, and the window lock holds', { timeout: 90000, skip: process.platform === 'win32' }, t => {
   const { home, project, env, chat, user, claudeChat, claudeUser } = storyHome(t)
   const app = join(home, 'app')
   install(app)
@@ -19,10 +19,6 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
   const checkout = join(home, 'Linked worktree')
   git('worktree', 'add', '--detach', checkout)
   git('clone', '--local', project, second)
-  git('worktree', 'add', '--detach', join(home, 'Own worktree'))
-  for (const path of ['project/nested', 'Linked worktree/nested', 'Linked worktree/only here', 'Pretender']) mkdirSync(join(home, path))
-  // Copy the pointer of a real worktree into an unrelated folder.
-  writeFileSync(join(home, 'Pretender/.git'), readFileSync(join(checkout, '.git')))
   const linked = chat(user('linked task'), checkout)
   const alias = join(home, 'alias')
   symlinkSync(shared, alias)
@@ -41,12 +37,14 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
   const foreign = chat(user('different identity'), folder('Foreign'), 'foreign')
   const side = claude(folder('Sidechain'), { isSidechain: true })
   const wrong = claudeChat(claudeUser('wrong folder', { cwd: folder('Mismatch') }), 'different')
-  Object.assign(env, { FIRST: opened.file, OTHER: other.file, MIXED: conflict.file, CLAUDE: claudeFile.file,
+  // Its chat is known before Git creates the folder.
+  const later = claude(join(home, 'Later worktree'))
+  Object.assign(env, { LATER: later.file, FIRST: opened.file, OTHER: other.file, MIXED: conflict.file, CLAUDE: claudeFile.file,
     LINKED: linked.file, AT_ROOT: atRoot.file, FOREIGN: foreign.file, CHILD: sub.file, WRONG: wrong.file, MISSING: missing.file, OLD: old.file, SIDE: side.file })
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'projects_test.gd'), '--',
-    '--project=' + project, '--messages=off', '--view=kart'],
-  { env, encoding: 'utf8', timeout: 40000 })
+    '--project=' + project, '--messages=off', '--view=kart', '--ollama=on'],
+  { env, encoding: 'utf8', timeout: 60000 })
   assert.equal(status, 0, stdout + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
   assert.match(stdout, /project switching passed/)

@@ -4,10 +4,16 @@
 
 ### Changed
 
-- **Sharing continues in linked Git worktrees.** They now use the main folder's iPhone pairing and relay, so your phone and browser also show their activity. Stop and Forget apply to all of them. Before, moving to a worktree disconnected both. Separate clones and other projects stay out, and a worktree you already connected on its own keeps that connection until you forget it.
+- **One iPhone pairing and one relay for the whole Mac.** Your phone and browser now show whichever project the desktop window shows. Before, they disconnected whenever it left the folder you paired in. **If you paired for one project only, every project the window follows can now appear on them.** Click the padlock to keep others out.
+  - You don't need to pair or connect again. PeekPal uses the pairing and the relay saved last on this Mac. **Stop** and **Forget** now apply to the whole Mac, and **Forget** removes what older folders saved.
+  - Close PeekPal windows that are still open from an older version. They can keep sharing on their own.
+  - If your iPhone watches through a self-hosted Node relay, connect it to the Mac over Wi-Fi once.
+- **One headline source for the whole Mac.** The model, or **Agent messages**, that you picked last now applies to every project, so a new worktree no longer goes back to **Agent messages**. A project you left on **Agent messages** can start using your local model.
+- **The view you picked last now opens in every project.** No setting is saved per project any more.
 
 ### Fixed
 
+- The padlock now holds the whole Git repository. If you locked the window in a linked worktree that was later deleted, it stayed there and ignored new turns in the main folder.
 - A second desktop window now shows **Another window is sharing** when the relay already has a live publisher. It keeps retrying every five seconds.
 - The iPhone now shows **Relay · Mac offline** when the relay responds without a current feed. Connection errors, denied access and invalid replies still show **Relay unavailable**. Self-hosted Node relays need the server update to report expired feeds.
 

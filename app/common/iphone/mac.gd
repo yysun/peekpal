@@ -54,7 +54,7 @@ func attach(reader: Node) -> void:
 	source = reader
 	reader_worker = reader.worker
 	reader.status.connect(status)
-	store = Pairing.new(reader.shared,reader.store_home,reader.uid)
+	store = Pairing.new(reader.store_home,reader.uid)
 	reader.invalidate.connect(reset)
 	reader.changes.connect(func(now):
 		if paired and mirror and state == "watching" and current(): socket.send_text("changes " + JSON.stringify(filter.changes(now))))
@@ -118,15 +118,15 @@ func forget() -> void:
 	if not broken and not current(): return
 	enabled = false
 	shutdown()
-	if not store.forget():
-		problem = "Stopped here. Could not remove pairing. Check folder permissions."
-	else:
+	var complete := store.forget()
+	problem = "" if complete else "Stopped here. Could not remove pairing. Check folder permissions."
+	# Without its file, this pairing must not be saved again from memory.
+	if complete or (not broken and store.revision == ""):
 		broken = false
 		key = null
 		cert = null
 		pem = ""
 		verifier = ""
-		problem = ""
 	changed.emit()
 
 func drop() -> void:
@@ -171,7 +171,7 @@ func listen() -> void:
 		problem = "Waiting for Wi-Fi on this Mac."
 	elif server.listen(Link.PORT,ip) != OK or certificates.listen(Link.CERT_PORT,ip) != OK:
 		shutdown()
-		problem = "Sharing ports in use. Stop sharing in the other PeekPal window."
+		problem = "Another window is sharing. This one takes over when it closes."
 	else:
 		address = ip
 		# EOF also arrives on abrupt viewer termination. Never leave a stale Bonjour alias.

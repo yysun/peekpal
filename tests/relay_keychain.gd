@@ -4,7 +4,6 @@ class Reader extends Node:
 	var uid := OS.get_environment("TEST_UID")
 	var store_home := OS.get_environment("TEST_RELAY_HOME")
 	var project := OS.get_environment("TEST_PROJECT")
-	var shared := project
 
 func _initialize() -> void:
 	quit(1)

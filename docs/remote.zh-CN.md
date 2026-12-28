@@ -1,6 +1,6 @@
 # 用 iPhone 或浏览器观看 PeekPal
 
-在 Mac 上[打开 PeekPal](../README.zh-CN.md#快速上手)，确认左上角显示的是你要看的项目。观看期间，让 Mac 保持唤醒。切换到其他文件夹时，原文件夹的共享会暂停。点击左下角的锁形图标，可以把窗口锁定在当前项目。关联工作树仍属于同一个项目，但每个文件夹都要单独配对。
+在 Mac 上[打开 PeekPal](../README.zh-CN.md#快速上手)，确认左上角显示的是你要看的项目。观看期间，让 Mac 保持唤醒。整台 Mac 只需配对一次、连接一个中继服务器。手机和浏览器会显示桌面窗口当前的项目，切换项目时会短暂重连。如果不想让其他项目出现在手机和浏览器上，请点击左下角的锁形图标，把窗口锁定在当前项目。关联工作树属于同一个项目。
 
 ## 通过 Wi-Fi 配对 iPhone
 
@@ -29,9 +29,9 @@
 
 在 Mac 上打开 **Settings**。**Relay** 选项需要 5.0.0 或更高版本。找不到它时，请关闭 PeekPal 窗口，再重新运行启动命令。
 
-看到 **Settings → Relay** 后，在同一个项目里把下面这段话发给 Codex。
+看到 **Settings → Relay** 后，把下面这段话发给这台 Mac 上的 Codex。
 
-> 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台 Mac 的当前工作区。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
+> 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台 Mac。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
 
 打开 **Settings → Relay**，确认状态为 **Sites live**。现在可以用浏览器打开 Codex 提供的链接，或让已配对的 iPhone 再直连一次 Mac。
 
@@ -45,7 +45,7 @@
 
 ## 停止共享
 
-在 Mac 上点击 **Settings → Relay → Stop**，PeekPal 会暂停共享并请求站点清除当前动态。重启后仍会保持暂停，直到你点击 **Start**。选择 **Advanced → Forget** 还会移除 Mac 上这个工作区保存的凭据。
+在 Mac 上点击 **Settings → Relay → Stop**，PeekPal 会暂停共享并请求站点清除当前动态。重启后仍会保持暂停，直到你点击 **Start**。选择 **Advanced → Forget** 还会移除这台 Mac 上保存的凭据。
 
 ## 手机丢失后怎么办
 

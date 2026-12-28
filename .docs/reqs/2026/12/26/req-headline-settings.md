@@ -1,5 +1,7 @@
 # Headline and voice settings, regrouped
 
+> The choice now applies to every project. See [one headline source for the whole Mac](../27/req-share-whole-mac.md).
+
 Asked for on 26 December 2026: the **V** key, headline and speech options "can be better organized". The user chose the regrouping below over adding a model menu or only adding feedback for **V**.
 
 ## Problem

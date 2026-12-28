@@ -1,5 +1,7 @@
 # Automatic private Sites setup
 
+> Setup now covers the whole Mac, not one workspace. See [one relay for the whole Mac](req-share-whole-mac.md).
+
 A Mac owner already asking Codex to install the relay should not need to enter its URL, open Settings or forward a request ID. Supersedes the default Copy request workflow in req-approve-relay and req-relay-quickstart. Keep that path available for manual Sites setup. Update root READMEs, web/relay/SITES.md, web/README.md, docs/guide.md, docs/iphone.md, CHANGELOG and the docs index.
 
 - [x] Codex on the same Mac can provision an explicitly selected workspace and a verified owner-only Site, with no manual request exchange. Use the existing separate publishing key and guarded service access. Never expose credentials in arguments, logs, chat or preference files.

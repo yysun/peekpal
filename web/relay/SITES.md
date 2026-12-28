@@ -1,12 +1,12 @@
 # Install PeekPal on a private ChatGPT Site
 
-Open PeekPal in the workspace you want to share and ask Codex there on the same Mac.
+Open PeekPal and ask Codex on the same Mac. One connection covers every project the window follows. Click the padlock to share only one.
 
-> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
 Leave Settings closed. When **Sites live** appears, open the link from Codex and sign in with your ChatGPT account. Connect your paired iPhone over Wi-Fi once so it can watch remotely. Keep the Mac awake and PeekPal running.
 
-**Settings → Relay → Stop** pauses sharing across restarts. **Start** resumes it. **Advanced → Forget** deletes this workspace’s saved keys and opens a blank URL field. Enter a different Site or leave it for Codex. To reuse a forgotten Site, explicitly ask Codex to replace its old publishing key.
+**Settings → Relay → Stop** pauses sharing across restarts. **Start** resumes it. **Advanced → Forget** deletes the keys saved on this Mac and opens a blank URL field. Enter a different Site or leave it for Codex. To reuse a forgotten Site, explicitly ask Codex to replace its old publishing key.
 
 ## Instructions for Codex
 
@@ -34,7 +34,7 @@ godot_bin="$(cd "$repo" && node --input-type=module -e 'import {godot} from "./a
   --script "$repo/web/relay/provision-sites.gd" -- "$workspace" "$origin" "$(id -u)" prepare
 ```
 
-Keep this stage for the connection step. The helper creates or reuses a workspace publishing key in Keychain and prints its verifier. For a new writer set the Site secret `PEEKPAL_PUBLISHER_SHA256` to the verifier using Sites. It takes effect on deployment. Reuse a working guard. Replacing a deployed writer disconnects its Mac and requires explicit owner approval. For a service-token refresh on the same Site, try connecting with the current writer before changing any deployment.
+Keep this stage for the connection step. The helper creates or reuses this Mac’s publishing key in Keychain and prints its verifier. For a new writer set the Site secret `PEEKPAL_PUBLISHER_SHA256` to the verifier using Sites. It takes effect on deployment. Reuse a working guard. Replacing a deployed writer disconnects its Mac and requires explicit owner approval. For a service-token refresh on the same Site, try connecting with the current writer before changing any deployment.
 
 If a different relay is saved, stop and confirm the intended switch. Only with owner approval, append `--replace "$previous_origin"` after **both** `prepare` and `connect`, using the exact saved origin. Leave the old connection in place until verification succeeds. A legacy temporary grant must be stopped first.
 
@@ -46,7 +46,7 @@ If a different relay is saved, stop and confirm the intended switch. Only with o
 
 For an explicitly requested viewer update, deploy the requested revision to the same owner-private project with its existing credentials, audience and data. Confirm the signed-in root links the manifest and serves both manifest and icons. [PeekPal Live](../README.md#install-plane) loads that version on the next fresh launch. A public Pages deployment never updates this Site.
 
-### 4. Connect this workspace automatically
+### 4. Connect this Mac automatically
 
 Recheck the exact deployed origin, owner and owner-only audience with Sites. The local probes verify the writer guard only. Retrieve the service token privately from the matching Site. Create a missing token only on an explicit request such as the prompt above. Never rotate an existing token without an explicit rotation request. Rotation disconnects all existing clients.
 
@@ -57,10 +57,10 @@ Supply the token and one newline through private stdin to this command. Keep the
   --script "$repo/web/relay/provision-sites.gd" -- "$workspace" "$origin" "$(id -u)" connect
 ```
 
-The helper uses two empty probes and refuses redirects. It saves verified access to macOS Keychain. Remove the disposable stage on completion or failure. If verification fails, check the workspace, origin, guard and token before retrying. Never print either key.
+The helper uses two empty probes and refuses redirects. It saves verified access to macOS Keychain. Remove the disposable stage on completion or failure. If verification fails, check the origin, guard and token before retrying. Never print either key.
 
 - **Stopped** stays stopped across setup and credential changes. Respect it. Only the owner’s **Start** resumes publishing.
-- For an active workspace, verify **Sites live**, an advancing heartbeat at `/api/flight` and access in the owner’s signed-in browser. Never print activity payloads. If the desktop is closed, report saved access and verify live publishing when it next opens. Distinguish a verified deployment, saved connection and live feed in your report. Give the owner the viewer link.
+- For an open viewer, verify **Sites live**, an advancing heartbeat at `/api/flight` and access in the owner’s signed-in browser. Never print activity payloads. If the desktop is closed, report saved access and verify live publishing when it next opens. Distinguish a verified deployment, saved connection and live feed in your report. Give the owner the viewer link.
 - The Mac sends the Site-wide viewing token to the paired iPhone over direct Wi-Fi only after confirming the publishing guard. The writer key stays on the Mac. If a phone is lost, have the owner request rotation of the service token, repeat setup and reconnect trusted devices over Wi-Fi. Forgetting local access cannot revoke a token already on a phone.
 
 ### Manual fallback

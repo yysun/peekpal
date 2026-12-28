@@ -11,7 +11,6 @@ signal finished(secret: String, problem: String)
 
 var reader: Node
 var access: Access
-var project := ""
 var url := ""
 var candidate := ""
 var code := ""
@@ -22,7 +21,6 @@ var checking_writer := false
 
 func begin(client: Node, origin: String, service_token := "") -> void:
 	reader = client
-	project = reader.shared
 	access = Access.new(reader)
 	url = origin
 	max_redirects = 0
@@ -39,7 +37,7 @@ func begin(client: Node, origin: String, service_token := "") -> void:
 	elif Address.sites(url):
 		code = Crypto.new().generate_random_bytes(8).hex_encode()
 		progress.emit("Keep Settings open. Send this request to Codex on this Mac within five minutes.",
-			"Set up my private PeekPal Site " + url + " for this workspace. Request " + code + ". Follow web/relay/SITES.md in yysun/peekpal.")
+			"Set up my private PeekPal Site " + url + " for this Mac from this workspace. Request " + code + ". Follow web/relay/SITES.md in yysun/peekpal.")
 	else:
 		candidate = Crypto.new().generate_random_bytes(32).hex_encode()
 		progress.emit("Requesting approval…","")
@@ -57,8 +55,8 @@ func valid() -> bool:
 	if Time.get_ticks_msec() >= deadline:
 		finished.emit("","Approval expired. Choose Connect to try again.")
 		return false
-	if not is_instance_valid(reader) or reader.shared != project:
-		finished.emit("","Workspace changed. Connect again from the intended workspace.")
+	if not is_instance_valid(reader):
+		finished.emit("","The window changed. Choose Connect to try again.")
 		return false
 	return true
 
@@ -73,9 +71,7 @@ func _process(_delta: float) -> void:
 func handoff() -> void:
 	var folder: String = reader.store_home.path_join("plane-web")
 	if not DirAccess.dir_exists_absolute(folder): return
-	var key := (code + project).sha256_text()
-	# Codex can have run the setup command in the worktree itself.
-	if not (key.left(16) + ".sock" in DirAccess.get_files_at(folder)): key = (code + reader.project).sha256_text()
+	var key: String = (code + reader.project).sha256_text()
 	if not (key.left(16) + ".sock" in DirAccess.get_files_at(folder)): return
 	var cache := Sites.new()
 	if not cache.read_cache(reader,key):
@@ -141,6 +137,6 @@ func completed(result: int, status: int, _headers: PackedStringArray, data: Pack
 		finished.emit("","Request expired or rejected. Choose Connect to try again.")
 		return
 	if access.recall() != access.record:
-		finished.emit("","Saved relay changed. Reopen the workspace before connecting.")
+		finished.emit("","Saved relay changed. Reopen PeekPal before connecting.")
 		return
 	finished.emit(candidate,"")

@@ -40,23 +40,82 @@ func expect(name):
 	print("expected ", name," got ",current_scene.client.project)
 	quit(12)
 
-func shared_folders():
-	var client = current_scene.client
-	var of := func(name): return client.SharedFolder.of(home + "/" + name,client.store_home,client.uid).trim_prefix(home + "/")
-	assert(of.call("project") == "project")
-	assert(of.call("Linked worktree/nested") == "project/nested")
-	# Not in the main checkout, a clone, a folder that only points at the repository, no Git at all.
-	for name in ["Linked worktree/only here","Another project","Pretender","Shared"]: assert(of.call(name) == name,name)
-	# A worktree connected on its own keeps that.
-	assert(of.call("Own worktree") == "project")
-	var own = preload("res://common/choice.gd").new("relay",home + "/Own worktree",client.store_home,client.uid)
-	assert(own.remember("https://own.example.org " + "c".repeat(32)) and of.call("Own worktree") == "Own worktree")
-	assert(own.remember("") and of.call("Own worktree") == "project")
+const Choice := preload("res://common/choice.gd")
+const SavedFile := preload("res://common/saved_file.gd")
+const Access := preload("res://common/relay_access.gd")
+
+# Records that different folders saved in 5.0.0, in a home of their own.
+func saved_files():
+	var uid = current_scene.client.uid
+	var store := home.path_join("older")
+	var write := func(kind, folder, text, day):
+		var choice = Choice.new(kind,home + "/" + folder,store,uid)
+		assert(choice.remember(text))
+		assert(OS.execute("/usr/bin/touch",["-t","2026120%d1200" % day,choice.path]) == 0)
+		return choice.path
+	var used := func(kind): return SavedFile.path(kind,store)
+	assert(not FileAccess.file_exists(used.call("relay")))
+	var live = write.call("relay","one","https://one.example.org " + "b".repeat(32),1)
+	var older = write.call("relay","two","https://two.example.org " + "c".repeat(32),2)
+	assert(used.call("relay") == older)
+	live = write.call("relay","one","https://one.example.org " + "b".repeat(32),3)
+	# Forgetting a folder's relay in 5.0.0 said nothing about the others.
+	var blank = write.call("relay","three","",4)
+	assert(used.call("relay") == live)
+	# A crashed save and other kinds do not count.
+	for name in [live + ".12345678",store + "/skills/relay-short.json"]:
+		FileAccess.open(name,FileAccess.WRITE).store_string("{}")
+	assert(SavedFile.all("relay",store) == [blank,live,older])
+	var reader := {"store_home":store,"uid":uid}
+	# Anyone else could have written it. Use no relay, not an older one.
+	assert(OS.execute("/bin/chmod",["644",live]) == 0)
+	var access = Access.new(reader)
+	assert(access.path == live and access.record == "" and access.unreadable())
+	assert(OS.execute("/bin/chmod",["600",live]) == 0)
+	access = Access.new(reader)
+	assert(access.origin == "https://one.example.org" and not access.unreadable())
+	# Forget reaches Keychain. See auto-sites.test.mjs.
+	# No Ollama is a pick too.
+	write.call("model","one","gemma4:e4b",1)
+	var none = write.call("model","two","",2)
+	assert(used.call("model") == none)
+	var Pairing = current_scene.iphone.share.Pairing
+	var share = current_scene.iphone.share
+	for folder in ["one","two"]:
+		var pair = Pairing.new(store,uid)
+		pair.path = store.path_join("skills/iphone-" + folder.sha256_text() + ".json")
+		assert(pair.remember(false,share.key,share.pem,"d".repeat(64)))
+	assert(SavedFile.all("iphone",store).size() == 2)
+	# One that fails the checks is reported, but does not protect the others.
+	var odd := store.path_join("skills/iphone-" + "three".sha256_text() + ".json")
+	FileAccess.open(odd,FileAccess.WRITE).store_string("{}")
+	assert(OS.execute("/bin/chmod",["644",odd]) == 0 and OS.execute("/usr/bin/touch",["-t","202612011200",odd]) == 0)
+	assert(not Pairing.new(store,uid).forget() and SavedFile.all("iphone",store) == [odd])
+	DirAccess.remove_absolute(odd)
+	for folder in ["one","two"]:
+		var again = Pairing.new(store,uid)
+		again.path = store.path_join("skills/iphone-" + folder.sha256_text() + ".json")
+		assert(again.remember(false,share.key,share.pem,"d".repeat(64)))
+	var pair = Pairing.new(store,uid)
+	assert(pair.load_pair().verifier == "d".repeat(64) and pair.forget())
+	assert(SavedFile.all("iphone",store).is_empty() and Pairing.new(store,uid).load_pair().is_empty())
+
+func git(args):
+	assert(OS.execute("/usr/bin/git",["-C",home + "/project"] + args) == 0)
+
+# What has to be the same in every project.
+func same(verifier):
+	assert(current_scene.iphone.share.verifier == verifier and not current_scene.iphone.share.enabled)
+	assert(current_scene.sites.note == "Stopped" and current_scene.sites.origin() == "https://relay.example.org")
+	assert(current_scene.narrator.model == "carried:1b")
 
 func run():
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	current_scene = host
+	# --ollama is for this window, until another pick. It must not come back with the folder it was given in.
+	assert(host.narrator.model == host.narrator.DEFAULT)
+	host.narrator.choose("")
 	await expect("project")
 	var lock = host.project_lock
 	assert(lock.text == "" and lock.project_name == "project" and not lock.button_pressed)
@@ -156,14 +215,17 @@ func run():
 	current_scene.screen.close()
 	await expect("project")
 	assert(current_scene.view.act.turns.size() == 2)
-	# Linked worktrees use the pairing and relay of the main checkout. Keep both off, so nothing listens or connects.
+	assert(current_scene.narrator.model == "")
+	current_scene.narrator.model = "carried:1b" # Not installed, so nothing is generated.
+	# One pairing and relay for every project, saved here by 5.0.0. Keep both off, so nothing listens or connects.
 	var share = current_scene.iphone.share
 	share.prepare()
+	share.store.path = current_scene.client.store_home.path_join("skills/iphone-" + (home + "/project").sha256_text() + ".json")
 	var verifier := "a".repeat(64)
 	assert(share.store.remember(false,share.key,share.pem,verifier))
 	share.verifier = verifier
 	var relay := "https://relay.example.org " + "b".repeat(32) + " stopped"
-	assert(preload("res://common/choice.gd").new("relay",home + "/project",current_scene.client.store_home,current_scene.client.uid).remember(relay))
+	assert(Choice.new("relay",home + "/project",current_scene.client.store_home,current_scene.client.uid).remember(relay))
 	# The lock follows a second checkout, even detached, and rejects a clone.
 	await click(current_scene.project_lock)
 	current_scene.select_view("plane")
@@ -174,14 +236,14 @@ func run():
 	current_scene.view.set_photo(false)
 	await expect("Linked worktree")
 	assert(current_scene.project_lock.button_pressed)
-	assert(current_scene.client.shared == home + "/project")
-	assert(current_scene.iphone.share.verifier == verifier and not current_scene.iphone.share.enabled)
-	assert(current_scene.sites.note == "Stopped" and current_scene.sites.origin() == "https://relay.example.org")
-	assert(current_scene.sites.project == current_scene.client.shared)
-	shared_folders()
+	same(verifier)
+	saved_files()
 	turn("clone")
 	await create_timer(1.3).timeout
 	assert(current_scene.client.project == home + "/Linked worktree")
+	# A lock holds the repository, also when it was closed in a worktree.
+	for i in 2: await click(current_scene.project_lock)
+	assert(current_scene.project_lock.button_pressed and current_scene.client.tracker.locked_to == home + "/Linked worktree")
 	current_scene.replay.key(KEY_1)
 	while current_scene.replay.waiting: await process_frame
 	assert(current_scene.replay.playing)
@@ -192,5 +254,30 @@ func run():
 	current_scene.replay.go_live()
 	await expect("project")
 	assert(current_scene.project_lock.button_pressed)
+	same(verifier)
+	# A worktree made after locking.
+	git(["worktree","add","--detach",home + "/Later worktree"])
+	append("LATER",{"type":"user","cwd":home + "/Later worktree","uuid":"later","message":{"role":"user","content":"Later"}})
+	await expect("Later worktree")
+	# Agents remove their worktrees. The lock goes on in the main folder, and still keeps others out.
+	for i in 2: await click(current_scene.project_lock)
+	git(["worktree","remove","--force",home + "/Later worktree"])
+	turn("clone again")
+	await create_timer(1.5).timeout
+	assert(current_scene.client.project == home + "/Later worktree")
+	append("AT_ROOT",{"type":"user","cwd":home + "/project","uuid":"merged","message":{"role":"user","content":"Merged"}})
+	await expect("project")
+	assert(current_scene.project_lock.button_pressed)
+	same(verifier)
+	# There is nothing left to lock in a folder that is gone.
+	append("LINKED",{"type":"event_msg","payload":{"type":"task_started","turn_id":"last"}})
+	await expect("Linked worktree")
+	git(["worktree","remove","--force",home + "/Linked worktree"])
+	await click(current_scene.project_lock)
+	await click(current_scene.project_lock)
+	assert(not current_scene.project_lock.button_pressed and current_scene.client.tracker.locked_to == "")
+	turn("unrelated")
+	await expect("Another project")
+	same(verifier)
 	print("project switching passed")
 	quit()

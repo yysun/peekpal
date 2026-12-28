@@ -4,10 +4,13 @@ extends RefCounted
 const Claude := preload("res://common/claude_log.gd")
 const Codex := preload("res://common/codex_log.gd")
 const Windows := preload("res://common/windows.gd")
+const COMMON := ["rev-parse","--path-format=absolute","--git-common-dir"]
 var offsets := {}
 var latest := Time.get_unix_time_from_system()
 var newest := {}
-var locked_to := ""
+var locked_to := "" # The folder shown when the padlock was closed.
+var repository := "" # What the lock holds: the Git folder that every worktree shares. Empty outside Git.
+var inside := "" # The subfolder in each checkout.
 var linked := {}
 var slugs := {}
 var refresh_at := 0
@@ -18,31 +21,35 @@ func _init(project := "") -> void:
 func key(path: String) -> String:
 	return path.to_lower().trim_suffix("/") if OS.get_name() == "Windows" else path
 
-# A lock admits the corresponding folder in another checkout of this repository.
-# Git lists registered worktrees, including detached ones. A clone stays separate.
+# A lock holds the repository, not the worktree it was closed in, as agents remove their worktrees.
+# It admits the corresponding folder in every checkout. Git lists them all, including detached ones.
+# A clone has a Git folder of its own and stays out.
+func hold(reader) -> void:
+	var directory: String = reader.commits.git(locked_to,["rev-parse","--show-toplevel"])
+	if directory == "": return
+	inside = locked_to.substr(directory.length()).trim_prefix("/")
+	repository = reader.commits.git(locked_to,COMMON)
+
 func refresh_worktrees(reader) -> void:
 	if Time.get_ticks_msec() < refresh_at: return
 	refresh_at = Time.get_ticks_msec() + 2000
+	var git = reader.commits
+	if repository == "": hold(reader)
 	linked = {key(locked_to):true}
 	slugs = {reader.unnamed.sub(locked_to,"-",true):true}
-	var git = reader.commits
-	var directory: String = git.git(locked_to,["rev-parse","--show-toplevel"])
-	if directory == "": return
-	var relative := locked_to.substr(directory.length()).trim_prefix("/")
-	for line in git.git(locked_to,["-c","core.quotePath=false","worktree","list","--porcelain"]).split("\n"):
+	if repository == "": return
+	for line in git.git(repository,["--git-dir=.","-c","core.quotePath=false","worktree","list","--porcelain"]).split("\n"):
 		if not line.begins_with("worktree "): continue
 		var folder: String = line.trim_prefix("worktree ")
-		if relative != "": folder = folder.path_join(relative)
+		if inside != "": folder = folder.path_join(inside)
 		linked[key(folder)] = true
 		slugs[reader.unnamed.sub(folder,"-",true)] = true
 
 func same_repository(reader, folder: String) -> bool:
-	if locked_to == "" or key(folder) == key(locked_to): return true
-	if not linked.has(key(folder)): return false
+	if locked_to == "": return true
+	if repository == "": return key(folder) == key(locked_to)
 	# A checkout can have been deleted or replaced since Git listed it.
-	var args := ["rev-parse","--path-format=absolute","--git-common-dir"]
-	var origin: String = reader.commits.git(locked_to,args)
-	return origin != "" and origin == reader.commits.git(folder,args)
+	return linked.has(key(folder)) and reader.commits.git(folder,COMMON) == repository
 
 func poll(reader, codex, paused: bool) -> Dictionary:
 	var next := {}

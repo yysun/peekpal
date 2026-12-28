@@ -58,9 +58,9 @@ npx "github:yysun/peekpal#semver:*"
 
 用 ChatGPT Sites 作为中继服务器，你就能通过互联网，在 iPhone 或浏览器上实时查看编程助手的工作进展。
 
-1. **连接桌面应用。** 在当前项目里，请 Codex 配置 Mac 上的 PeekPal，将助手的工作动态发送到中继服务器。
+1. **连接桌面应用。** 请 Codex 配置 Mac 上的 PeekPal，将助手的工作动态发送到中继服务器。窗口跟进的每个项目都会共享。只想共享一个项目时，请点击锁形图标。
 
-   > 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台 Mac 的当前工作区。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
+   > 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台 Mac。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
 
    确认 **Settings → Relay** 显示 **Sites live**。观看期间，让 Mac 保持唤醒，别关闭 PeekPal。
 

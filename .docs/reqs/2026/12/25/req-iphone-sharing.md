@@ -1,4 +1,6 @@
 # Pair once in PeekPal
+
+> One pairing now covers every project. See [one pairing for the whole Mac](../27/req-share-whole-mac.md).
 A developer currently starts two terminals, compares two values and loses trust whenever the Mac process exits. Make a phone a usable second screen for the same workspace across restarts.
 
 - [x] Sharing is off by default. The normal macOS PeekPal viewer offers one Pair iPhone button, alongside main’s Settings screen, shows pairing/connection state and supports stopping, resuming and revoking access for that workspace. No Terminal, IP entry or Xcode for routine use.

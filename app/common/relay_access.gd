@@ -1,15 +1,19 @@
-# Only the origin and a random revision live in the private workspace preference.
+# Only the origin and a random revision live in the private preference. One relay serves every project.
 # Bind the Keychain account to both, so editing a file cannot redirect a secret.
 extends "res://common/choice.gd"
 const Address := preload("res://common/relay_address.gd")
 # Stopped is an explicit user choice. Keep the Keychain account stable.
 # Older clients cannot read a credential under the suffixed name.
 const STOPPED := " stopped"
+const SavedFile := preload("res://common/saved_file.gd")
+var home := ""
 var record := ""
 var origin := ""
 
-func _init(reader: Node) -> void:
-	super("relay",reader.shared,reader.store_home,reader.uid)
+func _init(reader, file := "") -> void:
+	super("relay","",reader.store_home,reader.uid)
+	home = reader.store_home
+	path = file if file != "" else SavedFile.path("relay",home)
 	record = recall()
 	origin = Address.origin(record.get_slice(" ",0))
 
@@ -64,7 +68,7 @@ func read_key() -> String:
 	return keychain("get",record.trim_suffix(STOPPED)) if origin != "" and current() else ""
 
 # Keep the Sites writer separate from the service token shared with a phone.
-# Scope both to this workspace. Rotating the service token on the same Site
+# Scope both to this file. Rotating the service token on the same Site
 # keeps its publishing key. Forgetting the Site removes both.
 func writer(url: String) -> String:
 	if not Address.sites(url) or origin != url or not current(): return ""
@@ -93,8 +97,26 @@ func persist(url: String, secret: String) -> bool:
 	record = entry
 	return true
 
+# A saved relay that fails the checks. Nothing can replace it before the owner looks at it.
+func unreadable() -> bool:
+	return record == "" and FileAccess.file_exists(path) and not SavedFile.blank(path,"relay")
+
+# Older folders can have saved other relays, with their own keys. The one in use goes last.
 func forget() -> bool:
-	if record == "": return true
+	if record != "" and not current(): return false
+	var removed := true
+	for file in SavedFile.all("relay",home):
+		if file == path: continue
+		var older = get_script().new({"store_home":home,"uid":uid},file)
+		removed = older.clear() and removed
+		# Clearing the one in use now would put this one in its place.
+		if older.recall() != "":
+			set_stopped(true)
+			return false
+	return clear() and removed
+
+func clear() -> bool:
+	if record == "": return not unreadable()
 	if not current() or not remember(""): return false
 	var removed := keychain("erase",record.trim_suffix(STOPPED)) == "OK"
 	if Address.sites(origin) and keychain("erase","publisher " + origin) != "OK": removed = false

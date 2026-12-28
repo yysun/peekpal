@@ -58,9 +58,9 @@ On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect**
 
 Use ChatGPT Sites as a relay server so you can watch your agents work over the internet from your iPhone or a browser.
 
-1. **Connect the desktop app.** In the project you’re watching, ask Codex to configure PeekPal on your Mac to send agent updates to the relay.
+1. **Connect the desktop app.** Ask Codex to configure PeekPal on your Mac to send agent updates to the relay. This covers every project the window follows. Click the padlock to share only one.
 
-   > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac workspace automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+   > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
    Check that **Settings → Relay** shows **Sites live**. Keep your Mac awake and PeekPal running.
 

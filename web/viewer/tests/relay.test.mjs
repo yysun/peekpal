@@ -426,14 +426,17 @@ test(
       quick.view.cues.filter((c) => c[2].startsWith('turn.')).map((c) => c[4]),
       ['waggle', ''],
     )
-    chat(user('secret next project'), home.home)
-    await eventually(() => output.includes('following away') && history.at(-1)?.packet === null)
-    await wait(800)
-    assert.equal(history.at(-1).packet, null)
+    // The relay shows whichever project the window shows, without a gap that viewers see as offline.
     history.length = 0
+    chat(user('secret next project'), home.home)
+    await eventually(() => output.includes('following away'))
+    await until((s) => s.ready && s.codex.active > 0)
     chat(user('secret back'))
     await eventually(() => output.includes('following home'))
+    assert.ok(history.every((h) => h.packet !== null))
+    history.splice(0, history.length - 1)
     await until((s) => s.ready && s.codex.active === 1)
+    assert.ok(history.every((h) => h.packet !== null))
     await close()
     const oldRun = history.at(-1).packet.run
     history.length = 0

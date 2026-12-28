@@ -1,5 +1,7 @@
 # Remember remote viewing
 
+> The relay is no longer tied to a workspace. See [one relay for the whole Mac](req-share-whole-mac.md).
+
 > Default setup and Stop behavior superseded by [automatic private Sites setup](req-auto-sites.md).
 
 > Manual Mac credential entry superseded by [approve-relay](req-approve-relay.md).

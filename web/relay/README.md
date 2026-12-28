@@ -20,12 +20,12 @@ This guide covers the **self-hosted Node server**. For a ChatGPT Site, follow [p
 
 ## Approve the Mac on the server
 
-In the workspace on your Mac, open **Settings → Relay → Advanced**, enter that HTTPS origin and choose **Connect**. Keep Settings open. Within five minutes, approve the code shown on your own Mac using either method.
+On your Mac, open **Settings → Relay → Advanced**, enter that HTTPS origin and choose **Connect**. Keep Settings open. Within five minutes, approve the code shown on your own Mac using either method.
 
 - **Cloud dashboard** — For the first Mac, choose **Copy code** and set `PEEKPAL_APPROVE` to just that value. Restart on the same disk. Once **Relay live** appears you can remove this setting. A consumed or expired value grants nothing. To load a local `.env`, use `node --env-file=.env server.mjs`.
 - **Shell** — Run the displayed command, for example `node server.mjs approve A12B-34CD-56EF`, in the relay directory with the same `PEEKPAL_DB`. For Docker use `docker exec peekpal node server.mjs approve A12B-34CD-56EF` with your actual code.
 
-Keychain restores access when you reopen this workspace. If a restart takes too long, request a fresh code. An unknown request can also mean the service and command used different databases. Rate-limit `/api/publisher/request` at the proxy on exposed hosts.
+Keychain restores access when you reopen PeekPal in any project. If a restart takes too long, request a fresh code. An unknown request can also mean the service and command used different databases. Rate-limit `/api/publisher/request` at the proxy on exposed hosts.
 
 **Recovery.** Replacing a publisher requires shell access. Append `--replace` to the approval command only to authorize a replacement, including after a successful claim that Keychain failed to save. The previous key and any unused browser code stop working and the feed clears when the new Mac claims approval. The legacy `publisher` command rotates the key immediately.
 
@@ -47,7 +47,7 @@ For a loopback-only trial, run `npm ci --ignore-scripts` and `node server.mjs` f
 
 ## Temporary loopback test
 
-Use a Mac running the PeekPal desktop code that supports self-hosting. From the relay directory on that Mac, set the workspace to the exact folder you want to share.
+Use a Mac running the PeekPal desktop code that supports self-hosting. From the relay directory on that Mac, set the workspace to the folder where you will open PeekPal. Sharing covers every project its window follows. Click the padlock at the bottom left to share only one.
 
 ```sh
 relay="$PWD"
@@ -57,7 +57,7 @@ node server.mjs publisher | (cd "$workspace" && /bin/sh "$relay/authorize.sh" ht
 
 The publisher command creates a new key and invalidates the previous publisher. Pipe it directly to the Mac. Keep it out of URLs, shell arguments and browser code. Only a digest is kept in SQLite. The shell helper uses a private, in-memory Git credential cache for up to 24 hours. Loopback HTTP is for temporary local tests. For remote use follow the approval steps above. Stop an existing remembered connection before using the temporary helper.
 
-Open or reopen PeekPal for that workspace. Look for **Relay live**. **Settings → Relay → Stop** ends this temporary grant. For a saved connection, **Stop** pauses across restarts until **Start**. Use **Advanced → Forget** to remove it and enter a replacement URL. A forgotten publisher needs fresh approval with `--replace` if the server still has its old key. A workspace uses one destination at a time. Switching folders pauses sharing. Returning resumes it. This is separate from native iPhone pairing.
+Open or reopen PeekPal for that workspace. The grant stays with that folder’s window, including when it follows another project, and can resume when you reopen the folder within 24 hours. Look for **Relay live**. **Settings → Relay → Stop** ends this temporary grant. For a saved connection, **Stop** pauses across restarts until **Start**. Use **Advanced → Forget** to remove it and enter a replacement URL. A forgotten publisher needs fresh approval with `--replace` if the server still has its old key. The Mac uses one destination at a time, for whichever project the window shows. This is separate from native iPhone pairing.
 
 ## Reach the relay from a phone
 

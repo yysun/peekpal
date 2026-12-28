@@ -156,7 +156,7 @@ func build_relay(page: Control) -> void:
 	relay_options.add_child(relay_error)
 	relay_instruction = text("",25,Color.WHITE)
 	relay_options.add_child(relay_instruction)
-	relay_options.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Keychain remembers access for this workspace.",23,QUIET))
+	relay_options.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Keychain remembers access. The relay covers every project this window shows. The padlock keeps other projects out.",23,QUIET))
 	relay_options.add_child(text("Your paired iPhone learns the relay over Wi-Fi. A protected Site shares its viewing token. Rotate that token if you lose the phone.",23,QUIET))
 
 func show_relay_options(opened: bool) -> void:
@@ -166,17 +166,17 @@ func show_relay_options(opened: bool) -> void:
 
 func toggle_sharing() -> void:
 	cancel_approval()
-	if host.sites == null or host.sites.stopping or host.sites.project != host.client.shared: return
+	if host.sites == null or host.sites.stopping: return
 	# A sign-in failure can interrupt the feed while sharing is still enabled.
 	if host.sites.access != null and host.sites.access.stopped():
 		if not host.load_relay(host.sites.access,true):
-			say("Check Keychain or ask Codex to reconnect this workspace.")
+			say("Check Keychain or ask Codex to reconnect this Mac.")
 	else:
 		host.sites.stop()
 	sync()
 
 func forget_relay() -> void:
-	if host.sites == null or host.sites.stopping or host.sites.project != host.client.shared: return
+	if host.sites == null or host.sites.stopping: return
 	cancel_approval()
 	host.sites.stop(true)
 	if host.sites.access.record == "":
@@ -190,7 +190,7 @@ func forget_relay() -> void:
 func can_pair() -> bool:
 	var relay = host.sites
 	return cover.visible and pages[6].visible and relay_options.visible and approval == null and is_instance_valid(relay) \
-		and relay.destination == "Relay" and relay.project == host.client.shared \
+		and relay.destination == "Relay" \
 		and relay.note == "Relay live" and not relay.stopping and relay.token != "" \
 		and relay_url.text == relay.origin()
 
@@ -268,7 +268,7 @@ func save_relay() -> void:
 		return
 	if host.sites != null and url == host.sites.origin() and host.sites.token != "" and not host.sites.stopping:
 		if host.sites.access != null and host.sites.access.current():
-			relay_error.text = "Already connected to this workspace."
+			relay_error.text = "Already connected."
 		else:
 			accept_relay(host.sites.token,"")
 		return
@@ -361,7 +361,7 @@ func build_headlines(page: Control) -> void:
 	headline_source.in_settings = true
 	headline_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(headline_source)
-	page.add_child(text("Show the original messages or choose a local Ollama model to summarize them. This choice applies to this project.", 22, QUIET))
+	page.add_child(text("Show the original messages or choose a local Ollama model to summarize them. This choice applies to every project.", 22, QUIET))
 	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], func(value): host.settings.write("headline_language", value); sync())
 	languages_text = text("", 22, QUIET); page.add_child(languages_text)
 
@@ -494,20 +494,18 @@ func home_text() -> String:
 func sync() -> void:
 	tabs[6].visible = host.iphone != null
 	var relay = host.sites
-	var elsewhere: bool = relay != null and relay.project != host.client.shared
 	var remembered: bool = relay != null and relay.access != null and relay.access.record != ""
 	var active: bool = relay != null and relay.token != ""
 	var busy: bool = relay != null and relay.stopping
-	relay_advanced.disabled = elsewhere
-	relay_save.disabled = elsewhere or busy
-	relay_forget.visible = remembered and not elsewhere
+	relay_save.disabled = busy
+	relay_forget.visible = remembered
 	relay_forget.disabled = busy
-	stop_sites.visible = (remembered or active) and not elsewhere
+	stop_sites.visible = remembered or active
 	stop_sites.text = "Start" if remembered and relay.access.stopped() else "Stop"
 	stop_sites.disabled = busy
-	relay_note.text = "Ask Codex to connect this workspace to a private Site."
-	if elsewhere:
-		relay_note.text = "Return to the shared workspace to manage this connection."
+	relay_note.text = "Ask Codex to connect this Mac to a private Site."
+	if not remembered and host.observed_relay != null and host.observed_relay.unreadable():
+		relay_note.text = "Cannot read the saved relay. Check the files in ~/.peekpal/skills, then reopen PeekPal."
 	elif busy:
 		relay_note.text = "Stopping…"
 	elif remembered and relay.access.stopped():

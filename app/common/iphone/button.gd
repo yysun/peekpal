@@ -75,7 +75,7 @@ func refresh() -> void:
 	var comparing := share.candidate != ""
 	text = "iPhone connected" if share.paired else "iPhone waiting" if share.enabled else "Resume iPhone" if known else "Pair iPhone"
 	if share.stale: text = "Reopen PeekPal"
-	tooltip_text = "Share live activity for this workspace" if not share.enabled else "Manage sharing for this workspace"
+	tooltip_text = "Share what this window shows" if not share.enabled else "Manage iPhone sharing"
 	forget.visible = known or share.broken
 	reconnect.visible = share.enabled and not share.offered
 	dialog.get_cancel_button().text = "Close" if known or share.broken else "Cancel"
@@ -85,9 +85,9 @@ func refresh() -> void:
 	elif known:
 		var status := "Connected" if share.paired else "Waiting for your iPhone" if share.enabled else "Sharing stopped"
 		var other := " If it is not yours, choose it now." if share.paired else ""
-		dialog.dialog_text = status + "\n\nReconnect retries with the saved pairing. Stop sharing keeps it. Forget iPhone removes access for this workspace." + other
+		dialog.dialog_text = status + "\n\nReconnect retries with the saved pairing. Stop sharing keeps it. Forget iPhone removes its access." + other
 	elif comparing:
 		var code := share.Link.code(share.pem,share.candidate)
 		var prompt := "Same code on your iPhone? Tap Codes match there." if share.offered else "Open PeekPal on your iPhone and tap Connect."
-		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nThis shares the project name, headlines, visible messages, tool labels and Git counts, which may reveal project details. Review Settings → Messages first." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
+		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nThis shares every project this window shows, with its name, headlines, visible messages, tool labels and Git counts. The padlock keeps other projects out. Review Settings → Messages first." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
 	else: dialog.dialog_text = "Close this window and click Pair iPhone again."

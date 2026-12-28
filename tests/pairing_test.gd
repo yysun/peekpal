@@ -39,7 +39,18 @@ func run() -> void:
 	var share = button.share
 	var dialog: ConfirmationDialog = button.dialog
 	var cover: Control = viewer.screen.cover
-	share.set_process(false) # No listener and no Bonjour.
+	share.set_process(false)
+	# Another window has the port. This one says so, and takes over when that window closes.
+	var other := TCPServer.new()
+	assert(other.listen(share.Link.PORT, "127.0.0.1") == OK)
+	share.listen()
+	assert(share.problem.begins_with("Another window is sharing") and share.address == "")
+	other.stop()
+	await until(func():
+		share.check_listener(share.next_check)
+		return share.address != "")
+	assert(share.problem == "" and share.server.is_listening())
+	share.shutdown()
 	await click(button.get_global_rect().get_center())
 	assert(dialog.visible and share.enabled)
 	var first := shown()

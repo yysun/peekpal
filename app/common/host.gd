@@ -21,12 +21,15 @@ var sites
 const RelayAccess := preload("res://common/relay_access.gd")
 var observed_relay: RelayAccess
 var check_relay_at := 0
+var failed_relay := ""
+const SavedFile := preload("res://common/saved_file.gd")
 const ProjectLock := preload("res://common/project_lock.gd")
 const ProjectTurns := preload("res://common/project_turns.gd")
 var project_lock: ProjectLock
 var destination := {}
 var pending_project := {}
 var automatic_view := ""
+var automatic_model = null # What the window used before it followed a turn here.
 var view
 const StatusBar := preload("res://common/status.gd")
 var status_bar: StatusBar
@@ -117,8 +120,13 @@ func _ready() -> void:
 		if client.tracker == null: client.tracker = ProjectTurns.new()
 		project_lock.set_pressed_no_signal(client.tracker.locked_to != "")
 		project_lock.toggled.connect(func(locked):
+			if locked and not DirAccess.dir_exists_absolute(client.project):
+				project_lock.set_pressed_no_signal(false)
+				screen.say("This folder is gone. Lock again after the next turn.")
+				return
 			pending_project = {}
 			client.tracker = ProjectTurns.new(client.project if locked else "")
+			if locked: client.tracker.hold(client) # Now, before an agent can remove this worktree.
 			screen.say("Locked to " + project_lock.project_name if locked else "Following new turns across projects"))
 		client.project_started.connect(func(item):
 			pending_project = {} if client.matches_project(item.path) else item)
@@ -136,6 +144,7 @@ func _ready() -> void:
 	if iphone != null: iphone.share.worked = worked
 	# A view asked for by name wins, for this window. Then the one last picked here, then Plane.
 	var last := Choice.new("view", client.project, client.store_home, client.uid)
+	last.path = SavedFile.path("view", client.store_home)
 	picker.item_selected.connect(func(index):
 		var key: String = VIEWS.keys()[index]
 		select_view(key)
@@ -146,8 +155,9 @@ func _ready() -> void:
 	client.status.connect(status)
 	if client.uid == "": status("unavailable", 0)
 	var choice := Choice.new("model", client.project, client.store_home, client.uid)
+	choice.path = SavedFile.path("model", client.store_home)
 	# A saved selection is enough to read the story. Validate it before sending anything.
-	var selected_model := narrator.DEFAULT if arg("ollama") == "on" and client.project == arg("project") else choice.recall()
+	var selected_model: String = automatic_model if automatic_model != null else narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
 	narrator.resume_model(selected_model)
 	for menu in [models, screen.headline_source]:
 		menu.picked.connect(func(name):
@@ -167,7 +177,7 @@ func _ready() -> void:
 		sites.attach(self)
 
 func remember_relay(url: String, secret: String) -> bool:
-	if iphone == null or (sites != null and sites.project != client.shared): return false
+	if iphone == null: return false
 	var next := preload("res://common/sites.gd").new()
 	if not next.configure(client,url,secret):
 		next.free()
@@ -189,17 +199,23 @@ func install_relay(next: Node) -> void:
 # Poll only the small local preference. Consult Keychain once per new revision.
 func check_site_setup() -> void:
 	if observed_relay == null or iphone == null: return
-	if sites != null and (sites.project != client.shared or sites.stopping): return
-	if not FileAccess.file_exists(observed_relay.path) or observed_relay.matches(observed_relay.record): return
+	if sites != null and sites.stopping: return
+	var file := SavedFile.path("relay",client.store_home)
+	if file == observed_relay.path and (not FileAccess.file_exists(file) or observed_relay.matches(observed_relay.record)): return
+	# The checks start programs. Do not repeat them for a file that already failed.
+	var stamp := file + FileAccess.get_file_as_string(file).left(1024)
+	if stamp == failed_relay: return
 	var saved := RelayAccess.new(client)
 	observed_relay = saved
-	if not saved.current(): return
+	if not saved.current():
+		failed_relay = stamp
+		return
 	if not RelayAccess.Address.sites(saved.origin) and (sites == null or sites.origin() != saved.origin): return
 	if not load_relay(saved,false):
-		screen.say("Cannot read saved relay. Check Keychain and the workspace.")
+		screen.say("Cannot read the saved relay. Check Keychain, then reopen PeekPal.")
 
 func load_relay(saved: RelayAccess, start: bool) -> bool:
-	if saved == null or not saved.current() or (sites != null and (sites.project != client.shared or sites.stopping)): return false
+	if saved == null or not saved.current() or (sites != null and sites.stopping): return false
 	var secret := ""
 	var writer := ""
 	if start or not saved.stopped():
@@ -428,6 +444,7 @@ func follow_turn() -> void:
 	var next = load("res://main.tscn").instantiate()
 	next.destination = item
 	next.automatic_view = selected
+	next.automatic_model = narrator.model
 	next.client.tracker = client.tracker
 	next.client.window_owner = client.window_owner
 	# Keep the pending HTTPS request alive while the reader changes folders.

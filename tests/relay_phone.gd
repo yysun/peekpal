@@ -65,10 +65,6 @@ func run() -> void:
 	assert(screen.approval == null)
 	print("Node approved and remembered")
 	await wait_for(func(): return screen.pair_browser.visible)
-	host.sites.project = "/another-workspace"
-	screen.pair_browser.pressed.emit()
-	assert(not screen.can_pair() and screen.pair_request == null)
-	host.sites.project = host.client.shared
 	screen.pair_browser.pressed.emit()
 	var pending = screen.pair_request
 	screen.relay_url.text = "https://different.example.org"
@@ -221,10 +217,6 @@ func run() -> void:
 	assert(screen.approval == null and original.access.current())
 	screen.relay_save.pressed.emit()
 	assert(not screen.relay_code.visible)
-	screen.approval.project = "/another-workspace"
-	await wait_for(func(): return screen.approval == null)
-	assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("Workspace changed"))
-	screen.relay_save.pressed.emit()
 	screen.approval.deadline = 1
 	await wait_for(func(): return screen.approval == null)
 	assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("expired"))
@@ -234,7 +226,7 @@ func run() -> void:
 		assert(screen.relay_instruction.text.contains("web/relay/SITES.md") and screen.relay_instruction.text.contains(screen.approval.code))
 		var request_id = screen.approval.code
 		var handoff := """cd "$1" && printf '%s\n' test-site-access-token | /bin/sh "$TEST_AUTHORIZE" "$2" "$3" """
-		assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.shared,target,request_id]) == 0)
+		assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.project,target,request_id]) == 0)
 		await wait_for(func(): return screen.approval == null)
 		if target.contains("wrong"):
 			assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("match"))
