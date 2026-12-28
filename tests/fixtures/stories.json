@@ -4,7 +4,7 @@
    "model": "gemma4:e4b",
    "stream": false,
    "think": false,
-   "keep_alive": "1m",
+   "keep_alive": "10m",
    "format": {
     "type": "object",
     "properties": {
@@ -68,7 +68,7 @@
    "model": "gemma4:e4b",
    "stream": false,
    "think": false,
-   "keep_alive": "1m",
+   "keep_alive": "10m",
    "format": {
     "type": "object",
     "properties": {
@@ -142,7 +142,7 @@
    "model": "gemma4:e4b",
    "stream": false,
    "think": false,
-   "keep_alive": "1m",
+   "keep_alive": "10m",
    "format": {
     "type": "object",
     "properties": {
@@ -206,7 +206,7 @@
    "model": "gemma4:e4b",
    "stream": false,
    "think": false,
-   "keep_alive": "1m",
+   "keep_alive": "10m",
    "format": {
     "type": "object",
     "properties": {

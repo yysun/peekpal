@@ -43,6 +43,9 @@ func configure(client: Node) -> void:
 	if system:
 		for event in [DisplayServer.TTS_UTTERANCE_ENDED, DisplayServer.TTS_UTTERANCE_CANCELED]:
 			tts.tts_set_utterance_callback(event, done)
+	# Loading Qwen takes seconds, so do not leave it to the first headline. Following a turn to another project opens a
+	# new window. Connecting now also keeps the server of the last one.
+	if engine() == "qwen" and listening(): qwen.open()
 
 # Who reads now: "kokoro", "system", "qwen" or, with none of them, "".
 func engine() -> String:

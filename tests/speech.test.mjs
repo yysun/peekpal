@@ -7,6 +7,50 @@ import { spawnSync } from 'node:child_process'
 import { storyHome } from './story-home.js'
 import { godot, install } from './app.js'
 
+test('Qwen loads with the window and outlasts a project switch, only when this Mac plays it', {skip: process.platform !== 'darwin'}, t => {
+  const { home, project, env } = storyHome(t)
+  const app = join(home, 'app')
+  install(app)
+  standIn(home)
+  writeFileSync(join(app, 'check.gd'), `extends SceneTree
+func _initialize():
+	run.call_deferred()
+func open(speaker, plays):
+	var host = preload("res://common/host.gd").new()
+	root.add_child(host)
+	host.settings.write("speaker", speaker)
+	host.settings.write("play_voice", plays)
+	host.queue_free() # Saves what the next window reads.
+	await process_frame
+	host = preload("res://common/host.gd").new()
+	root.add_child(host)
+	return host
+func run():
+	for idle in [["qwen", false], ["kokoro", true], ["system", true]]:
+		var quiet = await open(idle[0], idle[1])
+		assert(not quiet.speech.qwen.on and not quiet.speech.kokoro.on)
+		quiet.free()
+	var host = await open("qwen", true)
+	for turn in 2:
+		var q = host.speech.qwen
+		assert(q.on and q.saying == 0 and not host.speech.busy())
+		for i in 150:
+			if q.loaded: break
+			await create_timer(0.04).timeout
+		assert(q.loaded and q.troubles == 0)
+		host.queue_free()
+		host = preload("res://common/host.gd").new()
+		root.add_child(host)
+	host.free()
+	quit()
+`)
+  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
+    {env,encoding:'utf8',timeout:40000})
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+  assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
+  assert.equal(readFileSync(join(home, 'qwen'), 'utf8'), 'start\n') // One server for both windows, and no line.
+})
+
 test('live and replay speech follow the displayed headline, pause, seek and mute', {skip: process.platform !== 'darwin'}, t => {
   const { home, project, env } = storyHome(t)
   const app = join(home, 'installed peekpal $test')

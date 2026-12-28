@@ -61,7 +61,7 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}
 	if not streams.is_empty(): parts = {"quote":text,"updates":{"type":"integer","enum":range(streams.size() + 1)},"name":text,"changed":text,"open":text}
 	fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
-	return {"model":model,"stream":false,"think":false,"keep_alive":"1m",
+	return {"model":model,"stream":false,"think":false,"keep_alive":"10m",
 		"format":{"type":"object","properties":fields,"required":fields.keys()},
 		"options":{"temperature":0,"num_ctx":16384,"num_predict":900},
 		"messages":[{"role":"system","content":instructions()},{"role":"user","content":content}]}
