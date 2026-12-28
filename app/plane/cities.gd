@@ -1,3 +1,26 @@
+# Large and well-known cities, picked by hand so every part of the map has some. The map names these first.
+const MAJOR := [
+	"Abidjan, Côte d’Ivoire", "Accra, Ghana", "Addis Ababa, Ethiopia", "Algiers, Algeria", "Almaty, Kazakhstan", "Amsterdam, Netherlands",
+	"Ankara, Turkey", "Antananarivo, Madagascar", "Athens, Greece", "Atlanta, United States", "Auckland, New Zealand", "Baghdad, Iraq",
+	"Bangkok, Thailand", "Barcelona, Spain", "Beijing, China", "Bengaluru, India", "Berlin, Germany", "Bogota, Colombia",
+	"Boston, United States", "Brasilia, Brazil", "Brisbane, Australia", "Brussels, Belgium", "Bucharest, Romania", "Budapest, Hungary",
+	"Buenos Aires, Argentina", "Cairo, Egypt", "Calgary, Canada", "Cape Town, South Africa", "Caracas, Venezuela", "Casablanca, Morocco",
+	"Chengdu, China", "Chennai, India", "Chicago, United States", "Chongqing, China", "Copenhagen, Denmark", "Dakar, Senegal",
+	"Dallas, United States", "Dar es Salaam, Tanzania", "Delhi, India", "Denver, United States", "Dhaka, Bangladesh", "Dubai, United Arab Emirates",
+	"Dublin, Ireland", "Guangzhou, China", "Hanoi, Vietnam", "Havana, Cuba", "Helsinki, Finland", "Ho Chi Minh, Vietnam",
+	"Hong Kong, Hong Kong", "Honolulu, United States", "Houston, United States", "Hyderabad, India", "Istanbul, Turkey", "Jakarta, Indonesia",
+	"Johannesburg, South Africa", "Kabul, Afghanistan", "Karachi, Pakistan", "Khartoum, Sudan", "Kinshasa, Congo (Dem. Rep.)", "Kolkata, India",
+	"Kuala Lumpur, Malaysia", "Kyiv, Ukraine", "Lagos, Nigeria", "Lahore, Pakistan", "Lima, Peru", "Lisbon, Portugal",
+	"London, United Kingdom", "Los Angeles, United States", "Luanda, Angola", "Madrid, Spain", "Manila, Philippines", "Melbourne, Australia",
+	"Mexico City, Mexico", "Miami, United States", "Milan, Italy", "Montreal, Canada", "Moscow, Russia", "Mumbai, India",
+	"Munich, Germany", "Nairobi, Kenya", "New York, United States", "Novosibirsk, Russia", "Osaka, Japan", "Oslo, Norway",
+	"Paris, France", "Perth, Australia", "Prague, Czech Republic", "Rio de Janeiro, Brazil", "Riyadh, Saudi Arabia", "Rome, Italy",
+	"San Francisco, United States", "Santiago, Chile", "Sao Paulo, Brazil", "Seattle, United States", "Seoul, South Korea", "Shanghai, China",
+	"Singapore, Singapore", "St Petersburg, Russia", "Stockholm, Sweden", "Sydney, Australia", "Taipei, Taiwan", "Tashkent, Uzbekistan",
+	"Tehran, Iran", "Tokyo, Japan", "Toronto, Canada", "Tunis, Tunisia", "Ulaanbaatar, Mongolia", "Vancouver, Canada",
+	"Vienna, Austria", "Warsaw, Poland", "Washington, United States", "Wuhan, China", "Yangon, Myanmar (Burma)", "Yekaterinburg, Russia",
+]
+
 # The cities to pick as home: those of the public tz database, and large ones that share a time zone with them. Latitude, longitude and region, close enough for this small Earth.
 const CITIES := {
 	"Abidjan, Côte d’Ivoire": [5.3, -4.0, "Africa"],

@@ -23,14 +23,44 @@ func run() -> void:
 		scene.eye.look_at_from_position(paris * (792 if zoom else 245), Vector3.ZERO, Vector3.UP)
 		marks.place(scene.eye, scene.city, zoom, false)
 		if not marks.home_visible or marks.home_name != "Paris" or earth.city != Vector3.ZERO: quit(13); return
-		if marks.labels.is_empty() or marks.labels.size() > (5 if zoom else 7) or marks.dots.size() < marks.labels.size(): quit(14); return
+		if marks.labels.is_empty() or marks.labels.size() > (5 if zoom else 7): quit(14); return
 		var boxes := [marks.home_box]
 		for p in marks.labels:
 			var box: Rect2 = marks.labels[p].box
 			if p.title == "Paris" or boxes.any(func(other): return box.intersects(other)): quit(15); return
 			boxes.append(box)
+		# A country name takes the room of a city. That city fades out on its spot, and the next ones fade in.
+		var gone = marks.labels.keys()[0]
+		var name_box: Rect2 = marks.labels[gone].box
+		marks.place(scene.eye, scene.city, zoom, false, 0.1, [name_box] as Array[Rect2])
+		for p in marks.labels:
+			if marks.labels[p].box.intersects(name_box): quit(32); return
+		if marks.labels.has(gone) or not marks.shown.has(gone) or marks.shown[gone].show <= 0.0 or marks.shown[gone].show >= 1.0: quit(33); return
+		for i in 4: marks.place(scene.eye, scene.city, zoom, false, 0.1, [name_box] as Array[Rect2])
+		if marks.shown.size() != marks.labels.size() or marks.shown.values().any(func(item): return item.show < 1.0): quit(34); return
+		# A plane in front takes the name away at once.
+		var hidden = marks.labels.keys()[0]
+		var plane_box: Rect2 = marks.labels[hidden].box
+		marks.place(scene.eye, scene.city, zoom, false, 0.1, [] as Array[Rect2], [plane_box] as Array[Rect2])
+		if marks.shown.has(hidden) or marks.shown.values().any(func(item): return item.box.intersects(plane_box)): quit(36); return
+		marks.place(scene.eye, scene.city, zoom, false)
+		# The box of a painted name is around its place on the ground.
+		var sign := Decal.new()
+		sign.set_meta("dir", paris); sign.set_meta("tall", 5.0); sign.set_meta("size", Vector2(6, 2))
+		scene.add_child(sign); earth.names.append(sign)
+		earth.turn_names(scene.eye, zoom)
+		var written: Array[Rect2] = earth.written(scene.eye)
+		if not written.any(func(box): return box.has_point(scene.eye.unproject_position(paris * earth.R))): quit(35); return
+		earth.names.erase(sign); sign.free()
 		marks.place(scene.eye, scene.city, zoom, true)
 		if marks.strength >= 1.0: quit(16); return
+	# From space the well-known cities come before small ones that are nearer the middle.
+	for key in marks.Cities.MAJOR:
+		if not marks.CITIES.has(key): quit(37); return
+	scene.eye.look_at_from_position(City.Earth.spot(43.0, 10.0) * 792, Vector3.ZERO, Vector3.UP)
+	marks.labels.clear()
+	marks.place(scene.eye, scene.city, 1.0, false)
+	if marks.labels.is_empty() or marks.labels.keys().any(func(p): return not p.major): quit(38); return
 	scene.eye.look_at_from_position(-paris * 792, Vector3.ZERO, Vector3.UP)
 	marks.place(scene.eye, scene.city, 1.0, false)
 	if marks.home_visible: quit(17); return

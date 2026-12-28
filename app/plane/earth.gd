@@ -242,16 +242,20 @@ func thin_clouds(away: float) -> void:
 func write_names(font: Font) -> void:
 	const LINE := 112; const HALF := 1024; var all: Array = load("res://plane/land.gd").NAMES; var rows := ceili(all.size() / 2.0)
 	var page := SubViewport.new(); page.size = Vector2i(HALF * 2, rows * LINE); page.transparent_bg = true; page.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(page)
+	# Wide capitals, as on an atlas. Long names keep their letters together, or they would leave their land.
+	var close := FontVariation.new(); close.base_font = font; close.spacing_glyph = -1
+	var wide_set := FontVariation.new(); wide_set.base_font = font; wide_set.spacing_glyph = 12
+	var faces := all.map(func(n): return wide_set if n[0].length() < 9 else close)
 	for i in all.size():
-		var l := Label.new(); l.text = all[i][0]; l.add_theme_font_override("font", font); l.add_theme_font_size_override("font_size", 72); l.add_theme_constant_override("outline_size", 22); l.add_theme_color_override("font_color", Color.WHITE); l.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.16))
+		var l := Label.new(); l.text = all[i][0].to_upper(); l.add_theme_font_override("font", faces[i]); l.add_theme_font_size_override("font_size", 72); l.add_theme_constant_override("outline_size", 22); l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86)); l.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.16))
 		l.position = Vector2(i % 2 * HALF + 8, i / 2 * LINE); page.add_child(l)
 	if DisplayServer.get_name() == "headless": return # Nothing is drawn there.
 	await RenderingServer.frame_post_draw
 	var pic := page.get_texture().get_image(); page.queue_free()
 	for i in all.size():
-		var n: Array = all[i]; var wide := mini(ceili(font.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x) + 16, HALF); var cut := pic.get_region(Rect2i(i % 2 * HALF, i / 2 * LINE, wide, LINE)); cut.generate_mipmaps()
+		var n: Array = all[i]; var wide := mini(ceili(faces[i].get_string_size(n[0].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x) + 16, HALF); var cut := pic.get_region(Rect2i(i % 2 * HALF, i / 2 * LINE, wide, LINE)); cut.generate_mipmaps()
 		var l := Decal.new(); l.texture_albedo = ImageTexture.create_from_image(cut); l.cull_mask = 2; l.upper_fade = 0.0; l.lower_fade = 0.0; l.visible = false
-		l.set_meta("dir", spot(n[2], n[1])); l.set_meta("tall", n[3]); l.set_meta("size", Vector2(wide, LINE) / 52.0); add_child(l); names.append(l)
+		l.set_meta("dir", spot(n[2], n[1])); l.set_meta("tall", n[3]); l.set_meta("size", Vector2(wide, LINE) / 54.0); add_child(l); names.append(l)
 
 # They turn with the view. Near the plane they are stretched away from it, as letters on a road are, or they would look flat. They stay smaller than a headline. From far away only the large ones are left.
 func turn_names(eye: Camera3D, rest: float) -> void:
@@ -261,6 +265,22 @@ func turn_names(eye: Camera3D, rest: float) -> void:
 		var up: Vector3 = ((dir * R - eye.position).normalized() + eye.basis.y * 0.3).lerp(eye.basis.y, rest) # Straight away from the viewer, or the ones at the side would slant.
 		var top := (up - dir * up.dot(dir)).normalized(); var size: Vector2 = l.get_meta("size") * lerpf(clampf(tall * 0.8, 1.3, 2.4), clampf(tall * 2.0, 7.5, 10.5), rest)
 		l.transform = Transform3D(Basis(top.cross(dir), dir, -top), dir * (R + 5.0)); l.size = Vector3(size.x, 40.0, size.y * lerpf(3.2, 1.0, rest))
+
+# Where the names in view are on the screen.
+func written(eye: Camera3D) -> Array[Rect2]:
+	var boxes: Array[Rect2] = []
+	for l in names:
+		var dir: Vector3 = l.get_meta("dir")
+		if not l.visible or dir.dot(eye.position) <= R: continue # Beyond the horizon.
+		var middle := dir * (R + maxf(height(dir), 0.0))
+		var side: Vector3 = l.basis.x * l.size.x * 0.5
+		var top: Vector3 = l.basis.z * l.size.z * 0.35 # The picture has room above and below the letters.
+		var corners := [middle + side + top, middle + side - top, middle - side + top, middle - side - top]
+		if corners.any(func(c): return eye.is_position_behind(c)): continue
+		var box := Rect2(eye.unproject_position(corners[0]), Vector2.ZERO)
+		for c in corners: box = box.expand(eye.unproject_position(c))
+		boxes.append(box)
+	return boxes
 
 func _process(d: float) -> void:
 	clouds.rotate_y(d * 0.004)

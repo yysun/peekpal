@@ -9,6 +9,8 @@
 
 ### Changed
 
+- Plane on desktop and iPhone has an atlas look. Country names are cream capitals, and large cities have bold names and ringed dots. Italy’s name sits on the sea beside it, away from the mountains.
+- In Plane on desktop and iPhone, only cities with a name on screen get a dot. Large cities are named first. City names fade in and out and stay clear of country names and planes.
 - The iPhone app opens on a new picture that fits both portrait and landscape. The old one was cut off in portrait.
 - On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
 - On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. The nose eases level at low speed, and turns widen at high speed. Tilt and drag use the same flight controls.

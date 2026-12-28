@@ -153,7 +153,7 @@ The two taps also turn the camera back behind the plane.
 
 The phone shows the country under its own lead plane, for example **Over Japan · Flying home to Montreal**. The country disappears over water. The lookup uses the simulated flight path and works offline.
 
-White dots mark cities and stay bright throughout the flight. An amber ring and house mark home. Nearby names fade in as you approach.
+White dots mark the cities named on screen. Large cities have a ring around the dot and a bolder name. They fade in and out and stay clear of country names and planes. An amber ring and house mark home.
 
 Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and then the plane. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 

@@ -642,6 +642,16 @@ func settled(at_crest: bool) -> float:
 	for one in pops.balloons: if one.plane != null: far = maxf(far, one.s + 3.0)
 	return far
 
+# Where the planes are on the screen. The city names are drawn over everything, so they keep out of there.
+func in_front() -> Array[Rect2]:
+	var boxes: Array[Rect2] = []
+	for p in planes:
+		if not p.visible or eye.is_position_behind(p.global_position): continue
+		var at := eye.unproject_position(p.global_position)
+		var wide := at.distance_to(eye.unproject_position(p.global_position + eye.global_basis.x * 2.6 * p.scale.x))
+		boxes.append(Rect2(at - Vector2(wide, wide * 0.6), Vector2(wide * 2.0, wide * 1.2)))
+	return boxes
+
 func _process(d: float) -> void:
 	clock += d; crew(d); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star) and (not act.events or act.questions.is_empty())
@@ -698,9 +708,9 @@ func _process(d: float) -> void:
 	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
 	film(d)
 	cities.shine(d, flight == Flight.HOME and lap > 0.0)
-	cities.place(eye, city, away, homing)
-	instruments.step(d, star, earth.R, past.visible)
 	earth.turn_names(eye, away)
+	cities.place(eye, city, away, homing, d, earth.written(eye), in_front())
+	instruments.step(d, star, earth.R, past.visible)
 	earth.thin_clouds(away)
 	pops.step(d, clock, star, eye, home, away)
 	if check_headline and not pops.heads.is_empty():
