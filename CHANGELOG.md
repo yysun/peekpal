@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 5.1.0 - 2026-12-27
+
+### Added
+
+- **Set up PeekPal with one request.** Ask Codex or Claude Code to [use the PeekPal skill from GitHub](README.md#quick-start). It checks your computer, opens the viewer, then offers local summaries and voice. It asks before downloading Ollama, Qwen or a model. There is no skill to install.
 
 ### Changed
 

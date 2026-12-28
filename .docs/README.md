@@ -9,6 +9,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Area | Covers | Guide | Status |
 |---|---|---|---|
 | Quick start | Requirements, first launch, four views and privacy | [English](../README.md), [简体中文](../README.zh-CN.md), [远程观看指南](../docs/remote.zh-CN.md) | current |
+| Setup skill | An agent reads it from GitHub to check requirements, launch PeekPal and offer Ollama, Qwen and remote viewing · `skills/peekpal/SKILL.md` | [Skill](../skills/peekpal/SKILL.md), [quick start](../README.md#quick-start) | current |
 | Launch and packaging | [package.json](../package.json) exposes [app/scripts/live.mjs](../app/scripts/live.mjs). The launcher sets up Godot and opens or focuses the workspace window. | [Run with npx](../docs/guide.md#from-a-terminal), [launcher reference](../docs/reference.md#desktop-launcher) | current |
 | Windows x64 | Native paths, Godot verification and file access · `app/scripts/runtime.mjs`, `app/inventory.cs`, `app/common/windows.gd` | [Windows requirements](../docs/reference.md#windows-x64-preview) | preview, native test pending |
 | Session readers | Workspace and account checks, Codex and Claude Code log translation, progress and final answers as headlines, shared privacy rules · `app/common/session.gd`, `app/common/codex_log.gd`, `app/common/claude_log.gd`, `app/common/agent_log.gd` | [Eligible chats](../docs/guide.md#what-you-see), [message visibility](../docs/guide.md#your-messages-on-screen) | current |
@@ -55,14 +56,14 @@ The HTML viewer and private relay share a flight format. The public demo uses sa
 
 ## Older paths
 
-Dated records keep their original paths. [PeekPal 4.0.0](../CHANGELOG.md#400---2026-12-26) removed the skill. Existing settings, stories and pairing files still use `~/.peekpal/skills/` by default.
+Dated records keep their original paths. [PeekPal 4.0.0](../CHANGELOG.md#400---2026-12-26) moved the app out of the skill. Since 5.1.0, `skills/peekpal/` holds only setup instructions. Existing settings, stories and pairing files still use `~/.peekpal/skills/` by default.
 
 Tag `1.0.0` contains the retired desktop server, CLI and four viewers. The current optional [web relay](../web/relay/README.md) serves Plane for remote viewing.
 
 | In the records | Now |
 |---|---|
 | `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | [Run the npx command](../README.md#quick-start) in the project folder |
-| `skills/peekpal/` | [app/](../app/). The skill manifest and agent metadata were removed. |
+| `skills/peekpal/` | [app/](../app/) for the viewer. [SKILL.md](../skills/peekpal/SKILL.md) is now a setup guide for agents. |
 | `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |
 | `experiments/plane-web/` | Removed. The [browser viewer and relay](../web/README.md) now live under `web/`. |
 | `web/PeekPal.html`, `web/relay/plane.html` | [Viewer builds](../web/README.md#development) now write `web/dist/offline/PeekPal.html` and `web/relay/public/plane.html` |
