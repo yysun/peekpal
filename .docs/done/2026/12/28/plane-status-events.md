@@ -2,7 +2,7 @@
 
 ## Summary
 
-Plane's wing trails hold the state of a turn on desktop, iPhone and the web: the plane's own color while it works, dashes while it waits for a helper, yellow for an open question, red for 5 seconds after a stop, none at idle. Event, combo and gold trails are gone. Every successful tool shows its name above the plane. The reader now shows when Codex waits for its helpers and counts each completed one.
+Plane's wing trails hold the state of a turn on desktop, iPhone and the web: the plane's own color while it works, dashes while it waits for a helper, yellow for an open question, red for 5 seconds after a stop, none at idle. Event, combo and gold trails are gone. Every successful tool shows its name above the plane you follow; the others name only commands and helpers. A loop marks the end of a turn of a minute or more. The reader now shows when Codex waits for its helpers and counts each completed one.
 
 [Requirements](../../../../reqs/2026/12/28/req-plane-status-events.md), [plan](../../../../plans/2026/12/28/plan-plane-status-events.md), [scenarios](../../../../tests/test-plane-status-events.md).
 
@@ -11,6 +11,8 @@ Plane's wing trails hold the state of a turn on desktop, iPhone and the web: the
 `npm test` 62 passed, 1 skipped (Windows). Viewer 83, relay 8, E2E 4 passed on the final code. Over 114 real Codex chats: 73 waits shown, 252 of 252 completed helpers counted once, none left waiting. Every state rendered on desktop and in the hosted page.
 
 ### Final acceptance review
+
+This review covers `1b4d61b`, before the later changes in the notes.
 
 1. **One look per state: complete.** `status()` and `trail_color()` in Godot, `ribbon()` and `maneuver` on the web. `plane_status_test.gd` checks both agents, and `flight-mode` and `relay` tests cover the web. Your renders cover the look. Note: a desktop wing plane shrinks away as it leaves, at about 4.9 s by the code's timings, so its red ends with the plane. The lead keeps the full 5 s, fading in the last.
 2. **Priority, interruption, new turn: complete.** The order is explicit in both implementations. Tests cover interruption without red and a new turn clearing red.
@@ -30,5 +32,9 @@ VR passed: all acceptance criteria complete
 
 - Not tried: a physical iPhone (not installed, as asked) and Windows. The web page's wiring was checked by hand only.
 - The browser viewer shows this once the relay serves the new page.
-- After the review the user limited the planes beside the main one to "command" and "helper", to keep the text down. Added with tests in all three viewers.
-- Also after the review, at the user's request, the loop moved from the third successful command to the end of a turn that took a minute or more and left no question open. A plane beside the main one stays for it. The relay format gained page version 3 and status 2, so older pages and relays keep their feed without the loop. A separate review blocked the first version for breaking them, then passed the fix.
+- Later changes, all asked for by the user:
+  - `1812971`: planes beside the main one name only commands and helpers.
+  - `36ed85a`, `2ef94ad`, `eb056ac`: the loop marks the end of a long turn. The relay format gained page version 3 and status 2. An independent review blocked the first version because older pages and some relays would have lost their feed, then passed the fix.
+  - `1887d6e`: taps and Space leave out the barrel roll and the loop. Checked by its author and the tests only.
+- The suites passed again after each behavior change, with the same totals as above. The loop and the new tap rule have not been watched on screen.
+- One minute as the length of a long turn is a guess (`LONG_TURN` in `app/plane/stunts.gd`).

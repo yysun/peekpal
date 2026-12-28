@@ -34,6 +34,11 @@ Labels for thinking, which stays a token count. New sounds or moves. Descriptive
 
 Changes [the Plane requirements](../24/req-plane.md) where they color trails by event, and extends [accurate agent status](req-agent-status.md), which left Codex helpers out.
 
-## Later change
+## Later changes
 
-The user moved the loop to the end of a turn that took a minute or more, succeeded and left no question open. The third successful command no longer has a move.
+The user asked for these after the acceptance review:
+
+- [x] The loop moves from the third successful command to the end of a turn that took a minute or more, succeeded and left no question open. A plane beside the main one stays until its loop is over.
+- [x] A tap or **Space** never picks the barrel roll or the loop, since they mark a command and a finished turn. The airshow keeps all 32 stunts. Each event keeps one fixed move.
+
+The loop adds one value to the relay format, which replaces "the relay format does not change" above. Older relays, pages and phones keep their feed without the loop.
