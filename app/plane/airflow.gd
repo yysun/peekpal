@@ -17,6 +17,7 @@ const BURSTS := {
 }
 const CRUISE := 8
 const DIVE := 20
+const EDGE_FADE := 0.4 # Seconds. The nose levels in a few frames, too fast for the streaks to stop with it.
 var ink := StandardMaterial3D.new()
 var lanes := PackedVector3Array()
 var phase := 0.0
@@ -27,6 +28,7 @@ var duration := 0.0
 var gentle := false
 var descent := ""
 var edge_speed := 0.0
+var edge_dive := 0.0 # The part from a manual dive. A stunt brings its own fade.
 
 func _init() -> void:
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -84,7 +86,8 @@ func update_wind(plane: Node3D, homing: bool, dive: float, fade: float, dt: floa
 	# Screen streaks only on the dive itself. The local airflow can outlast it.
 	var manual := smoothstep(0.42, 0.95, dive) * smoothstep(0.025, 0.105, -plane.nose)
 	var automatic := pulse if descent != "" and descent == plane.stunt else 0.0
-	edge_speed = maxf(manual, automatic) * fade
+	edge_dive = maxf(manual, edge_dive - dt / EDGE_FADE)
+	edge_speed = maxf(edge_dive, automatic) * fade
 	var diving := dive > 0.01
 	visible = (diving or pulse > 0.0001) and fade > 0.01
 	if not visible: return
