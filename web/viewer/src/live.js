@@ -67,6 +67,7 @@ export function update(now, previous) {
     crew,
     cues,
     fresh,
+    recent: fresh ? (data?.recent ?? []) : [],
     busy: active > 0 || asking,
     badge: s.ready ? 'LIVE' : 'PAUSED',
     commit: !!before && s.commits > before.commits,

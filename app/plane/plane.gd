@@ -5,7 +5,11 @@ const Modes := preload("res://plane/modes.gd")
 const CATCH := 5.0 # Nothing is running, but a new balloon is still ahead.
 const SPRING := 3.4
 const TRAIL := 60
-const LONG := 14.0 # How far one event colours the trail, in scene units.
+# The trail shows how the turn stands, not what just happened. The web viewer has the same colours in models.js.
+const ASKING := Color(1.0, 0.90, 0.22) # Like the question mark.
+const STOPPED := Color(1.0, 0.04, 0.16)
+const HALT := 5.0 # Seconds a stop stays red.
+const DASH := 1.5 # Seconds between two dashes while a helper works.
 var earth: Node3D
 var app := "claude"
 var tint := Color.WHITE
@@ -36,7 +40,8 @@ const Stunts := preload("res://plane/stunts.gd")
 var show_moves: Stunts
 var requested := false
 var combo := 0
-var golden := 0.0
+var status := "" # "working", "helper" or "asking". Empty without a turn.
+var halted := 0.0 # Counts down after an error or a limit.
 signal answered(move: String) # A click or tap gets its stunt now.
 var stunt := ""
 var pending := ""
@@ -47,7 +52,6 @@ var prop := Node3D.new()
 var smoke: CPUParticles3D
 var ribbon := ImmediateMesh.new()
 var tips: Array = [[], []] # Where the wing tips were, in which color and how wide.
-var colors: Array[Dictionary] = [] # The events the trail still has to show, the current one first.
 
 func start(on: Node3D, whose: String, c: Color) -> void:
 	earth = on; app = whose; tint = c; add_child(body); add_child(gust); build(); visible = false
@@ -122,8 +126,8 @@ func signs(d: float) -> void:
 
 # It comes in from the side, a little behind its place.
 func join(id, near: Node3D, first: bool, taking_lead := false) -> void:
-	turn = id; quiet(); if visible: return
-	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
+	turn = id; halted = 0.0; quiet(); if visible: return
+	visible = true; here = 1.0 if first else 0.0; tips = [[], []]
 	if first: return
 	profile = near.profile
 	if taking_lead:
@@ -213,7 +217,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 		profile = lead.profile
 	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not called and not unmet and spin <= 0.0
-	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; combo = 0; golden = 0.0; return
+	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; combo = 0; return
 	var want := maxf(now.speed, CATCH if unmet else 0.0) * (1.0 - 0.4 * minf(spin, 1.0))
 	if lead == null: want = earth.pace(want, s) * awake * flight_speed
 	else: want = maxf(lead.speed + clampf((lead.s + place.z - s) * 0.7, -8.0, 14.0), 0.0)
@@ -250,34 +254,22 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01) * (0.76 if compact else 1.0)
 	prop.rotation.z -= d * now.propeller; smoke.emitting = spin > 0.0; trail(d)
 
-# An event colours the lines from the wing tips for a while. The same kind again makes that longer.
-func color(kind: String, c: Color) -> void:
-	if not colors.is_empty() and colors[-1].kind == kind: colors[-1].left = minf(colors[-1].left + LONG * 0.5, LONG * 2.0); return
-	colors.append({"kind": kind, "color": c, "left": LONG})
-	if colors.size() > 6: colors.pop_front() # More than it can show, as in a fast replay.
+# Plain while it works, dashed while a helper does, gold when it needs you, red after a stop. Without work there is none,
+# except for a stunt, the airshow and a dive on the phone.
+func trail_color() -> Color:
+	if status == "asking": return ASKING
+	if halted > 0.0: return Color(STOPPED, minf(1.0, halted))
+	if status == "helper": return Color(tint, smoothstep(-0.25, 0.25, sin(clock * TAU / DASH)))
+	if status == "working": return Color(tint, 0.92 + 0.08 * now.show) # Paler, orange looks like the red.
+	if stunt != "": return Color(tint, 0.8)
+	if now.show > 0.0: return Color(tint, now.show)
+	return Color(1, 1, 1, 0.75 * clampf(throttle - 1.0, 0.0, 1.0))
 
-# Cruise uses the plane tint. Turns and dives can also leave a trail at idle.
 func trail(d: float) -> void:
-	var wind := clampf(throttle - 1.0, 0.0, 1.0)
-	var bank_ink := clampf(absf(bank) * 0.9 - 0.15, 0.0, 0.6)
-	var c := Color(1, 1, 1, maxf(bank_ink, 0.75 * wind))
-	if now.wind > 0.0: c = Color(tint, maxf(c.a, now.wind))
-	var wide := 0.05 + 0.02 * wind
-	if not colors.is_empty():
-		c = Color(colors[0].color, 1.0); wide = 0.09; colors[0].left -= speed * d * (1.0 + 0.5 * (colors.size() - 1)) # Shorter when others wait.
-		if colors[0].left <= 0.0: colors.pop_front()
-	if stunt != "":
-		c = Color(0.34, 0.92, 1.0)
-		if combo == 2: c = Color(1.0, 0.53, 0.81)
-		if combo >= 3: c = Color(0.74, 0.50, 1.0)
-		wide = 0.085
-	wide += now.show * 0.035
+	halted = maxf(0.0, halted - d)
+	var c := trail_color()
+	var wide: float = (0.11 if status == "asking" or halted > 0.0 else 0.075) + now.show * 0.035
 	var length := TRAIL + roundi(30.0 * now.show)
-	if golden > 0.0:
-		golden = maxf(0.0, golden - d)
-		var glow := smoothstep(0.0, 0.8, golden)
-		c = c.lerp(Color(1.0, 0.78, 0.22), glow)
-		wide = lerpf(wide, 0.12, glow)
 	c.a *= here; ribbon.clear_surfaces(); var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
 	for side in 2:
 		var line: Array = tips[side]; var tip: Vector3 = body.to_global(Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))

@@ -1,5 +1,7 @@
 # Plane
 
+> Superseded in part: trails show status and labels show events since [28 December](../28/req-plane-status-events.md).
+
 24 December 2026 · Story `plane`
 
 The user wants a fourth way to watch live work: small cartoon planes, like the one in KidsCanCode's [Simplified Airplane Controller](https://www.youtube.com/watch?v=RsrwmAme_WA&t=21s), seen from a chase camera and banking into turns. Asked on 24 December, the user chose: it flies itself, over a small round Earth, through rings and past hot-air balloons, with several agents in a loose formation. Later that day the user did not like the rings, tried coloured smoke, and chose coloured trails from the wing ends.

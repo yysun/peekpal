@@ -118,10 +118,13 @@ The Mac reads local activity from eligible sessions in the project the window sh
 | New activity | What to look for in Plane |
 | --- | --- |
 | A turn starts | The plane wiggles its wings |
+| A tool succeeds | Its name above the plane, such as **read** or **command ×4** |
 | An edit succeeds | The plane waggles again |
 | First and third successful commands in a turn | Barrel roll, then a loop |
 | A tool fails | A rush of wind from either side pushes the plane off course. It dips and banks back. |
 | A commit advances an observed worktree | Balloon and change counts |
+
+The wing trails show how a turn stands, in the [same colors as on the Mac](guide.md#what-you-see). Remote viewing through a relay sends no events, so there the trails show only work and open questions.
 
 A green connection alone cannot tell you whether a new event arrived. A long pause between tools can look like ordinary flight. Git effects include other worktrees of the same repository and other authors.
 
@@ -129,7 +132,7 @@ The phone remembers whether Claude Code or Codex started work last. The first pl
 
 ## Tap a plane for a stunt
 
-Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets pink trails and a **×2** label. From **×3** on, the trails turn violet. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows the buttons for five seconds.
+Tap a plane to make it fly a random solo stunt. If it is another plane that is working, it first becomes the lead that the camera follows, and stays so while it works. A cartoon slide whistle sounds when each requested stunt starts, including a queued tap. Its name follows the plane in gold, just above it, for example **figure eight!**, whatever **Your messages** is set to. Tap the same plane during a solo stunt to queue the next move. The second trick gets a **×2** label, and later ones keep counting. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. The plane favors more elaborate tricks still in the shuffle. Let a move finish without tapping to end the combo. The stunt plays on the phone only. The tap also shows the buttons for five seconds.
 
 ## Start an airshow
 
@@ -155,7 +158,7 @@ The phone shows the country under its own lead plane, for example **Over Japan �
 
 White dots mark the cities named on screen. Large cities have a ring around the dot and a bolder name. They fade in and out and stay clear of country names and planes. An amber ring and house mark home.
 
-Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together, with golden wing trails. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and then the plane. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle once, then fly on by themselves. To cancel, tap the screen and then the plane. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 
@@ -167,7 +170,7 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 | Your messages → Cue | Only **go!** appears. |
 | Your messages → Off | Neither the preview nor the cue appears. |
 | Tool labels | When enabled, the plane can show a brief tool description, file name, search term or command excerpt. Off by default. |
-| Event messages | Shows **edit**, **!!!** as the wind picks up, a pulsing **?** for an unanswered question form, and commit totals. Switching this off keeps the animations and sounds. |
+| Event messages | Shows a word for each finished tool, such as **edit** or **command ×4**, **!!!** as the wind picks up, a pulsing **?** for an unanswered question form, and commit totals. Switching this off keeps the animations and sounds. |
 
 **A gold [?](guide.md#questions-in-plane) stays above the plane that asked.** Answer the form or send a message in the original chat to clear it. The marker works with previews off. If you reconnect while a question is still open, the mark returns.
 

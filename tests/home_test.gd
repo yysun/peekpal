@@ -114,12 +114,9 @@ func run() -> void:
 				if scene.eye.is_position_behind(seen) or off > 130.0 or not scene.eye.is_position_in_frustum(plane.position): print("home off by ", off, " at ", point.angle_to(plane.position)); return quit(64)
 			if scene.lap > 0.0 and not arrived:
 				arrived = true
-				if toward > 0.02 and plane.golden != 0.0: return quit(53)
 				if scene.cities.lit <= 0.0: return quit(58)
 			if plane.stunt == "victory_roll":
 				roll_frames += 1
-				# Gold from the first moment of the way home.
-				if roll_frames == 1 and scene.planes.any(func(p): return p.visible and p.golden < 3.4): return quit(57)
 				if earth.city == point and turning_at == 0.0:
 					turning_at = plane.elapsed - STEP
 				if plane.elapsed >= 1.8 and absf(angle_difference(-plane.bank, plane.body.rotation.z)) > 0.041: return quit(47)
@@ -158,7 +155,6 @@ func run() -> void:
 		if turn > 9.0: print("camera turn ", turn); return quit(62)
 		if fired != [true]: print("fireworks ", fired); return quit(59)
 		fired.clear()
-		if plane.golden != 0.0: return quit(56)
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
 		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("Flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return

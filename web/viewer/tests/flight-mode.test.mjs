@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { bursts, modes } from '../modes.mjs'
 import { flightMode, airflow } from '../src/flight-mode.js'
-import { aircraft } from '../src/models.js'
+import { aircraft, ribbon } from '../src/models.js'
 
 test('free flight blends from the current speed and freezes during pause', () => {
   for (const working of [true, false]) {
@@ -71,11 +71,23 @@ test('the show leaves longer, brighter ribbons', () => {
   const trails = modes.map((mode) => {
     const formation = new T.Scene()
     const ship = aircraft(formation, 0x1162fa)
-    for (let i = 0; i < 60; i++) ship.update(1 / 60, mode)
+    for (let i = 0; i < 60; i++) ship.update(1 / 60, mode, 'working')
     const strip = formation.children.find((part) => part.geometry?.attributes.color).geometry
     return [strip.attributes.position.getZ(78), strip.attributes.color.getW(4)]
   })
-  for (const i of [0, 1]) assert.ok(trails[0][i] < trails[1][i] && trails[1][i] < trails[2][i])
+  for (const i of [0, 1]) assert.ok(trails[0][i] <= trails[1][i] && trails[1][i] < trails[2][i])
+})
+
+test('the trail has one look for each status, and none at idle', () => {
+  const [idle, , show] = modes
+  assert.equal(ribbon('', false, idle, 0).opacity, 0)
+  assert.ok(ribbon('', true, idle, 0).opacity > 0)
+  assert.ok(ribbon('working', false, idle, 0).opacity < ribbon('working', false, show, 0).opacity)
+  // No color of its own means the plane's.
+  for (const status of ['', 'working', 'helper']) assert.equal(ribbon(status, true, show, 0).color, undefined)
+  assert.notDeepEqual(ribbon('asking', false, idle, 0).color, ribbon('stopped', false, idle, 0).color)
+  const dashes = Array.from({ length: 60 }, (_, i) => ribbon('helper', false, idle, i / 60).opacity)
+  assert.ok(Math.min(...dashes) === 0 && Math.max(...dashes) === 1)
 })
 
 test('work and show launches fade out, with no replay on handoff, pause or return to work', () => {

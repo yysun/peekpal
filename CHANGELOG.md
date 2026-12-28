@@ -9,6 +9,9 @@
 
 ### Changed
 
+- In Plane on desktop, iPhone and the web, wing trails now show how a turn stands instead of the last event. They have the plane’s own color while it works, dashes while it waits for a helper, yellow while a question is open and red for 5 seconds after an error or usage limit. An idle plane leaves none. Stunt combos and the flight home no longer color the trails.
+- In Plane, every successful tool shows its name above the plane, such as “read” or “command ×4”. Before, only edits did. **Event messages** turns them off. A plane with an open question now stays in view when they are off.
+- While Codex waits for a helper, the status says “working with a helper”. Each helper that completes counts as one finished tool.
 - Claude no longer shows as finished while a helper it started still works. The status says “working with a helper” until the last one has reported and Claude has answered.
 - The status says “waiting for you” while Claude waits for an answer to its question form, and after a turn that left a question open. A turn that ran into a usage limit says “hit its usage limit”. The browser viewer needs an updated relay for the new words. Until then it keeps the old ones.
 - Plane on desktop and iPhone has an atlas look. Country names are cream capitals, and large cities have bold names and ringed dots. Italy’s name sits on the sea beside it, away from the mountains.

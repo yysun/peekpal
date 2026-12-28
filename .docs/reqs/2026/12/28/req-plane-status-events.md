@@ -1,0 +1,35 @@
+# Plane trails show status, labels show events
+
+## Problem
+
+The wing trails in Plane are hard to read as status. They show the last event for about two seconds in one of eight colors. The same line also carries the plane's own color, three stunt colors and gold for the way home. Command orange looks like Claude's orange, and read blue like Codex's blue. Nothing in the trail says "needs you" or "waits for a helper".
+
+Trails are also the only sign on the plane of most events: commands other than the first and third, reads, searches, web lookups, other tools and finished helpers. In recent logs, commands were 60% of Claude's tool calls and 77% of Codex's. Edits, which have a label, were 3% and 5%.
+
+Codex logs when it waits for a helper and when each helper completes. PeekPal ignores both, so its status never says "working with a helper".
+
+## Outcome
+
+The trail answers "how does this turn stand?". Labels and moves answer "what just happened?". Desktop, iPhone and web agree, for both agents.
+
+## Acceptance criteria
+
+- [ ] The trail holds one look for as long as the state lasts: the plane's own color while it works, the same color in dashes while it waits for a helper, yellow while a question is open, red for 5 seconds after an error or usage limit. An idle plane leaves none.
+- [ ] A question outranks a stop, a stop outranks work. An interruption by the user is not a stop. A new turn on the same plane starts without the red of the last.
+- [ ] No event, stunt or combo changes the trail's color, and the flight home has no gold trail. Stunts and airshows leave the plane's own color when it has no turn. A manual dive on the iPhone keeps its white trails.
+- [ ] Every successful tool shows a small label above its plane: "command", "edit", "read", "search", "web", "helper" or "tool". The same word again counts up in place, for example "command ×4". A failure still shows only "!!!" and the crosswind.
+- [ ] **Event messages: Off** hides the labels and the "?", and not the trail. A plane whose question outlives its turn stays with its yellow trail. On the web a tool label does not cut short "go!" or the name of a stunt.
+- [ ] While Codex waits for its helpers, the status line in every view that gets events says "working with a helper" and Plane's trail is dashed. Each helper that completes counts once as a finished helper. A wait that ends without one counts as none.
+- [ ] A web page that opens or reconnects shows each plane's state at once, without playing old moves or labels. Limit: a wait that began more than 32 events ago can look like work, unless the status line follows that plane.
+- [ ] No helper name, agent id or message text leaves the reader. The relay format does not change, so older relays, pages and phones keep working.
+- [ ] The guides explain the trail and the labels, and no longer describe event, combo or gold trails.
+
+## Constraints
+
+Fixed colors, no new setting, no saved state. One set of rules in Godot for desktop and iPhone, and the same rules in the web viewer. The iPhone app is changed but not installed on a phone.
+
+## Non-goals
+
+Labels for thinking, which stays a token count. New sounds or moves. Descriptive tool labels (the step or file name) on the web. Codex commands while they run: Codex logs them only once they finish. Other views keep their event display. An iPhone watching through a relay gets no events, so it shows only work and questions.
+
+Changes [the Plane requirements](../24/req-plane.md) where they color trails by event, and extends [accurate agent status](req-agent-status.md), which left Codex helpers out.

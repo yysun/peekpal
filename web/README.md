@@ -107,6 +107,7 @@ Godot uses the same event filter and stunt rules as the iPhone Plane scene. Each
 
 | Event | Reaction |
 | --- | --- |
+| Successful tool | Its name above the plane, such as **read** or **command ×4** |
 | New task or successful edit | Wing waggle |
 | First successful command in a task | Barrel roll |
 | Third successful command | Loop |
@@ -114,6 +115,8 @@ Godot uses the same event filter and stunt rules as the iPhone Plane scene. Each
 | Task stopped | Tumble |
 | Open question | ? → ?? → ??? and a pulsing ? until cleared |
 | New commits | Balloon |
+
+The wing trails show how a task stands, in the [same colors as on the Mac](../docs/guide.md#what-you-see). A page opened during a wait for a helper shows it at once, unless more than 32 events followed its start.
 
 Idle flight moves at 15% of working speed. When work starts, the propeller spins faster, the view widens by 2° and four faint streaks pass the nose for 0.8 seconds. Tap **Airshow** for 1.5 times working speed, longer and brighter trails, stronger wind and engine sounds, and a 5° wider view than idle. The formation accelerates over 1.5 seconds and eases back over two seconds. Airflow appears for 1.2 seconds at launch and briefly on selected descents in loops, spiral dives and hammerheads. Automatic bursts start at least eight seconds apart. Stunts keep their original timing. The sample demo uses the same effects for its formation roll.
 

@@ -32,6 +32,18 @@ function part(parent, geometry, material, x, y, z, w = 1, h = 1, d = 1) {
 }
 const oval = (parent, material, ...args) => part(parent, sphere, material, ...args)
 
+// The same colours and rules as trail_color in app/plane/plane.gd. The dashes are shorter: this trail lasts under a second.
+const dash = 0.42
+const asking = new T.Color().setRGB(1, 0.9, 0.22, T.SRGBColorSpace)
+const stopped = new T.Color().setRGB(1, 0.04, 0.16, T.SRGBColorSpace)
+export function ribbon(status, stunt, mode, clock) {
+  if (status === 'asking') return { color: asking, opacity: 1, wide: true }
+  if (status === 'stopped') return { color: stopped, opacity: 1, wide: true }
+  if (status === 'helper') return { opacity: T.MathUtils.smoothstep(Math.sin((clock * Math.PI * 2) / dash), -0.25, 0.25) }
+  if (status === 'working') return { opacity: 0.92 + 0.08 * mode.show }
+  return { opacity: stunt ? 0.8 : mode.show }
+}
+
 function trail(scene) {
   const mesh = new T.BufferGeometry()
   const points = new Float32Array(42 * 6)
@@ -54,7 +66,7 @@ function trail(scene) {
   scene.add(ribbon)
   const history = []
   let sample = 0
-  return (tip, dt, visible, tint, mode, paint) => {
+  return (tip, dt, visible, { color, opacity, wide }, mode, paint) => {
     ribbon.visible = visible
     if (!visible) {
       history.length = 0
@@ -64,9 +76,9 @@ function trail(scene) {
     for (const old of history) old.z += dt * 7 * mode.speed
     sample += dt
     if (!history.length || sample >= 1 / 48) {
-      tip.tint = tint ?? paint
-      tip.opacity = tint ? 1 : 0.08 + mode.wind * 0.92
-      tip.width = (tint ? 0.078 : 0.024 + 0.05 * mode.wind) + 0.032 * mode.show
+      tip.tint = color ?? paint
+      tip.opacity = opacity
+      tip.width = (wide ? 0.1 : 0.078) + 0.032 * mode.show
       history.unshift(tip)
       if (history.length > 42) history.pop()
       sample %= 1 / 48
@@ -191,13 +203,16 @@ export function aircraft(scene, color) {
     0.01,
   )
   const streams = [trail(scene), trail(scene)]
+  let clock = 0
   return {
     plane,
     repaint: (tint) => enamel.color.setHex(tint),
-    update(dt, mode, tint) {
+    update(dt, mode, status = '', stunt = false) {
+      clock += dt
+      const look = ribbon(status, stunt, mode, clock)
       if (dt) prop.rotation.z += dt * mode.propeller
       streams.forEach((draw, i) =>
-        draw(plane.localToWorld(new T.Vector3(i ? 2.42 : -2.42, 0, 0.012)), dt, plane.visible, tint, mode, enamel.color),
+        draw(plane.localToWorld(new T.Vector3(i ? 2.42 : -2.42, 0, 0.012)), dt, plane.visible, look, mode, enamel.color),
       )
     },
   }

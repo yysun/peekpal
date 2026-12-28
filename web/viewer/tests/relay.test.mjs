@@ -221,6 +221,80 @@ test('the hosted build uses native pose tracks, cooldown, loop priority and gust
   assert.match(m.step(0.37).text, /\?\?\?/)
 })
 
+test('the trail shows how a turn stands, and labels what happened', () => {
+  const data = capture()
+  const m = maneuver(data, shuffle(data))
+  const cue = (event, kind = '', action = '') => m.cue([1, 'codex', event, kind, action])
+  const now = (dt = 0.01) => m.step(dt)
+  assert.equal(now().status, '')
+  m.turn(true)
+  cue('turn.started')
+  cue('tool.finished', 'read')
+  assert.equal(now().label, 'go!')
+  assert.equal(now(2.8).status, 'working')
+  for (let i = 0; i < 4; i++) cue('tool.finished', 'command')
+  assert.equal(now().label, 'command ×4')
+  cue('tool.started', 'agent')
+  assert.equal(now().status, 'helper')
+  cue('tool.finished', 'agent')
+  assert.equal(now().label, 'helper')
+  assert.equal(now().status, 'working')
+  cue('tool.started', 'agent')
+  cue('model.replied', 'thought')
+  assert.equal(now().status, 'working')
+  cue('tool.finished', 'read', 'wind')
+  assert.equal(now().label, 'helper')
+  m.asking(true)
+  assert.equal(now().status, 'asking')
+  m.asking(false)
+  cue('turn.finished', 'interrupted')
+  m.turn(false)
+  assert.equal(now().status, '')
+  cue('turn.finished', 'stopped', 'spin')
+  assert.equal(now(4).status, 'stopped')
+  assert.equal(m.stopping, true)
+  assert.equal(now(1.1).status, '')
+  assert.equal(m.stopping, false)
+  cue('turn.finished', 'stopped', 'spin')
+  cue('turn.started')
+  m.turn(true)
+  assert.equal(now().status, 'working')
+})
+
+test('a page opened late sees a helper on a plane the status line does not follow', () => {
+  const late = message()
+  late.snapshot.codex.active = late.snapshot.claude.active = 1
+  late.snapshot.activity = { app: 'codex', turn: 1, doing: 'working', elapsed: 3 }
+  late.snapshot.flight = {
+    cursor: 5,
+    crew: [
+      [1, 'codex', false],
+      [2, 'claude', false],
+    ],
+    recent: [
+      [2, 'claude', 'turn.started', '', 'waggle'],
+      [2, 'claude', 'tool.finished', 'command', 'barrel'],
+      [2, 'claude', 'tool.started', 'agent', ''],
+      [1, 'codex', 'turn.started', '', 'waggle'],
+      [1, 'codex', 'turn.finished', 'stopped', 'spin'],
+    ],
+  }
+  const event = update(late, null)
+  assert.deepEqual(event.cues, [])
+  const data = capture()
+  const look = (turn, doing) => {
+    const m = maneuver(data, shuffle(data))
+    m.turn(true)
+    m.recall(event.recent.filter((row) => row[0] === turn), doing)
+    const { status, label, move } = m.step(0.01)
+    return [status, label, move]
+  }
+  assert.deepEqual(look(2, ''), ['helper', '', ''])
+  assert.deepEqual(look(1, 'working with a helper'), ['working', '', ''])
+  assert.deepEqual(look(3, 'working with a helper'), ['helper', '', ''])
+  assert.deepEqual(update(late, late).recent, [])
+})
+
 test('web viewer connects on open, retries a dropped request and resumes when visible', async (t) => {
   const page = new EventTarget()
   page.hidden = false

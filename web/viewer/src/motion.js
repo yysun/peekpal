@@ -46,19 +46,30 @@ export function maneuver(data, deck) {
     label = '',
     life = 0,
     labelAge = 0,
-    edits = 0
-  const colors = []
-  function color(kind) {
-    const last = colors.at(-1)
-    if (last?.kind === kind) last.left = Math.min(28, last.left + 7)
-    else colors.push({ kind, left: 14 })
-    if (colors.length > 6) colors.shift()
-  }
+    word = '',
+    count = 0
+  // How the turn stands colours the trail. Cues carry no tool id, so its running tools are kept by kind.
+  let working = false,
+    halted = 0,
+    running = []
   function tell(text, seconds = 1.8) {
-    edits = text === 'edit' ? (life > 0 ? edits : 0) + 1 : 0
-    label = edits > 1 ? 'edit ×' + edits : text
+    word = ''
+    label = text
     labelAge = 0
     life = seconds
+  }
+  // The same word again counts up. "go!" and the name of a stunt stay for their full time.
+  function tool(kind) {
+    if (life > 0 && !word) return
+    count = life > 0 && word === kind ? count + 1 : 1
+    tell(count > 1 ? kind + ' ×' + count : kind)
+    word = kind
+  }
+  // The tools at work, by kind, since a cue carries no id. A reply comes after all of them.
+  function follow(event, kind) {
+    if (event === 'tool.started') running.push(kind)
+    if (event === 'tool.finished' && running.includes(kind)) running.splice(running.indexOf(kind), 1)
+    if (['turn.started', 'turn.finished', 'model.replied'].includes(event)) running = []
   }
   function start(name) {
     move = name
@@ -72,17 +83,19 @@ export function maneuver(data, deck) {
       combo = 0
     }
     if (event === 'turn.started' || event === 'user.followup') {
-      color('start')
       tell('go!', 2.8)
     }
     if (event === 'tool.finished' && action !== 'wind') {
-      color(kind)
-      if (kind === 'edit') tell('edit')
+      tool(kind === 'agent' ? 'helper' : kind)
     }
-    if (event === 'model.replied' && kind === 'thought') color('thought')
+    follow(event, kind)
+    if (event === 'turn.started') halted = 0
     if (event === 'question.asked') question = 0
     if (event === 'question.cleared') question = null
-    if (action === 'spin') spin = 1.6
+    if (action === 'spin') {
+      spin = 1.6
+      halted = 5
+    }
     else if (action === 'wind') {
       if (wind === null) {
         wind = -data.delay
@@ -139,8 +152,7 @@ export function maneuver(data, deck) {
       pose[1] -= 3 * Math.sin(t * Math.PI)
       pose[5] += 4 * Math.PI * t * t * (3 - 2 * t)
     }
-    const trail = colors[0]
-    if (trail && (trail.left -= dt * 10 * (1 + 0.5 * (colors.length - 1))) <= 0) colors.shift()
+    halted = Math.max(0, halted - dt)
     if (question !== null) question += dt
     const mark = question === null ? '' : question < 0.175 || question >= 1.25 ? '?' : question < 0.35 ? '??' : '???'
     const pulse = question >= 1.25 ? 1 + 0.12 * Math.sin(((question - 1.25) * Math.PI * 2) / 1.6) : 1
@@ -149,7 +161,8 @@ export function maneuver(data, deck) {
       move: playing,
       age,
       join,
-      trail: trail?.kind,
+      status:
+        question !== null ? 'asking' : halted ? 'stopped' : !working ? '' : running[0] === 'agent' ? 'helper' : 'working',
       warning,
       warningLife,
       mark,
@@ -167,6 +180,14 @@ export function maneuver(data, deck) {
   return {
     cue,
     step,
+    turn(live) {
+      working = live
+    },
+    // A page that opens late reads what still runs from the rows it gets, without playing them.
+    recall(rows, doing) {
+      for (const [, , event, kind] of rows) follow(event, kind)
+      if (!rows.length && doing === 'working with a helper') running = ['agent']
+    },
     asking(open) {
       question = open ? (question ?? 0) : null
     },
@@ -184,8 +205,9 @@ export function maneuver(data, deck) {
     get busy() {
       return !!move || wind !== null || spin > 0
     },
-    get spinning() {
-      return spin > 0
+    // Tumbling, or still red.
+    get stopping() {
+      return spin > 0 || halted > 0
     },
   }
 }

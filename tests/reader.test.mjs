@@ -629,3 +629,31 @@ test('a usage limit is named, another error is not, and neither is quoted', asyn
   assert.equal(ends(r).at(-1).outcome, 'stopped')
   assert.doesNotMatch(r.out(), /private|SCRIPT ERROR/)
 })
+
+test('Codex shows a wait for its helpers, and counts each helper once', async t => {
+  const home = storyHome(t), { chat, event, user } = home
+  const rest = (type, fields, turn = 'test-turn') => JSON.stringify({ type: 'response_item', timestamp: new Date().toISOString(),
+    payload: { type, internal_chat_message_metadata_passthrough: { turn_id: turn }, ...fields } }) + '\n'
+  const wait_ = (id, turn) => rest('function_call', { name: 'wait_agent', call_id: id, arguments: '{"private":1}' }, turn)
+  const output = id => rest('function_call_output', { call_id: id, output: 'private output' })
+  const item = fields => event('item_completed', { item: fields })
+  const over = id => item({ type: 'CollabAgentToolCall', id, tool: 'wait', status: 'completed' })
+  const helper = (id, kind = 'completed') => item({ type: 'SubAgentActivity', id, kind, agent_path: 'private path', agent_thread_id: 'private thread' })
+  const c = chat(user('go') + wait_('early'))
+  const r = reader(t, home, '--replay=1')
+  // Opened during a wait.
+  await r.until((name, d) => name === 'tool.started' && d.kind === 'agent', 'running wait')
+  c.append(helper('call', 'started') + helper('one') + over('early') + output('early') + // Ends the wait.
+    helper('two') + helper('two') + // Outside a wait, and logged twice.
+    wait_('other', 'another turn') + wait_('late') + over('late') + output('late') + // Ends without a helper.
+    wait_('third') + output('third') + helper('three') + event('task_complete'))
+  const { total } = await r.until(name => name === 'turn.finished', 'end')
+  assert.deepEqual(r.names(), ['turn.started', 'tool.started agent', 'tool.finished agent', 'tool.finished agent',
+    'tool.started agent', 'tool.started agent', 'tool.finished agent', 'turn.finished'])
+  assert.equal(total.tools.finished, 3)
+  const tools = r.seen().filter(([name]) => name.startsWith('tool.')).map(([, d]) => d.tool)
+  assert.equal(tools[0], tools[1])
+  assert.equal(new Set(tools).size, 5)
+  await r.until((name, rows) => name === 'replay' && rows.some(row => row.event === 'tool.started'), 'replay')
+  assert.doesNotMatch(r.out(), /private|SCRIPT ERROR|ERROR:/)
+})

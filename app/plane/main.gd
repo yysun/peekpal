@@ -333,7 +333,6 @@ func fly_home() -> void:
 	if homing: flight = Flight.FREE
 	elif airshow:
 		flight = Flight.HOME
-		gild()
 	else: flight = Flight.WAITING
 	if homing and pops == live: heard.emit("home")
 	lap = 0.0
@@ -345,18 +344,12 @@ func formation_ready() -> bool:
 		if p.visible and (p.stunt != "" or p.spin > 0.0 or p.gust.active): return false
 	return true
 
-# Gold trails mark the start of the way home and nothing else.
-func gild() -> void:
-	for p in planes:
-		if p.visible: p.golden = show_moves.DURATION.victory_roll
-
 # At the crest, let the route bank the planes through the descent.
 func departure() -> void:
 	if flight == Flight.WAITING and formation_ready():
 		for p in planes:
 			if p.visible: p.start_stunt("victory_roll", true)
 		flight = Flight.ROLLING
-		gild()
 	elif flight == Flight.ROLLING:
 		var crest: float = show_moves.DURATION.victory_roll * show_moves.ROLL_CREST
 		for p in planes:
@@ -405,10 +398,10 @@ func switch_view(back: bool) -> void:
 	for p in planes:
 		p.turn = null
 		p.quiet()
-		p.colors.clear()
+		p.status = ""
+		p.halted = 0.0
 		p.requested = false
 		p.combo = 0
-		p.golden = 0.0
 		p.gust.clear()
 		p.pending = ""
 		p.stunt = ""
@@ -452,7 +445,7 @@ func pilot(id) -> Node3D:
 # An open question keeps its plane without counting as ongoing work.
 func crew(d := 0.0) -> void:
 	var a := now()
-	var asking: Dictionary = a.questions if a.events else {}
+	var asking: Dictionary = a.questions
 	var flights: Dictionary = a.turns if asking.is_empty() else a.turns.merged(asking)
 	var assigned := 0
 	for p in planes:
@@ -479,7 +472,16 @@ func crew(d := 0.0) -> void:
 			p.place = free_place(p)
 		p.join(id, star, false, assigned == 1)
 	for p in planes:
-		if p.question.visible or asking.has(p.turn): p.asking(asking.has(p.turn), d)
+		if p.question.visible or asking.has(p.turn): p.asking(a.events and asking.has(p.turn), d)
+		p.status = status(p.turn)
+
+# The same facts as the status line. Tools sent together mostly run in turn, so the oldest is at work.
+func status(id) -> String:
+	var a := now()
+	if id == null: return ""
+	if a.questions.has(id): return "asking"
+	if not a.turns.has(id): return ""
+	return "helper" if a.turns[id].running.values().slice(0, 1) == ["agent"] else "working"
 
 func free_place(p: Node3D) -> Vector3:
 	for spot in places: if not planes.any(func(o): return o != p and o != star and o.visible and o.place == spot): return spot
@@ -529,7 +531,9 @@ func react(event: String, d: Dictionary) -> void:
 	if event == "turn.started" and pops == live and (away >= 0.9 or (rest > 0.0 and not eye.moved)):
 		eye.home()
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
-	if event == "turn.finished" and p != null and Stunts.reaction(event,d,p) == "spin": p.spin = 1.6
+	if event == "turn.finished" and p != null and Stunts.reaction(event,d,p) == "spin":
+		p.spin = 1.6
+		p.halted = p.HALT
 	crew()
 	if event == "git.changed":
 		commits(d); var text := files(d)
@@ -557,10 +561,8 @@ func react(event: String, d: Dictionary) -> void:
 		if move == "wind":
 			if not p.gust.active: p.gust.start()
 			return
-		pops.work(d.kind, "edit" if d.kind == "edit" else "", p)
+		pops.work(act.PAST.get(d.kind, "tool"), p)
 		if move != "": p.perform(move)
-	elif event == "model.replied":
-		if d.tokens.thinking != null and d.tokens.thinking > 0: pops.work("thought", "", p)
 
 # --- The camera
 
@@ -654,7 +656,7 @@ func in_front() -> Array[Rect2]:
 
 func _process(d: float) -> void:
 	clock += d; crew(d); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
-	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star) and (not act.events or act.questions.is_empty())
+	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star) and act.questions.is_empty()
 	idle = idle + d if quiet else 0.0
 	var before := city.label
 	var point := city.update(homing or quiet and idle > float(arg("linger", str(LINGER))) and not eye.homed)

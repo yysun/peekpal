@@ -32,7 +32,9 @@ func run() -> void:
 	assert(v.pilot(cl.turn).question.visible)
 	host.settings.write("events", false)
 	v.crew()
-	assert(not p.question.visible and v.pilot(cx.turn) == null)
+	assert(not p.question.visible and v.pilot(cx.turn) == p and p.status == "asking") # Only the sign goes.
+	v._process(0.01)
+	assert(not p.question.visible and v.idle == 0.0)
 	host.settings.write("events", true)
 	v.crew()
 	assert(v.pilot(cx.turn).question.visible)

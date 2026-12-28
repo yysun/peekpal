@@ -67,6 +67,13 @@ func phone(host) -> void:
 	assert(share.running[cl.turn].helpers.keys() == ["private"])
 	share.forward("tool.finished", cl.merged({"tool":"private","kind":"agent","ok":true}))
 	assert(share.running[cl.turn].helpers.is_empty())
+	# A Codex wait ends with a helper, or only with the next reply.
+	var cx := {"app":"codex","turn":"2-b","session":2}
+	share.forward("turn.started", cx)
+	share.forward("tool.started", cx.merged({"tool":"wait","kind":"agent"}))
+	assert(share.running[cx.turn].helpers.keys() == ["wait"])
+	share.forward("model.replied", cx.merged({"tokens":{"thinking":0},"total":{"elapsedMs":1,"tools":{"finished":0}}}))
+	assert(share.running[cx.turn].helpers.is_empty())
 	share.forward("question.asked", cl.merged({"blocks":true}))
 	assert(share.questions[cl.turn] == {"app":"claude","blocks":true})
 	var asked: Dictionary = share.filter.project("question.asked", cl.merged({"blocks":true,"text":"private"}), true)

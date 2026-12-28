@@ -88,17 +88,6 @@ function start() {
   backdrop.traverse((part) => part.layers.set(groundLayer))
   const fleet = HOSTED ? null : formation()
   const deck = HOSTED ? shuffle(STUNTS) : null
-  const colors = {
-    command: [1, 0.62, 0.15],
-    edit: [0.15, 0.9, 0.45],
-    read: [0.3, 0.5, 1],
-    search: [0.35, 0.9, 1],
-    web: [0.1, 0.85, 0.8],
-    agent: [1, 0.45, 0.8],
-    tool: [0.88, 0.92, 1],
-    thought: [0.7, 0.38, 1],
-  }
-  const tints = Object.fromEntries(Object.entries(colors).map(([key, rgb]) => [key, new T.Color(...rgb)]))
   function spawn(color) {
     return {
       ...aircraft(scene, color),
@@ -234,6 +223,7 @@ function start() {
       if (event.badge !== 'LIVE') commit.group.visible = false
       const crew = event.crew ?? []
       const cues = event.cues ?? []
+      const live = new Set(crew.map((row) => row[0]))
       if (event.commit || cues.length) wake()
       if (cues.some((row) => ['turn.started', 'user.followup'].includes(row[2]))) sound.cue('message')
       if (event.fresh || !event.crew)
@@ -261,15 +251,24 @@ function start() {
           if (!craft.plane.visible || !state.slots.includes(id)) craft.cruise.copy(positions[slots.length])
         }
         craft.repaint(color)
-        craft.tint = new T.Color(color)
         slots.push(id)
         for (const cue of cues) if (cue[0] === turn) craft.motion.cue(cue)
+        craft.motion.turn(live.has(turn))
+        if (event.fresh) {
+          const { activity, recent } = event
+          craft.motion.recall(
+            recent.filter((row) => row[0] === turn),
+            activity?.turn === turn ? activity.doing : '',
+          )
+        }
         craft.motion.asking(asking)
       }
       for (const [id, craft] of planes.entries()) {
         if (slots.includes(id)) continue
         if (cues.some((c) => c[0] === craft.turn && c[4] === 'spin')) craft.motion.cue([0, '', '', '', 'spin'])
-        if (craft.motion.spinning) {
+        craft.motion.turn(false)
+        craft.motion.asking(false) // A stop clears the question with the turn.
+        if (craft.motion.stopping) {
           slots.push(id)
           continue
         }
@@ -536,7 +535,7 @@ function start() {
         'YXZ',
       )
       if (slot === 0) wind(plane, dt, busy, inShow, stunt)
-      craft.update(dt, mode, stunt?.trail === 'start' ? craft.tint : tints[stunt?.trail])
+      craft.update(dt, mode, HOSTED ? stunt.status : state.active ? 'working' : '', !!stunt?.move)
     })
     balloonAge += dt
     if (!HOSTED && balloonAge > 20 && !commit.group.visible) {

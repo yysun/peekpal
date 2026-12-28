@@ -1,4 +1,4 @@
-# Everything that comes up on the way: headlines in solid letters, a coloured trail for each event, a warning for a failure, and a balloon for each commit.
+# Everything that comes up on the way: headlines in solid letters, a word for each tool, a warning for a failure, and a balloon for each commit.
 # As in Voyage, a headline is a thing in the world: it flies in from far away and floats ahead of the planes. When a newer one comes it is let go and passed.
 extends Node3D
 const Solid := preload("res://common/solid_text.gd")
@@ -7,7 +7,7 @@ const HIGH := 11.8 # And how far above the route.
 const FAR := 150.0 # Where it comes from.
 const INK := Color(0.05, 0.07, 0.14)
 const GOLD := Color(1.0, 0.84, 0.35)
-const TINT := {"command": Color(1.0, 0.62, 0.15), "edit": Color(0.15, 0.90, 0.45), "read": Color(0.30, 0.50, 1.0), "search": Color(0.35, 0.90, 1.0), "web": Color(0.10, 0.85, 0.80), "agent": Color(1.0, 0.45, 0.80), "tool": Color(0.88, 0.92, 1.0), "thought": Color(0.70, 0.38, 1.0), "failed": Color(1.0, 0.16, 0.12)}
+const TINT := {"edit": Color(0.15, 0.90, 0.45), "failed": Color(1.0, 0.16, 0.12)}
 const PALETTE := [Color(1.0, 0.72, 0.42), Color(0.66, 0.84, 1.0), Color(0.50, 1.0, 0.78), Color(0.95, 0.72, 1.0)]
 const CLOTH := [[Color(0.93, 0.24, 0.20), Color(1.0, 0.93, 0.78)], [Color(1.0, 0.76, 0.20), Color(0.93, 0.36, 0.20)], [Color(0.16, 0.62, 0.62), Color(1.0, 0.93, 0.78)], [Color(0.50, 0.32, 0.78), Color(1.0, 0.80, 0.30)]]
 var earth: Node3D
@@ -64,7 +64,6 @@ func tell(plane: Node3D, text: String, c: Color, edge := INK, stay := 1.8, bounc
 	var t := l.create_tween(); t.tween_interval(stay - 0.5); t.tween_property(l, "alpha", 0.0, 0.5); t.tween_callback(l.queue_free); return l
 
 func launch(plane: Node3D) -> void:
-	plane.color("start", plane.tint)
 	if Activity.signs: cue(plane, Activity.GO)
 
 # One cue per plane: "go!", the start of the message, or the name of a stunt, as large as "go!".
@@ -203,13 +202,12 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 
 # --- Events
 
-# Activity changes the trail and labels while the flight path stays continuous.
-func work(kind: String, text: String, plane: Node3D) -> void:
-	var c: Color = TINT.get(kind, TINT.tool); plane.color(kind, c)
-	if text == "" or not Activity.events: return
+# The trail tells how a turn stands. Words tell what happened.
+func work(text: String, plane: Node3D) -> void:
+	if not Activity.events: return
 	var n := 1 # The same word again counts up instead of repeating.
-	for l in plane.get_children(): if l is Solid and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
-	var l := tell(plane, text if n == 1 else "%s ×%d" % [text, n], c.lerp(Color.WHITE, 0.55)); l.set_meta("word", text); l.set_meta("n", n)
+	for l in plane.get_children(): if l is Solid and not l.is_queued_for_deletion() and l.get_meta("word", "") == text: n = l.get_meta("n") + 1; l.free()
+	var l := tell(plane, text if n == 1 else "%s ×%d" % [text, n], TINT.edit.lerp(Color.WHITE, 0.55)); l.set_meta("word", text); l.set_meta("n", n)
 
 # How much changed in the project is only text, at once. A newer total replaces the older one.
 func changes(text: String, plane: Node3D) -> void:

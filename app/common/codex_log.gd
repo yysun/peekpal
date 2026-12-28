@@ -17,25 +17,30 @@ func accept(row: Dictionary, out: Array) -> void:
 		"turn_context": usage.model = str(row.payload.get("model",""))
 		"response_item":
 			var p: Dictionary = row.payload
-			if p.get("name") == ASK or questions.has(p.get("call_id")) or (not questions.is_empty() and p.get("role") == "user"):
+			if p.get("name") in [ASK, WAIT] or running.has(p.get("call_id")) or questions.has(p.get("call_id")) or (not questions.is_empty() and p.get("role") == "user"):
 				record(row, out)
 			else:
 				clock(row)
 				response(p, out)
 
 const ASK := "request_user_input_async"
+const WAIT := "wait_agent" # Until a helper completes, or for a set time.
 const REPLY := "<send_user_message_question_reply>"
 const END_REPLY := "</send_user_message_question_reply>"
 
 # The function result acknowledges delivery. Only a later user message identifies the answered items.
 func request(p: Dictionary, out: Array) -> void:
 	var id = p.get("call_id")
-	if p.get("type") == "function_call" and p.get("name") == ASK and id is String:
+	if p.get("type") == "function_call" and p.get("name") in [ASK, WAIT] and id is String:
 		var meta = p.get("internal_chat_message_metadata_passthrough")
 		if meta is Dictionary and meta.get("turn_id", turn) != turn: return
+		if p.name == WAIT:
+			if turn != "" and not seen.has(id): work(id, "agent", "", out)
+			return
 		if p.get("status") == "failed" or not p.get("arguments") is String: return
 		var args = decode(p.arguments)
 		if args is Dictionary and args.get("questions") is Array: ask(id, args.questions.size(), out)
+	elif p.get("type") == "function_call_output" and running.has(id): running.erase(id)
 	elif p.get("type") == "function_call_output" and id is String and p.get("output") is String:
 		var result = decode(p.output)
 		if result is Dictionary and result.get("accepted") == false: answer(id, out)
@@ -141,6 +146,11 @@ func consume(row: Dictionary, out: Array) -> void:
 		"item_completed":
 			var item = p.get("item")
 			if not item is Dictionary or not item.get("id") is String or item.id.is_empty(): return
+			if item.get("type") == "SubAgentActivity":
+				if item.get("kind") == "completed" and not seen.has(item.id): helped(item.id, out)
+				return
+			# The end of a wait. The helpers it waited for count, not the wait.
+			if running.erase(item.id): return
 			var kind = KINDS.get(item.get("type"))
 			if item.get("type") == "Extension": kind = "web" if item.get("kind") == "web.search" else "tool"
 			if kind != null:
@@ -167,6 +177,13 @@ func consume(row: Dictionary, out: Array) -> void:
 					tool(item.id, "edit" if edit else "command", item.get("status") == "completed" if edit else item.exit_code == 0, out)
 					if edit and item.get("status") == "completed": count_files(item.get("changes"))
 					chat.touch()
+
+# The first helper to complete ends the wait, if there is one.
+func helped(id: String, out: Array) -> void:
+	seen[id] = true
+	var wait: String = running.keys()[0] if not running.is_empty() else id
+	running.erase(wait)
+	tool(wait, "agent", true, out)
 
 # A tool between two equal messages means the second one was typed again.
 func tool(id: String, kind: String, ok: bool, out: Array) -> void:
