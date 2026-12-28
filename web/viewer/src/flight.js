@@ -34,10 +34,25 @@ function start() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(48, 1, 0.1, 450)
   scene.fog = new T.FogExp2(0x87c9ff, 0.0095)
-  scene.add(new T.HemisphereLight(0xfffcff, 0x98bfff, 1.91))
+  const ambient = new T.HemisphereLight(0xfffcff, 0x98bfff, 1.91)
   const sun = new T.DirectionalLight(0xffefd2, 2.18)
-  sun.position.set(-6, 9, 3)
-  scene.add(sun)
+  // The globe moves under the formation. Keep one shadow map around the
+  // flight path, shared by the backdrop and aircraft passes.
+  const groundLayer = 1
+  ambient.layers.enable(groundLayer)
+  sun.layers.enable(groundLayer)
+  sun.target.position.z = -16
+  sun.position.set(-6, 9, 3).multiplyScalar(8).add(sun.target.position)
+  scene.add(ambient, sun, sun.target)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false
+  sun.castShadow = true
+  sun.shadow.camera.layers.enable(groundLayer)
+  Object.assign(sun.shadow.camera, { left: -64, right: 64, top: 64, bottom: -64, far: 200 })
+  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.intensity = 0.86
+  sun.shadow.radius = 1.25
   const sky = new T.Scene()
   const words = headlines(scene, camera, HOSTED ? $('headline') : $('title'))
   const talking = speaker(sky, camera)
@@ -63,10 +78,10 @@ function start() {
     : null
   // Clouds and terrain form the backdrop. The aircraft and route lettering
   // still share a depth buffer, so a plane can cross in front of a word.
-  const backdrop = new T.Scene()
-  backdrop.fog = scene.fog
-  for (const light of scene.children) if (light.isLight) backdrop.add(light.clone())
+  const backdrop = new T.Group()
+  scene.add(backdrop)
   const travel = world(backdrop)
+  backdrop.traverse((part) => part.layers.set(groundLayer))
   const fleet = HOSTED ? null : formation()
   const deck = HOSTED ? shuffle(STUNTS) : null
   const colors = {
@@ -109,7 +124,7 @@ function start() {
   }
   document.addEventListener('pointerdown', dismissAudio)
   document.addEventListener('focusin', dismissAudio)
-  let framing, positions, bannerBottom
+  let framing, positions, bannerBottom, mapBounds
   let t = 0,
     age = 0,
     locationDue = 0,
@@ -129,6 +144,7 @@ function start() {
     if (!w || !h) return
     const top = (bannerBottom = banner.getBoundingClientRect().bottom)
     const bottom = dock.getBoundingClientRect().top
+    mapBounds = { width: w, height: h, top, bottom }
     resized = true
     framing = layout(w, h, top, bottom)
     positions = framing.positions.map((xyz) => new T.Vector3(...xyz))
@@ -428,13 +444,6 @@ function start() {
       sound.fly(true, airshow > 0 ? 1 - airshow / 3.4 : 0)
     }
     flightTime += dt * (busy ? 1 : 0.18)
-    const location = travel(flightTime, t >= locationDue)
-    if (location) {
-      const { city, coords } = location
-      $('city').textContent = 'Near ' + city
-      $('coords').textContent = coords
-      locationDue = t + 0.25
-    }
     const ease = 1 - Math.exp(-delta * 6)
     az += (yaw - az) * ease
     el += (pitch - el) * ease
@@ -446,6 +455,13 @@ function start() {
     camera.lookAt(0, framing.target, 0)
     camera.rotateZ(0.014 * sin(t * 0.99))
     camera.updateMatrixWorld()
+    const location = travel(flightTime, t >= locationDue, camera, mapBounds)
+    if (location) {
+      const { city, coords } = location
+      $('city').textContent = 'Near ' + city
+      $('coords').textContent = coords
+      locationDue = t + 0.25
+    }
     state.slots.forEach((id, slot) => {
       const craft = planes[id],
         plane = craft.plane
@@ -509,7 +525,10 @@ function start() {
     const multiple = HOSTED ? state.crew?.length > 1 : state.slots.length > 1
     const show = multiple && words.age < 6 && range < 1.5 && speaking != null
     talking(dt, t, show ? (HOSTED ? planes.find((p) => p.turn === speaking) : planes[speaking]) : null)
-    renderer.render(backdrop, camera)
+    camera.layers.set(groundLayer)
+    renderer.shadowMap.needsUpdate = true
+    renderer.render(scene, camera)
+    camera.layers.set(0)
     renderer.autoClear = false
     renderer.clearDepth()
     renderer.render(scene, camera)

@@ -8,7 +8,11 @@ One Three.js viewer produces three HTML builds. Use a WebGL 2 browser. [Build co
 | Share a demo | `web/dist/pages/index.html` on a static host | The same sample flight offers **Watch live**. Each visitor chooses a private destination. |
 | Watch a workspace | Your private relay’s HTTPS address | The relay authenticates viewers and serves `public/plane.html` with current activity, 3D headlines and optional audio. |
 
-A six-step demo loops every 48 seconds over the Mediterranean. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it. Both the offline and live viewers reframe the planes when the window changes size or the phone rotates. Short landscape screens place the activity beside the status badge. The map coordinates and mouse hint appear when there is room beside the flight controls.
+A six-step demo loops every 48 seconds over the Mediterranean. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it.
+
+Country names follow the terrain. White dots mark cities, with up to seven nearby names shown where they fit. The lower left shows the city nearest the flight. The map and names come from the same local data as the desktop viewer.
+
+Both the offline and live viewers reframe the planes when the window changes size or the phone rotates. Short landscape screens place the activity beside the status badge. The map coordinates and mouse hint appear when there is room beside the flight controls.
 
 | Control | Action |
 | --- | --- |

@@ -11,7 +11,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const font = 'node_modules/@fontsource-variable/nunito'
 const map = read('../../app/plane/land.gd').replace(/#.*/g, '')
 const data = {}
-for (const name of ['LAND', 'LAKES', 'GROUND', 'PEAKS']) {
+for (const name of ['LAND', 'LAKES', 'GROUND', 'PEAKS', 'NAMES']) {
   const array = map.split('const ' + name + ' := ')[1].split('const ')[0]
   data[name] = JSON.parse(array.replace(/,\s*\]/g, ']'))
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The Plane browser viewer shows country names on the terrain and marks nearby cities. City labels stay upright as you turn the camera.
+- In the Plane browser viewer, clouds and aircraft cast shadows across land and water. Sunlight glints on the sea, and the edges of the wings and fuselage catch the light as planes bank.
+
 ## 5.1.0 - 2026-12-27
 
 ### Added

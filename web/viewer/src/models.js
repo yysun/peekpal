@@ -5,6 +5,24 @@ const cream = 0xfff1cc,
   ink = 0x132849,
   gold = 0xffb428
 const paint = (color) => new T.MeshPhongMaterial({ color, shininess: 42, specular: 0x494459 })
+
+// Sky reflected at grazing angles gives the enamel a light edge even
+// when a roll turns the shaded side of a wing toward the camera.
+function enamelFinish(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <opaque_fragment>',
+    `float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);
+    outgoingLight = mix(outgoingLight, vec3(0.58, 0.82, 1.0), 0.30 * rim);
+    #include <opaque_fragment>`,
+  )
+}
+
+function enamelPaint(color) {
+  const material = new T.MeshPhongMaterial({ color, shininess: 80, specular: 0x636978 })
+  material.onBeforeCompile = enamelFinish
+  return material
+}
+
 function part(parent, geometry, material, x, y, z, w = 1, h = 1, d = 1) {
   const mesh = new T.Mesh(geometry, material)
   mesh.position.set(x, y, z)
@@ -68,8 +86,8 @@ function trail(scene) {
 export function aircraft(scene, color) {
   const plane = new T.Group()
   scene.add(plane)
-  const enamel = paint(color),
-    ivory = paint(cream),
+  const enamel = enamelPaint(color),
+    ivory = enamelPaint(cream),
     black = paint(ink),
     yellow = paint(gold)
   // Wide elliptical wings, double bands and matching tailplanes.
@@ -85,6 +103,7 @@ export function aircraft(scene, color) {
     const stripes = enamel.clone()
     stripes.color = enamel.color
     stripes.onBeforeCompile = (shader) => {
+      enamelFinish(shader)
       shader.vertexShader =
         'varying float span;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nspan = position.x;')
@@ -97,7 +116,7 @@ export function aircraft(scene, color) {
           if (x>.82 || (x>.70 && x<.737)) diffuseColor.rgb=vec3(1.,.88,.63);`,
         )
     }
-    part(plane, g, stripes, 0, y, z, w, h, d)
+    part(plane, g, stripes, 0, y, z, w, h, d).castShadow = true
   }
   wing(-0.1, -0.38, 2.55, 0.105, 0.59)
   wing(0.12, 1.51, 1.02, 0.065, 0.33)
@@ -117,14 +136,18 @@ export function aircraft(scene, color) {
     profile.map(([r, z]) => new T.Vector2(r, z)),
     48,
   )
-  part(plane, body, enamel, 0, 0, 0).rotation.x = Math.PI / 2
+  const fuselage = part(plane, body, enamel, 0, 0, 0)
+  fuselage.rotation.x = Math.PI / 2
+  fuselage.castShadow = true
   function ring(z, r1, r2, width, material) {
     part(plane, new T.CylinderGeometry(r2, r1, width, 48), material, 0, 0, z).rotation.x = Math.PI / 2
   }
   ring(-1.395, 0.47, 0.539, 0.31, ivory)
   ring(-1.185, 0.54, 0.542, 0.04, black)
   ring(0.89, 0.365, 0.32, 0.16, ivory)
-  oval(plane, ivory, 0, 0.5, 1.49, 0.068, 0.62, 0.37).rotation.x = 0.39
+  const fin = oval(plane, ivory, 0, 0.5, 1.49, 0.068, 0.62, 0.37)
+  fin.rotation.x = 0.39
+  fin.castShadow = true
   oval(plane, enamel, 0, 0.49, 1.51, 0.079, 0.43, 0.276).rotation.x = 0.39
   oval(plane, ivory, 0, 0.445, -0.29, 0.35, 0.19, 0.64)
   oval(

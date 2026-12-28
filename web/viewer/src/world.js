@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mapLabels } from './map-labels.js'
 
 const { LAND, LAKES, PEAKS, GROUND, cities } = MAP_DATA
 const rad = Math.PI / 180
@@ -43,6 +44,7 @@ function instance(root, geometry, paint, matrices) {
   const mesh = new T.InstancedMesh(geometry, paint, matrices.length)
   matrices.forEach((m, i) => mesh.setMatrixAt(i, m))
   root.add(mesh)
+  return mesh
 }
 
 function terrain(root) {
@@ -124,8 +126,11 @@ function terrain(root) {
   g.setAttribute('position', new T.Float32BufferAttribute(faces, 3))
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   g.computeVertexNormals()
-  root.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })))
-  instance(root, new T.ConeGeometry(0.45, 1.65, 7), new T.MeshLambertMaterial({ color: 0x117750 }), trees)
+  const land = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true }))
+  land.receiveShadow = true
+  root.add(land)
+  const forest = instance(root, new T.ConeGeometry(0.45, 1.65, 7), new T.MeshLambertMaterial({ color: 0x117750 }), trees)
+  forest.receiveShadow = true
   const ocean = new T.SphereGeometry(R, 240, 120)
   const seaColors = []
   for (let i = 0; i < ocean.attributes.position.count; i++) {
@@ -143,17 +148,41 @@ function terrain(root) {
       'varying vec3 surface;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsurface = position;')
     shader.fragmentShader =
-      'varying vec3 surface; uniform float clock;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        float swell = sin(surface.y*3.5+sin(surface.x*1.5)+clock) * sin(surface.x*1.6+surface.z*1.7-clock*.7);
-        diffuseColor.rgb += vec3(.09,.18,.22)*smoothstep(.78,1.,swell);
-      `,
-      )
+      `varying vec3 surface;
+      uniform float clock;
+      // Port of plane/sea.gdshader. Keep each flash anchored to the globe,
+      // widen it to a pixel nearby and fade it out before it can shimmer.
+      float glints(vec3 q) {
+        float pixel = length(fwidth(q));
+        if (pixel >= 0.2) return 0.0;
+        vec3 cell = floor(q);
+        vec3 r = fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)),
+          dot(cell, vec3(269.5, 183.3, 246.1)), dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+        float size = 0.14 + pixel;
+        float spot = 1.0 - smoothstep(0.0, size, distance(fract(q), 0.25 + 0.5 * r));
+        float flash = max(sin(clock * (0.6 + r.x) + r.y * 6.2831853), 0.0);
+        return spot * (0.14 / size) * pow(flash, 6.0) * (1.0 - smoothstep(0.08, 0.2, pixel));
+      }
+      ` +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float swell = sin(surface.y*3.5+sin(surface.x*1.5)+clock) * sin(surface.x*1.6+surface.z*1.7-clock*.7);
+          diffuseColor.rgb += vec3(.09,.18,.22)*smoothstep(.78,1.,swell);`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `// Reuse the sun contribution after shadow filtering so shaded water stays dark.
+          float sun = reflectedLight.directDiffuse.b / max(diffuseColor.b, 0.001);
+          outgoingLight += vec3(1.0, 0.95, 0.82) * 2.5 * smoothstep(0.1, 0.36, sun) * glints(normalize(surface) * 70.0);
+          #include <opaque_fragment>`,
+        )
   }
-  root.add(new T.Mesh(ocean, water))
-  return time
+  const sea = new T.Mesh(ocean, water)
+  sea.receiveShadow = true
+  root.add(sea)
+  return { time, ground: globe, ocean, heights }
 }
 
 function clouds(root) {
@@ -198,7 +227,7 @@ function clouds(root) {
         'outgoingLight=mix(outgoingLight,vec3(.046,.16,.46),.88*smoothstep(.16,.47,skyHeight));\n#include <opaque_fragment>',
       )
   }
-  instance(root, new T.SphereGeometry(1, 12, 8), material, banks)
+  instance(root, new T.SphereGeometry(1, 12, 8), material, banks).castShadow = true
 }
 
 export function world(scene) {
@@ -206,7 +235,7 @@ export function world(scene) {
   const globe = new T.Group()
   globe.position.y = -R - 13
   scene.add(globe)
-  const water = terrain(globe)
+  const surface = terrain(globe)
   clouds(globe)
   // Orient a clockwise small circle around the Mediterranean under a fixed chase camera.
   const center = spot(39, 9),
@@ -215,13 +244,16 @@ export function world(scene) {
   const right = new T.Vector3().crossVectors(start, back)
   const initial = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, start, back)).invert()
   const axis = center.applyQuaternion(initial)
-  const places = cities.map(([name, lat, lon]) => [name, spot(lat, lon)])
-  return (t, updateLocation) => {
-    water.value = t
+  const places = cities.map(([name, lat, lon]) => ({ name, lat, lon, dir: spot(lat, lon) }))
+  const countries = MAP_DATA.NAMES.map(([name, lon, lat, tall]) => ({ name, lat, lon, tall, dir: spot(lat, lon) }))
+  const labels = mapLabels(globe, surface, countries, places, R)
+  return (t, updateLocation, camera, viewport) => {
+    surface.time.value = t
     globe.quaternion.setFromAxisAngle(axis, t * 0.061).multiply(initial)
+    if (camera) labels(camera, viewport)
     if (!updateLocation) return
     const here = up.clone().applyQuaternion(globe.quaternion.clone().invert())
-    const [city] = places.reduce((a, b) => (a[1].dot(here) > b[1].dot(here) ? a : b))
+    const { name: city } = places.reduce((a, b) => (a.dir.dot(here) > b.dir.dot(here) ? a : b))
     const lat = Math.asin(here.y) / rad,
       lon = Math.atan2(here.x, here.z) / rad
     return {
