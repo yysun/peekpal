@@ -10,7 +10,7 @@
 ### Changed
 
 - Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
-- The iPhone app opens on a new picture that fits both portrait and landscape. The old one was cut off in portrait.
+- Plane on desktop and the iPhone app open on a new picture. On iPhone it fits both portrait and landscape. The old one was cut off in portrait.
 - On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
 - On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. The nose eases level at low speed, and turns widen at high speed. Tilt and drag use the same flight controls.
 - On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady to recenter automatically. Tapping the sky still recenters immediately.
