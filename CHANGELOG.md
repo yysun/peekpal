@@ -21,6 +21,12 @@
 - The Plane browser viewer shows country names on the terrain and marks nearby cities. City labels stay upright as you turn the camera. It has the same atlas look and names large cities first.
 - In the Plane browser viewer, clouds and aircraft cast shadows across land and water. Sunlight glints on the sea, and the edges of the wings and fuselage catch the light as planes bank.
 
+### Fixed
+
+- The iPhone reaches the relay sooner after it leaves Wi-Fi. Its search for the Mac could hold up the relay request until it timed out, several times in a row. Rebuild the iPhone app to get this.
+- The iPhone keeps its saved key for a private Site when the Mac viewer restarts. Leaving Wi-Fi in that moment could stop remote viewing until the next direct connection.
+- When the relay fails, the iPhone now says why: **No internet**, **Cannot reach relay**, **Relay timed out**, **Relay refused access**, **Relay sent a bad reply** or **Relay error** with its code. These replace **Relay unavailable**. Rebuild the iPhone app to see them.
+
 ## 5.1.0 - 2026-12-27
 
 ### Added

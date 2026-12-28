@@ -44,6 +44,7 @@ var tries := 0
 var phone_id := ""
 var writer := ""
 var protected_site := false
+var answered := false # The Site accepted a post, so its publishing guard is known.
 var supports_activity := false
 var finished := {}
 
@@ -264,12 +265,14 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 
 # The pairing verifier scopes the read key. Neither the publisher nor the
 # native pairing key crosses the network as a viewer credential.
-func phone_access() -> Dictionary:
+# Null means not known yet. An address without its key makes the phone delete the key it saved.
+func phone_access() -> Variant:
 	if stopping or token == "" or not is_instance_valid(host) or host.iphone == null: return {}
 	var share = host.iphone.share
 	var url := origin()
 	if not share.enabled or share.verifier == "" or share.stale or Address.origin(url) == "": return {}
 	if destination == "Sites":
+		if writer != "" and not answered: return null
 		if protected_site and writer != "": return {"url":url,"sites":token}
 		return {"url":url}
 	var scope := JSON.stringify(["peekpal-phone-v2",url,share.verifier])
@@ -362,6 +365,7 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 	if stopping: return
 	var reply := body.get_string_from_utf8().strip_edges()
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and (reply == "null" or reply.is_valid_int()):
+		answered = true
 		protected_site = false
 		supports_activity = false
 		for header in _headers:

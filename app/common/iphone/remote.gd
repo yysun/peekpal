@@ -107,6 +107,9 @@ func tick(now: int) -> void:
 		message = "Wi-Fi unavailable · Settings → Open relay"
 		return
 	if http != null: return
+	# Godot looks up one address at a time. Off Wi-Fi the Mac's name takes seconds to fail,
+	# and a relay request queued behind it times out. Take turns until the relay has answered.
+	if not active and phone.query >= 0: return
 	http = HTTPRequest.new()
 	http.max_redirects = 0
 	http.timeout = 4.0
@@ -133,8 +136,17 @@ func complete(result: int, code: int, _headers, body: PackedByteArray, source: H
 				return
 			if apply_snapshot(reply.data): return
 	clear()
-	message = "Relay unavailable · Looking for Mac"
+	message = failure(result,code) + " · Looking for Mac"
 	if code in [401,403]: due += 5000
+
+# Say what to check. The private Sites gateway can redirect to its sign-in page instead of answering 401.
+static func failure(result: int, code: int) -> String:
+	if result == HTTPRequest.RESULT_CANT_RESOLVE: return "No internet"
+	if result == HTTPRequest.RESULT_TIMEOUT: return "Relay timed out"
+	if result == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED or code in [401,403] or (code >= 300 and code < 400): return "Relay refused access"
+	if result == HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED or (result == HTTPRequest.RESULT_SUCCESS and code == 200): return "Relay sent a bad reply"
+	if result == HTTPRequest.RESULT_SUCCESS: return "Relay error %d" % code
+	return "Cannot reach relay"
 
 # Only render the bounded, anonymized roster and the visible story. Never run
 # arbitrary Mac protocol commands or open URLs supplied by the remote server.
