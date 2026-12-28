@@ -9,6 +9,7 @@ const DEAD := 16.0
 const FULL := 200.0
 const TILT_DEAD := deg_to_rad(3.0)
 const TILT_FULL := deg_to_rad(22.0)
+const PULL_FULL := deg_to_rad(14.0) # Pulling back turns the screen away from the eyes, so a climb needs less.
 const SETTLE := 0.4 # Seconds at a steady angle before tilt takes over. Moving restarts it, so a longer wait feels dead.
 const READY := 0.5 # Seconds the wings take to fade after a new neutral angle.
 const DESK_ANGLE := deg_to_rad(5.0) # Face up, with room for a case or camera bump.
@@ -162,8 +163,9 @@ func tilt(dt: float) -> Vector2:
 		return Vector2.ZERO
 	var start := angles(neutral)
 	var now := angles(g)
+	var pull := angle_difference(start.y, now.y)
 	return Vector2(axis(now.x - start.x, TILT_DEAD, TILT_FULL),
-		axis(angle_difference(start.y, now.y), TILT_DEAD, TILT_FULL))
+		axis(pull, TILT_DEAD, PULL_FULL if pull > 0.0 else TILT_FULL))
 
 # The lift that still clears the ground below and for the next second or so.
 func lowest(plane, earth) -> float:

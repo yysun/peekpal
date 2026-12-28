@@ -14,7 +14,7 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 
 | Gesture | What happens |
 |---|---|
-| Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. |
+| Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. A climb needs less tilt: 14° is a full pull, and 22° a full dive. |
 | Drag up and hold | Lower the nose and dive at up to twice normal speed. |
 | Drag down and hold | Pull up to trade speed for height. The nose stays up in a held climb, and the plane slows down. |
 | Drag left or right and hold | Roll into a turn. A faster plane turns in a wider arc. |

@@ -244,7 +244,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	bank = lerpf(bank, clampf((push.x + bend * speed * speed * 8.0) * 0.075 + stick.x * 0.8, -1.15, 1.15), 1.0 - exp(-d * (4.0 if stick.x == 0.0 else 8.0)))
 	var near: Camera3D = get_viewport().get_camera_3d(); body.visible = near == null or lead == null or near.position.distance_to(position) > 5.0 # Never fill the picture when the camera moves past.
 	var fast := maxf(speed, 9.0); var climb: float = (earth.at(s + 2.0).length() - earth.at(s - 2.0).length()) / 4.0
-	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast * (1.0 - 0.85 * soar) + climb) + nose)
+	basis = way * Basis(Vector3.UP, -atan(pull.x / fast)) * Basis(Vector3.RIGHT, atan(pull.y / fast * (1.0 - 0.7 * soar) + climb) + nose)
 	var tumble := smoothstep(0.0, 1.0, clampf(spin, 0.0, 1.0)) * TAU * 2.0
 	aerobatics(d, -bank + sin(clock * 1.3) * 0.04 + tumble, wait_for_group or gust.active)
 	if gust.active: gust.step(d, body)

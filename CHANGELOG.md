@@ -26,7 +26,7 @@
 - Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
 - Plane on desktop and the iPhone app open on a new picture. On iPhone it fits both portrait and landscape. The old one was cut off in portrait.
 - On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
-- On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. The nose stays up in a held climb, and turns widen at high speed. Tilt and drag use the same flight controls.
+- On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. Tilting back takes less effort than tilting into a dive. The nose rises more visibly in a climb. The nose stays up in a held climb, and turns widen at high speed. Tilt and drag use the same flight controls.
 - On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady for about half a second to recenter automatically. Tilt steering also starts sooner after launch and screen rotation. The small wings at the top are amber until the angle is set, then turn mint and fade. Tapping the sky still recenters immediately.
 - Plane on desktop, iPhone and the web cruises quietly at idle, shows brief wind streaks when work starts and on selected stunt descents and accelerates to 1.5 times working speed during airshows. The camera widens, wingtip trails brighten and the engine and wind rise. Stunt timing and frame rate limits stay the same.
 - The Plane browser viewer and native iPhone app now target 60 FPS during activity and 30 FPS after 30 quiet seconds. The desktop viewer stays at 30 FPS.

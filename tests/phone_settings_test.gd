@@ -163,6 +163,13 @@ func calibration() -> void:
 		hold_angle(grip, fps, fps)
 		phone.show_tilt()
 		assert(not phone.tilt.visible)
+	# Pulling back takes less tilt than diving. Both start past the same dead zone.
+	controls.cancel()
+	hold_angle(grip, 60, 60)
+	for sample in [[-2.0, 0.0], [-8.5, 0.5], [-14.0, 1.0], [2.0, 0.0], [12.5, -0.5], [22.0, -1.0]]:
+		hold_angle(grip.rotated(Vector3.RIGHT, deg_to_rad(sample[0])), 1, 60)
+		assert(near(controls.stick.y, sample[1]) and controls.stick.x == 0.0)
+	hold_angle(grip, 540, 60)
 	# A tap on the sky recenters at once, so it goes straight to mint.
 	var sky := Vector2(440, 280)
 	finger(sky, true)
