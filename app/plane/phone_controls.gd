@@ -9,7 +9,8 @@ const DEAD := 16.0
 const FULL := 200.0
 const TILT_DEAD := deg_to_rad(3.0)
 const TILT_FULL := deg_to_rad(22.0)
-const SETTLE := 0.8 # Seconds at a steady angle before tilt takes over on launch or resume.
+const SETTLE := 0.4 # Seconds at a steady angle before tilt takes over. Moving restarts it, so a longer wait feels dead.
+const READY := 0.5 # Seconds the wings take to fade after a new neutral angle.
 const DESK_ANGLE := deg_to_rad(5.0) # Face up, with room for a case or camera bump.
 const DESK_DRIFT := deg_to_rad(0.35)
 const DESK_TIME := 2.0
@@ -21,13 +22,15 @@ const SINK_RATE := 1.5 # Back to the usual height, gently enough to look level.
 const FARTHEST := 12.0 # As far up as down.
 const CLEAR := 5.0 # Always this far above the ground, also where a turn leads over other land.
 const DIVE := 2.0 # How much faster a full dive is. A full climb is as much slower.
-const GRAVITY := 0.1 # Change in squared cruise speed per unit of height.
+const GRAVITY := 0.06 # Change in squared cruise speed per unit of height.
 const DRAG := 0.8 # Per second. After a dive the plane coasts for a few seconds.
 const PILOTED := 30.0 # As long as the camera stays close behind the plane.
 var flying := false
 var gravity_frame := ""
 var neutral := Vector3.ZERO
 var steady := 0.0
+var settling := false # Tilt waits for a steady angle.
+var ready := 0.0 # Seconds left to show that it has one.
 var desk_sample := Vector3.ZERO
 var desk_time := 0.0
 var lift := 0.0
@@ -45,6 +48,8 @@ func cancel() -> void:
 	flying = false
 	neutral = Vector3.ZERO
 	steady = 0.0
+	settling = false
+	ready = 0.0
 	desk_time = 0.0
 	bank = 0.0
 	stick = Vector2.ZERO
@@ -100,7 +105,9 @@ func release(e: InputEventScreenTouch, view) -> void:
 		# A tap or drag explicitly sets center. No startup delay here.
 		if not e.canceled:
 			neutral = Input.get_gravity()
-			if not neutral.is_zero_approx(): steady = SETTLE
+			if not neutral.is_zero_approx():
+				steady = SETTLE
+				ready = READY
 			# Tapping a resting phone must not turn the next pickup into a climb.
 			if on_desk and not neutral.is_zero_approx() and desk_sample.angle_to(neutral) <= TILT_DEAD:
 				desk_time = DESK_TIME
@@ -136,7 +143,9 @@ func tilt(dt: float) -> Vector2:
 	if g.is_zero_approx():
 		cancel()
 		return Vector2.ZERO
-	if resting(g, dt): return Vector2.ZERO
+	if resting(g, dt):
+		ready = 0.0
+		return Vector2.ZERO
 	# Ignore the rotation from picking up the phone and turning it sideways.
 	if steady < SETTLE:
 		if neutral.is_zero_approx() or neutral.angle_to(g) > TILT_DEAD:
@@ -144,7 +153,10 @@ func tilt(dt: float) -> Vector2:
 			steady = 0.0
 		else:
 			steady += dt
-			if steady >= SETTLE: neutral = g
+			if steady >= SETTLE:
+				neutral = g
+				ready = READY
+		settling = steady < SETTLE
 		return Vector2.ZERO
 	var start := angles(neutral)
 	var now := angles(g)
@@ -165,7 +177,7 @@ func fly(view, floor_height: float, dt: float) -> float:
 	var pitch := stick.y
 	if pitch > 0.0:
 		# As lift runs out, ease the nose level even with the stick held back.
-		pitch *= smoothstep(0.52, 0.9, speed)
+		pitch *= smoothstep(0.4, 0.7, speed)
 	var climb := 0.0
 	if stick.y == 0.0:
 		lift = move_toward(lift, 0.0, SINK_RATE * dt)
@@ -178,7 +190,7 @@ func fly(view, floor_height: float, dt: float) -> float:
 	# Engine assist sustains a low pass. Pulling hard or banking costs speed.
 	var up := maxf(stick.y, 0.0)
 	var down := maxf(-stick.y, 0.0)
-	var power := 1.0 + 3.5 * down * down - 0.8 * up * up
+	var power := 1.0 + 3.5 * down * down - 0.2 * up * up
 	power -= 0.2 * pow(bank / BANK, 2)
 	# On a pull-up, spend the extra speed on height before returning to cruise.
 	var drag := DRAG * (1.0 - 0.5 * up)
@@ -190,6 +202,8 @@ func fly(view, floor_height: float, dt: float) -> float:
 func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
+	settling = false
+	ready = maxf(ready - dt, 0.0)
 	stick = Vector2.ZERO # Drag right to turn right, down to pull the nose up.
 	if phone.suspended or phone.panel.visible or phone.candidate != "":
 		cancel()

@@ -80,7 +80,7 @@ func tilt_flight() -> void:
 	Input.set_gravity(Vector3(0, 0, -9.81))
 	controls.step(phone, 0.1)
 	Input.set_gravity(Vector3(0, 9.81, 0))
-	for i in 12: controls.step(phone, 1.0 / 30)
+	for i in 6: controls.step(phone, 1.0 / 30)
 	assert(star.stick == Vector2.ZERO and phone.view.piloted == 0.0 and phone.view.flight_speed == 1.0)
 	# No touch. Settle at the first of two iPhone samples about 22 degrees apart.
 	Input.set_gravity(Vector3(0.342516, 0.392725, -0.853493) * 9.81)
@@ -136,6 +136,53 @@ func tilt_flight() -> void:
 	Input.set_gravity(Vector3.ZERO)
 	await frames()
 
+# Amber wings while tilt looks for a neutral angle, a mint fade once it has one.
+func calibration() -> void:
+	var controls = phone.flight_controls
+	var grip := Vector3(0, -1, -1).normalized()
+	var mint: Color = phone.StatusBar.MINT
+	controls.gravity_frame = ""
+	for fps in [30, 60]:
+		controls.cancel()
+		# Moving keeps it amber, however long it takes.
+		for i in 10:
+			hold_angle(grip.rotated(Vector3.RIGHT, deg_to_rad(8.0 * (i % 2))), fps / 5, fps)
+			phone.show_tilt()
+			assert(phone.tilt.visible and phone.wing_color == phone.AMBER and phone.tilt.rotation == 0.0 and phone.tilt.modulate.a == 1.0)
+		hold_angle(grip, fps / 2, fps)
+		phone.show_tilt()
+		assert(phone.tilt.visible and phone.wing_color == mint and controls.stick == Vector2.ZERO)
+		var shown: float = phone.tilt.modulate.a
+		hold_angle(grip, fps / 5, fps)
+		phone.show_tilt()
+		assert(phone.tilt.visible and phone.tilt.modulate.a < shown)
+		# Steering during the fade shows them in full.
+		hold_angle((grip + Vector3.RIGHT * 0.5).normalized(), 1, fps)
+		phone.show_tilt()
+		assert(phone.tilt.modulate.a == 1.0 and phone.tilt.rotation > 0.0 and phone.wing_color == mint)
+		hold_angle(grip, fps, fps)
+		phone.show_tilt()
+		assert(not phone.tilt.visible)
+	# A tap on the sky recenters at once, so it goes straight to mint.
+	var sky := Vector2(440, 280)
+	finger(sky, true)
+	await frames(1)
+	assert(not phone.tilt.visible)
+	finger(sky, false)
+	await frames(1)
+	assert(phone.tilt.visible and phone.wing_color == mint and not controls.settling)
+	# Hidden behind the settings and without a motion sensor.
+	controls.cancel()
+	phone.open_settings()
+	await frames()
+	assert(not phone.tilt.visible)
+	panel.close()
+	Input.set_gravity(Vector3.ZERO)
+	await frames()
+	assert(not phone.tilt.visible)
+	phone.peek = 0
+	controls.cancel()
+
 func hold_angle(g: Vector3, frames_held: int, fps: int) -> void:
 	Input.set_gravity(g * 9.81)
 	for i in frames_held: phone.flight_controls.step(phone, 1.0 / fps)
@@ -155,10 +202,14 @@ func momentum() -> void:
 		controls.cancel()
 		hold_angle(grip, 9 * fps, fps)
 		assert(view.flight_speed == 1.0 and controls.lift == 0.0)
-		hold_angle(climb, 6 * fps, fps)
+		hold_angle(climb, fps, fps)
 		var usual: float = controls.lift
-		assert(usual > 4.0 and usual < 5.0)
-		assert(view.star.stick.y == 0 and controls.stick.y == 1 and view.flight_speed == 0.5)
+		assert(absf(usual - 6.2) < 0.2 and absf(view.flight_speed - 0.79) < 0.02)
+		# The nose stays up all the way to the ceiling, and the climb still costs speed.
+		for i in 5 * fps:
+			hold_angle(climb, 1, fps)
+			assert(view.star.stick.y > 0.8, "The nose dropped in a held climb")
+		assert(controls.lift == controls.FARTHEST and view.flight_speed < 0.9)
 		hold_angle(grip, 9 * fps, fps)
 		hold_angle(dive, 4 * fps, fps)
 		assert(view.flight_speed == 2.0 and view.star.lift >= controls.lowest(view.star, earth))
@@ -175,9 +226,11 @@ func momentum() -> void:
 		for i in fps / 2: view._process(1.0 / fps)
 		assert(not view.streaks.visible and view.wind.visible) # Still coasting.
 		var low: float = controls.lift
-		hold_angle(climb, 6 * fps, fps)
-		assert(controls.lift - low > 2.0 * usual and controls.lift <= controls.FARTHEST)
-		assert(view.star.stick.y == 0 and view.flight_speed == 0.5)
+		# In the same second a dive buys more height, with speed left over.
+		hold_angle(climb, fps, fps)
+		assert(controls.lift - low > 1.4 * usual and view.flight_speed > 1.1)
+		hold_angle(climb, 5 * fps, fps)
+		assert(controls.lift == controls.FARTHEST and view.star.stick.y > 0.8)
 		# Compare the same one-second bank from cruise and from a dive.
 		hold_angle(grip, 9 * fps, fps)
 		var before: Vector3 = earth.frame(s).x
@@ -291,13 +344,14 @@ func put_down_and_pick_up() -> void:
 		assert(phone.view.flight_speed == 1.0 and controls.lift == 0.0)
 		# A tap on the table should still allow an immediate pickup.
 		if fps == 30: await tap(Vector2(440, 280))
-		# A new grip, with a pause on the way up, must never steer during pickup.
+		# A new grip, with a short pause on the way up, must never steer during pickup.
 		var next := flat.rotated(Vector3.RIGHT, deg_to_rad(-65))
-		hold_angle(grip, fps / 2, fps)
+		hold_angle(grip, fps / 4, fps)
 		assert(star.stick == Vector2.ZERO)
-		hold_angle(next, fps / 2, fps)
+		hold_angle(next, fps / 4, fps)
 		assert(star.stick == Vector2.ZERO)
-		hold_angle(next, fps / 2, fps)
+		# Half a second in the new grip is enough.
+		hold_angle(next, fps / 4, fps)
 		assert(star.stick == Vector2.ZERO)
 		hold_angle(grip, 1, fps)
 		assert(star.stick.y < -0.8, "Steering did not resume from the new grip")
@@ -500,6 +554,7 @@ func run() -> void:
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
+	await calibration()
 	momentum()
 	streak_fade()
 	edge_fade()

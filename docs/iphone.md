@@ -8,7 +8,7 @@ With both apps updated, the same light sweeps across the top left on both screen
 
 ## Fly offline
 
-Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone upright or sideways with either edge down. At launch and after each screen rotation, hold it steady for about a second to set the neutral angle. Lower the screen’s right edge to bank right in any orientation.
+Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone upright or sideways with either edge down. At launch and after each screen rotation, hold it steady for about half a second to set the neutral angle. Lower the screen’s right edge to bank right in any orientation.
 
 In portrait, the camera widens to fit the formation. The buttons sit above the status line, and the Mac controls appear below Sound in Settings. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
 
@@ -16,7 +16,7 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 |---|---|
 | Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. |
 | Drag up and hold | Lower the nose and dive at up to twice normal speed. |
-| Drag down and hold | Pull up to trade speed for height. In a steep climb the nose eases level as speed falls to half of cruise. |
+| Drag down and hold | Pull up to trade speed for height. The nose stays up in a held climb, and the plane slows down. |
 | Drag left or right and hold | Roll into a turn. A faster plane turns in a wider arc. |
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
@@ -24,13 +24,13 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
-Small mint wings at the top of the screen bank with the phone and disappear when you return to neutral. Set the phone face up on a nearly flat surface for two seconds and the plane starts to level out. Pick it up and hold it steady for about a second to set the new neutral angle. You can still tap the sky to recenter immediately. Resuming the app also resets the neutral angle. Motion readings stay on the phone.
+Small wings at the top of the screen are amber while tilt waits for a steady angle. When it is set they turn mint and fade. While you steer they stay mint and bank with the phone. Set the phone face up on a nearly flat surface for two seconds and the plane starts to level out. Pick it up and hold it steady for about half a second to set the new neutral angle. You can still tap the sky to recenter immediately. Resuming the app also resets the neutral angle. Motion readings stay on the phone.
 
 You can hold a bank or dive without losing steering. A motionless phone within 5° of flat can look like a phone on a table. For a long dive, keep the phone slightly above that angle or drag up and hold.
 
 Touch takes priority over tilt. Drag farther from your starting point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Use two fingers to move the camera without steering. After you lift the last finger, tilt steering resumes with the current angle as neutral.
 
-**Try a dive and pull-up.** Tilt the top edge away for two seconds, level out for a moment, then pull back. The plane carries speed out of the dive and climbs farther than it could from cruise. Hold a steep climb and the nose gently levels as the wings lose lift. Return to neutral to regain cruising speed.
+**Try a dive and pull-up.** Tilt the top edge away for two seconds, level out for a moment, then pull back. The plane carries speed out of the dive and climbs farther than it could from cruise. Hold a climb and the nose stays up while the plane slows. Return to neutral to regain cruising speed.
 
 Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. A tight bank costs a little speed. When you let go, the plane keeps its new heading and eases back to its usual height. Near high ground the planes rise by themselves to stay clear of it.
 

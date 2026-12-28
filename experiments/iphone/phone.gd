@@ -25,6 +25,8 @@ var gear := Button.new()
 var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
 var tilt := Control.new()
+const AMBER := Color(1.0, 0.74, 0.40)
+var wing_color := StatusBar.MINT
 var portrait := false
 var edge := 0.0
 # Three pairs rise into the sky. The last plane goes between them, as in the web viewer.
@@ -316,10 +318,23 @@ func tap_sky(undo: bool) -> void:
 		view.instruments.on = false
 	else: show_buttons()
 
+# Amber until tilt has a neutral angle, then mint. They fade once it is set, unless tilt already steers.
+func show_tilt() -> void:
+	var c = flight_controls
+	var steering: bool = c.stick != Vector2.ZERO
+	tilt.visible = c.fingers.is_empty() and (steering or c.settling or c.ready > 0.0)
+	if not tilt.visible: return
+	tilt.rotation = c.stick.x * c.TILT_FULL
+	tilt.modulate.a = 1.0 if steering or c.settling else c.ready / c.READY
+	var color: Color = AMBER if c.settling else StatusBar.MINT
+	if color != wing_color:
+		wing_color = color
+		tilt.queue_redraw()
+
 # Seen from behind. Outline the wings so they also read against a cloud.
 func draw_wings() -> void:
 	var wings := PackedVector2Array([Vector2(-47,-7), Vector2(-42,0), Vector2(42,0), Vector2(47,-7)])
-	for ink in [StatusBar.INK, StatusBar.MINT]:
+	for ink in [StatusBar.INK, wing_color]:
 		var width := 11.0 if ink == StatusBar.INK else 6.0
 		tilt.draw_polyline(wings, ink, width, true)
 		tilt.draw_line(Vector2.ZERO, Vector2(0,-17), ink, width, true)
@@ -567,8 +582,7 @@ func _process(dt: float) -> void:
 	var resting: bool = view.idle >= view.LINGER and quiet_time >= view.LINGER and not view.airshow
 	var fps := 30 if resting else 60
 	if Engine.max_fps != fps: Engine.max_fps = fps
-	tilt.visible = flight_controls.fingers.is_empty() and flight_controls.stick != Vector2.ZERO
-	if tilt.visible: tilt.rotation = flight_controls.stick.x * flight_controls.TILT_FULL
+	show_tilt()
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	remote.tick(now)
