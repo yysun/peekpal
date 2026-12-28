@@ -9,6 +9,8 @@
 
 ### Changed
 
+- Claude no longer shows as finished while a helper it started still works. The status says “working with a helper” until the last one has reported and Claude has answered.
+- The status says “waiting for you” while Claude waits for an answer to its question form, and after a turn that left a question open. A turn that ran into a usage limit says “hit its usage limit”. The browser viewer needs an updated relay for the new words. Until then it keeps the old ones.
 - Plane on desktop and iPhone has an atlas look. Country names are cream capitals, and large cities have bold names and ringed dots. Italy’s name sits on the sea beside it, away from the mountains.
 - In Plane on desktop and iPhone, only cities with a name on screen get a dot. Large cities are named first. City names fade in and out and stay clear of country names and planes.
 - Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.

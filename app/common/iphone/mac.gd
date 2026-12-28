@@ -34,7 +34,7 @@ var source: Node
 var relay_info := Callable()
 var sent_relay := ""
 var snapshot := {}
-var questions := {} # Only which planes to mark again after reconnecting.
+var questions := {} # Only which planes to mark again after reconnecting, and whether they wait.
 var running := {} # The turns that a phone has to be told about when it connects: agent, start and last event.
 var worked := "" # The agent that started a turn last.
 var told_by := "" # The turn that said it.
@@ -353,6 +353,8 @@ func sync_turns() -> void:
 		var turn: Dictionary = running[id]
 		if now - turn.touched > QUIET: continue
 		send_event("turn.started",filter.project("turn.started",{"turn":id,"app":turn.app,"total":{"elapsedMs":now - turn.since}},true))
+		# A turn can wait minutes for a helper without another event.
+		for tool in turn.helpers: send_event("tool.started",filter.project("tool.started",{"turn":id,"app":turn.app,"tool":tool,"kind":"agent"},true))
 		if not paired: return
 	if worked != "": send_event("agent.worked",{"app":worked})
 
@@ -362,19 +364,22 @@ func follow(event: String, data: Dictionary) -> void:
 		running.erase(data.turn)
 		return
 	var now := Time.get_ticks_msec()
-	if not running.has(data.turn): running[data.turn] = {"app":data.app,"since":now}
+	if not running.has(data.turn): running[data.turn] = {"app":data.app,"since":now,"helpers":{}}
 	if data.get("total") is Dictionary: running[data.turn].since = now - int(data.total.get("elapsedMs",0))
 	running[data.turn].touched = now
+	if event == "model.replied": running[data.turn].helpers.clear()
+	elif event == "tool.started" and data.get("kind") == "agent": running[data.turn].helpers[data.tool] = true
+	elif event == "tool.finished": running[data.turn].helpers.erase(data.tool)
 	if event == "turn.started": worked = data.app
 
 func sync_questions() -> void:
 	if not mirror or state != "watching" or not socket.get_requested_url().ends_with(Link.QUESTION_PATH): return
 	for id in questions:
-		send_event("question.asked",filter.project("question.asked",{"turn":id,"app":questions[id]},true))
+		send_event("question.asked",filter.project("question.asked",{"turn":id,"app":questions[id].app,"blocks":questions[id].blocks},true))
 		if not paired: return
 
 func forward(event: String, data: Dictionary) -> void:
-	if event == "question.asked": questions[data.turn] = data.app
+	if event == "question.asked": questions[data.turn] = {"app":data.app,"blocks":data.get("blocks",false)}
 	elif event == "question.cleared": questions.erase(data.turn)
 	else: follow(event,data)
 	if not paired or state != "watching" or not current(): return

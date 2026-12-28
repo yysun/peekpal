@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, sessionSeconds } from './store.mjs'
+import { olderActivity } from './schema.mjs'
 import { flight, installTypes, maxUpload, trackPath } from './worker.mjs'
 
 const read = (name) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
@@ -18,7 +19,9 @@ export const defaults = {
   origin: process.env.PEEKPAL_ORIGIN,
 }
 const latest = new Request('https://relay.invalid/api/flight?events=4')
-const withActivity = new Request(latest.url + '&activity=1')
+const withActivity = new Request(latest.url + '&activity=2')
+// What each kind of page understands. Pages from before a change keep their stream until they reload.
+const streams = { '/api/stream': 'legacy', '/api/stream?activity=1': 'older', '/api/stream?activity=2': 'full' }
 const reject = (status) => {
   throw Object.assign(new Error(), { status })
 }
@@ -54,7 +57,8 @@ export async function start(options = {}) {
       .find((entry) => entry.startsWith(cookie + '='))
       ?.slice(cookie.length + 1)
   let origin, authority, page
-  let previous, legacy
+  let previous
+  const sent = {}
   // A phone grant is replaced on every accepted publish. It never grants
   // access to the browser session, the publisher endpoint or a future run.
   let phoneGrant
@@ -62,16 +66,19 @@ export async function start(options = {}) {
     if (client.readyState !== WebSocket.OPEN) return
     if (!db.viewer(client.session)) return client.close(1008)
     if (client.bufferedAmount > 128 * 1024) return client.terminate()
-    client.send(client.activity ? previous : legacy)
+    client.send(sent[client.wants])
   }
   // Re-read after writes so rejected, obsolete and foreign clears never reach viewers.
   async function broadcast() {
     const value = await (await flight(withActivity, db)).text()
     if (value === previous) return
     previous = value
+    sent.full = value
     const old = JSON.parse(value)
+    if (old?.snapshot.activity) old.snapshot.activity = olderActivity(old.snapshot.activity)
+    sent.older = JSON.stringify(old)
     if (old) delete old.snapshot.activity
-    legacy = JSON.stringify(old)
+    sent.legacy = JSON.stringify(old)
     for (const client of ws.clients) send(client)
   }
   async function handle(req, res) {
@@ -172,6 +179,7 @@ export async function start(options = {}) {
     const response = await flight(request, db)
     if (input && response.ok) {
       res.setHeader('X-PeekPal-Activity', '1')
+      res.setHeader('X-PeekPal-Status', '1')
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
       phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest)
@@ -190,7 +198,7 @@ export async function start(options = {}) {
   })
   server.on('upgrade', (req, socket, head) => {
     if (
-      !['/api/stream', '/api/stream?activity=1'].includes(req.url) ||
+      !Object.hasOwn(streams, req.url) ||
       req.headers.host !== authority ||
       req.headers.origin !== origin ||
       !db.viewer(session(req)) ||
@@ -200,7 +208,7 @@ export async function start(options = {}) {
     }
     ws.handleUpgrade(req, socket, head, (client) => {
       client.session = session(req)
-      client.activity = req.url === '/api/stream?activity=1'
+      client.wants = streams[req.url]
       client.alive = true
       client.on('error', () => client.terminate())
       client.on('pong', () => {

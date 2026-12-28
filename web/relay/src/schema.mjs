@@ -108,9 +108,13 @@ function voice(value, hasStory) {
 }
 
 const doing = ['working', 'thinking', 'running a command', 'editing', 'reading', 'searching',
-  'on the web', 'working with a helper', 'using a tool']
+  'on the web', 'working with a helper', 'using a tool', 'waiting for you']
+const endings = ['completed', 'interrupted', 'stopped', 'limited']
+// Pages opened before these words existed reject them. The Mac does the same for older relays.
+const older = { 'waiting for you': 'using a tool', limited: 'stopped' }
+export const olderActivity = (line) => ({ ...line, doing: older[line.doing] ?? line.doing })
 function activityLine(line, crew) {
-  const ended = ['completed', 'interrupted', 'stopped'].includes(line?.doing)
+  const ended = endings.includes(line?.doing)
   const fields = 'app turn doing elapsed' + (ended ? ' tools' : '')
   if (!keys(line, fields) && !keys(line, fields + ' usage')) return false
   if (!pilot([line.turn, line.app]) || !count(line.elapsed)) return false

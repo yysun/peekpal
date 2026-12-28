@@ -59,7 +59,8 @@ export function update(now, previous) {
     activity: s.activity,
     active,
     asking,
-    statusApp: s.activity?.app ?? key,
+    // With no work left, the open question matters more than the last result.
+    statusApp: asking && !active ? key : (s.activity?.app ?? key),
     title: story?.text ?? title,
     story,
     detail,
@@ -94,7 +95,7 @@ export function watch(receive, voice) {
     if (voice?.header() || !push || typeof WebSocket === 'undefined') return poll()
     let current
     try {
-      const url = new URL('/api/stream?activity=1', location.href)
+      const url = new URL('/api/stream?activity=2', location.href)
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = current = new WebSocket(url)
     } catch {
@@ -135,7 +136,7 @@ export function watch(receive, voice) {
     const deadline = setTimeout(() => current.abort(), 3500)
     const cursor = voice?.header()
     try {
-      const response = await fetch(cursor ? '/api/flight?events=5&activity=1' : '/api/flight?events=4&activity=1', {
+      const response = await fetch(cursor ? '/api/flight?events=5&activity=2' : '/api/flight?events=4&activity=2', {
         headers: cursor ? { 'X-PeekPal-Voice': cursor } : {},
         cache: 'no-store',
         signal: current.signal,

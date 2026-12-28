@@ -15,7 +15,7 @@ const install = Object.fromEntries(
 const music = Array.from({ length: 12 }, (_, i) => readFileSync('public/music/' + i + '.mp3').toString('base64'))
 const schema = readFileSync('src/schema.mjs', 'utf8')
 const worker = readFileSync('src/worker.mjs', 'utf8').replace(
-  "import { lifetime, packet } from './schema.mjs'",
+  /^import \{[^}]*\} from '\.\/schema\.mjs'$/m,
   () => schema,
 )
 mkdirSync('dist/server', { recursive: true })

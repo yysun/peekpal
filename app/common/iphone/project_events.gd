@@ -52,6 +52,7 @@ func project(event: String, data: Dictionary, mirror := false, words := false, l
 	var out := {"app":app,"turn":turn.handle}
 	if event.begins_with("question."):
 		turn.asking = event == "question.asked"
+		if turn.asking and data.get("blocks") == true: out.blocks = true
 		if not turn.asking and turn.get("finished",false): turns.erase(id)
 		return out
 	if preview: out.text = data.text.left(160)
@@ -73,6 +74,7 @@ func project(event: String, data: Dictionary, mirror := false, words := false, l
 	if event == "turn.finished":
 		var outcome = data.get("outcome")
 		out.outcome = outcome if outcome in ["completed","interrupted"] else "stopped"
+		if out.outcome == "stopped" and data.get("reason") == "limit": out.reason = "limit" # Older phones ignore it.
 		if turn.get("asking",false): turn.finished = true
 		else: turns.erase(id)
 	if event in ["model.replied","turn.finished"] or data.get("total") is Dictionary:

@@ -135,15 +135,29 @@ test(
     assert.equal((await get(mobile)).status, 401)
     const restored = connect()
     assert.deepEqual(await next(restored), sample)
+    // Pages opened before new status words keep a feed they accept.
+    const feeds = ['', '?activity=1', '?activity=2'].map(
+      (query) => new WebSocket(server.origin.replace('http:', 'ws:') + '/api/stream' + query, { origin: server.origin, headers: { cookie } }),
+    )
+    await Promise.all(feeds.map(next))
+    const limited = structuredClone(sample)
+    limited.seq = 2
+    limited.snapshot.activity = { app: 'claude', turn: 1, doing: 'limited', elapsed: 1, tools: 1 }
+    const words = Promise.all([...feeds.map(next), next(restored)])
+    const accepted = await post(limited)
+    assert.equal(accepted.status, 200)
+    assert.equal(accepted.headers.get('x-peekpal-status'), '1')
+    assert.deepEqual((await words).map((row) => row.snapshot.activity?.doing), [undefined, 'stopped', 'limited', undefined])
+    for (const ws of feeds) ws.close()
     const removed = next(restored)
-    await post({ ...sample, seq: 2, snapshot: null })
+    await post({ ...sample, seq: 3, snapshot: null })
     assert.equal(await removed, null)
     const fresh = next(restored)
-    await post({ ...sample, seq: 3 }, grant)
+    await post({ ...sample, seq: 4 }, grant)
     assert.equal((await get(mobile)).status, 200)
-    await post({ ...sample, seq: 4 })
+    await post({ ...sample, seq: 5 })
     assert.equal((await get(mobile)).status, 401)
-    assert.equal((await fresh).seq, 3)
+    assert.equal((await fresh).seq, 4)
     const expired = next(restored)
     sql.prepare('UPDATE flight SET received=?').run(Date.now() - lifetime)
     assert.equal(await expired, null)

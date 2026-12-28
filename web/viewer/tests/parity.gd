@@ -73,6 +73,22 @@ func run():
 		sites.receive("turn.finished",task)
 		var end = sites.snapshot().activity
 		assert(end.doing == "completed" and end.tools == 2 and end.usage == line.usage)
+		# Older relays reject the new words, so each waits for the header.
+		for status in [[], ["X-PeekPal-Status: 1"]]:
+			sites.completed(HTTPRequest.RESULT_SUCCESS,200,["X-PeekPal-Activity: 1"] + status,"null".to_utf8_buffer())
+			host.view.act.receive("turn.started",task)
+			sites.receive("turn.started",task)
+			host.view.act.receive("question.asked",task.merged({"blocks":true}))
+			host.view.act._process(0.01)
+			host.view.act._process(2.1)
+			host.view.act._process(0.01)
+			assert(sites.snapshot().activity.doing == ("using a tool" if status.is_empty() else "waiting for you"))
+			host.view.act.receive("question.cleared",task)
+			var limit = task.merged({"outcome":"stopped","reason":"limit"},true)
+			host.view.act.receive("turn.finished",limit)
+			sites.receive("turn.finished",limit)
+			assert(sites.recent.back()[3] == "stopped" and sites.recent.back()[4] == "spin")
+			assert(sites.snapshot().activity.doing == ("stopped" if status.is_empty() else "limited"))
 		host.view.act.clock += 91
 		assert(not sites.snapshot().has("activity"))
 	# Multiple tasks from one app need the same anonymous speaker on each side.

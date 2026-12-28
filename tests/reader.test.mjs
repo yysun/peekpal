@@ -427,7 +427,8 @@ test('work leaves questions open and form replies clear only matching items', as
   const result = id => claudeRow('user', [{ type: 'tool_result', tool_use_id: id, content: 'Private answer' }])
   const r = reader(t, home, '--replay=1')
   const pending = app => r.until((n, d) => n === 'question.asked' && d.app === app, app + ' question')
-  const codex = await pending('codex'), claude = await pending('claude')
+  const codex = await pending('codex'), { blocks, ...claude } = await pending('claude')
+  assert.equal(blocks, true) // Claude waits for its form. Codex works on beside it.
   const rows = await r.until(n => n === 'replay', 'replay')
   assert.equal(rows.filter(x => x.event === 'question.asked').length, 2)
   assert.deepEqual(Object.keys(codex).sort(), ['app', 'session', 'turn'])
@@ -499,4 +500,114 @@ test('cancelled prompts stay in replay and a live cancellation releases the mark
   const request = await r.until(n => n === 'question.asked', 'request')
   c.append(event('turn_aborted', { turn_id: 'next' }))
   assert.deepEqual(await r.until(n => n === 'question.cleared', 'cancel'), request)
+})
+
+// Rows as Claude Code writes them for a helper in the background.
+function helped(home) {
+  const { claudeRow, claudeSays } = home, stamp = () => new Date().toISOString()
+  const note = (id, status) => `<task-notification>\n<task-id>${id}</task-id>\n<tool-use-id>t</tool-use-id>\n<status>${status}</status>\n<summary>private summary</summary>\n<result>private report</result>\n</task-notification>`
+  const result = (id, toolUseResult) => claudeRow('user', [{ type: 'tool_result', tool_use_id: id, content: 'private launch' }], { toolUseResult })
+  const call = (id, name) => claudeRow('assistant', [{ type: 'tool_use', id, name, input: { prompt: 'private task' } }], {}, { id: 'm-' + id, stop_reason: 'tool_use' })
+  let n = 0
+  return {
+    chat: body => home.claudeChat(body, home.project.replace(/[^a-zA-Z0-9]/g, '-')),
+    launch: (id, agentId = 'agent-' + id) => call(id, 'Agent') + result(id, { status: 'async_launched', agentId, isAsync: true }),
+    resume: (id, agentId) => call(id, 'SendMessage') + result(id, { success: true, resumedAgentId: agentId }),
+    report: (id, status = 'completed', operation = 'enqueue') => JSON.stringify({ type: 'queue-operation', operation, timestamp: stamp(), content: note(id, status) }) + '\n',
+    wake: (id, status = 'completed') => claudeRow('user', note(id, status), { origin: { kind: 'task-notification' } }),
+    pickup: (id, status = 'completed') => JSON.stringify({ type: 'attachment', uuid: 'p' + ++n, timestamp: stamp(), isSidechain: false,
+      attachment: { type: 'queued_command', prompt: note(id, status), commandMode: 'task-notification' } }) + '\n',
+    says: text => claudeSays(text, 'end_turn').replace('"message":{', `"message":{"id":"r${++n}","model":"claude-opus-5-6","usage":{"input_tokens":1,"output_tokens":1},`),
+  }
+}
+const ends = r => r.seen().filter(([name]) => name === 'turn.finished').map(([, d]) => d)
+const says = text => (name, d) => name === 'headline' && d === text
+
+test('a turn waits for its helpers and ends once', async t => {
+  const home = storyHome(t), { claudeUser } = home, h = helped(home)
+  const c = h.chat(claudeUser('start') + h.launch('a') + h.launch('b') + h.says('Both are on it.'))
+  const r = reader(t, home) // It opens while Claude rests.
+  await r.until((name, d) => name === 'tool.started' && d.kind === 'agent', 'helper at launch')
+  c.append(h.report('agent-a') + h.report('agent-a', 'completed', 'remove') + h.wake('agent-a') + h.says('One is back.'))
+  await r.until(says('One is back.'), 'first report')
+  await wait(800)
+  assert.equal(ends(r).length, 0)
+  assert.equal(r.names().at(-1), 'tool.started agent') // The other one is told again.
+  // This report comes just before an answer. Reading something else is not reading it.
+  c.append(h.report('agent-b', 'failed') + h.pickup('shell') + h.says('Nearly there.'))
+  await r.until(says('Nearly there.'), 'answer before the report is read')
+  await wait(800)
+  assert.equal(ends(r).length, 0)
+  c.append(h.pickup('agent-b') + h.says('All done.'))
+  const end = await r.until(name => name === 'turn.finished', 'end')
+  assert.equal(end.outcome, 'completed')
+  assert.equal(end.total.tools.finished, 2)
+  assert.deepEqual(r.names().filter(name => name.startsWith('tool.finished')), ['tool.finished agent', 'tool.finished agent failed'])
+  await wait(800)
+  assert.equal(r.names().filter(name => name === 'turn.started').length, 1)
+  assert.equal(ends(r).length, 1)
+  assert.doesNotMatch(r.out(), /private|agent-[ab]|SCRIPT ERROR/)
+})
+
+test('a resumed helper holds the turn again, and a stopped one lets it go', async t => {
+  const home = storyHome(t), { claudeUser } = home, h = helped(home)
+  const c = h.chat(claudeUser('start'))
+  const r = reader(t, home)
+  await r.until(name => name === 'turn.started', 'turn')
+  c.append(h.launch('a') + h.says('Waiting.') + h.report('agent-a') + h.wake('agent-a') + h.resume('s', 'agent-a') + h.says('Again.'))
+  await r.until(says('Again.'), 'second wait')
+  await wait(800)
+  assert.equal(ends(r).length, 0)
+  assert.equal(r.names().at(-1), 'tool.started agent')
+  c.append(h.report('agent-a', 'stopped'))
+  assert.equal((await r.until(name => name === 'turn.finished', 'end')).outcome, 'interrupted')
+})
+
+test('a new message ends the turn, and its helper holds the next one', async t => {
+  const home = storyHome(t), { claudeUser, claudeRow } = home, h = helped(home)
+  const c = h.chat(claudeUser('start'))
+  const r = reader(t, home)
+  await r.until(name => name === 'turn.started', 'turn')
+  c.append(h.launch('a') + h.says('Waiting.') + claudeUser('something else') + h.says('Answered.'))
+  await r.until(says('Answered.'), 'answer')
+  await wait(800)
+  assert.deepEqual(ends(r).map(d => d.outcome), ['unknown'])
+  assert.equal(r.names().at(-1), 'tool.started agent')
+  c.append(claudeRow('user', [{ type: 'text', text: '[Request interrupted by user]' }]))
+  await r.until((name, d) => name === 'turn.finished' && d.outcome === 'interrupted', 'interruption')
+  const before = r.names().length
+  c.append(h.report('agent-a')) // Nothing is open, so nothing opens.
+  await wait(1000)
+  assert.equal(r.names().length, before)
+  c.append(h.wake('agent-a') + h.says('Read it.'))
+  await r.until((name, d) => name === 'turn.finished' && d.outcome === 'completed', 'answer to the late report')
+})
+
+test('a helper that never reported is forgotten after a quiet time', async t => {
+  const home = storyHome(t), { claudeUser } = home, h = helped(home)
+  const c = h.chat(ago(20, claudeUser('start') + h.launch('a') + h.says('Waiting.')))
+  const r = reader(t, home)
+  await r.until(status('watching', 1), 'chat')
+  c.append(claudeUser('back again') + h.says('Hello.'))
+  assert.equal((await r.until(name => name === 'turn.finished', 'end')).outcome, 'completed')
+})
+
+test('a usage limit is named, another error is not, and neither is quoted', async t => {
+  const home = storyHome(t), { claudeUser, claudeRow } = home, h = helped(home)
+  const failed = error => claudeRow('assistant', [{ type: 'text', text: 'private notice' }], { isApiErrorMessage: true, error },
+    { id: error, model: '<synthetic>', stop_reason: 'stop_sequence' })
+  const c = h.chat(claudeUser('start'))
+  const r = reader(t, home)
+  await r.until(name => name === 'turn.started', 'turn')
+  c.append(h.launch('a') + failed('rate_limit'))
+  const end = await r.until(name => name === 'turn.finished', 'limit')
+  assert.deepEqual([end.outcome, end.reason], ['stopped', 'limit'])
+  const before = r.names().length
+  c.append(h.report('agent-a', 'failed'))
+  await wait(1000)
+  assert.equal(r.names().length, before)
+  c.append(claudeUser('again') + failed('server_error'))
+  await r.until((name, d) => name === 'turn.finished' && !d.reason, 'other error')
+  assert.equal(ends(r).at(-1).outcome, 'stopped')
+  assert.doesNotMatch(r.out(), /private|SCRIPT ERROR/)
 })

@@ -45,6 +45,7 @@ var phone_id := ""
 var writer := ""
 var protected_site := false
 var supports_activity := false
+var supports_status := false # Whether the relay knows the words of 28 December 2026.
 var finished := {}
 
 func origin() -> String:
@@ -186,6 +187,7 @@ func receive(event: String, data: Dictionary) -> void:
 			events.ends += 1
 			finished = {"app":d.app,"turn":int(d.turn),"doing":d.outcome,
 				"elapsed":int(d.total.elapsedMs / 1000.0),"tools":d.total.tools.finished}
+			if d.get("reason") == "limit": finished.doing = "limited"
 			if d.total.has("tokens"): finished.usage = host.view.act.usage(d.total)
 		"question.asked": events.asks += 1
 		"question.cleared": events.clears += 1
@@ -214,6 +216,9 @@ func crew() -> Array:
 		if not filter.turns.has(id): filter.project("turn.started",{"app":app,"turn":id})
 		roster.append([int(filter.turns[id].handle),app,asking])
 	return roster
+
+# An older relay rejects a word it does not know. These are what it was sent before.
+const OLDER := {"waiting for you":"using a tool", "limited":"stopped"}
 
 # Follow the same held turn as the desktop, independently of the last narrator.
 # Only the temporary flight number, fixed vocabulary and meter values leave here.
@@ -246,7 +251,11 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 		"flight":{"cursor":cursor,"crew":crew() if ready else [],"recent":recent if ready else []}}
 	if supports_activity and ready and not host.replay.playing:
 		var line := activity(sample.flight.crew)
-		if not line.is_empty(): sample.activity = line
+		if not line.is_empty():
+			sample.activity = line
+			if not supports_status and OLDER.has(line.doing):
+				sample.activity = line.duplicate()
+				sample.activity.doing = OLDER[line.doing]
 	# The Mac keeps the phone's display snapshot even without a paired device.
 	# It already excludes typed messages, replays, evidence and topic details.
 	if ready and host.iphone != null:
@@ -364,10 +373,12 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and (reply == "null" or reply.is_valid_int()):
 		protected_site = false
 		supports_activity = false
+		supports_status = false
 		for header in _headers:
 			var field: String = header.to_lower().strip_edges()
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
+			if field == "x-peekpal-status: 1": supports_status = true
 		if sent_voice:
 			voice_retry_at = 0
 			voice.until = Time.get_ticks_msec() + clampi(reply.to_int(),0,12000) if reply != "null" else 0

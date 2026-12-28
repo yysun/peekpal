@@ -23,6 +23,7 @@ var echoes := {}
 var running := {} # Tools at work. Codex only records them once they finish.
 var questions := {} # Request id -> unanswered item indices. Neither ids nor words leave the reader.
 var asked_at := 0.0
+var blocks := false # Whether this agent waits for its form, or works on beside it.
 var labels := {} # What each of them does, in a few words.
 var steps := [] # The plan: {"text", "state"} with waiting, current or done.
 var commands := 0
@@ -62,6 +63,7 @@ func total() -> Dictionary:
 func question_event(open: bool) -> Dictionary:
 	var row := event("question.asked" if open else "question.cleared")
 	row.data.turn = str(number) + "-" + flown
+	if open and blocks: row.data.blocks = true
 	return row
 
 func ask(id: String, count: int, out: Array) -> void:
@@ -99,10 +101,13 @@ func begin(id: String, out: Array, new_story := true) -> void:
 	if not questions.is_empty(): out.append(question_event(true))
 	if not steps.is_empty(): plan(steps, out)
 
-func finish(out: Array, outcome: String) -> void:
+# The reason names a known cause of a stop, never the words of the log.
+func finish(out: Array, outcome: String, reason := "") -> void:
 	if turn != "":
 		chat.state = {"completed":"ended","interrupted":"interrupted"}.get(outcome,chat.state)
-		out.append(event("turn.finished", {"outcome":outcome, "total":total()}))
+		var ending := event("turn.finished", {"outcome":outcome, "total":total()})
+		if reason != "": ending.data.reason = reason
+		out.append(ending)
 		if outcome != "completed": clear_questions(out)
 	turn = ""
 	dormant = false

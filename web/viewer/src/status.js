@@ -6,13 +6,14 @@ function span(s) {
   return minutes ? minutes + 'm ' + pad(s % 60) + 's' : s + 's'
 }
 
-const endings = { completed: 'finished', interrupted: 'was interrupted', stopped: 'stopped early' }
+const endings = { completed: 'finished', interrupted: 'was interrupted', stopped: 'stopped early', limited: 'hit its usage limit' }
 
 export function statusText(event, seconds = 0) {
   const { activity: a, active, asking, statusApp } = event
   if (event.badge !== 'LIVE' && event.badge !== 'DEMO') return ['PeekPal', event.detail]
   const name = statusApp === 'claude' ? 'Claude' : 'Codex'
   if (!a && !event.busy) return ['Mac', event.detail]
+  if (asking && !active) return [name + ' is waiting for you', 'Question waiting']
   const action = a?.doing ?? (statusApp === 'claude' ? 'thinking' : 'working')
   const ending = endings[action]
   const label = name + (ending ? ' ' + ending : ' is ' + action)
@@ -20,7 +21,7 @@ export function statusText(event, seconds = 0) {
   if (a) parts.push(span(a.elapsed + (ending ? 0 : seconds)))
   if (ending) parts.push(a.tools + (a.tools === 1 ? ' tool' : ' tools'))
   else if (active > 1) parts.push('+' + (active - 1) + ' more')
-  if (asking) parts.push('Question waiting')
+  if (asking && action !== 'waiting for you') parts.push('Question waiting')
   if (a?.usage) {
     const { tokens, thinking, costUsd } = a.usage
     parts.push(short(tokens) + ' tokens')

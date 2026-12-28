@@ -7,6 +7,7 @@ const RIVER := 132.0 # From the lower edge.
 const APP := {"claude": Color(1.0, 0.62, 0.42), "codex": Color(0.45, 0.72, 1.0)}
 const NOW := {"command": "running a command", "edit": "editing", "read": "reading", "search": "searching", "web": "on the web", "agent": "working with a helper", "tool": "using a tool"}
 const PAST := {"command": "command", "edit": "edit", "read": "read", "search": "search", "web": "web", "agent": "helper", "tool": "tool"}
+const WAITING := "waiting for you" # Also in the web relay's schema.
 const HOLD := 2.0 # Quick tools take turns in milliseconds. Each word on the top line stays long enough to read.
 const PLAIN := Color(0.62, 0.70, 0.82)
 const FAILED := Color(1.0, 0.36, 0.38)
@@ -87,7 +88,7 @@ func river() -> float: return get_viewport().get_visible_rect().size.y - RIVER
 static func stay(text: String) -> float: return 2.8 if text == GO else 5.0 if text.length() < 50 else 8.0
 
 func begin(d: Dictionary, elapsed: float) -> Dictionary:
-	turns[d.turn] = {"app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new()}
+	turns[d.turn] = {"id": d.turn, "app": d.app, "since": clock - elapsed, "running": {}, "total": d.get("total", {}), "touched": clock, "tool": ToolLabel.new()}
 	return turns[d.turn]
 
 # A setting changed. Take away what should no longer show.
@@ -149,6 +150,7 @@ func receive(event: String, d: Dictionary) -> void:
 			turns.erase(d.turn)
 			var n := int(d.total.tools.finished)
 			var ending: String = {"completed": "finished", "interrupted": "was interrupted", "stopped": "stopped early"}.get(d.outcome, "moved on")
+			if d.get("reason") == "limit": ending = "hit its usage limit"
 			rest = "%s %s  ·  %s  ·  %d tool%s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0), n, "" if n == 1 else "s"]
 			rest_until = clock + 90.0
 			if endings: flow_in("%s %s  %s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0)], APP.get(d.app, PLAIN), false)
@@ -217,10 +219,13 @@ func _process(d: float) -> void:
 	var holding: bool = clock < held_until and live.any(func(t): return is_same(t, held))
 	if holding: current = held
 	var line := rest if clock < rest_until else ""
+	# Work is over, but not for you. An open question outlasts the result.
+	if current == null and not questions.is_empty(): line = "%s is %s" % [questions.values()[-1].app.capitalize(), WAITING]
 	var subject := line
 	if current != null:
 		# Tools sent together are logged as started at once, but mostly run in turn. The oldest is at work.
 		var word_now: String = NOW.get(current.running.values()[0], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
+		if questions.get(current.id, {}).get("blocks", false): word_now = WAITING
 		if holding: word_now = held_doing
 		elif not is_same(current, held) or word_now != held_doing: held = current; held_doing = word_now; held_until = clock + HOLD
 		subject = current.app

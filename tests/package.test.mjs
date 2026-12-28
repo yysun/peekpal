@@ -46,6 +46,7 @@ test('every view opens, and the plane flies its stunts under a steady camera', {
   assert.match(run('--script', join(import.meta.dirname, 'crosswind_test.gd'), '--', '--project=' + project), /Crosswind passed/)
   assert.match(run('--script', join(import.meta.dirname, 'clouds_test.gd'), '--', '--project=' + project), /Clouds passed/)
   assert.match(run('--script', join(import.meta.dirname, 'plane_questions_test.gd'), '--', '--project=' + project), /Plane questions passed/)
+  assert.match(run('--script', join(import.meta.dirname, 'status_test.gd'), '--', '--project=' + project), /Status line passed/)
 })
 
 test('npx installs only the app and runs its launcher from the project folder', { skip: process.platform === 'win32' }, t => {

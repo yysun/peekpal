@@ -10,18 +10,24 @@ static var command := RegEx.create_from_string(r"^\s*<(?:command-message|command
 var project := ""
 var in_project := false
 var last_reply = null
+# Helpers work on after Claude ends its reply, and they outlive a turn. The turn stays open until all have reported
+# and Claude has answered. Then it ends once.
+var helpers := {} # Agent id -> {"tool", "label"}.
+var unread := {} # Those that reported, until Claude picks the report up.
+var resting := false # Claude ended its reply, and the turn waits for a helper.
 var shown := {} # Messages shown when they were sent, until Claude picks them up.
 
 func _init(label: int, workspace: String, start: int, end: int) -> void:
 	super(label, [], start, end)
 	app = "claude"
+	blocks = true
 	project = workspace
 	skipping = start > 0 # It starts in the middle of a row.
 	chat.earlier = skipping
 
 func accept(row: Dictionary, out: Array) -> void:
 	if row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
-	elif queued(row) or (turn != "" and (waiting(row) or side_reply(row) != "")): record(row, out)
+	elif queued(row) or reported(row) != "" or picked_up(row) or (turn != "" and (waiting(row) or side_reply(row) != "")): record(row, out)
 
 func unreadable() -> void: pass # Screenshots make rows too long to hold. They are no loss to a story.
 
@@ -32,7 +38,55 @@ func queued(row: Dictionary) -> bool:
 
 # The same message the moment it is sent. Claude can take minutes to pick it up. Only what a person typed has no tag.
 func waiting(row: Dictionary) -> bool:
-	return row.get("type") == "queue-operation" and not row.get("isSidechain") and by_person(row) and row.get("operation") == "enqueue" and row.get("content") is String and not row.content.begins_with("<")
+	return not resting and row.get("type") == "queue-operation" and not row.get("isSidechain") and by_person(row) and row.get("operation") == "enqueue" and row.get("content") is String and not row.content.begins_with("<")
+
+# A helper reports at the head of a note to Claude. The note is not documented. It is logged when it is sent, and once
+# more when Claude picks it up. Its words stay out.
+static var note := RegEx.create_from_string(r"^\s*<task-notification>\s*<task-id>([^<]+)</task-id>")
+static var note_status := RegEx.create_from_string(r"<status>([a-z]+)</status>")
+func reported(row: Dictionary) -> String:
+	if helpers.is_empty() or row.get("type") != "queue-operation" or row.get("operation") != "enqueue" or not row.get("content") is String: return ""
+	var found := note.search(row.content)
+	return found.get_string(1) if found != null and helpers.has(found.get_string(1)) else ""
+
+func picked_up(row: Dictionary) -> bool:
+	var a = row.get("attachment")
+	return not unread.is_empty() and row.get("type") == "attachment" and not row.get("isSidechain") and a is Dictionary and a.get("type") == "queued_command" and a.get("commandMode") == "task-notification"
+
+func read_report(content) -> void:
+	var found := note.search(texts(content))
+	if found != null: unread.erase(found.get_string(1))
+
+# The tool that started a helper stays at work until the helper reports.
+func launched(result, id: String) -> bool:
+	if not result is Dictionary: return false
+	if result.get("status") == "async_launched" and result.get("agentId") is String:
+		helpers[result.agentId] = {"tool":id, "label":labels.get(id, "")}
+		return true
+	if result.get("resumedAgentId") is String: helpers[result.resumedAgentId] = {"tool":"again:" + id, "label":""}
+	return false
+
+func report(id: String, content: String, out: Array) -> void:
+	var helper: Dictionary = helpers[id]
+	var found := note_status.search(content)
+	var status := found.get_string(1) if found != null else ""
+	helpers.erase(id)
+	if status != "stopped": unread[id] = true # Claude does not answer a stopped one.
+	if turn == "": return
+	running.erase(helper.tool)
+	labels[helper.tool] = helper.label
+	tool(helper.tool, "agent", status != "failed", out)
+	if resting and helpers.is_empty() and unread.is_empty(): finish(out, "interrupted")
+
+# Claude ended its reply. A reply takes running tools off the screen, so the helpers are told again.
+func rest(out: Array) -> void:
+	resting = true
+	for helper in helpers.values():
+		if not running.has(helper.tool): work(helper.tool, "agent", helper.label, out)
+
+func finish(out: Array, outcome: String, reason := "") -> void:
+	super(out, outcome, reason)
+	resting = false
 
 # Claude can answer such a message at once, beside its work. The log has that reply only as a quote in a note to Claude,
 # from its next step on. The note is not documented. Any other wording stays out.
@@ -101,7 +155,11 @@ func sent(row: Dictionary, out: Array) -> void:
 func reply_turn(id) -> String: return id if id is String and id != "" else "at:" + str(at)
 
 func consume(row: Dictionary, out: Array) -> void:
-	if row.type == "queue-operation": return sent(row, out) # A story waits until Claude has it.
+	if row.type == "queue-operation":
+		var id := reported(row)
+		if id != "": return report(id, row.content, out)
+		return sent(row, out) # A story waits until Claude has it.
+	if picked_up(row): return read_report(row.attachment.get("prompt"))
 	translate(row, out)
 	if in_project: chat.touch()
 
@@ -130,7 +188,11 @@ func translate(row: Dictionary, out: Array) -> void:
 
 func from_user(row: Dictionary, content, out: Array) -> void:
 	var prompt := typed(row)
+	if row.get("origin") is Dictionary and row.origin.get("kind") == "task-notification": read_report(content)
 	if prompt.has("text"):
+		if last_event > 0 and at - last_event >= QUIET: # A helper that never reported must not hold every later turn.
+			helpers.clear()
+			unread.clear()
 		finish(out, "unknown")
 		shown.erase(prompt.text.sha256_text())
 		place(row)
@@ -150,6 +212,7 @@ func from_user(row: Dictionary, content, out: Array) -> void:
 			exclude(part.get("content"))
 			var id = part.get("tool_use_id")
 			if id is String: answer(id, out)
+			if id is String and launched(row.get("toolUseResult"), id): continue
 			if not running.has(id): continue
 			var kind: String = running[id]
 			running.erase(id)
@@ -217,6 +280,7 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 		# One reply spans several rows. Only a new reply means Claude woke up again.
 		if id == last_reply: return
 		begin(reply_turn(id), out, false)
+	resting = false
 	last_reply = id
 	if id is String and not seen.has("reply:" + id) and message.get("usage") is Dictionary and message.get("model") != "<synthetic>":
 		seen["reply:" + id] = true
@@ -242,7 +306,9 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 			if part.get("name") == "AskUserQuestion": ask(part.id, 1, out)
 	# An answer often starts with a thinking row that already says end_turn. Its words come in the next row.
 	if stop == "end_turn" and not parts.any(func(part): return part is Dictionary and part.get("type") == "text"): return
-	if stop is String and stop not in ["tool_use","pause_turn"]: finish(out, "completed" if stop == "end_turn" else "stopped")
+	if stop == "end_turn" and not (helpers.is_empty() and unread.is_empty()): return rest(out)
+	var limit: bool = row.get("isApiErrorMessage") == true and row.get("error") == "rate_limit"
+	if stop is String and stop not in ["tool_use","pause_turn"]: finish(out, "completed" if stop == "end_turn" else "stopped", "limit" if limit and stop != "end_turn" else "")
 
 func starts_turn(row: Dictionary) -> bool:
 	return row.get("type") == "user" and not row.get("isSidechain") and row.get("message") is Dictionary and row.get("cwd") is String and in_workspace(row.cwd) and typed(row).has("text")

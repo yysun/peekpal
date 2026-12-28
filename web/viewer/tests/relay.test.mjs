@@ -246,7 +246,7 @@ test('web viewer connects on open, retries a dropped request and resumes when vi
   watch((event) => events.push(event))
   await wait(0)
   assert.equal(events.at(-1).badge, 'OFFLINE')
-  assert.equal(calls[0].path, '/api/flight?events=4&activity=1')
+  assert.equal(calls[0].path, '/api/flight?events=4&activity=2')
   assert.equal(calls[0].options.redirect, 'manual')
   await retry()
   assert.equal(events.at(-1).badge, 'LIVE')
@@ -739,7 +739,7 @@ test('opting in moves from push to a private cursor and restores push on mute', 
   changed()
   await wait(0)
   assert.equal(sockets[0].closed, true)
-  assert.deepEqual(requests, [['/api/flight?events=5&activity=1', { 'X-PeekPal-Voice': '9.2' }]])
+  assert.deepEqual(requests, [['/api/flight?events=5&activity=2', { 'X-PeekPal-Voice': '9.2' }]])
   assert.deepEqual(played, [[1, '9.2']])
   assert.equal(seen.length, 1)
   listen = false
@@ -779,4 +779,35 @@ test('activity follows the held turn, independently of the narrator, for opted-i
   assert.deepEqual(statusText(update(data), 5), ['Claude finished','1h 02m · 1 tool · 1.0M tokens · cost unavailable'])
   s.activity.usage.costUsd = 0.001
   assert.match(statusText(update(data))[1], /< \$0\.01$/)
+})
+
+test('new words reach new pages, and pages opened earlier get the old ones', async (t) => {
+  const db = database(t)
+  const { statusText } = await import('../src/status.js')
+  const data = message()
+  const s = data.snapshot
+  s.flight = { cursor: 0, crew: [[2, 'claude', true]], recent: [] }
+  s.codex.active = 0
+  s.claude.active = s.claude.questions = 1
+  const words = async (wants) => {
+    const got = await (await flight(new Request(url + '?events=4&activity=' + wants), db)).json()
+    assert.ok(valid(got.snapshot))
+    return got.snapshot.activity.doing
+  }
+  s.activity = { app: 'claude', turn: 2, doing: 'waiting for you', elapsed: 5 }
+  const response = await flight(write(data), db)
+  assert.equal(response.headers.get('X-PeekPal-Status'), '1')
+  assert.deepEqual([await words(1), await words(2)], ['using a tool', 'waiting for you'])
+  assert.deepEqual(statusText(update(data), 1), ['Claude is waiting for you', '6s'])
+  s.activity = { app: 'claude', turn: 2, doing: 'limited', elapsed: 5, tools: 1 }
+  s.claude.active = s.claude.questions = 0
+  s.flight.crew = []
+  data.seq++
+  assert.equal((await flight(write(data), db)).status, 200)
+  assert.deepEqual([await words(1), await words(2)], ['stopped', 'limited'])
+  assert.deepEqual(statusText(update(data)), ['Claude hit its usage limit', '5s · 1 tool'])
+  // Codex ended its turn with a question. The question matters more than another chat's result.
+  s.flight.crew = [[3, 'codex', true]]
+  s.codex.questions = 1
+  assert.deepEqual(statusText(update(data)), ['Codex is waiting for you', 'Question waiting'])
 })

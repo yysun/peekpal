@@ -1,5 +1,5 @@
 // The Sites gateway authenticates live viewers. Share the fixed install paths with Node.
-import { lifetime, packet } from './schema.mjs'
+import { lifetime, olderActivity, packet } from './schema.mjs'
 
 // Ordinary snapshots remain capped at 64 KiB. Only a validated five-chunk
 // voice window can use the extra room (24 kHz, mono 16-bit, base64).
@@ -32,7 +32,9 @@ export async function flight(request, db, now = Date.now()) {
     // Older tabs validate exact field names. Keep their feed working until reload.
     const params = new URL(request.url).searchParams
     const version = params.get('events')
-    if (!['4', '5'].includes(version) || params.get('activity') !== '1') delete snapshot.activity
+    const wants = params.get('activity')
+    if (!['4', '5'].includes(version) || !['1', '2'].includes(wants)) delete snapshot.activity
+    else if (wants === '1' && snapshot.activity) snapshot.activity = olderActivity(snapshot.activity)
     // A signed-in, foreground player opts in with a custom header. Only
     // the server sets the short expiry. It cannot extend the Mac's heartbeat.
     if (version === '5') {
@@ -111,6 +113,7 @@ export async function flight(request, db, now = Date.now()) {
   if (!result) return reply(409)
   const response = reply(200, result.until_ms ? result.until_ms - now : null)
   response.headers.set('X-PeekPal-Activity', '1')
+  response.headers.set('X-PeekPal-Status', '1')
   return response
 }
 
@@ -123,7 +126,8 @@ function stream(request, db) {
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reply(426)
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
-  const read = new Request(url.origin + '/api/flight?events=4' + (url.searchParams.get('activity') === '1' ? '&activity=1' : ''))
+  const wants = url.searchParams.get('activity')
+  const read = new Request(url.origin + '/api/flight?events=4' + (['1', '2'].includes(wants) ? '&activity=' + wants : ''))
   let timer,
     last,
     reads = 0
