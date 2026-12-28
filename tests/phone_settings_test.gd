@@ -236,6 +236,29 @@ func streak_fade() -> void:
 	star.stunt = stunt
 	controls.cancel()
 
+# The screen streaks start with a dive and ease out after it, even in a sharp pull-up.
+func edge_fade() -> void:
+	var wind = phone.view.wind
+	var star = phone.view.star
+	var nose: float = star.nose
+	var stunt: String = star.stunt
+	star.stunt = ""
+	for fps in [30, 60]:
+		wind.edge_dive = 0.0
+		star.nose = -0.15
+		wind.update_wind(star, false, 1.0, 1.0, 1.0 / fps)
+		assert(wind.edge_speed == 1.0) # No delay going in.
+		star.nose = 0.15
+		var frames_left := 0
+		while wind.edge_speed > 0.0:
+			var last: float = wind.edge_speed
+			wind.update_wind(star, false, 1.0, 1.0, 1.0 / fps)
+			assert(wind.edge_speed < last and last - wind.edge_speed < 2.6 / fps, "Screen streaks stopped at once")
+			frames_left += 1
+		assert(absf(frames_left / float(fps) - wind.EDGE_FADE) < 0.05)
+	star.nose = nose
+	star.stunt = stunt
+
 func put_down_and_pick_up() -> void:
 	var controls = phone.flight_controls
 	var star = phone.view.star
@@ -479,6 +502,7 @@ func run() -> void:
 	await tilt_flight()
 	momentum()
 	streak_fade()
+	edge_fade()
 	await put_down_and_pick_up()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")
