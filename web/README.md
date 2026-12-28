@@ -69,6 +69,8 @@ If automatic setup is unavailable, use **Advanced**, enter your Site’s HTTPS o
 
 The visible Mac viewer sends updates directly over HTTPS. Leave it running in the authorized workspace. Any desktop view works. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage.
 
+Only one window can publish to a relay at a time. A second authorized window shows **Another window is sharing** and retries every five seconds. It can take over after the current window clears the feed or the relay goes 15 seconds without an update.
+
 Switching folders pauses an active feed and requests removal of the last sample. Return to the original folder to resume, or lock the viewer to that project. Closing the window stops updates. After 15 seconds without an update, the browser shows **OFFLINE**.
 
 **LIVE** means the reader is available. Standing by means no active work. **PAUSED** means the reader is unavailable. Each active task or unanswered question keeps its own plane, up to eight planes. A single agent can have two tasks in flight. During standby, a single plane cruises.

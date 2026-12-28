@@ -101,7 +101,10 @@ export function openStore(file) {
       })
     },
     canPublish(token) {
-      return !!token && !!db.prepare("SELECT 1 FROM access WHERE role='publisher' AND digest=?").get(digest(token))
+      return !!token && this.isPublisher(digest(token))
+    },
+    isPublisher(hash) {
+      return !!db.prepare("SELECT 1 FROM access WHERE role='publisher' AND digest=?").get(hash)
     },
     invite(token) {
       // The operator can rotate the publisher from a second process.

@@ -142,7 +142,10 @@ func attach(window: Node) -> void:
 	status("paused" if clearing else "connecting")
 
 func status(text: String) -> void:
-	note = destination + " " + text if text != "" else ""
+	show_note(destination + " " + text if text != "" else "")
+
+func show_note(text: String) -> void:
+	note = text
 	if is_instance_valid(host):
 		host.footer()
 		if host.screen.cover.visible: host.screen.sync()
@@ -400,5 +403,10 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 		status("rejected update")
 	else:
 		last = ""
-		due = Time.get_ticks_msec() + (5000 if code == 409 else 2000)
-		status("reconnecting")
+		# This window sends one request at a time and never reuses a sequence.
+		if result == HTTPRequest.RESULT_SUCCESS and code == 409:
+			due = Time.get_ticks_msec() + 5000
+			show_note("Another window is sharing")
+		else:
+			due = Time.get_ticks_msec() + 2000
+			status("reconnecting")

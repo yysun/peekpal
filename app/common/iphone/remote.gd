@@ -124,7 +124,14 @@ func complete(result: int, code: int, _headers, body: PackedByteArray, source: H
 	http = null
 	if not available(): return
 	due = Time.get_ticks_msec() + 2000
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and apply_snapshot(JSON.parse_string(body.get_string_from_utf8())): return
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
+		var reply := JSON.new()
+		if reply.parse(body.get_string_from_utf8()) == OK:
+			if reply.data == null:
+				clear()
+				message = "Relay · Mac offline"
+				return
+			if apply_snapshot(reply.data): return
 	clear()
 	message = "Relay unavailable · Looking for Mac"
 	if code in [401,403]: due += 5000

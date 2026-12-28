@@ -47,7 +47,20 @@ func run() -> void:
 	await wait_for(func(): return host.sites != null)
 	var restored = preload("res://common/sites.gd").new()
 	assert(restored.restore(host.client) and restored.token == host.sites.token)
+	# A second publisher uses the same saved credentials but has its own run.
+	var first = host.sites
+	await wait_for(func(): return first.note == "Relay live")
+	host.sites = restored
+	restored.host = host
+	restored.reset()
+	root.add_child(restored)
+	await wait_for(func(): return screen.relay_note.text == "Another window is sharing")
+	assert(host.view.foot.text.contains("Another window is sharing"))
+	assert(first.note == "Relay live" and restored.token != "" and restored.due > Time.get_ticks_msec())
+	host.sites = first
 	restored.free()
+	host.footer()
+	screen.sync()
 	screen.relay_save.pressed.emit()
 	assert(screen.approval == null)
 	print("Node approved and remembered")
@@ -165,6 +178,19 @@ func run() -> void:
 	await wait_for(func(): return phone.remote.active)
 	assert(not phone.panel.open_relay.visible and phone.remote.roster.size() == 2)
 	await wait_for(func(): return phone.route.text == "Relay" and not phone.gear.visible)
+	assert(phone.link_text() == "Relay · Watching Mac")
+	for response in [[200,"null\n"],[200,""],[200,"{}"],[503,"null"],[401,"null"]]:
+		var request := HTTPRequest.new()
+		phone.remote.add_child(request)
+		phone.remote.http = request
+		phone.remote.complete(HTTPRequest.RESULT_SUCCESS,response[0],[],response[1].to_utf8_buffer(),request)
+		var expected := "Relay · Mac offline" if response[1] == "null\n" else "Relay unavailable · Looking for Mac"
+		await wait_for(func(): return phone.view.foot.text == expected)
+		assert(phone.link_text() == expected and not phone.status_bar.live.visible)
+		assert(not phone.remote.active and phone.remote.roster.is_empty() and phone.remote.headline.is_empty())
+	# Let the next scheduled poll restore the flight without a manual reconnect.
+	phone.remote.due = 1
+	await wait_for(func(): return phone.remote.active and phone.remote.roster.size() == 2)
 	assert(phone.link_text() == "Relay · Watching Mac")
 	phone.wifi = true
 	phone.retry = 0

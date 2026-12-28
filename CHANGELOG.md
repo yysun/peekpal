@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A second desktop window now shows **Another window is sharing** when the relay already has a live publisher. It keeps retrying every five seconds.
+- The iPhone now shows **Relay · Mac offline** when the relay responds without a current feed. Connection errors, denied access and invalid replies still show **Relay unavailable**. Self-hosted Node relays need the server update to report expired feeds.
+
 ## 5.0.0 - 2026-12-27
 
 ### Added

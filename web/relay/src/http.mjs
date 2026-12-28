@@ -150,8 +150,13 @@ export async function start(options = {}) {
         const readKey = /^PeekPalRead ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
         if (!phoneGrant || !readKey || req.headers.origin || req.headers['sec-fetch-site']) reject(401)
         if (createHash('sha256').update(readKey).digest('hex') !== phoneGrant.digest) reject(401)
+        const grant = phoneGrant
         const packet = await (await flight(latest, db)).json()
-        if (!packet || packet.run !== phoneGrant?.run || packet.seq !== phoneGrant?.seq) reject(401)
+        if (grant !== phoneGrant) reject(401)
+        if (packet === null) {
+          // An expired feed is empty, but replacing the publisher revokes the grant.
+          if (!db.isPublisher(grant.publisher)) reject(401)
+        } else if (packet.run !== grant.run || packet.seq !== grant.seq) reject(401)
         res.setHeader('Content-Type', 'application/json')
         return res.end(JSON.stringify(packet))
       }
@@ -169,7 +174,9 @@ export async function start(options = {}) {
       res.setHeader('X-PeekPal-Activity', '1')
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
-      phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest) ? { run, seq, digest } : undefined
+      phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest)
+        ? { run, seq, digest, publisher: createHash('sha256').update(token).digest('hex') }
+        : undefined
       await broadcast()
     }
     res.writeHead(response.status, { 'Content-Type': 'application/json' })
