@@ -10,16 +10,20 @@ const NAMES := [
 	"Moonrise", "Orbit", "Supernova",
 	"OpenSky", "Sunward", "Updraft",
 	"CafeBrasileiro", "Copacabana", "VooLivre",
+	"ReflectedLight", "Waterlines", "Swifts",
+	"NightShift", "OpenTabs", "Overpass",
 ]
 # Keep the recordings and loudness keys stable across title changes.
 const TITLES := {"Idle": "Reverie", "Working": "Momentum", "Airshow": "Crescendo", "CafeBrasileiro": "Café Brasileiro"}
-const GENRES := ["Orchestral", "Jazz", "Synth", "Ambient", "Bossa Nova"]
+const GENRES := ["Orchestral", "Jazz", "Synth", "Ambient", "Bossa Nova", "Impressionist Piano", "Lo-Fi Hip-Hop"]
 const SETS := [
 	[0, 1, 2], # Orchestral
 	[3, 4, 5], # Jazz Funk
 	[6, 7, 8], # Retro Synth
 	[9, 10, 11], # Ambient
 	[12, 13, 14], # Bossa Nova
+	[15, 16, 17], # Impressionist Piano
+	[18, 19, 20], # Lo-Fi Hip-Hop
 ]
 # Kart seeds Godot's global generator for scenery. Keep playback independent.
 static var rng := RandomNumberGenerator.new()
@@ -34,6 +38,8 @@ const LOUDNESS := {
 	"Moonrise": -22.0, "Orbit": -22.0, "Supernova": -22.0,
 	"OpenSky": -26.0, "Sunward": -26.0, "Updraft": -25.9,
 	"CafeBrasileiro": -19.0, "Copacabana": -19.0, "VooLivre": -19.0,
+	"ReflectedLight": -22.9, "Waterlines": -23.0, "Swifts": -22.9,
+	"NightShift": -22.9, "OpenTabs": -23.0, "Overpass": -23.0,
 }
 # These two mixes sound quieter alongside the other sets at matched LUFS.
 const GAIN_DB := {"OpenSky": 2.0, "Sunward": 2.0}

@@ -24,6 +24,7 @@ Give each movement its own pace, phrase lengths and balance of instruments. Diff
 
 **Make the character easy to recognize and the tune hard to memorize.** Let listeners recognize the activity by its pulse, texture and blend of instruments. Keep the pleasure of repeated listening in the harmony, counterpoint and small changes of emphasis.
 
+- **Establish a subject.** Give the opening gesture a direction and let the next phrase finish the thought. A two-note motif can start it. Listen past the first few bars. If the music keeps restarting, carry one voice across the break and save the full return for later.
 - **Share the lead.** Let one instrument start a thought, another echo part of it and a third finish it. A bass pickup or a change inside a chord can answer as clearly as a melody.
 - **Vary the reply.** Change who answers, how long they wait and which way the phrase moves. Sometimes leave the question open. A predictable exchange can become a hook of its own.
 - **Vary the return.** Keep the groove familiar while the parts change around it. If listeners can anticipate every entrance, try a second pass with different voicings, handoffs and rests before the loop repeats.
@@ -81,6 +82,16 @@ The [Bossa Nova set](bossa-nova.md) uses three two-minute loops in 4/4. Each ste
 | Airshow | Voo Livre | 168 | 84 | Samba percussion and bouncing bass drive short exchanges between high and low strings. |
 
 Every ten seconds, the tracks reach a downbeat together after four, five and seven bars respectively. Bring the harmony together there, vary the replies in between and check switches away from those shared downbeats too.
+
+### Impressionist Piano
+
+Give a single instrument several voices. Let one hand carry a short subject while the other keeps moving across the phrase boundary. In [Swifts](impressionist-piano.md#iii--swifts), the opening fourth leads into a lower answer. The first close return waits until 0:48. If a passage keeps starting over, write the continuation before varying the ornament.
+
+Check the loudest individual chords as well as the average level. In Reflected Light, the chord at 1:18 stood out even at matched loudness. Reduce the exposed swell locally and preserve the attack and decay elsewhere.
+
+### Lo-Fi Hip-Hop
+
+Count the recorded backbeats before assigning roles. The first [Open Tabs](lo-fi-hip-hop.md#i--open-tabs) shared Night Shift’s 80 BPM pulse. Its new 100 BPM groove sits between Night Shift and Overpass at 120 BPM. Keep the bass recognizable across the set and vary who answers it. Compare four bars with four bars when the tempo changes.
 
 ### Retro Synth
 

@@ -97,7 +97,7 @@ Use the Docker approval command and a reverse proxy as above. Do not expose the 
 
 Godot posts filtered snapshots to `/api/flight` using a publisher bearer key. Browsers receive the current snapshot on `/api/stream` and subsequent changes over a same-origin WebSocket. If the network blocks the upgrade, the browser falls back to authenticated HTTP reads and periodically retries. Slow clients reconnect to the latest state.
 
-Paired browsers load music from `/music/0` through `/music/14` on demand. The viewer checks each cached MP3 against the SHA-256 hash in the current HTML build. Deploy the HTML and music files from the same build. Revoking access blocks new downloads. Previously cached music stays on the device until site data is cleared or the browser evicts it.
+Paired browsers load music from `/music/0` through `/music/20` on demand. The viewer checks each cached MP3 against the SHA-256 hash in the current HTML build. Deploy the HTML and music files from the same build. Revoking access blocks new downloads. Previously cached music stays on the device until site data is cleared or the browser evicts it.
 
 While spoken headlines are enabled, the viewer switches to authenticated HTTP reads with an audio cursor. The Mac can then include up to five half-second audio chunks in the current SQLite snapshot. Ordinary WebSocket updates and older feeds omit audio. Muting restores the WebSocket. The Mac stops sending audio within 12 seconds of the last listener request.
 
