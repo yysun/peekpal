@@ -549,6 +549,24 @@ test('a turn waits for its helpers and ends once', async t => {
   assert.doesNotMatch(r.out(), /private|agent-[ab]|SCRIPT ERROR/)
 })
 
+test('a helper started while another holds the turn keeps it open too', async t => {
+  const home = storyHome(t), { claudeUser } = home, h = helped(home)
+  const c = h.chat(claudeUser('start'))
+  const r = reader(t, home)
+  await r.until(name => name === 'turn.started', 'turn')
+  c.append(h.launch('a') + h.launch('b') + h.says('Two are on it.') + h.report('agent-a') + h.wake('agent-a') + h.launch('c') + h.says('One more.'))
+  await r.until(says('One more.'), 'new helper')
+  c.append(h.report('agent-b') + h.wake('agent-b') + h.says('Only the new one is left.'))
+  await r.until(says('Only the new one is left.'), 'second report')
+  await wait(800)
+  assert.equal(ends(r).length, 0)
+  c.append(h.report('agent-c') + h.wake('agent-c') + h.says('All done.'))
+  assert.equal((await r.until(name => name === 'turn.finished', 'end')).total.tools.finished, 3)
+  await wait(800)
+  assert.equal(ends(r).length, 1)
+  assert.equal(r.names().filter(name => name === 'turn.started').length, 1)
+})
+
 test('a resumed helper holds the turn again, and a stopped one lets it go', async t => {
   const home = storyHome(t), { claudeUser } = home, h = helped(home)
   const c = h.chat(claudeUser('start'))

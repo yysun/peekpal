@@ -45,6 +45,13 @@ func run() -> void:
 	host.receive("question.cleared", cx)
 	act._process(0.01)
 	assert(not (act.status.text + act.step.text).contains("waiting"))
+	# The feed goes away right after a result. Its numbers go with it.
+	host.receive("turn.started", cl)
+	host.receive("turn.finished", cl.merged({"outcome":"completed","total":total.merged({"tokens":{"input":1,"cacheRead":0,"cacheWrite":0,"output":1,"thinking":0}})}))
+	assert(act.meter.text != "")
+	act.reset()
+	act._process(0.01)
+	assert(act.meter.text == "")
 	phone(host)
 	host.queue_free()
 	await process_frame

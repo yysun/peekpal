@@ -232,7 +232,7 @@ func _process(d: float) -> void:
 		line = "%s is %s  ·  %s" % [current.app.capitalize(), word_now, span(clock - current.since)]
 		if live.size() > 1: line += "   +%d more" % (live.size() - 1)
 		show_meter(current.total)
-	elif clock >= rest_until: meter.text = "" # An open question keeps the line, but not the numbers.
+	elif line == "" or clock >= rest_until: meter.text = "" # An open question keeps the line, but not the numbers.
 	var detail := progress(current.get("steps", [])) if current != null else ""
 	if idle_project != "" and prefix == "":
 		if current != null:
