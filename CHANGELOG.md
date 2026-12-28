@@ -11,6 +11,7 @@
 ### Changed
 
 - Headlines and speech start sooner after a pause. Ollama keeps its model loaded for 10 minutes after a headline instead of 1. With **Play on this Mac** on, Qwen loads when PeekPal opens and stays loaded when it follows a turn to another project.
+- With an Ollama model on, headlines now say what the agent did, such as “I ran the tests and they all pass”, instead of summarizing the result. They are full sentences that sound natural when read aloud, so they are a little longer.
 - A spoken headline now stays until it has been read, instead of being cut off by the next one. Every headline still shows. When several wait, only the newest is read aloud. Questions are always read and don’t wait for the line before them.
 - When PeekPal follows a turn to another project, headlines that are still waiting show first, for up to 30 seconds. Before, they were lost.
 - In Plane on desktop, iPhone and the web, wing trails now show how a turn stands instead of the last event. They have the plane’s own color while it works, dashes while it waits for a helper, yellow while a question is open and red for 5 seconds after an error or usage limit. An idle plane leaves none. Stunt combos and the flight home no longer color the trails.
@@ -35,6 +36,8 @@
 
 ### Fixed
 
+- Qwen no longer goes on for many seconds, or minutes, when it misses the end of a headline. Each line now has a time limit that follows the length of its text.
+- Kokoro no longer leaves out numbers and words its dictionary lacks, such as “18”, “labels” or “GitHub”. It works out regular forms and compounds, and spells out words it can’t work out. In Chinese headlines it reads numbers in Chinese, and English words it lacks in their basic form or letter by letter.
 - The iPhone reaches the relay sooner after it leaves Wi-Fi. Its search for the Mac could hold up the relay request until it timed out, several times in a row. Rebuild the iPhone app to get this.
 - The iPhone keeps its saved key for a private Site when the Mac viewer restarts. Leaving Wi-Fi in that moment could stop remote viewing until the next direct connection.
 - When the relay fails, the iPhone now says why: **No internet**, **Cannot reach relay**, **Relay timed out**, **Relay refused access**, **Relay sent a bad reply** or **Relay error** with its code. These replace **Relay unavailable**. Rebuild the iPhone app to see them.

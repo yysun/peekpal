@@ -55,7 +55,7 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 		content += "\n\n## On screen now\n\n" + JSON.stringify(previous,"",false)
 	var text := {"type":"string"}
 	var fields := {"meaningful":{"type":"boolean"},"headline":text}
-	content += '\n\nFor the headline only, use the latest agent message marked "appended": true in Chats. Report its result or current action, including any unresolved problem. Never take the headline from On screen now.'
+	content += '\n\nFor the headline only, use the latest agent message marked "appended": true in Chats. Say what the agent did, or is doing, in that message, including any unresolved problem. Never take the headline from On screen now.'
 	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions)
 	if hint != "": content += "\n\n" + hint
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}
