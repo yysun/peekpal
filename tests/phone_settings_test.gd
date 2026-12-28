@@ -344,6 +344,7 @@ func formation() -> void:
 		for i in 240: view._process(1.0 / 30)
 		assert(view.star == lead and view.planes.size() == 8 and view.live.heads.back() == story)
 		assert(view.act.status.get_global_rect().end.x < phone.tilt.position.x - 48)
+		assert(not view.act.meter.visible)
 		var screen := root.get_visible_rect()
 		assert(view.instruments.position.y + view.instruments.scale.y * view.instruments.BOX.y < phone.row.position.y)
 		var centers: Array[Vector2] = []
@@ -359,7 +360,7 @@ func formation() -> void:
 			assert(screen.has_point(end) and end.y < centers[0].y)
 	root.content_scale_size = Vector2i(2596, 1200)
 	await frames()
-	assert(view.star == lead and story.fit == 1.0)
+	assert(view.star == lead and story.fit == 1.0 and view.act.meter.visible)
 	for plane in view.planes: assert(plane == lead or plane.place in view.PLACES)
 
 func frame_rate() -> void:

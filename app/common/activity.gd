@@ -22,7 +22,6 @@ var status: Label
 var meter: Label
 var idle_project := ""
 var active_project := ""
-var stack_meter := false
 var header_room := RIGHT - LEFT
 var step: Label # Where the plan stands, under the line it belongs to.
 var tool: Label # What its tool does, or the file it edits or reads, below the headline.
@@ -248,7 +247,7 @@ func _process(d: float) -> void:
 	if idle_project != "" or header_room < RIGHT - LEFT:
 		status.scale = Vector2.ONE * minf(1.0,header_room / maxf(1.0,width))
 	var space := minf(header_room, meter.size.x - width * status.scale.x - 24)
-	meter.position.y = 80 if stack_meter or meter.get_minimum_size().x > space else 37
+	meter.position.y = 80 if meter.get_minimum_size().x > space else 37
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
 	for t in turns.values(): t.tool.step(d)
 	doing = current.tool.text if current != null else ""
