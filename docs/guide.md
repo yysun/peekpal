@@ -31,7 +31,11 @@ Press **I** in live Plane on desktop to show or hide the green flight instrument
 
 Press **P** in live Plane for photo mode. The controls, status bar and small activity labels disappear. Live headlines, city names and the home marker stay visible. Drag or zoom to frame the view, then use your usual screenshot shortcut. Press **P**, press **Escape** or click to bring the controls back. Check the headline before sharing a screenshot.
 
+At idle the planes cruise at 15% of working speed. When work starts, the view widens by 2°, the propellers spin faster and four faint streaks pass the lead plane’s nose for 0.8 seconds. Steady work and the flight home keep the air clear. Wingtip trails carry the plane’s color between events.
+
 Press **Q** to queue a fresh shuffle of all 32 stunts for the entire formation. Each stunt’s name appears in gold above the lead plane as the move begins. The planes fly level for 1.5 seconds between moves while the Airshow music continues. Press **Q** again to cancel the remaining stunts without interrupting the current one. During replay, **Space** pauses or resumes playback.
+
+In free flight the airshow accelerates to 1.5 times working speed over 1.5 seconds. The view widens by 5° from idle, the trails grow longer and brighter, and the engine and wind rise. Airflow appears for 1.2 seconds at launch and briefly on selected descents in loops, spiral dives and hammerheads. Solo stunts use the same cues. Automatic bursts start at least eight seconds apart. The formation eases back over two seconds when the show ends. Stunt timing stays the same. Flying home still slows the formation near the city.
 
 The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles the four sets once. Each has a one-in-four chance of playing first. When a track nears its end, the next set fades in. All four sets play before the order repeats.
 
@@ -48,7 +52,7 @@ In every live view, you hear **Idle** with no active turns, **Working** with one
 
 In Plane, flying home also plays Working when no turn is active. **Q** takes priority over the turn count and holds the current set’s Airshow track for the full show. When you stop the show or it ends, rotation resumes using the current turn count. Clicking a plane or pressing **Space** keeps the current score.
 
-Click a plane or press **Space** for a cartoon slide whistle when the stunt starts. A formation gets one whistle. Automatic stunts and the **Q** airshow keep their usual engine and wind.
+Click a plane or press **Space** for a cartoon slide whistle when the stunt starts. A formation gets one whistle. Automatic stunts and the **Q** airshow use engine and wind effects without a whistle.
 
 A sparkling chime marks a new commit, a quick rising flourish plays when you start flying home, and a rising double pop signals your message. When a tool fails, you hear a brief rush of wind. Several commits at once sound once. While a headline is read aloud these sounds are quieter. They follow **Sound effects** in Settings.
 

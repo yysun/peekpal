@@ -147,6 +147,7 @@ export function maneuver(data, deck) {
     return {
       pose,
       move: playing,
+      age,
       join,
       trail: trail?.kind,
       warning,

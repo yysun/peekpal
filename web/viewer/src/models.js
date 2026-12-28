@@ -54,25 +54,29 @@ function trail(scene) {
   scene.add(ribbon)
   const history = []
   let sample = 0
-  return (tip, dt, visible, tint) => {
+  return (tip, dt, visible, tint, mode, paint) => {
     ribbon.visible = visible
     if (!visible) {
       history.length = 0
       return
     }
     if (!dt) return
-    for (const old of history) old.z += dt * 7
+    for (const old of history) old.z += dt * 7 * mode.speed
     sample += dt
     if (!history.length || sample >= 1 / 48) {
-      tip.tint = tint
+      tip.tint = tint ?? paint
+      tip.opacity = tint ? 1 : 0.08 + mode.wind * 0.92
+      tip.width = (tint ? 0.078 : 0.024 + 0.05 * mode.wind) + 0.032 * mode.show
       history.unshift(tip)
       if (history.length > 42) history.pop()
       sample %= 1 / 48
     }
     for (let i = 0; i < 42; i++) {
-      const { x, y, z, tint: color } = i === 0 ? { ...tip, tint } : history[Math.min(i - 1, history.length - 1)]
-      const w = (color ? 0.078 : 0.024) + i * 0.0017
-      const alpha = (color ? 1 : 0.55) * (1 - i / 41) ** 1.7
+      const point = history[i === 0 ? 0 : Math.min(i - 1, history.length - 1)]
+      const { x, y, z } = i === 0 ? tip : point
+      const color = point.tint
+      const w = point.width + i * 0.0017
+      const alpha = point.opacity * (1 - i / 41) ** 1.7
       for (let side = 0; side < 2; side++)
         mesh.attributes.color.setXYZW(i * 2 + side, color?.r ?? 0.9, color?.g ?? 0.97, color?.b ?? 1, alpha)
       mesh.attributes.position.setXYZ(i * 2, x - w, y, z)
@@ -190,10 +194,10 @@ export function aircraft(scene, color) {
   return {
     plane,
     repaint: (tint) => enamel.color.setHex(tint),
-    update(dt, tint) {
-      prop.rotation.z += dt * 28
+    update(dt, mode, tint) {
+      if (dt) prop.rotation.z += dt * mode.propeller
       streams.forEach((draw, i) =>
-        draw(plane.localToWorld(new T.Vector3(i ? 2.42 : -2.42, 0, 0.012)), dt, plane.visible, tint),
+        draw(plane.localToWorld(new T.Vector3(i ? 2.42 : -2.42, 0, 0.012)), dt, plane.visible, tint, mode, enamel.color),
       )
     },
   }

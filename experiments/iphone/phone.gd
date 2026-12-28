@@ -33,7 +33,6 @@ const NARROW := [Vector3(4, 2, 7), Vector3(-4, 2, 7), Vector3(7.7, 5.6, 14),
 var header_room := 0.0
 var show_button := Button.new()
 var go_home := Button.new()
-var wind := preload("res://plane/phone_wind.gd").new()
 var gauges := Button.new() # The flight instruments.
 var warning := ConfirmationDialog.new()
 var candidate := ""
@@ -80,8 +79,6 @@ func _ready() -> void:
 	add_child(view)
 	# A commit or short turn can arrive and finish between two frames.
 	view.act.happened.connect(func(_event, _data): quiet_time = 0.0)
-	wind.view = view
-	add_child(wind)
 	view.eye.set_process_unhandled_input(false) # Native phone touches own orbit and pinch.
 	view.cues.reading = func(): return voice.started
 	# iOS system fallback lacks glyph outlines for the 3D letters.

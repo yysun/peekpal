@@ -30,7 +30,7 @@ Touch takes priority over tilt. Drag farther from your starting point for a stro
 
 Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. When you level out, the plane continues on the new heading, slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
 
-The plane flies slowly when nothing is running and faster while an agent works. Banking by tilt keeps that speed. Steering by drag raises the idle speed for about 30 seconds. With either control, a climb slows the plane and a dive speeds it up. In a dive, wind streaks past, the wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
+The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Banking by tilt keeps that speed. Steering by drag raises the idle speed for about 30 seconds. With either control, a climb slows the plane and a dive speeds it up. Airflow continues for as long as you dive. The wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
 
 The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
 
@@ -124,6 +124,8 @@ Tap a plane to make it fly a random solo stunt. If it is another plane that is w
 ## Start an airshow
 
 Tap the sky, then tap **three planes** beside the home button. The formation performs all 32 stunts in random order. Each name appears in gold above the lead plane. The planes fly level for 1.5 seconds between moves while the Airshow track plays. The phone runs its own show, even offline.
+
+In level free flight the show accelerates to 1.5 times working speed over 1.5 seconds. The view widens by 5° from idle. Longer, brighter wingtip trails and stronger wind and engine sounds follow the acceleration. Streaks pass the nose at launch and briefly on selected stunt descents. Automatic bursts start at least eight seconds apart. This limit never interrupts a dive you control. After the show, the plane eases back over two seconds. You can still climb or dive to change speed without changing the length of a stunt.
 
 To stop, tap the **gold square**. If the controls have disappeared, tap the sky to bring them back. The planes finish the current stunt and skip the remaining ones. The music follows the active turns again. With two or more turns still running, you keep hearing Airshow tracks as the sets rotate.
 

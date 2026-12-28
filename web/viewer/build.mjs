@@ -1,6 +1,7 @@
 // Bundle the flight with local assets for offline, Pages and relay viewers.
 import { dirname, resolve } from 'node:path'
 import { build } from 'esbuild'
+import { bursts, modes } from './modes.mjs'
 import { score } from './score.mjs'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
@@ -40,6 +41,8 @@ const {
     SCORE: JSON.stringify(score(hosted)),
     STUNTS: JSON.stringify(poses),
     HOSTED: JSON.stringify(hosted),
+    FLIGHT_MODES: JSON.stringify(modes),
+    AIRFLOW_BURSTS: JSON.stringify(bursts),
     MAP_DATA: JSON.stringify(data),
   },
 })

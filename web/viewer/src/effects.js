@@ -82,13 +82,13 @@ export function effects(button, { audio }, output = playback()) {
       paused = on
       sync()
     },
-    fly(busy, t) {
+    fly({ engine: speed, show }, t) {
       if (!active()) return
-      const speed = busy ? 1 : 0.25,
+      const push = 0.35 * show,
         rush = Math.sin(Math.PI * t) ** 2
       const boost = Math.min(1, t / 0.14, Math.max(0, (0.88 - t) / 0.64))
-      motor(0.14 * (0.13 + 0.27 * speed + 0.13 * boost), 0.65 + 0.52 * (speed + 0.6 * boost))
-      wind(0.28 * (0.035 * speed + 0.32 * rush), 0.8 + 0.3 * speed + 0.4 * rush)
+      motor(0.14 * (0.13 + 0.27 * speed + 0.13 * boost) * (1 + push), 0.65 + 0.52 * (speed + 0.6 * boost))
+      wind(0.28 * (0.035 * speed + 0.16 * push + 0.32 * rush), 0.8 + 0.3 * speed + 0.4 * rush)
     },
   }
 }

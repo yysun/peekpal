@@ -32,6 +32,7 @@ var foot := Label.new()
 var first := "" # The agent that worked last. The first plane has its color, before anyone works.
 var bold := SystemFont.new()
 var thin := SystemFont.new()
+var wind := preload("res://plane/airflow.gd").new()
 var eye: Camera3D = load("res://plane/view.gd").new()
 var home := Transform3D.IDENTITY # Where the camera would be if nobody had turned it.
 var from := Vector3.ZERO # The camera near the plane, before resting moves it away.
@@ -65,6 +66,7 @@ func air() -> Node3D:
 func light() -> void:
 	env.background_mode = Environment.BG_COLOR; env.background_color = HAZE; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.70, 0.82, 1.0); env.ambient_light_energy = 0.42
 	env.fog_enabled = true; env.fog_sky_affect = 0.0; env.fog_light_color = HAZE; env.fog_density = 0.0025; eye.environment = env; eye.far = 2500; add_child(eye)
+	add_child(wind)
 	sun.light_color = Color(1.0, 0.93, 0.80); sun.light_energy = 0.95; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 130; add_child(sun)
 	sky.shader = load("res://plane/sky.gdshader"); sky.render_priority = -128; dome.mesh = earth.ball(1500.0); dome.material_override = sky; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(dome)
 
@@ -586,11 +588,14 @@ func film(d: float) -> void:
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
 	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
 	eye.transform = eye.around(home, (from + up * 0.9).lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
-	eye.fov = lerpf(64.0 + 8.0 * (flight_speed - 1.0), 52.0, r) # Wider in a dive on the phone.
+	eye.fov = lerpf(64.0 + star.now.fov + 8.0 * (flight_speed - 1.0), 52.0, r) # Wider in a dive on the phone.
 	if spread < 1.0:
 		eye.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(eye.fov) / 2.0) / sqrt(spread)))
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r * r) # A toy plane that can be seen from space. It grows no faster than the camera leaves, so zooming out never enlarges it.
+	var dive := clampf(flight_speed - 1.0, 0.0, 1.0)
+	var fade := awake * (1.0 - smoothstep(0.0, 0.3, r))
+	wind.update_wind(star, homing, dive, fade, d)
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
 
 # From H until the end of the lap the camera looks towards home. From far away that is the way over the horizon, with

@@ -4,6 +4,7 @@ import * as T from 'three'
 import { headlines, signs, speaker } from './sky.js'
 import { effects } from './effects.js'
 import { layout } from './layout.js'
+import { airflow, flightMode } from './flight-mode.js'
 import { frameRate } from './frame-rate.js'
 import { world } from './world.js'
 import { aircraft, balloon } from './models.js'
@@ -82,6 +83,8 @@ function start() {
   const backdrop = new T.Group()
   scene.add(backdrop)
   const travel = world(backdrop)
+  const wind = airflow(AIRFLOW_BURSTS)
+  const profile = flightMode(FLIGHT_MODES)
   backdrop.traverse((part) => part.layers.set(groundLayer))
   const fleet = HOSTED ? null : formation()
   const deck = HOSTED ? shuffle(STUNTS) : null
@@ -107,7 +110,8 @@ function start() {
     }
   }
   const planes = (HOSTED ? agents.slice(0, 1) : agents).map(({ color }) => spawn(color))
-  let remaining = 0
+  let remaining = 0,
+    showing = false
   const commit = balloon(scene)
   const dialog = document.querySelector('dialog')
   const banner = document.querySelector('.banner')
@@ -202,6 +206,7 @@ function start() {
     state = event
     age = 0
     if (HOSTED) showStory(event.story)
+    else busy = event.active > 0
     const title = event.title
     words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn)
     if ($('title').textContent !== title) $('title').textContent = title
@@ -214,7 +219,7 @@ function start() {
       balloonAge = 0
     }
   }
-  let busy = !HOSTED,
+  let busy = false,
     flightTime = 0
   if (HOSTED) {
     $('headline').onclick = () => $('reading').showModal()
@@ -301,9 +306,10 @@ function start() {
   $('show').onclick = () => {
     pause(false)
     if (HOSTED) {
-      remaining = remaining ? 0 : deck.reset()
+      showing = !showing
+      remaining = showing ? deck.reset() : 0
       airshow = 0
-      $('show').setAttribute('aria-pressed', String(!!remaining))
+      $('show').setAttribute('aria-pressed', String(showing))
       return
     }
     sound.cue('whoosh')
@@ -424,7 +430,7 @@ function start() {
   function frame(now) {
     requestAnimationFrame(frame)
     // Repeated relay snapshots and automatic demo steps are not user input.
-    if (!rate.due(now, (HOSTED && busy) || remaining || airshow > 0 || fingers.size)) return
+    if (!rate.due(now, (HOSTED && busy) || showing || airshow > 0 || fingers.size)) return
     const delta = T.MathUtils.clamp((now - last) / 1000, 0, 0.06)
     last = now
     const dt = paused || dialog.open ? 0 : delta
@@ -439,25 +445,36 @@ function start() {
     t += dt
     age += dt
     if (!HOSTED && age > 8) display(fleet.next())
-    if (HOSTED && remaining && state.slots.every((id) => !planes[id].motion.busy)) {
+    // Keep the show active through the last move, including its trail and sound.
+    const ready = HOSTED && showing && state.slots.every((id) => !planes[id].motion.busy)
+    if (ready && !remaining) {
+      showing = false
+      airshow = 0
+      $('show').setAttribute('aria-pressed', 'false')
+    } else if (ready) {
       airshow -= dt
       if (airshow <= 0) {
         const name = deck.draw()
         for (const id of state.slots) planes[id].motion.group(name, id === state.slots[0])
         remaining--
         airshow = STUNTS.gap
-        if (!remaining) $('show').setAttribute('aria-pressed', 'false')
       }
     } else if (!HOSTED && airshow > 0) {
       airshow -= dt
       if (airshow <= 0) $('show').setAttribute('aria-pressed', 'false')
     }
-    if (HOSTED) music.follow(busy ? (state.crew?.length ?? 0) : 0, !!remaining)
+    const inShow = HOSTED ? showing : airshow > 0
+    const mode = profile(dt, busy, inShow)
+    if (HOSTED) music.follow(busy ? (state.crew?.length ?? 0) : 0, showing)
     else {
       music.follow(1, airshow > 0)
-      sound.fly(true, airshow > 0 ? 1 - airshow / 3.4 : 0)
+      sound.fly(mode, airshow > 0 ? 1 - airshow / 3.4 : 0)
     }
-    flightTime += dt * (busy ? 1 : 0.18)
+    flightTime += dt * mode.speed
+    if (camera.fov !== framing.fov + mode.fov) {
+      camera.fov = framing.fov + mode.fov
+      camera.updateProjectionMatrix()
+    }
     const ease = 1 - Math.exp(-delta * 6)
     az += (yaw - az) * ease
     el += (pitch - el) * ease
@@ -508,7 +525,7 @@ function start() {
         plane.position.z += pose[2]
         if (stunt.gust) sound.cue('rush')
         if (stunt.manual) sound.cue('whoosh', Math.pow(2, Math.min(6, stunt.manual - 1) / 6))
-        if (slot === 0) sound.fly(busy, stunt.progress)
+        if (slot === 0) sound.fly(mode, stunt.progress)
         craft.sign.step(plane, stunt, 0.12 * sin(t * 0.99 + id) - turn * 0.073, az, bannerBottom)
       }
       const progress = T.MathUtils.smoothstep(craft.roll, 0, 2.34)
@@ -518,7 +535,8 @@ function start() {
         0.12 * sin(t * 0.99 + id) - turn * 0.073 + (pose?.[5] ?? 0) + progress * PI * 2,
         'YXZ',
       )
-      craft.update(dt, stunt?.trail === 'start' ? craft.tint : tints[stunt?.trail])
+      if (slot === 0) wind(plane, dt, busy, inShow, stunt)
+      craft.update(dt, mode, stunt?.trail === 'start' ? craft.tint : tints[stunt?.trail])
     })
     balloonAge += dt
     if (!HOSTED && balloonAge > 20 && !commit.group.visible) {

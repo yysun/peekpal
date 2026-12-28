@@ -53,6 +53,14 @@ func run() -> void:
 			scene.act.receive("tool.finished", data)
 		scene._process(1.0 / 30.0)
 		var plane = scene.star
+		if frame == 9 and (not scene.wind.visible or scene.wind.multimesh.visible_instance_count != 4):
+			print("Missing work start burst")
+			quit(55)
+			return
+		if frame >= 24 and frame < 120 and scene.wind.visible:
+			print("Work streaks persisted after acceleration")
+			quit(56)
+			return
 		if plane.stunt != "":
 			if not moves.has(plane.stunt): moves.append(plane.stunt)
 			for point in [Vector3.LEFT * 2.35, Vector3.RIGHT * 2.35, Vector3.FORWARD * 1.8, Vector3.BACK * 1.8]:
@@ -427,16 +435,20 @@ func manual_moves(host) -> bool:
 	if chain != [[true, 1], [false, 2]] or plane.stunt != "" or plane.combo != 0:
 		print("Chain around a milestone ", chain)
 		return false
+	# Two active turns can select Airshow music, but only Q boosts the flight.
+	if not is_equal_approx(plane.speed, 6.2) or absf(scene.eye.fov - 66.0) > 0.01: return false
+	if scene.wind.visible: return false # Steady work.
 	var queue := InputEventKey.new()
 	queue.keycode = KEY_Q
 	queue.pressed = true
 	root.push_input(queue, true)
+	var airflow_time := 0.0
 	seen.clear()
 	for i in total:
 		if i > 0:
 			for frame in 15:
 				scene._process(0.1)
-				if plane.stunt != "" or other.stunt != "" or scene.queued_stunts != total - i: return false
+				if scene.wind.visible or plane.stunt != "" or other.stunt != "" or scene.queued_stunts != total - i: return false
 				if scene.music.target != scene.music.AIRSHOW: return false
 		scene._process(0.01)
 		if scene.music.target != scene.music.AIRSHOW: return false
@@ -446,11 +458,30 @@ func manual_moves(host) -> bool:
 		if names.size() != 1 or names[0].text != plane.stunt.replace("_", " ") + "!" or names[0].over != plane.body: return false
 		if other.get_children().any(func(n): return n is Solid and n.over == other.body and not n.is_queued_for_deletion()): return false
 		seen.append(plane.stunt)
+		var seconds: float = scene.show_moves.DURATION[plane.stunt]
 		for frame in 60:
 			scene._process(0.1)
 			if plane.stunt != other.stunt: return false
-			if plane.stunt == "": break
+			if scene.wind.visible:
+				airflow_time += 0.1
+				if i > 0 and not scene.wind.BURSTS.descents.has(plane.stunt): return false
+				if scene.wind.multimesh.visible_instance_count != 8 or scene.wind.ink.albedo_color.a > 0.301: return false
+				# Streaks follow the body independently of the chase camera.
+				var relative: Transform3D = plane.body.global_transform.affine_inverse() * scene.wind.global_transform
+				if relative.origin.distance_to(Vector3(0, 0, -4.5)) > 0.001 or not relative.basis.is_equal_approx(Basis.IDENTITY): return false
+			if i == 0 and frame == 4:
+				if not scene.wind.visible or not is_equal_approx(scene.wind.ink.albedo_color.a, 0.30): return false
+			if i == 1 and frame == 0:
+				if not is_equal_approx(plane.speed, 9.3) or absf(scene.eye.fov - 69.0) > 0.01: return false
+				if scene.wind.visible: return false
+				if plane.now.propeller <= 31.0 or plane.now.engine <= 1.0 or plane.profile != other.profile: return false
+			if plane.stunt == "":
+				var actual := 0.01 + (frame + 1) * 0.1
+				if actual < seconds - 0.001 or actual > seconds + 0.101: return false
+				break
 		if plane.stunt != "": return false
+	print("Seconds of airflow in the full show: ", airflow_time)
+	if airflow_time <= 1.2 or airflow_time >= 8.0: return false
 	if scene.airshow or scene.music.target != scene.music.AIRSHOW: return false
 	# Cancel during level flight. Restarting must not inherit the old pause.
 	root.push_input(queue, true)

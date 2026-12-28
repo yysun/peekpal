@@ -221,13 +221,13 @@ func run() -> void:
 		drag(0, middle + Vector2.UP * 200)
 		await until(func(): return phone.view.flight_speed == 2.0 and phone.view.star.speed > 7.0)
 		assert(phone.view.music.pitch_scale == 1.0)
-		await until(func(): return phone.wind.emitting and phone.view.star.tips[0][-1][1].a > 0.7)
+		await until(func(): return phone.view.wind.visible and phone.view.wind.multimesh.visible_instance_count == 20 and phone.view.star.tips[0][-1][1].a > 0.7)
 		drag(0, middle + Vector2.DOWN * 200)
 		await until(func(): return phone.view.flight_speed == 0.5 and absf(phone.view.star.speed - 2.0) < 0.2)
 		assert(wings_seen() < 40.0) # Not its whole back.
 		finger(0, middle + Vector2.DOWN * 200, false)
 		await until(func(): return phone.view.flight_speed == 1.0 and absf(phone.view.star.speed - 4.0) < 0.2)
-		assert(not phone.wind.emitting and not phone.wind.visible)
+		assert(not phone.view.wind.visible)
 		phone.flight_controls.lift = 0.0 # What follows measures from the usual height.
 		await gestures()
 		phone.peek = 0

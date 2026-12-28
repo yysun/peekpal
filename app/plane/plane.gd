@@ -22,7 +22,9 @@ var rise := 0.0 # The same, eased for the camera and the headline.
 var nose := 0.0
 var soar := 0.0 # How much a phone makes it climb, from 0 to 1. Seen from above it always looks nose-up, so it tilts less then.
 var throttle := 1.0
-var now: Dictionary = Modes.ALL[Modes.IDLE].duplicate() # Speed, engine and propeller. They ease from one mode to the next as in Voyage.
+var profile := Modes.new()
+var now: Dictionary:
+	get: return profile.now
 var spin := 0.0 # Counts down while it tumbles after an error.
 var here := 0.0 # 0 is gone, 1 has joined.
 var called := false # It comes to take the lead without a turn.
@@ -123,6 +125,7 @@ func join(id, near: Node3D, first: bool, taking_lead := false) -> void:
 	turn = id; quiet(); if visible: return
 	visible = true; here = 1.0 if first else 0.0; tips = [[], []]; colors.clear()
 	if first: return
+	profile = near.profile
 	if taking_lead:
 		# The next lead comes in alongside at matching speed, within sight of the camera.
 		s = near.s + place.z
@@ -200,7 +203,14 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	signs(d)
 	if not visible: return
 	var brisk := 4.0 if mode == Modes.FLY else 1.0 # Someone waits for it.
-	for k in ["speed", "engine", "propeller"]: now[k] = lerpf(now[k], Modes.ALL[mode][k], 1.0 - exp(-d * 1.5 * brisk))
+	var previous: float = now.speed
+	if lead == null:
+		profile.step(mode, d)
+		# Cruise already eases in the profile. Smooth only deviations from it
+		# (catch-up, turns toward home and spin) in the speed filter below.
+		speed = maxf(0.0, speed + (now.speed - previous) * awake * throttle)
+	else:
+		profile = lead.profile
 	clock += d; spin = move_toward(spin, 0.0, d * 0.5)
 	var leaving := lead != null and turn == null and not called and not unmet and spin <= 0.0
 	here = move_toward(here, 0.0 if leaving else 1.0, d * 0.6); if leaving and here <= 0.0: visible = false; requested = false; stunt = ""; combo = 0; golden = 0.0; return
@@ -246,10 +256,13 @@ func color(kind: String, c: Color) -> void:
 	colors.append({"kind": kind, "color": c, "left": LONG})
 	if colors.size() > 6: colors.pop_front() # More than it can show, as in a fast replay.
 
-# Without an event the lines are white and thin, stronger in a hard turn and when the phone speeds up.
+# Cruise uses the plane tint. Turns and dives can also leave a trail at idle.
 func trail(d: float) -> void:
 	var wind := clampf(throttle - 1.0, 0.0, 1.0)
-	var c := Color(1, 1, 1, maxf(clampf(absf(bank) * 0.9 - 0.15, 0.0, 0.6), 0.75 * wind)); var wide := 0.05 + 0.02 * wind
+	var bank_ink := clampf(absf(bank) * 0.9 - 0.15, 0.0, 0.6)
+	var c := Color(1, 1, 1, maxf(bank_ink, 0.75 * wind))
+	if now.wind > 0.0: c = Color(tint, maxf(c.a, now.wind))
+	var wide := 0.05 + 0.02 * wind
 	if not colors.is_empty():
 		c = Color(colors[0].color, 1.0); wide = 0.09; colors[0].left -= speed * d * (1.0 + 0.5 * (colors.size() - 1)) # Shorter when others wait.
 		if colors[0].left <= 0.0: colors.pop_front()
@@ -258,6 +271,8 @@ func trail(d: float) -> void:
 		if combo == 2: c = Color(1.0, 0.53, 0.81)
 		if combo >= 3: c = Color(0.74, 0.50, 1.0)
 		wide = 0.085
+	wide += now.show * 0.035
+	var length := TRAIL + roundi(30.0 * now.show)
 	if golden > 0.0:
 		golden = maxf(0.0, golden - d)
 		var glow := smoothstep(0.0, 0.8, golden)
@@ -268,7 +283,7 @@ func trail(d: float) -> void:
 		var line: Array = tips[side]; var tip: Vector3 = body.to_global(Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))
 		if line.size() < 2 or line[-2][0].distance_to(tip) > 0.45: line.append([tip, c, wide])
 		else: line[-1] = [tip, c, wide] # The newest point stays at the wing.
-		if line.size() > TRAIL: line.pop_front()
+		while line.size() > length: line.pop_front()
 		if line.size() < 3 or eye == null: continue
 		ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in line.size():
