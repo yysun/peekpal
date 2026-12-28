@@ -2,9 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- In Plane on desktop and iPhone, each aircraft can brush a cloud with one wing or fly through it. Look for curls of vapor, a brief wing rock and a gap that closes behind each plane. Only the plane you follow adds moving mist and muffles the propeller. Sunlight breaks through as you emerge from dense clouds. Supported iPhones also give a soft tap.
+- In Plane on desktop and iPhone, streaks sweep past the screen edges on selected stunt descents. On iPhone, a fast manual dive also brings them into view until you level out.
+
 ### Changed
 
 - Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
+- The iPhone app opens on a new picture that fits both portrait and landscape. The old one was cut off in portrait.
+- On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
 - On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. The nose eases level at low speed, and turns widen at high speed. Tilt and drag use the same flight controls.
 - On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady to recenter automatically. Tapping the sky still recenters immediately.
 - Plane on desktop, iPhone and the web cruises quietly at idle, shows brief wind streaks when work starts and on selected stunt descents and accelerates to 1.5 times working speed during airshows. The camera widens, wingtip trails brighten and the engine and wind rise. Stunt timing and frame rate limits stay the same.

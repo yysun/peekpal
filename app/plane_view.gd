@@ -79,6 +79,8 @@ const Solid := preload("res://common/solid_text.gd")
 const Music := preload("res://plane/music.gd")
 var music: Music
 var engine := preload("res://plane/engine.gd").new()
+var streaks := preload("res://plane/speed_lines.gd").new()
+var clouds := preload("res://plane/clouds.gd").new()
 var cues := preload("res://plane/cues.gd").new()
 
 func _ready() -> void:
@@ -93,6 +95,9 @@ func _ready() -> void:
 	add_child(dashes)
 	add_child(engine)
 	add_child(cues)
+	layer.add_child(streaks)
+	layer.move_child(streaks, 0)
+	add_child(clouds)
 	heard.connect(func(kind): cues.cue(kind, whistle if kind == "whoosh" else 1.0))
 	# The iPhone runs Plane without a desktop host and mixes its own audio.
 	if music == null:
@@ -112,6 +117,9 @@ func speaking() -> Node3D:
 
 func _process(d: float) -> void:
 	super(d)
+	# A steep pitch can point the nose far below the chase camera. Fade only for camera orbit.
+	var forward := smoothstep(0.55, 0.90, eye.basis.z.dot(home.basis.z))
+	streaks.step(wind.edge_speed * forward if clouds.enabled else 0.0, d)
 	instruments.light = hdr.step(instruments.is_visible_in_tree())
 	dashes.step(d, speaking(), eye)
 	sample_in -= d

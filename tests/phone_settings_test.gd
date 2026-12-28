@@ -162,8 +162,18 @@ func momentum() -> void:
 		hold_angle(grip, 9 * fps, fps)
 		hold_angle(dive, 4 * fps, fps)
 		assert(view.flight_speed == 2.0 and view.star.lift >= controls.lowest(view.star, earth))
+		for i in fps / 2: view._process(1.0 / fps)
+		assert(view.streaks.visible and view.streaks.speed > 0.9)
+		# The camera can look sideways independently of the plane's dive angle.
+		var saved: Vector3 = view.eye.view
+		view.eye.view.x += PI / 2
+		view._process(0.0)
+		assert(not view.streaks.visible)
+		view.eye.view = saved
 		hold_angle(grip, fps, fps)
 		assert(absf(view.flight_speed - 1.53) < 0.02)
+		for i in fps / 2: view._process(1.0 / fps)
+		assert(not view.streaks.visible and view.wind.visible) # Still coasting.
 		var low: float = controls.lift
 		hold_angle(climb, 6 * fps, fps)
 		assert(controls.lift - low > 2.0 * usual and controls.lift <= controls.FARTHEST)
@@ -183,6 +193,71 @@ func momentum() -> void:
 		assert(view.flight_speed == 1.0 and controls.lift == 0.0)
 	Input.set_gravity(Vector3.ZERO)
 	controls.cancel()
+
+# In every mode the streaks grow and fade with the extra speed of a dive.
+func streak_fade() -> void:
+	var view = phone.view
+	var controls = phone.flight_controls
+	var wind = view.wind
+	var star = view.star
+	var Modes = star.Modes
+	var profile = star.profile
+	var stunt: String = star.stunt
+	star.stunt = "" # An idle trick has its own bursts.
+	star.profile = Modes.new()
+	for mode in [Modes.IDLE, Modes.WORK, Modes.SHOW]:
+		star.profile.current = mode
+		star.profile.now = Modes.ALL[mode].duplicate()
+		for fps in [30, 60]:
+			controls.cancel()
+			controls.lift = 0.0
+			view.flight_speed = 1.0
+			wind.previous = mode # Already under way, so no burst.
+			wind.duration = 0.0
+			var last := 0.0
+			for frame in 12 * fps:
+				controls.stick = Vector2.UP if frame < 2 * fps else Vector2.ZERO
+				controls.fly(view, -controls.FARTHEST, 1.0 / fps)
+				wind.update_wind(star, false, clampf(view.flight_speed - 1.0, 0.0, 1.0), 1.0, 1.0 / fps)
+				var ink: float = wind.ink.albedo_color.a if wind.visible else 0.0
+				assert(absf(ink - last) < 0.05, "Streaks appeared or vanished at once")
+				if frame == 2 * fps - 1: assert(ink > 0.5 and wind.multimesh.visible_instance_count == 20)
+				if frame >= 2 * fps: assert(ink <= last)
+				last = ink
+			assert(not wind.visible)
+	# A shallow dive must not hide the burst when an airshow starts.
+	wind.previous = Modes.IDLE
+	for i in 30: wind.update_wind(star, false, 0.05, 1.0, 1.0 / 60)
+	assert(is_equal_approx(wind.ink.albedo_color.a, 0.30) and wind.multimesh.visible_instance_count == 8)
+	wind.previous = Modes.IDLE
+	wind.duration = 0.0
+	wind.cooldown = 0.0
+	star.profile = profile
+	star.stunt = stunt
+	controls.cancel()
+
+# The screen streaks start with a dive and ease out after it, even in a sharp pull-up.
+func edge_fade() -> void:
+	var wind = phone.view.wind
+	var star = phone.view.star
+	var nose: float = star.nose
+	var stunt: String = star.stunt
+	star.stunt = ""
+	for fps in [30, 60]:
+		wind.edge_dive = 0.0
+		star.nose = -0.15
+		wind.update_wind(star, false, 1.0, 1.0, 1.0 / fps)
+		assert(wind.edge_speed == 1.0) # No delay going in.
+		star.nose = 0.15
+		var frames_left := 0
+		while wind.edge_speed > 0.0:
+			var last: float = wind.edge_speed
+			wind.update_wind(star, false, 1.0, 1.0, 1.0 / fps)
+			assert(wind.edge_speed < last and last - wind.edge_speed < 2.6 / fps, "Screen streaks stopped at once")
+			frames_left += 1
+		assert(absf(frames_left / float(fps) - wind.EDGE_FADE) < 0.05)
+	star.nose = nose
+	star.stunt = stunt
 
 func put_down_and_pick_up() -> void:
 	var controls = phone.flight_controls
@@ -302,6 +377,7 @@ func formation() -> void:
 		for i in 240: view._process(1.0 / 30)
 		assert(view.star == lead and view.planes.size() == 8 and view.live.heads.back() == story)
 		assert(view.act.status.get_global_rect().end.x < phone.tilt.position.x - 48)
+		assert(not view.act.meter.visible)
 		var screen := root.get_visible_rect()
 		assert(view.instruments.position.y + view.instruments.scale.y * view.instruments.BOX.y < phone.row.position.y)
 		var centers: Array[Vector2] = []
@@ -317,8 +393,76 @@ func formation() -> void:
 			assert(screen.has_point(end) and end.y < centers[0].y)
 	root.content_scale_size = Vector2i(2596, 1200)
 	await frames()
-	assert(view.star == lead and story.fit == 1.0)
+	assert(view.star == lead and story.fit == 1.0 and view.act.meter.visible)
 	for plane in view.planes: assert(plane == lead or plane.place in view.PLACES)
+
+# Move the lead through real puffs in a drifting cloud. No device haptics in tests.
+func cloud_pass() -> void:
+	var view = phone.view
+	var plane = view.star
+	var body: Node3D = plane.body
+	var saved := body.transform
+	var clouds = view.clouds
+	var low: Node3D = view.earth.low_clouds
+	var puffs: Array[Transform3D] = view.earth.low_puffs
+	var original := low.transform
+	low.rotate_y(0.04)
+	var pulses := []
+	Engine.set_meta("peekpal_cloud_touch", func(): pulses.append(true))
+	var bus := AudioServer.get_bus_index(view.engine.bus)
+	assert(bus > 0 and view.music.bus != view.engine.bus and phone.voice.bus != view.engine.bus)
+	var middle := low.global_transform * puffs[2].orthonormalized()
+	assert(middle.origin.length() > view.earth.R)
+	var above := middle.translated_local(Vector3.UP * 20)
+	var dt := 1.0 / 60
+	# Just the tip of one wing enters the end puff.
+	for i in 2:
+		var edge := low.global_transform * puffs[4 if i == 0 else 0]
+		var sign_x := 1.0 if i == 0 else -1.0
+		body.global_transform = edge.orthonormalized().translated_local(Vector3(sign_x * (edge.basis.x.length() + 1.25), 0.12, 0.2))
+		clouds._process(dt)
+		assert(clouds.passes[plane].vapor[i].emitting and not clouds.passes[plane].vapor[1 - i].emitting)
+		assert(pulses.is_empty() and clouds.mist == 0.0 and clouds.sunlight == 0.0)
+	# A nearby aircraft can cross the center while the phone stays clear and quiet.
+	body.global_transform = above
+	var other = view.hire("claude")
+	other.visible = true
+	other.body.global_transform = middle
+	clouds._process(dt)
+	assert(clouds.passes[other].bump > 0.0 and clouds.passes[plane].bump == 0.0)
+	assert(pulses.is_empty() and clouds.mist == 0.0 and AudioServer.is_bus_bypassing_effects(bus))
+	other.hide()
+	var course: Vector3 = view.earth.ahead(plane.s)
+	var slow := 0.0
+	for speed in [1.0, 2.0]:
+		view.flight_speed = speed
+		var peak := 0.0
+		for i in 90:
+			body.global_transform = middle
+			clouds._process(dt)
+			peak = maxf(peak, body.global_basis.x.cross(middle.basis.x).length() + body.global_position.distance_to(middle.origin))
+		assert(clouds.veil.visible and clouds.mist > 0.95 and clouds.passes[plane].bump == 0.0)
+		assert(not AudioServer.is_bus_bypassing_effects(bus) and clouds.filter.cutoff_hz < 500)
+		assert(view.earth.ahead(plane.s).is_equal_approx(course))
+		assert(pulses.size() == int(speed))
+		if speed == 1.0: slow = peak
+		else: assert(slow > 0.0 and peak > 1.7 * slow and clouds.passes[plane].vapor[0].lifetime > 0.8)
+		body.global_transform = above
+		clouds._process(dt)
+		assert(clouds.sunlight == 1.0 and clouds.veil.visible)
+		for i in 99: clouds._process(dt)
+		assert(clouds.sunlight == 0.0)
+		assert(not clouds.veil.visible and AudioServer.is_bus_bypassing_effects(bus))
+		assert(not clouds.passes[plane].vapor[0].emitting and not clouds.passes[plane].vapor[1].emitting)
+	plane.gust.start()
+	body.global_transform = middle
+	clouds._process(dt)
+	assert(clouds.passes[plane].bump == 0.0 and pulses.size() == 2)
+	plane.gust.clear()
+	body.transform = saved
+	low.transform = original
+	view.flight_speed = 1.0
+	Engine.remove_meta("peekpal_cloud_touch")
 
 func frame_rate() -> void:
 	assert(ProjectSettings.get_setting("application/run/max_fps") == 30)
@@ -351,11 +495,14 @@ func frame_rate() -> void:
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
+	cloud_pass()
 	await frame_rate()
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
 	momentum()
+	streak_fade()
+	edge_fade()
 	await put_down_and_pick_up()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")

@@ -470,6 +470,7 @@ func manual_moves(host) -> bool:
 				var relative: Transform3D = plane.body.global_transform.affine_inverse() * scene.wind.global_transform
 				if relative.origin.distance_to(Vector3(0, 0, -4.5)) > 0.001 or not relative.basis.is_equal_approx(Basis.IDENTITY): return false
 			if i == 0 and frame == 4:
+				if scene.streaks.visible: return false # Show launch alone is not a dive.
 				if not scene.wind.visible or not is_equal_approx(scene.wind.ink.albedo_color.a, 0.30): return false
 			if i == 1 and frame == 0:
 				if not is_equal_approx(plane.speed, 9.3) or absf(scene.eye.fov - 69.0) > 0.01: return false

@@ -28,7 +28,7 @@ general/ios/mix_with_others=true
 EOF
     # Leave UI resolution and terrain intact. Reduce the phone's 3D fill cost.
     sed -i '' 's|anti_aliasing/quality/msaa_3d=2|anti_aliasing/quality/msaa_3d=1|' "$dir/project.godot"
-    # Keep the opaque icon and the wider phone splash.
+    # Keep the opaque icon and the square phone splash, which fills either orientation.
     sed -i '' '/^config\/icon\.macos=/d' "$dir/project.godot"
     cp ../../app/icon.png splash.png "$dir/"
     sed -i '' '/^\[rendering\]/a\

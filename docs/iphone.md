@@ -2,7 +2,7 @@
 
 Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open **PeekPal** on your iPhone. The phone runs its own Plane scene and responds to new work even if you switch views on the Mac.
 
-With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the Mac. A linked worktree shows its repository’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**, with usage on the right. The Mac sends only that name, never the path. The phone clears it on disconnect. Existing pairings still work.
+With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the Mac. A linked worktree shows its repository’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**. In landscape the tokens and cost appear on the right. The Mac sends only that name, never the path. The phone clears it on disconnect. Existing pairings still work.
 
 **The Mac controls project switching.** One pairing covers every project, and the phone shows the one in the Mac window. It reconnects briefly when the Mac moves to another project. To keep other projects off the phone, click the padlock on the Mac. It keeps the viewer on one Git project, including linked worktrees.
 
@@ -34,7 +34,13 @@ Touch takes priority over tilt. Drag farther from your starting point for a stro
 
 Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. A tight bank costs a little speed. When you let go, the plane keeps its new heading and eases back to its usual height. Near high ground the planes rise by themselves to stay clear of it.
 
-The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. Airflow fades as the extra speed wears off. These controls affect only this phone. Music and stunts keep their timing.
+The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. In a fast dive, streaks race past the screen edges. They fade as you level out, while airflow around the wings continues until the extra speed wears off. The same edge streaks appear on selected stunt descents. These controls affect only this phone. Music and stunts keep their timing.
+
+**Fly through a cloud.** Watch for a bank at cruising height or dive toward a low cloud over water. Brush the edge with one wing to pull a curl of vapor from that tip. A direct pass rocks the wings and opens a gap that closes behind the plane. Dive faster for longer wisps and a stronger bump.
+
+Each plane reacts independently. When the plane you follow flies through a cloud, wisps sweep past the camera, the view briefly narrows and the propeller sounds muffled. Supported iPhones give a soft tap. Fly through the thick part and warm sunlight breaks through as you emerge. Speech and music stay clear.
+
+You keep your heading and control. A stunt, tumble or failed command’s crosswind takes priority over the bump and tap.
 
 The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
 
@@ -282,7 +288,7 @@ The phone keeps terrain at N=82. Its 3D scene renders at 85% scale with 2× MSAA
 
 The iPhone uses [app/icon.png](../app/icon.png), a 1024 × 1024 opaque export of the [PWA artwork](../web/viewer/src/peekpal-icon.png). After replacing it, run `swift tools/dock-icon.swift` from the repository root to refresh the padded macOS Dock icon. Run `stage.sh` again so Godot generates the iPhone icon sizes on export.
 
-The iPhone launch screen and Godot splash share a [2778 × 1284 Plane capture](../experiments/iphone/splash.png) with sample data. Desktop uses a [1920 × 1200 capture](../app/splash.png) of the same scene. Both projects load `res://splash.png`, and `stage.sh` copies the wider image into the phone project. To change the phone image, replace it, then stage and build again. `build.sh` names the image after its contents because iOS can keep showing an old launch image with the same name. Plain blue can show briefly after an update. Godot reads only PNG for its own splash.
+The iPhone launch screen and Godot splash share a [2048 × 2048 Plane capture](../experiments/iphone/splash.png) with sample data. It fills the screen in portrait and landscape, and each crops the longer sides. Only the middle 46% of the width and height shows in both, so the headline and the orange plane stay inside it. Desktop uses a [1920 × 1200 capture](../app/splash.png) of a similar scene. Both projects load `res://splash.png`, and `stage.sh` copies the square image into the phone project. To change the phone image, keep it square, replace it, then stage and build again. `build.sh` names the image after its contents because iOS can keep showing an old launch image with the same name. Plain blue can show briefly after an update. Godot reads only PNG for its own splash.
 
 The trial uses private IPv4 on Mac interface `en0`. macOS `dns-sd` advertises `peekpal-plane.local`. TCP 47630 supplies the public certificate. TCP 47631 carries encrypted WebSockets. Use a trusted LAN and keep these ports off the public internet.
 
