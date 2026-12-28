@@ -2,6 +2,7 @@
 extends Node
 const Link := preload("res://common/iphone/link.gd")
 const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
+const STAY := 30.0 # Seconds at home, for a tapped trip and an automatic one.
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var remote := preload("res://common/iphone/remote.gd").new()
 var query := -1
@@ -58,6 +59,7 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var quiet_time := 0.0
+var free_time := 0.0 # Seconds since the last trip home.
 var state := ""
 var project_name := "" # Only for the current authenticated connection.
 var voice := preload("res://common/streamed_sound.gd").new()
@@ -71,6 +73,8 @@ func _ready() -> void:
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
 	view.can_pop_balloons = true
+	view.globe = false
+	view.home_stay = STAY
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
 	view.sky_tapped.connect(func(at):
 		if state != "watching" or not can_count: return
@@ -282,6 +286,7 @@ func restore_sound() -> void:
 	var saved = JSON.parse_string(file.get_as_text())
 	if saved is Dictionary:
 		for part in settings.LEVELS: if saved.has(part): settings.keep(part, saved[part])
+		if saved.get("autopilot") is bool: settings.autopilot = saved.autopilot
 	set_voice_level()
 
 func save_sound() -> void:
@@ -428,6 +433,7 @@ func forget_mac() -> void:
 	view.city.given = []
 	view.city.reset()
 	settings.own.clear()
+	panel.sync()
 	set_voice_level()
 	token = ""
 	last_ip = ""
@@ -567,6 +573,11 @@ func _process(dt: float) -> void:
 	var resting: bool = view.idle >= view.LINGER and quiet_time >= view.LINGER and not view.airshow
 	var fps := 30 if resting else 60
 	if Engine.max_fps != fps: Engine.max_fps = fps
+	# Left alone, the planes visit home and fly on, again and again.
+	free_time = 0.0 if view.homing else free_time + dt
+	if view.auto and not settings.autopilot: view.fly_home()
+	elif resting and free_time >= view.LINGER and settings.autopilot and not suspended and not panel.visible and candidate == "" and not view.homing and not view.city.given.is_empty():
+		view.fly_home(true)
 	tilt.visible = flight_controls.fingers.is_empty() and flight_controls.stick != Vector2.ZERO
 	if tilt.visible: tilt.rotation = flight_controls.stick.x * flight_controls.TILT_FULL
 	voice.play_on()

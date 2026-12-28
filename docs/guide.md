@@ -213,7 +213,7 @@ PeekPal never requests device location. If you haven’t picked a city and your 
 
 ## Idle flight
 
-After 30 quiet seconds in live Plane, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route.
+After 30 quiet seconds in live Plane on desktop, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route. The iPhone app has its own [Autopilot](iphone.md#autopilot) instead.
 
 ## Replay
 
