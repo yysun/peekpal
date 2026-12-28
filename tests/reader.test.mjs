@@ -72,6 +72,19 @@ test('a quiet turn returns once it continues, and stays hidden if another replac
   assert.deepEqual(r.names().slice(3), ['turn.started'])
 })
 
+// Codex keeps recordings in its log and copies them each time it compacts the chat.
+test('a huge log loads soon, and does not hold up a short one', async t => {
+  const home = storyHome(t), { chat, user, claudeChat, claudeUser, project } = home
+  const huge = chat(user('running'))
+  const row = JSON.stringify({ timestamp: new Date().toISOString(), type: 'compacted', payload: { audio: 'A'.repeat(30_000_000) } }) + '\n'
+  for (let i = 0; i < 10; i++) huge.append(row)
+  claudeChat(claudeUser('short'), project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home)
+  // One scan for each megabyte would take longer than this waits.
+  await r.until((name, d) => name === 'turn.started' && d.app === 'codex', 'turn of the huge log')
+  assert.deepEqual(r.seen().filter(([name]) => name === 'turn.started').map(([, d]) => d.app), ['claude', 'codex'])
+})
+
 test('every kind of Codex tool appears once', async t => {
   const home = storyHome(t), { chat, event, user } = home
   const c = chat(user('go'))

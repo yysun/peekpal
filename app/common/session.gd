@@ -17,6 +17,7 @@ var windows := OS.get_name() == "Windows"
 const CodexLog = preload("res://common/codex_log.gd")
 const Shell = preload("res://common/shell.gd")
 const ClaudeLog = preload("res://common/claude_log.gd")
+const HUGE := 67108864
 var up := false
 var since := 0.0
 var root := ""
@@ -353,7 +354,13 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			var kept = entry.reader
 			if not kept.initial_end and not kept.dormant and not kept.questions.is_empty():
 				events.append(kept.question_event(true))
-	for id in found:
+	# While logs load, chats at work come first, and their huge logs after the others. Otherwise the order stays.
+	var load_until := Time.get_ticks_msec() + 400
+	var recent := Time.get_unix_time_from_system() - ClaudeLog.QUIET
+	var groups := [[],[],[]]
+	for id in found: groups[2 if found[id].changed < recent else 1 if found[id].size > HUGE else 0].append(id)
+	var order: Array = groups[0] + groups[1] + groups[2]
+	for id in order:
 		var info: Dictionary = found[id]
 		var is_claude := not info.has("meta")
 		if not readers.has(id):
@@ -363,7 +370,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			if info.path == arrival.get("file") and info.inode == arrival.inode and info.size > arrival.offset and (is_claude or info.meta.owners == arrival.owners):
 				known = arrival.offset
 				arrival = {}
-			var reader = ClaudeLog.new(number, checkouts.folders, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
+			var reader = ClaudeLog.new(number, checkouts.folders, maxi(0, info.size - HUGE), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
 			readers[id] = {"reader":reader, "path":info.path, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
 		log_reader.messages = words # They can change while it runs.
@@ -373,6 +380,9 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		log_reader.chat.forget(Time.get_unix_time_from_system() - Chat.DAY)
 		if readers[id].epoch != epoch and readers[id].began and not log_reader.initial_end: told(readers[id])
 		if info.size == log_reader.offset and not log_reader.initial_end: continue
+		if log_reader.initial_end and Time.get_ticks_msec() >= load_until:
+			more = true
+			continue
 		var source := FileAccess.open(info.path, FileAccess.READ)
 		if not source and FileAccess.file_exists(info.path): return blocked("unavailable")
 		if not source or (not is_claude and desktop_header(source,info.path) != info.meta):
@@ -383,6 +393,8 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		# during startup. Only mark history once that boundary is reached.
 		var history: bool = log_reader.initial_end > 0
 		log_reader.read_chunk(source, events)
+		# Codex logs can hold gigabytes. Do not start a new scan for each megabyte of history.
+		while log_reader.initial_end and Time.get_ticks_msec() < load_until: log_reader.read_chunk(source, events)
 		if history and not log_reader.initial_end:
 			told(readers[id])
 		readers[id].began = true

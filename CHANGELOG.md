@@ -44,6 +44,7 @@
 
 - Qwen no longer goes on for many seconds, or minutes, when it misses the end of a headline. Each line now has a time limit that follows the length of its text.
 - Kokoro no longer leaves out numbers and words its dictionary lacks, such as “18”, “labels” or “GitHub”. It works out regular forms and compounds, and spells out words it can’t work out. In Chinese headlines it reads numbers in Chinese, and English words it lacks in their basic form or letter by letter.
+- A Codex chat with a very large log now shows up in seconds instead of minutes after PeekPal opens. Codex can write gigabytes for one chat, for example when it listens to recordings.
 - The iPhone reaches the relay sooner after it leaves Wi-Fi. Its search for the Mac could hold up the relay request until it timed out, several times in a row. Rebuild the iPhone app to get this.
 - The iPhone keeps its saved key for a private Site when the Mac viewer restarts. Leaving Wi-Fi in that moment could stop remote viewing until the next direct connection.
 - When the relay fails, the iPhone now says why: **No internet**, **Cannot reach relay**, **Relay timed out**, **Relay refused access**, **Relay sent a bad reply** or **Relay error** with its code. These replace **Relay unavailable**. Rebuild the iPhone app to see them.
