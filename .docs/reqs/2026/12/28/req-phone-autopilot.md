@@ -12,14 +12,14 @@ The phone has two states. In free flight the user steers, and it lasts until the
 
 ## Acceptance criteria
 
-- [ ] Only the house starts Fly home, online or offline. Left alone, the phone stays in free flight, also with a home city.
-- [ ] Tilt does nothing during Fly home. The plane button or a sideways drag ends it. Dragging up or down does not.
-- [ ] When Fly home ends, the angle the phone is held at is neutral, so the plane does not swerve.
-- [ ] 30 seconds after they arrive, the planes fly on freely.
-- [ ] Tapped stunts and the airshow play on the way home without ending the trip.
-- [ ] The phone never pulls back to the whole Earth by itself. Pinching out still shows it. A quiet phone still drops to 30 FPS.
-- [ ] Offline, the footer shows the flight home also while the relay is unreachable, and says to pick a home city when there is none.
-- [ ] The Mac is unchanged: globe after 30 quiet seconds, one lap after **H**.
+- [x] Only the house starts Fly home, online or offline. Left alone, the phone stays in free flight, also with a home city.
+- [x] Tilt does nothing during Fly home. The plane button or a sideways drag ends it. Dragging up or down does not.
+- [x] When Fly home ends, the angle the phone is held at is neutral, so the plane does not swerve.
+- [x] 30 seconds after they arrive, the planes fly on freely.
+- [x] Tapped stunts and the airshow play on the way home without ending the trip.
+- [x] The phone never pulls back to the whole Earth by itself. Pinching out still shows it. A quiet phone still drops to 30 FPS.
+- [x] Offline, the footer shows the flight home also while the relay is unreachable, and says to pick a home city when there is none.
+- [x] The Mac is unchanged: globe after 30 quiet seconds, one lap after **H**.
 
 ## Constraints
 

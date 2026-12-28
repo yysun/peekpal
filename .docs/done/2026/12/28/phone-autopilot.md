@@ -1,31 +1,29 @@
-# Autopilot on the iPhone
-
-> Later on 28 December 2026 the user had the automatic trips and the **Autopilot** switch removed. What remains: Fly home from the button for 30 seconds, tilt ignored on the way, and no globe on the phone.
+# Fly home and free flight on the iPhone
 
 ## Summary
 
-Left alone for 30 seconds, the phone flies home by itself, stays for 30 seconds, flies on and repeats. These trips are calm, and tilt, drag, the plane button or new agent work ends them. A tapped **Fly home** ignores tilt and also stays for 30 seconds. **Autopilot** in the phone's settings turns the automatic trips off. The phone no longer pulls back to the whole Earth by itself. The Mac is unchanged.
+The phone has two states. Free flight lasts until the user taps the house. **Fly home** then steers by itself, ignores tilt, stays for 30 seconds and returns to free flight. The plane button or a sideways drag ends it early, and stunts and the airshow play on the way. The phone no longer pulls back to the whole Earth by itself. Offline, the footer shows the flight home and says when a home city is missing. The Mac is unchanged.
+
+A version that flew home by itself after 30 quiet seconds, with an **Autopilot** switch, was built, installed on the iPhone and removed the same day at the user's request.
 
 ## Verification
 
-- `npm test`: 64 passed, the Windows deployment check skipped. `npm run test:e2e`: 4 passed.
-- An earlier full run, beside the end-to-end tests on a busy computer, had two failures. The view test ran into its time limit and passed alone. The Qwen loading test started its server twice, failed once more alone, then passed 3 of 3 both here and on the base commit. It is intermittent and still open.
+- `npm test` on the merge with main 7176b81: 66 passed, 1 failed, the Windows deployment check skipped. `npm run test:e2e`: 4 passed.
+- The failure is outside this story. In `tests/settings_test.gd` (check 33) the desktop footer wraps to three lines. It passed 3 of 3 on d75e051 and fails on some runs on main and here. Between those commits the music rotation gained longer genre names, such as "Impressionist Piano", and the first track is random. This story does not change that text. Still open.
 
 VR passed: all acceptance criteria complete
 
 | Criterion | Evidence |
 |---|---|
-| Home after 30 quiet seconds | `autopilot()` in `tests/phone_settings_test.gd`, offline. The rule does not look at the connection |
-| Free 30 seconds after arrival, repeating | Same test, for an automatic and a tapped trip |
-| Calm automatic trip, full tapped trip | Same test: no sounds and no roll, then "home" and "arrive" |
-| What ends each trip | Same test for tilt, button and work, `home_flight()` for a tapped trip and drag. A drag on an automatic trip takes the same path as tilt |
-| Stunts and airshow | Both tests |
-| Switch, storage, Forget Mac | `autopilot()` and the Forget steps |
-| When none starts | Tested for settings and no city. Pairing code and airshow by reading the code |
-| No globe, pinch still works | `autopilot()` |
-| 30 FPS | `autopilot()` |
-| Mac unchanged | `home_test.gd` and `city_test.gd` |
+| Only the house starts Fly home | `quiet_flight()` in `tests/phone_settings_test.gd`: 70 seconds alone with a home city, offline |
+| Tilt ignored, what ends the trip | `home_flight()`: lean, button, vertical and sideways drag |
+| Held angle becomes neutral | `home_flight()` |
+| Free after 30 seconds | `quiet_flight()` |
+| Stunts and airshow on the way | `home_flight()` |
+| No globe, pinch works, 30 FPS | `quiet_flight()` |
+| Footer offline | `home_flight()` |
+| Mac unchanged | `home_test.gd` and `city_test.gd`, run by `tests/package.test.mjs` |
 
 ## Notes
 
-Not installed on an iPhone, and the new settings row was checked for fit in both orientations but not looked at. Watch on the device whether repeated visits are pleasant on a desk, and whether a handheld phone is ever still enough to start one.
+The iPhone still runs the trial build with automatic trips until the app is built and installed again. The switch it may have saved is ignored afterwards.
