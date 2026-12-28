@@ -44,15 +44,7 @@ You keep your heading and control. A stunt, tumble or failed command’s crosswi
 
 The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
 
-The camera stays with the planes, however long the phone is quiet. To see the whole Earth, pinch to zoom out. Double-tap the sky to return.
-
-## Autopilot
-
-Tilt or drag to fly by hand. Leave the phone alone for 30 seconds and the planes fly home by themselves. They stay for 30 seconds, fly on freely and visit again after another 30 quiet seconds. These visits are calm: no Victory Roll, fireworks or chime, and the idle music plays on. They work offline too, once the phone knows your city.
-
-Tilt, drag, tap the plane button or let an agent start work, and you are back in free flight at once. Tapping a plane for a stunt or starting an airshow does not end the visit. A phone held more than about 3° from its neutral angle counts as steered, so it does not go home by itself.
-
-To turn the visits off, tap the gear and set **Autopilot** to **Off**. The house still takes you home whenever you tap it.
+The planes stay in free flight with the camera behind them, however long the phone is quiet. To see the whole Earth, pinch to zoom out. Double-tap the sky to return.
 
 The buttons are icons:
 
@@ -75,10 +67,9 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 | Section | What you can do |
 |---|---|
 | Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
-| Autopilot | Turn the [visits home](#autopilot) after 30 quiet seconds **On** or **Off**. |
 | Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
 
-The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the defaults and turns Autopilot on.
+The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the defaults.
 
 The phone connects by itself whenever it can. After **Disconnect** it stays offline, also when you lock it, until you tap **Reconnect** or start the app again. You can fly on meanwhile, and the pairing stays.
 

@@ -1,35 +1,24 @@
-# Autopilot on the iPhone
+# Fly home and free flight on the iPhone
 
-Base 6be54a7. The globe change was already in the working tree and belongs to this story. Reversible: no protocol change, no migration. Revert the commit to undo.
+Base a9dc648. Commits 6be54a7 (tilt and footer) and 1dbb4d3 (globe, 30 seconds, automatic trips) belong to this story. Reversible: no protocol change, no migration. An "autopilot" value that the installed trial build may have saved with the sound levels is ignored.
 
 ## Decisions
 
-- `main.gd` keeps one flight state. `auto` only marks a trip nobody asked for, `home_stay` sets how long the planes stay (0 is one lap, as on the Mac) and `globe` whether a long idle shows the Earth. The phone sets the last two.
-- The phone decides when to start, from its existing "resting" rule plus the time since the last trip. The quiet time keeps counting through an automatic trip, so the frame rate stays at 30.
-- The switch is one more value in the phone's sound file. No new file.
-- A lap at home takes about 30 seconds, so the timer cuts little from the circle.
+- `main.gd` keeps one flight state. `home_stay` sets how long the planes stay (0 is one lap, as on the Mac) and `globe` whether a long idle shows the Earth. The phone sets both.
+- A lap takes about 30 seconds, so the timer cuts little from the circle.
+- The automatic trips are removed whole, with their switch, storage and tests. A switch without them would control nothing.
 
 ## Phased Tasks
 
 ### 1. Flight rules
-- [x] `app/plane/main.gd`: `globe`, `auto`, `home_stay`. Automatic trips skip the roll, flourish, fireworks and chime, and end on agent work.
-- [x] `app/plane/phone_controls.gd`: any steering ends an automatic trip, tilt is ignored on a tapped one.
+- [ ] `app/plane/main.gd`: keep `globe` and `home_stay`, remove `auto`.
+- [ ] `app/plane/phone_controls.gd`: ignore tilt during Fly home.
+- [ ] `app/plane/phone_settings.gd`, `app/plane/phone_sound.gd`, `app/plane_view.gd`: back to how they were before the automatic trips.
 
 ### 2. Phone
-- [x] `experiments/iphone/phone.gd`: start automatic trips, stay 30 seconds, no globe, store the switch.
-- [x] `app/plane/phone_sound.gd`, `app/plane/phone_settings.gd`: the **Autopilot** switch, fitting both orientations.
+- [ ] `experiments/iphone/phone.gd`: no globe, 30 seconds at home, footer. No automatic start and no switch.
 
 ### 3. Proof and documents
-- [x] `tests/phone_settings_test.gd`: the cycle, both kinds of trip, the switch and its storage, no globe.
-- [x] `docs/iphone.md`, `docs/guide.md`, `CHANGELOG.md`, `.docs/README.md`.
-- [x] Run `npm test` and `npm run test:e2e`.
-
-## Verification record
-
-AR risk: low — phone only, reversible, no protocol or migration.
-AR review round: 1; reviewer: not applicable.
-AR passed: no blocking architecture flaws
-
-CR risk: low — same reason.
-CR review round: 1; reviewer: not applicable.
-CR fixed: an automatic trip ends on the turn itself instead of the slower busy fade, and leaves a pinched-out camera alone; rerun result passed.
+- [ ] `tests/phone_settings_test.gd`: `home_flight()` and `quiet_flight()`.
+- [ ] `docs/iphone.md`, `docs/guide.md`, `CHANGELOG.md`, `.docs/README.md`.
+- [ ] Merge the current `main`, then run `npm test` and `npm run test:e2e`.

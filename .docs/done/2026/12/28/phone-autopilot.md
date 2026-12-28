@@ -1,5 +1,7 @@
 # Autopilot on the iPhone
 
+> Later on 28 December 2026 the user had the automatic trips and the **Autopilot** switch removed. What remains: Fly home from the button for 30 seconds, tilt ignored on the way, and no globe on the phone.
+
 ## Summary
 
 Left alone for 30 seconds, the phone flies home by itself, stays for 30 seconds, flies on and repeats. These trips are calm, and tilt, drag, the plane button or new agent work ends them. A tapped **Fly home** ignores tilt and also stays for 30 seconds. **Autopilot** in the phone's settings turns the automatic trips off. The phone no longer pulls back to the whole Earth by itself. The Mac is unchanged.

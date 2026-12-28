@@ -1,10 +1,12 @@
-# Autopilot on the iPhone
+# Fly home and free flight on the iPhone
 
 Run `node --test tests/phone-settings.test.mjs` with the isolated Godot phone.
 
-1. **Cycle.** Paired with a home city, leave the phone alone. Expect a calm flight home after 30 seconds, free flight 30 seconds after arrival, then another trip. No roll, flourish, fireworks, chime or globe. 30 FPS throughout.
-2. **Take over.** Tilt, drag or start agent work during an automatic trip. Expect free flight at once.
-3. **Tapped trip.** Tap the house while leaning. Expect the roll, no effect from tilt, and free flight 30 seconds after arrival. A stunt and the airshow play on the way.
-4. **Switch.** Turn **Autopilot** off during an automatic trip. It ends and none starts again, also after a restart. The house still works. **Forget Mac** turns it on.
-5. **Not now.** With the settings open, an airshow running or no home city, no trip starts.
-6. **Mac.** `home_test.gd` and `city_test.gd` still pass: one lap after **H**, globe after 30 quiet seconds.
+1. **Left alone.** Paired with a home city, leave the phone for 70 seconds. Expect free flight behind the plane, no trip, no globe, 30 FPS.
+2. **Fly home while leaning.** Offline, lean the phone and tap the house. Expect the Victory Roll and the trip, with no effect from tilt.
+3. **Stunts.** Tap a plane and start the airshow on the way. Both play and the trip goes on.
+4. **Stay.** Expect free flight 30 seconds after arrival.
+5. **Off.** Tap the plane button while leaning. Expect free flight without a swerve. In another trip, drag up (it goes on), then sideways (it ends).
+6. **Footer.** Offline without a city, expect the hint to pick one. With a relay error, expect the flight home while it lasts.
+7. **Pinch.** Pinch out. Expect the whole Earth.
+8. **Mac.** `home_test.gd` and `city_test.gd` still pass: one lap after **H**, globe after 30 quiet seconds.
