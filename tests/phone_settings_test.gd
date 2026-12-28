@@ -492,6 +492,78 @@ func frame_rate() -> void:
 	assert(Engine.max_fps == 60)
 	phone.clear_activity()
 
+# Fly home is automatic: the button turns it on and off, tilt does nothing, and stunts still play.
+func home_flight() -> void:
+	var view = phone.view
+	var controls = phone.flight_controls
+	var sky := Vector2(440, 280)
+	var level := Vector3(0, -1, -1).normalized() * 9.81
+	var leaning := (level.normalized() + Vector3.RIGHT * 0.5).normalized() * 9.81
+	controls.gravity_frame = ""
+	phone.go_offline()
+	# Paired without a city, the faint house says what is missing.
+	phone.show_buttons()
+	await frames()
+	assert(phone.go_home.disabled and phone.view.foot.text == "Offline · Pick a home city on the Mac, then connect")
+	view.city.given = ["Montreal", 45.5, -73.6]
+	view.city.reset()
+	phone.remote.message = "Cannot reach relay · Looking for Mac"
+	await frames()
+	assert(view.foot.text == phone.remote.message)
+	# Tap the house while the phone already leans, and keep leaning.
+	controls.cancel()
+	hold_angle(level.normalized(), 60, 60)
+	hold_angle(leaning.normalized(), 5, 60)
+	assert(controls.stick.x > 0.5)
+	await press(phone.go_home)
+	assert(view.homing and view.star.stick == Vector2.ZERO and not phone.tilt.visible)
+	assert(view.foot.text.begins_with("Offline · ") and view.foot.text.contains("Flying home to Montreal"))
+	for i in 400:
+		view._process(0.02)
+		if view.flight == view.Flight.HOME and view.star.stunt == "": break
+	assert(view.flight == view.Flight.HOME and view.star.stunt == "")
+	# A tapped plane does its stunt on the way.
+	await tap(view.eye.unproject_position(view.star.global_position))
+	view._process(0.02)
+	assert(view.star.stunt != "" and view.homing)
+	for i in 400:
+		if view.star.stunt == "": break
+		view._process(0.02)
+	assert(view.star.stunt == "" and view.homing)
+	# So does the whole formation in the airshow, which the Mac starts with Q.
+	phone.show_buttons()
+	await frames()
+	await press(phone.show_button)
+	view._process(0.02)
+	assert(view.airshow and view.star.stunt != "" and view.homing)
+	for i in 3000:
+		if view.lap > 0.0: break
+		view._process(0.02)
+	assert(view.lap > 0.0 and view.airshow and view.homing)
+	# The button turns it off. The held angle becomes neutral, so the plane does not swerve.
+	phone.show_buttons()
+	await frames()
+	await press(phone.go_home)
+	assert(not view.homing and view.airshow)
+	hold_angle(leaning.normalized(), 60, 60)
+	assert(controls.stick == Vector2.ZERO)
+	hold_angle(level.normalized(), 5, 60)
+	assert(controls.stick.x < -0.5)
+	view.toggle_airshow()
+	# A sideways drag takes over by hand. Up and down does not.
+	view.fly_home()
+	await drag(sky, sky + Vector2.UP * 200)
+	assert(view.homing)
+	finger(sky + Vector2.UP * 200, false)
+	await drag(sky, sky + Vector2.RIGHT * 200)
+	assert(not view.homing)
+	finger(sky + Vector2.RIGHT * 200, false)
+	Input.set_gravity(Vector3.ZERO)
+	view.city.given = []
+	view.city.reset()
+	phone.remote.message = ""
+	await frames()
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
@@ -574,6 +646,10 @@ func run() -> void:
 	assert(panel.link.text == "Looking for your Mac…")
 
 	panel.close()
+
+	await live()
+	await home_flight()
+	phone.offline = false
 
 	# Disconnect stays offline, also after a pause of the app. Reconnect goes back to automatic.
 	await live()

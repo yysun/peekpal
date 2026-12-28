@@ -597,7 +597,9 @@ func _process(dt: float) -> void:
 	status_bar.offset_right = -edge - (used + 40 if used > 0 and not portrait else 0.0)
 	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
 	if live or state != "": show_status(live)
-	elif remote.message != "": view.foot.text = remote.message
+	elif go_home.visible and go_home.disabled and token != "":
+		view.foot.text = "Offline · Pick a home city on the Mac, then connect"
+	elif remote.message != "" and not view.homing: view.foot.text = remote.message
 	elif offline:
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
 	elif candidate == "" and (view.homing or view.foot.text.begins_with("Offline")):
