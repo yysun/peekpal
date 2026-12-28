@@ -91,14 +91,14 @@ export function soundtrack(button, score, read, output = playback()) {
         gain.gain.value = 0
         source.connect(gain).connect(master)
         source.start(now, now % buffer.duration)
-        playing.set(i, { source, gain })
+        playing.set(i, { source, gain, power: 0 })
       }
       const duration = current < 0 ? 0.24 : fade(current, i)
       for (const [key, p] of playing) {
-        p.from = p.gain.gain.value
+        p.from = p.power
         p.start = now
         p.fade = duration
-        p.to = key === i ? score[i].gain : 0
+        p.to = key === i ? 1 : 0
       }
       current = i
       remaining[i] ??= buffer.duration
@@ -170,12 +170,18 @@ export function soundtrack(button, score, read, output = playback()) {
       for (const [key, p] of playing) {
         const x = Math.min(1, (now - p.start) / p.fade)
         const weight = 0.5 - 0.5 * Math.cos(Math.PI * x)
-        p.gain.gain.value = Math.sqrt((1 - weight) * p.from ** 2 + weight * p.to ** 2)
+        p.power = (1 - weight) * p.from + weight * p.to
         if (x === 1 && !p.to) {
           p.source.stop()
           playing.delete(key)
         }
       }
+      // Match music.gd. The shared synth parts reinforce each other during fades.
+      const moon = playing.get(6)?.power ?? 0
+      const orbit = playing.get(7)?.power ?? 0
+      const nova = playing.get(8)?.power ?? 0
+      const power = 1 + 2 * (0.55 * Math.sqrt(moon * orbit) + 0.44 * Math.sqrt(moon * nova) + 0.84 * Math.sqrt(orbit * nova))
+      for (const [key, p] of playing) p.gain.gain.value = score[key].gain * Math.sqrt(p.power / power)
     },
   }
 }

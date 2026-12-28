@@ -274,7 +274,10 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 | Symptom | Check |
 | --- | --- |
 | Relay · Mac offline | The relay answered but has no current feed. Wake the Mac, open PeekPal and check **Settings → Relay**. The phone retries automatically. |
-| Relay unavailable | The phone could not reach the relay, was denied access or received an invalid reply. Check internet access and the Mac’s relay status. If access changed, reconnect over Wi-Fi to refresh it. |
+| No internet | The phone could not look up the relay’s address. Check the signal and that PeekPal is on in iPhone **Settings → Cellular**. |
+| Cannot reach relay, Relay timed out | The relay did not answer. Check the phone’s connection, then the relay. The phone retries automatically. |
+| Relay refused access | The phone’s saved key no longer works. Reconnect to the Mac over Wi-Fi to refresh it. |
+| Relay sent a bad reply, Relay error | The relay answered with something the phone cannot use. Check **Settings → Relay** on the Mac and update the relay if it is old. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
 | Waiting for activity | Send a message in Codex Desktop or Claude Code on the Mac. If the Mac window is locked, use a chat in that project. A nested folder counts as a separate one. |

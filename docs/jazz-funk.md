@@ -52,59 +52,59 @@ Keyboard chords   ███     ███
 Bright replies          ░       ░
 ```
 
-The keyboard lands at the beginning of each eight-beat half. Listen for the brighter, clipped answers around beats 7 and 15. They keep the motion going as the chords decay. The middle band peaks on the third bar of **all eight** four-bar phrases.
+The keyboard lands at the beginning of each eight-beat half. Listen for the brighter, clipped answers around beats 7 and 15. They keep the motion going as the chords decay. The third bar carries the strongest middle frequencies in seven of the eight four-bar phrases. In the third phrase the opening chord leads instead.
 
 ```text
 First beat    1      17     33     49     65     81     97     113
 First bar     1      5      9      13     17     21     25     29
-Low           ▂▆▃▇   ▁▇▃▇   ▂▆▄▇   ▂▆▄▆   ▂█▄▆   ▁▆▄▇   ▂▇▅▆   ▁▇▅▂   0.7 dB
-Middle        ▆▂█▂   ▅▂█▂   ▆▂█▂   ▅▂▇▂   ▅▃█▂   ▆▃█▂   ▆▃█▂   ▆▃▇▁   6.4 dB
-Presence      ▃▇▇▂   ▃▃▆▂   ▂█▇▃   ▃▃▆▃   ▃▃▇▁   ▄▃▇▃   ▃█▇▃   ▃▂█▃   3.8 dB
-High          ▅▇▅█   ▅▇▄█   ▅▆▄▇   ▅▇▅▇   ▅▆▅▇   ▅▇▅▆   ▅▆▅▇   ▅▇▁▁   2.3 dB
+Low           ▂▆▃▇   ▁▇▃▇   ▂▆▄▇   ▂▆▄▆   ▂█▅▆   ▁▆▄▇   ▂▇▅▆   ▁▇▄▂   0.7 dB
+Middle        ▆▂█▂   ▅▂█▂   ▆▂▄▂   ▅▂▇▂   ▅▃█▂   ▆▃█▂   ▆▃█▂   ▆▃▇▁   6.3 dB
+Presence      ▃▇▇▂   ▃▂▇▂   ▂▇▇▃   ▃▂▆▃   ▃▃▇▁   ▄▃▇▃   ▃█▇▃   ▃▂▇▃   3.8 dB
+High          ▅▇▅█   ▆▇▅█   ▅▆▅▇   ▆▇▅▇   ▆▇▅▇   ▅▇▅▆   ▆▇▅▇   ▅▇▂▁   2.4 dB
 ```
 
 | Beats | Listen for |
 |---|---|
 | 1–32 | Learn the two chord entries on 1 and 9. They return on 17 and 25. |
-| 33–64 | The same accents and spaces stay almost exactly in place. |
+| 33–64 | The chord on beat 41 releases early. Compare its shorter tail with the chord on 57. The bass and drums continue through the gap. |
 | 65–96 | Listen for a soft G on beat 79 and E just after beat 80. Compare with the opening phrase on 1–16. |
 | 97–128 → 1–8 | The high band softens in the last two bars. The chord on beat 1 restores the opening. |
 
 **One keyboard answer in eight passes.** On beats 79–80 the original rhythmic figure recedes under a two-note electric-piano descent. The E comes just after the backbeat so the snare stays clear. Both notes release before the chord on 81. Compare beats 77–84 with the original.
 
-The 16-beat waveform correlation is 0.958. The low band varies by only 0.7 dB across the full loop. That steadiness suits Working, but it also makes this the clearest place to test a single change.
+The 16-beat waveform correlation is 0.956. The low band varies by only 0.7 dB across the full loop.
 
 ## Airshow · Fly By
 
 ```text
 Beat              1   5   9   13  17  21  25  29  33  37  41  45  49  53  57  61
 Rhythm section    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Horn answers           ██      ██      ██      ██      ██      ██      █       ██
+Horn answers           ██      ██      █       ██      ██      ██      █       ██
 ```
 
-The bright horn sound comes forward around beats **6–7, 14–15, 22–23, 30–31, 38–39, 46–47, 54 and 62–63**. Short guitar-like scratches and percussion occupy the spaces before it. The rhythm section keeps moving through each answer.
+The bright horn sound comes forward around beats **6–7, 14–15, 22, 30–31, 38–39, 46–47, 54 and 62–63**. Short guitar-like scratches and percussion occupy the spaces before it. The rhythm section keeps moving through each answer.
 
 ```text
 First beat    1      17     33     49
 First bar     1      5      9      13
 Low           ▅▄▆▂   ▅▃▇▆   ▄▂▂▃   ▅▁▃█   1.5 dB
-Middle        ▁▆▂█   ▁▆▃█   ▃▇▅▆   ▃▄▃▇   3.0 dB
-Presence      ▂▇▁█   ▁▇▁█   ▄▇▄█   ▄▄▆▇   7.2 dB
-High          ▂█▃▆   ▃█▂▄   ▂▇▂█   ▂▅▁▄   3.0 dB
+Middle        ▁▆▂█   ▁▅▃█   ▃▇▅▆   ▃▄▃▇   3.0 dB
+Presence      ▂▇▁▇   ▁▃▁█   ▄▇▄█   ▄▄▆▇   7.3 dB
+High          ▂█▃▆   ▃█▃▄   ▂▇▂█   ▂▅▁▅   3.2 dB
 ```
 
 | Beats | Listen for |
 |---|---|
 | 1–16 | The first two horn answers establish the eight-beat pattern. |
-| 17–32 | A percussion fill leads into the second answer near 30–31. |
+| 17–32 | The shorter answer on 22 leaves room for the groove before the full answer on 30–31. |
 | 33–48 | Extra short, rounded stabs appear between the main horn answers. Compare 33–36 with 1–4. |
 | 49–64 → 1–8 | One short hit on 54 opens space before the fill on 60–61 and the last full answer. The opening gives the horns space until beat 6. |
 
-**Leave the final answer full.** The horn phrase on 54–55 now ends after the first hit. The edit blends in the middle frequencies of the groove four beats earlier while retaining the underlying low end. This is a stereo edit, so some guitar and percussion detail changes with the horn. Listen across 49–64 → 1–4 for the contrast with 62–63.
+**Leave the final answer full.** The horn phrases on 22 and 54 end after the first hit. We used the middle frequencies of the shorter reply on 54 to shorten the earlier one, keeping the original low end. The stereo edit also changes some guitar and percussion detail. Listen across 49–64 → 1–4 for the contrast with 62–63.
 
 ## How we checked
 
-The three original Ogg files were verified against the review player’s Old clips. Side Street remains byte-for-byte identical. Night Express and Fly By retain their original length and tempo. Their revised passages are available alongside the originals in the review player. The app matches all three to −26 LUFS. Integrated levels before trim are −19.5, −24.4 and −17.3 LUFS respectively.
+Side Street remains unchanged. Night Express and Fly By retain their original length and tempo. The app matches all three to −26 LUFS. Integrated levels before trim are −19.5, −24.5 and −17.3 LUFS respectively.
 
 The beat grids are listening and measurement references inferred from the recordings. We checked attack timing and repeated sections against the file lengths. Fly By has a strong syncopated component at 112 pulses per minute, but the low pulse at 128 and the repeating two-, four- and eight-bar figures support the 128 BPM grid. Instrument names describe sounds heard in the mix. The maps mark prominent phrases, not isolated parts or a note-for-note transcription.
 

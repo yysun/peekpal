@@ -191,6 +191,35 @@ test('updating music preserves the live Voice choice and the current speech curs
   assert.equal(voice.header(), '0.0')
 })
 
+test('synth fades compensate for shared parts and stay continuous on interruption', async (t) => {
+  const { button, sources, ctx } = environment(t)
+  t.mock.method(Math, 'random', () => 0.34) // Shuffle Retro Synth to the front.
+  const score = Array.from({ length: 12 }, (_, i) => ({ title: String(i), gain: 0.75 }))
+  const music = soundtrack(button, score, async () => new ArrayBuffer(0))
+  const tick = () => new Promise((resolve) => setImmediate(resolve))
+  const check = (index, power) => assert.ok(Math.abs(sources[index].node.gain.value - 0.75 * Math.sqrt(power)) < 1e-6)
+  music.follow(1, false)
+  await button.onclick()
+  await tick()
+  assert.equal(button.title, '7')
+  ctx.currentTime = 1
+  music.follow(2, false)
+  await tick()
+  ctx.currentTime += 1.875 / 2
+  music.follow(2, false)
+  check(0, 0.5 / 1.84)
+  check(1, 0.5 / 1.84)
+  music.follow(0, false)
+  await tick()
+  music.follow(0, false)
+  check(0, 0.5 / 1.84)
+  check(1, 0.5 / 1.84)
+  ctx.currentTime += 1.875
+  music.follow(0, false)
+  check(2, 1)
+  assert.ok(sources[0].stopped && sources[1].stopped)
+})
+
 test('music fetches on tap and crosses between idle, work and airshow in the same set', async (t) => {
   const { button, sources, ctx } = environment(t)
   const gets = []

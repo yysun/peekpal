@@ -3,6 +3,7 @@
 extends SceneTree
 class Phone extends "res://phone.gd":
 	var wifi := true
+	func look_up(now: int) -> void: super.discover(now)
 	func discover(now: int) -> void:
 		if not wifi: return
 		ip = "127.0.0.1"
@@ -175,24 +176,41 @@ func run() -> void:
 	assert(not phone.panel.open_relay.visible and phone.remote.roster.size() == 2)
 	await wait_for(func(): return phone.route.text == "Relay" and not phone.gear.visible)
 	assert(phone.link_text() == "Relay · Watching Mac")
-	for response in [[200,"null\n"],[200,""],[200,"{}"],[503,"null"],[401,"null"]]:
+	for response in [[200,"null\n","Relay · Mac offline"],[200,"","Relay sent a bad reply"],[200,"{}","Relay sent a bad reply"],
+		[503,"null","Relay error 503"],[401,"null","Relay refused access"],[302,"","Relay refused access"],
+		[0,"","No internet",HTTPRequest.RESULT_CANT_RESOLVE],[0,"","Relay timed out",HTTPRequest.RESULT_TIMEOUT],
+		[0,"","Cannot reach relay",HTTPRequest.RESULT_CANT_CONNECT]]:
 		var request := HTTPRequest.new()
 		phone.remote.add_child(request)
 		phone.remote.http = request
-		phone.remote.complete(HTTPRequest.RESULT_SUCCESS,response[0],[],response[1].to_utf8_buffer(),request)
-		var expected := "Relay · Mac offline" if response[1] == "null\n" else "Relay unavailable · Looking for Mac"
+		phone.remote.complete(response[3] if response.size() > 3 else HTTPRequest.RESULT_SUCCESS,response[0],[],response[1].to_utf8_buffer(),request)
+		var expected: String = response[2] + ("" if response[2] == "Relay · Mac offline" else " · Looking for Mac")
 		await wait_for(func(): return phone.view.foot.text == expected)
 		assert(phone.link_text() == expected and not phone.status_bar.live.visible)
 		assert(not phone.remote.active and phone.remote.roster.is_empty() and phone.remote.headline.is_empty())
+	# The relay and the search for the Mac never wait in the same lookup queue.
+	phone.query = 99
+	phone.remote.due = 1
+	for i in 3: await process_frame
+	assert(phone.remote.http == null)
+	phone.query = -1
+	await wait_for(func(): return phone.remote.http != null)
+	phone.look_up(Time.get_ticks_msec())
+	assert(phone.query == -1)
 	# Let the next scheduled poll restore the flight without a manual reconnect.
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active and phone.remote.roster.size() == 2)
 	assert(phone.link_text() == "Relay · Watching Mac")
+	# A restarted Mac does not know yet whether it may share the key. The phone keeps its own.
+	mac.relay_info = func(): return null
 	phone.wifi = true
 	phone.retry = 0
 	await wait_for(func(): return phone.state != "" and not phone.remote.active)
 	await wait_for(func(): return phone.route.text == "Wi-Fi" and phone.route.is_visible_in_tree())
 	assert(not phone.gear.visible)
+	await create_timer(0.5).timeout
+	assert(phone.state != "" and mac.sent_relay == "")
+	assert(phone.remote.read_key == site.sites and vault.values() == [site.sites])
 	print("Sites fallback restored and direct Wi-Fi resumed")
 	mac.relay_info = func(): return {"url":"https://example.owner.chatgpt.site"}
 	await wait_for(func(): return vault.is_empty())
@@ -233,6 +251,10 @@ func run() -> void:
 		else:
 			assert(host.sites.origin() == target and host.sites.writer != host.sites.token)
 			await wait_for(func(): return host.sites.protected_site)
+			assert(host.sites.answered and host.sites.phone_access().has("sites"))
+			host.sites.answered = false
+			assert(host.sites.phone_access() == null)
+			host.sites.answered = true
 			assert(not screen.can_pair())
 			restored = preload("res://common/sites.gd").new()
 			assert(restored.restore(host.client) and restored.writer == host.sites.writer and restored.token == "test-site-access-token")

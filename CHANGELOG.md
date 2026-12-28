@@ -15,6 +15,8 @@
 - While Codex waits for a helper, the status says “working with a helper”. Each helper that completes counts as one finished tool.
 - Claude no longer shows as finished while a helper it started still works. The status says “working with a helper” until the last one has reported and Claude has answered.
 - The status says “waiting for you” while Claude waits for an answer to its question form, and after a turn that left a question open. A turn that ran into a usage limit says “hit its usage limit”. The browser viewer needs an updated relay for the new words. Until then it keeps the old ones.
+- Reverie’s low swells and Momentum’s high wind replies are softer. Night Express leaves more space after one keyboard chord, and Fly By shortens an early horn reply.
+- Retro Synth changes activity without the usual volume swell where shared parts overlap. On desktop and iPhone, the message sound stays clearer during spoken headlines.
 - Plane on desktop and iPhone has an atlas look. Country names are cream capitals, and large cities have bold names and ringed dots. Italy’s name sits on the sea beside it, away from the mountains.
 - In Plane on desktop and iPhone, only cities with a name on screen get a dot. Large cities are named first. City names fade in and out and stay clear of country names and planes.
 - Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
@@ -26,6 +28,12 @@
 - The Plane browser viewer and native iPhone app now target 60 FPS during activity and 30 FPS after 30 quiet seconds. The desktop viewer stays at 30 FPS.
 - The Plane browser viewer shows country names on the terrain and marks nearby cities. City labels stay upright as you turn the camera. It has the same atlas look and names large cities first.
 - In the Plane browser viewer, clouds and aircraft cast shadows across land and water. Sunlight glints on the sea, and the edges of the wings and fuselage catch the light as planes bank.
+
+### Fixed
+
+- The iPhone reaches the relay sooner after it leaves Wi-Fi. Its search for the Mac could hold up the relay request until it timed out, several times in a row. Rebuild the iPhone app to get this.
+- The iPhone keeps its saved key for a private Site when the Mac viewer restarts. Leaving Wi-Fi in that moment could stop remote viewing until the next direct connection.
+- When the relay fails, the iPhone now says why: **No internet**, **Cannot reach relay**, **Relay timed out**, **Relay refused access**, **Relay sent a bad reply** or **Relay error** with its code. These replace **Relay unavailable**. Rebuild the iPhone app to see them.
 
 ## 5.1.0 - 2026-12-27
 

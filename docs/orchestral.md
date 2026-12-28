@@ -6,6 +6,8 @@ You should be able to hear an agent start work without looking up. Idle leaves r
 
 All three recordings share a clock. **Change the number of bow strokes per beat to change the energy.** Keep the tempo and playback loudness steady.
 
+See the [adaptive sonatina example](composition-brief.md#orchestral) in the composition brief for new sets.
+
 ## Count the rhythmic strings
 
 Each loop has **64 beats in 16 bars** at 128 BPM in 4/4. Count the attacks in the repeating string accompaniment separately from the notes in the foreground melody.
@@ -124,10 +126,10 @@ The two beats of exposed bows at the start of the next pass give the opening vio
 
 ## What changed in review
 
-- **Idle** kept the original theme. We reduced the prominent two-note call by about 9 dB relative to the backing strings, then matched the loop’s overall loudness. The call is still recognizable without demanding attention every few seconds.
+- **Idle** kept the original theme. We reduced the prominent two-note call by about 9 dB relative to the backing strings, then matched the loop’s overall loudness. A later pass eased the low string swells near 9.3 and 24.3 seconds without changing the two-note figure.
 - **Airshow** began as a candidate for Working. Its quick bows and animated exchanges made it the most exciting recording, so we moved it to Airshow. We moved the violin answers eight beats earlier, expanded the pickup from one beat to four and simplified the descent from seven notes to four. The new phrases use bowed notes from the same recording.
 - **Working** went through a 96 BPM arrangement, paired melody notes and individually layered instruments. Slowing the clock changed the feel too much. The layered versions sounded reedy, and the rhythmic bows disappeared under the melody. A complete chamber-orchestra performance gave us clearer attacks and a continuous triplet pulse.
-- **The final Working edit** brought the violin lead forward from beat 33 to the first bar. We used the repeating accompaniment to isolate phrases from the same performance, then eased the winds back where the violins answered. This kept the ensemble’s tone consistent.
+- **The final Working edit** brought the violin lead forward from beat 33 to the first bar. We used the repeating accompaniment to isolate phrases from the same performance, then eased the winds back where the violins answered. This kept the ensemble’s tone consistent. We softened the high wind replies near 8 and 23 seconds by about 2 dB in the 1–3 kHz band. The triplet strings still carry the pulse.
 
 ## Check a replacement
 
@@ -151,12 +153,12 @@ Each value covers one bar of the finished mix. Low is 50–200 Hz, mid is 500–
 ```text
 Beats         1–16            |  17–32           |  33–48           |  49–64
 Bar           1   2   3   4   |  5   6   7   8   |  9   10  11  12  |  13  14  15  16
-Low dB        -9  -4  -3  -4  |  -3  0   -2  0   |  -7  -2  -3  -3  |  -2  0   -2  0
-Mid dB       -11 -13  -3 -11  |  -6 -11  -7 -14  |  -7 -11  0  -12  |  -4 -10  -5 -13
-High dB      -10  -7  -2  -6  |  -4  -6  -9  -9  |  -7  -5  0   -6  |  -2  -5  -6  -9
+Low dB        -9  -3  -3  -4  |  -4  -2  -2  0   |  -7  -2  -2  -3  |  -3  -1  -2  0
+Mid dB       -11 -13  -3 -12  |  -6 -11  -7 -14  |  -7 -11  0  -12  |  -4 -10  -5 -13
+High dB      -11  -8  -3  -7  |  -5  -7 -10 -10  |  -7  -6  0   -7  |  -2  -6  -7 -10
 ```
 
-The call markers scale the first eighth note’s midrange power in dB from the weakest call to the strongest. With the player’s trim applied, the sixth call reached −24.2 LUFS momentary. The loudest 400 ms window ended on beat 53 with a low swell at −18.9 LUFS.
+The call markers scale the first eighth note’s midrange power in dB from the weakest call to the strongest. With the player’s trim applied, the sixth call reached −23.8 LUFS in the 400 ms window starting at 19.9 seconds. The loudest window now starts at 28.2 seconds and measures −20.5 LUFS.
 
 ### Working measurements
 
@@ -164,8 +166,8 @@ The call markers scale the first eighth note’s midrange power in dB from the w
 Beats         1–16            |  17–32           |  33–48           |  49–64
 Bar           1   2   3   4   |  5   6   7   8   |  9   10  11  12  |  13  14  15  16
 Low dB        -2 -10  -1 -10  |  -3 -10  0  -10  |  -1  -9  -3 -10  |  -1 -11  -1  -9
-Mid dB        -8  -6 -12  -7  |  0   -3  -5  -6  |  -6  -6 -11  -5  |  -1  0   -9  -2
-High dB       -2  -3  -3 -11  | -10  -3 -11  -8  |  0   0   0   -6  |  -3  -8  -2 -10
+Mid dB        -7  -6 -12  -7  |  -2  -2  -5  -6  |  -6  -6 -11  -5  |  -3  0   -9  -2
+High dB       -2  -3  -2 -11  | -10  -3 -11  -8  |  0   0   0   -6  |  -3  -8  -1 -10
 ```
 
 The low band drops 7–10 dB from each odd bar to the next even bar. The triplets continue through those dips. High-band power stays within 0.3 dB of its maximum across bars 9–11.

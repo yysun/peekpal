@@ -8,6 +8,10 @@ The melody enters at the same eight points in every loop. **The arpeggio doubles
 | [Working · Orbit](../app/plane/Orbit.ogg) | 8 | 2 | 8 | 16 |
 | [Airshow · Supernova](../app/plane/Supernova.ogg) | 8 | 4 (2 on beat 64) | 16 (14 in bar 16) | 28 |
 
+## Crossfades
+
+The shared parts reinforce each other when two loops overlap. At the same clock position, the full stereo recordings have correlations of 0.55 for Moonrise and Orbit, 0.44 for Moonrise and Supernova, and 0.84 for Orbit and Supernova. The desktop, phone and browser players use those values to reduce the gain during the overlap. Each recording keeps its usual level when playing alone.
+
 ## Three listening timelines
 
 Count **64 beats in 16 bars** at 128 BPM in 4/4, as in the [Orchestral score](orchestral.md#three-listening-timelines). Each playing position spans one beat. The bass note row names the root at the start of each bar.
