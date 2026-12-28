@@ -1,5 +1,7 @@
 # Plane
 
+> The idle view of the whole Earth and `--linger` are superseded by [Fly home and free flight](../28/req-phone-autopilot.md): a quiet Plane stays in free flight.
+
 > Superseded in part: trails show status and labels show events since [28 December](../28/req-plane-status-events.md).
 
 24 December 2026 · Story `plane`

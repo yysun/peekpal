@@ -2,6 +2,7 @@
 extends Node
 const Link := preload("res://common/iphone/link.gd")
 const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
+const QUIET := 30.0 # Seconds without touch, steering or news until it draws fewer frames.
 const STAY := 30.0 # Seconds at home.
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var remote := preload("res://common/iphone/remote.gd").new()
@@ -72,7 +73,6 @@ func _ready() -> void:
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
 	view.can_pop_balloons = true
-	view.globe = false
 	view.home_stay = STAY
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
 	view.sky_tapped.connect(func(at):
@@ -567,7 +567,7 @@ func _process(dt: float) -> void:
 	# Plane already tracks quiet flight, including tilt, new headlines and work.
 	# A pinch or a settings tap should wake rendering without resetting the camera.
 	quiet_time += dt
-	var resting: bool = view.idle >= view.LINGER and quiet_time >= view.LINGER and not view.airshow
+	var resting: bool = view.idle >= QUIET and quiet_time >= QUIET and not view.airshow
 	var fps := 30 if resting else 60
 	if Engine.max_fps != fps: Engine.max_fps = fps
 	tilt.visible = flight_controls.fingers.is_empty() and flight_controls.stick != Vector2.ZERO

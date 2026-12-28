@@ -35,17 +35,10 @@ func begin() -> void:
 	var dir: Vector3 = goals.pick_random(); var side := dir.cross(Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1))).normalized()
 	way = [{"dir": dir, "head": side, "curve": 0.0, "far": R + HIGH + 4.0, "climb": 0.0}]; aim = dir
 
-# `clear` is how far along the way stays as it is, for the planes and clouds ahead. Without `jump` the planes fly to the city.
-func set_city(point: Vector3, distance: float, clear: float, jump := true) -> void:
+# `clear` is how far along the way stays as it is, for the planes and clouds ahead.
+func set_city(point: Vector3, distance: float, clear: float) -> void:
 	if point == city: return
 	city = point
-	# Move the route as a unit so the formation and camera keep their heading.
-	if city != Vector3.ZERO and jump:
-		var rotation_to_city := Basis(Quaternion(at(distance).normalized(), city))
-		for sample in way:
-			sample.dir = rotation_to_city * sample.dir
-			sample.head = rotation_to_city * sample.head
-		veer = 0.0
 	bend(0.0, clear)
 
 # The speed on the way to a city: gentle while turning, fast once it is ahead. Around it a slower one, or the circle would keep the planes on their side.

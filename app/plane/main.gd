@@ -4,7 +4,6 @@ extends Node3D
 const TINT := {"claude": Color(1.0, 0.45, 0.13), "codex": Color(0.18, 0.47, 0.98)}
 const QUIET := Color(0.80, 0.85, 0.93)
 const HAZE := Color(0.45, 0.74, 0.96)
-const LINGER := 30.0 # Without work or a new story for this long, the camera draws back to show the whole Earth.
 const MOST := 8
 # Places beside, above and ahead of the followed plane, so that the camera behind it sees everyone.
 const PLACES := [Vector3(9, 1.5, 9), Vector3(-9, 2, 11), Vector3(17, 3, 21), Vector3(-17, 3.5, 23), Vector3(25, 4, 34), Vector3(-25, 4.5, 36), Vector3(33, 5, 48)]
@@ -16,7 +15,6 @@ var flash := ColorRect.new()
 var city := preload("res://plane/city.gd").new()
 var cities := preload("res://plane/city_marks.gd").new()
 var idle := 0.0 # Seconds without work or a new story, live only.
-var globe := true # Whether a long idle shows the whole Earth. The phone stays behind the plane.
 var awake := 0.0
 var awake_to := 0.0
 # Slot identities survive a resize, including a handoff between leads.
@@ -41,7 +39,6 @@ var look := Vector3.ZERO
 var tilt := 0.0
 var glide := 10.0
 var follow := Vector3.ZERO # Camera target in route coordinates (right, up, distance).
-var rest := 0.0
 var away := 0.0 # From 0 behind the plane to 1 for the whole Earth, by resting or by zooming.
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
@@ -531,8 +528,8 @@ func files(d: Dictionary) -> String:
 	return "  ·  ".join(out)
 
 func react(event: String, d: Dictionary) -> void:
-	# A drag on the globe pins manual zoom until the camera goes home.
-	if event == "turn.started" and pops == live and (away >= 0.9 or (rest > 0.0 and not eye.moved)):
+	# Zoomed out to the whole Earth, new work brings the camera back.
+	if event == "turn.started" and pops == live and away >= 0.9:
 		eye.home()
 	var p: Node3D = pilot(d.turn) if d.has("turn") else null
 	if event == "turn.finished" and p != null:
@@ -574,10 +571,9 @@ func react(event: String, d: Dictionary) -> void:
 
 # --- The camera
 
-# Close behind the plane, turning a little later than it does. Resting, it draws back until the whole Earth is in view.
+# Close behind the plane, turning a little later than it does. Only zooming out by hand shows the whole Earth.
 func film(d: float) -> void:
-	if eye.homed: eye.homed = false; idle = 0.0; rest = 0.0
-	pick(); glide += d; rest = move_toward(rest, 1.0 if lingering() else 0.0, d * (0.16 if idle > 0.0 else 0.45))
+	pick(); glide += d
 	# Ease the whole camera frame along the route. Keep moving forward through the handoff.
 	var target := Vector3(star.off.x, star.off.y, star.s)
 	if glide < 2.5 and d > 0.0:
@@ -591,7 +587,7 @@ func film(d: float) -> void:
 	from = earth.beside(follow.z, follow.x * (0.72 if spread == 1.0 else 1.0), follow.y * 0.72 + star.rise * 0.2) # A climb keeps the plane below the headline.
 	var want: Vector3 = up * (3.3 - 0.6 * star.soar) - ahead * 9.2 + way.x * follow.x * -0.05 * spread; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y # Lower behind a climb.
 	look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
-	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
+	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
 	if facing or arrival > 0.0: near = toward_city(near, ahead, d)
 	var side: Vector3 = (up * 0.72 - ahead * 0.62 + way.x * 0.30).normalized(); var there: Vector3 = side * earth.R * 3.6; var above: Vector3 = (up - side * up.dot(side)).normalized()
@@ -662,14 +658,12 @@ func in_front() -> Array[Rect2]:
 		boxes.append(Rect2(at - Vector2(wide, wide * 0.6), Vector2(wide * 2.0, wide * 1.2)))
 	return boxes
 
-func lingering() -> bool: return globe and idle > float(arg("linger", str(LINGER)))
-
 func _process(d: float) -> void:
 	clock += d; crew(d); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	var quiet: bool = pops == live and not homing and act.busy < 0.05 and awake > 0.9 and not pops.unmet(star) and act.questions.is_empty()
 	idle = idle + d if quiet else 0.0
 	var before := city.label
-	var point := city.update(homing or quiet and lingering() and not eye.homed)
+	var point := city.update(homing)
 	if home_warning > 0.0:
 		home_warning = 0.0 if city.target != Vector3.ZERO else maxf(0.0, home_warning - d)
 		if home_warning == 0.0: update_count()
@@ -678,7 +672,7 @@ func _process(d: float) -> void:
 		home_warning = 5.0
 		foot.text = "Choose a home city in Settings → Home"
 	elif homing != was_homing or homing and before != city.label:
-		if homing and not was_homing and (away >= 0.9 or (rest > 0.0 and not eye.moved)): eye.home()
+		if homing and not was_homing and away >= 0.9: eye.home()
 		if homing and not was_homing: facing = not eye.moved
 		update_count()
 	was_homing = homing
@@ -687,14 +681,9 @@ func _process(d: float) -> void:
 	departure()
 	var departing := flight == Flight.WAITING or flight == Flight.ROLLING
 	if departing: point = Vector3.ZERO
-	# Wait for the globe before relocating.
-	if not homing and away < 0.9 and earth.city == Vector3.ZERO: point = Vector3.ZERO
-	if not homing and point != Vector3.ZERO and point != earth.city:
-		for p in planes:
-			for line in p.tips: line.clear()
 	if point != earth.city:
 		lap = 0.0
-		earth.set_city(point, star.s, settled(rolling and flight == Flight.HOME), not homing)
+		earth.set_city(point, star.s, settled(rolling and flight == Flight.HOME))
 	for p in planes: if p.turn != null and p.hear(said().get(p.turn, "")): pops.flash()
 	if not departing and queued_stunts > 0: formation_stunt(d)
 	var wait_for_group := departing or queued_stunts > 0

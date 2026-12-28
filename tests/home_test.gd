@@ -81,7 +81,7 @@ func run() -> void:
 		var plane = scene.star
 		var here: Vector3 = earth.at(plane.s).normalized()
 		var point: Vector3 = here.rotated(earth.frame(plane.s).y.cross(Vector3(0.3, 0.8, 0.5)).normalized(), toward).normalized()
-		scene.city.idle = true
+		scene.city.flying = true
 		scene.city.target = point
 		press()
 		press(true)
@@ -195,7 +195,7 @@ func run() -> void:
 		for i in 90: scene._process(STEP)
 		if heard != ["whoosh"]: print("stunt sounds ", heard); quit(19); return
 	# Fly home during a show leaves the show in control of the choreography.
-	scene.city.idle = true
+	scene.city.flying = true
 	scene.city.target = Vector3.UP
 	scene.airshow = true
 	scene.queued_stunts = 2
@@ -204,7 +204,7 @@ func run() -> void:
 	if earth.city != Vector3.UP or scene.queued_stunts != 1: return quit(45)
 	press()
 	# A replay ends the flight, and H does nothing there.
-	scene.city.idle = true
+	scene.city.flying = true
 	scene.city.target = Vector3.UP
 	press()
 	scene.switch_view(true)

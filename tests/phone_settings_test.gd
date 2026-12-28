@@ -582,7 +582,7 @@ func quiet_flight() -> void:
 	phone.quiet_time = 0.0
 	fly(70.0, func(): return view.homing)
 	assert(view.idle > 60.0 and not view.homing and Engine.max_fps == 30)
-	assert(view.rest == 0.0 and view.away < 0.02 and view.earth.city == Vector3.ZERO)
+	assert(view.away < 0.02 and view.earth.city == Vector3.ZERO)
 	view.fly_home()
 	assert(fly(120.0, func(): return view.lap > 0.0) < 120.0)
 	assert(absf(fly(60.0, func(): return not view.homing) - 30.0) < 1.0)

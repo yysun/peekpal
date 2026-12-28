@@ -31,7 +31,7 @@
 - On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
 - On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. The nose eases level at low speed, and turns widen at high speed. Tilt and drag use the same flight controls.
 - On iPhone, tilting no longer cancels **Fly home**. Before, a lean of a few degrees could end the trip as soon as you tapped the house. Turn it on and off with the button. Dragging left or right also ends it. Stunts and the airshow still play on the way.
-- On iPhone, 30 quiet seconds no longer pull the camera back to the whole Earth. The planes stay in free flight. Pinch to see the whole Earth.
+- In Plane on desktop and iPhone, 30 quiet seconds no longer pull the camera back to the whole Earth or move the planes to your home city. They stay in free flight. Zoom out to see the whole Earth, and press **H** or tap the house to fly home.
 - On iPhone, **Fly home** stays for 30 seconds instead of one lap.
 - On iPhone, the footer shows the flight home while the relay is unreachable. Offline without a home city, it says to pick one on the Mac.
 - On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady to recenter automatically. Tapping the sky still recenters immediately.

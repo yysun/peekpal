@@ -27,7 +27,7 @@ func check_changes(view, expected: String) -> bool:
 	view.eye.turn(Vector2(5, 0))
 	var turned: Vector3 = view.eye.want
 	click(sky, true)
-	if view.live.gift.is_empty() or view.eye.homed or not view.eye.moved or view.eye.want != turned: return false
+	if view.live.gift.is_empty() or not view.eye.moved or view.eye.want != turned: return false
 	var gift = view.live.gift
 	while gift.text == "counting…" and gift.left > 0.0: await process_frame
 	if gift.text != expected:

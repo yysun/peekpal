@@ -1,5 +1,7 @@
 # Plane checks
 
+> The idle view of the whole Earth and `--linger` are superseded by [Fly home and free flight](../reqs/2026/12/28/req-phone-autopilot.md): a quiet Plane stays in free flight.
+
 > **Updated 25 December 2026.** Run `npm run test:e2e` to check all four views headlessly. The numbered scenarios below refer to the retired server viewer.
 
 Scenarios 1 and 2 use the shared check, `clients/e2e.mjs`. Scenarios 3 to 8 were run by hand while building it, on a temporary stand-in stream that is not kept.

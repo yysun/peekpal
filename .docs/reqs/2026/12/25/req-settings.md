@@ -1,5 +1,7 @@
 # A settings screen
 
+> Idle flight no longer uses the home city, superseded by [Fly home and free flight](../28/req-phone-autopilot.md).
+
 Like most games, PeekPal should have one screen where the user sees and changes how it behaves: home, controls, sound and messages. Asked for on 25 December 2026, together with graphics, which the user dropped the same day.
 
 ## Problem

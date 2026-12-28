@@ -263,18 +263,18 @@ func run() -> void:
 	if city.label != "Montreal" or not city.target.is_equal_approx(host.view.earth.spot(45.5, -73.6)): return fail(21, city.label)
 	press(KEY_ESCAPE)
 	host.view.awake_to = 1.0
-	city.idle = false
+	city.flying = false
 	press(KEY_H)
 	host.view._process(0.03)
 	host.receive("turn.started", {"turn":"one", "app":"codex"})
 	if not host.view.homing or host.view.cities.home_name != "Montreal" or not host.view.foot.text.ends_with("Flying home to Montreal"): return fail(22, host.view.foot.text)
-	# With the longest country the line may wrap once. It stays in the window and beside the replay buttons.
+	# With the longest country and a long music name the line may take three lines. It stays in the window and beside the replay buttons.
 	host.view.sample_in = 99.0
 	host.view.country = "Central African Republic"
 	host.footer()
 	for i in 2: await process_frame
 	var foot: Rect2 = host.view.foot.get_global_rect()
-	if foot.end.x > host.view.controls.title.get_global_rect().position.x or foot.end.y > root.get_visible_rect().end.y or host.view.foot.get_line_count() > 2: return fail(33, [foot, host.view.foot.get_line_count()])
+	if foot.end.x > host.view.controls.title.get_global_rect().position.x or foot.end.y > root.get_visible_rect().end.y or host.view.foot.get_line_count() > 3: return fail(33, [foot, host.view.foot.get_line_count()])
 	host.view.sample_in = 0.0
 	# Another city during the flight changes the words too.
 	host.settings.write("city", "Osaka, Japan")

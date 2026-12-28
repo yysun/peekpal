@@ -215,7 +215,7 @@ PeekPal never requests device location. If you haven’t picked a city and your 
 
 ## Idle flight
 
-After 30 quiet seconds in live Plane on desktop, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route. The [iPhone app](iphone.md) stays behind the plane.
+With nothing happening, the planes stay in slow free flight and the camera stays behind them. Zoom out to see the whole Earth and press **R** to return. New work also brings the camera back from there. Only **H** takes the planes home.
 
 ## Replay
 

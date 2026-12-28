@@ -143,7 +143,7 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	assert(Time.get_ticks_msec() - reopened < 3000, "Waited on Bonjour despite a reachable paired Mac")
 	assert(phone.query == -1 and phone.last_ip == "127.0.0.1")
 	assert(phone.view.pops.heads.is_empty())
-	assert(phone.view.idle < 100.0 and phone.view.rest == 0.0)
+	assert(phone.view.idle < 100.0)
 
 	# The gear leaves the picture alone while live. A tap brings it back for a moment, and a loss for good.
 	assert(phone.state == "waiting" and phone.gear.visible)
