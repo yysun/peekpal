@@ -30,4 +30,6 @@ func step(delta: float) -> void:
 	level = move_toward(level, 0.35 if reading.call() else 1.0, delta * 3.0)
 	for kind in players:
 		since[kind] += delta
-		players[kind].volume_linear = settings.gain("effects") * LEVEL[kind] * level
+		# The soft message bubble disappears under speech at the usual 35%.
+		var scale := maxf(level, 0.7) if kind == "message" else level
+		players[kind].volume_linear = settings.gain("effects") * LEVEL[kind] * scale

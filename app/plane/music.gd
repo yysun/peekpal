@@ -27,8 +27,8 @@ static var queue: Array = []
 # Normalize before applying listening adjustments and the user's volume control.
 const TARGET_LUFS := -26.0
 const LOUDNESS := {
-	"Idle": -25.9, "Working": -22.1, "Airshow": -24.3,
-	"SideStreet": -19.5, "NightExpress": -24.4, "FlyBy": -17.3,
+	"Idle": -26.3, "Working": -22.1, "Airshow": -24.3,
+	"SideStreet": -19.5, "NightExpress": -24.5, "FlyBy": -17.3,
 	"Moonrise": -22.0, "Orbit": -22.0, "Supernova": -22.0,
 	"OpenSky": -26.0, "Sunward": -26.0, "Updraft": -25.9,
 }
@@ -101,6 +101,14 @@ func for_turns(count: int, homing := false) -> int:
 	if count >= 2: return AIRSHOW
 	return WORKING if count == 1 or homing else IDLE
 
+# Shared synth parts add in phase. Include their measured stereo correlations
+# in the mixed power, even when a second switch interrupts the first fade.
+func mix_power() -> float:
+	var moon := weights[6]
+	var orbit := weights[7]
+	var nova := weights[8]
+	return 1.0 + 2.0 * (0.55 * sqrt(moon * orbit) + 0.44 * sqrt(moon * nova) + 0.84 * sqrt(orbit * nova))
+
 func follow(mood: int, gain: float, delta: float, manual_show := false) -> void:
 	target = AIRSHOW if manual_show else mood
 	var step := delta
@@ -127,7 +135,9 @@ func follow(mood: int, gain: float, delta: float, manual_show := false) -> void:
 		for i in weights.size():
 			# Interpolate power so unrelated tracks don't dip at the midpoint.
 			weights[i] = lerpf(previous[i], 1.0 if i == current else 0.0, blend)
+		var power := mix_power()
+		for i in weights.size():
 			var recording: String = NAMES[i]
 			var trim_db: float = TARGET_LUFS - LOUDNESS[recording] + GAIN_DB.get(recording, 0.0)
-			tracks.set_sync_stream_volume(i, maxf(-80.0, linear_to_db(sqrt(weights[i])) + trim_db))
+			tracks.set_sync_stream_volume(i, maxf(-80.0, linear_to_db(sqrt(weights[i] / power)) + trim_db))
 	volume_linear = gain

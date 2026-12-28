@@ -28,6 +28,28 @@ func level_matched(music, index: int, power := 1.0) -> bool:
 	var target := -24.0 if music.NAMES[index] in ["OpenSky", "Sunward"] else -26.0
 	return is_equal_approx(db + music.LOUDNESS[music.NAMES[index]], target + linear_to_db(sqrt(power)))
 
+func check_synth(music) -> bool:
+	var script = music.get_script()
+	script.score = 2
+	script.start_shuffle()
+	music.select_score()
+	music.follow(music.WORKING, 0.4, music.BAR)
+	if not level_matched(music, 7): return false
+	music.follow(music.AIRSHOW, 0.4, music.BAR * 0.5)
+	for index in [7, 8]:
+		if not level_matched(music, index, 0.5 / 1.84): return false
+	# An interruption must start at the audible level, with no second dip.
+	music.follow(music.IDLE, 0.4, 0.0)
+	if not level_matched(music, 7, 0.5 / 1.84): return false
+	music.follow(music.IDLE, 0.4, music.BAR)
+	if not level_matched(music, 6): return false
+	for mood in [music.WORKING, music.AIRSHOW]:
+		music.follow(mood, 0.4, music.BAR * 0.5)
+		var power := 0.5 / (1.55 if mood == music.WORKING else 1.44)
+		if not level_matched(music, 6, power) or not level_matched(music, 6 + mood, power): return false
+		music.follow(music.IDLE, 0.4, music.BAR)
+	return true
+
 func check_rotation(music, working: bool, gain: float) -> bool:
 	var mood: int = music.WORKING if working else music.IDLE
 	var choices := [1, 4, 7, 10] if working else [0, 3, 6, 9]
@@ -111,6 +133,15 @@ func run() -> void:
 	var music = view.music
 	var initial: int = score_script.score
 	if not check_shuffle(music): quit(34); return
+	if not check_synth(music): quit(51); return
+	var reading = view.cues.reading
+	view.cues.reading = func(): return true
+	view.cues.step(1.0)
+	if not is_equal_approx(view.cues.players.message.volume_linear, 0.4 * 0.22 * 0.7): quit(52); return
+	if not is_equal_approx(view.cues.players.commit.volume_linear, 0.4 * 0.5 * 0.35): quit(53); return
+	view.cues.reading = reading
+	view.cues.step(1.0)
+	if not is_equal_approx(view.cues.players.message.volume_linear, 0.4 * 0.22): quit(54); return
 	# Check the Ambient gain on both sides of the Working to Airshow fade.
 	score_script.score = 3
 	score_script.start_shuffle()

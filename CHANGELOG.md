@@ -9,6 +9,8 @@
 
 ### Changed
 
+- Reverie’s low swells and Momentum’s high wind replies are softer. Night Express leaves more space after one keyboard chord, and Fly By shortens an early horn reply.
+- Retro Synth changes activity without the usual volume swell where shared parts overlap. On desktop and iPhone, the message sound stays clearer during spoken headlines.
 - Plane on desktop and iPhone has an atlas look. Country names are cream capitals, and large cities have bold names and ringed dots. Italy’s name sits on the sea beside it, away from the mountains.
 - In Plane on desktop and iPhone, only cities with a name on screen get a dot. Large cities are named first. City names fade in and out and stay clear of country names and planes.
 - Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
