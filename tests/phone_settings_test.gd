@@ -183,6 +183,89 @@ func calibration() -> void:
 	phone.peek = 0
 	controls.cancel()
 
+# One vibration for each piece of news, from both agents. None for what the phone catches up on.
+func vibrations() -> void:
+	var felt := []
+	Engine.set_meta("peekpal_vibrate", func(kind): felt.append(kind))
+	var act = phone.view.act
+	var total := {"elapsedMs":1000, "tools":{"finished":0}}
+	var wait := func():
+		felt.clear()
+		var end := Time.get_ticks_msec() + 1000
+		while felt.is_empty() and Time.get_ticks_msec() < end: await process_frame
+	phone.caught_up = 0
+	for app in ["codex", "claude"]:
+		var turn := {"app":app, "turn":"buzz " + app}
+		act.receive("turn.started", turn)
+		act.receive("tool.started", turn.merged({"tool":"1", "kind":"read"}))
+		phone.nudge("message")
+		await wait.call()
+		assert(felt == ["message"])
+		# The headline and the end of the turn make one.
+		phone.nudge("message")
+		act.receive("turn.finished", turn.merged({"outcome":"completed", "total":total}))
+		phone.nudge("message")
+		await wait.call()
+		assert(felt == ["done"])
+		# A question is felt once, also when its turn then ends.
+		act.receive("turn.started", turn)
+		act.receive("question.asked", turn)
+		await wait.call()
+		assert(felt == ["question"])
+		act.receive("turn.finished", turn.merged({"outcome":"completed", "total":total}))
+		assert(phone.alert == "")
+		act.receive("question.cleared", turn)
+		for outcome in ["interrupted", "stopped"]:
+			act.receive("turn.started", turn)
+			act.receive("turn.finished", turn.merged({"outcome":outcome, "total":total}))
+			assert(phone.alert == ("stopped" if outcome == "stopped" else ""))
+		await wait.call()
+		assert(felt == ["stopped"])
+		phone.catch_up()
+		act.receive("question.asked", turn)
+		phone.nudge("message")
+		assert(phone.alert == "")
+		act.receive("question.cleared", turn)
+		phone.caught_up = 0
+	# The relay repeats its whole list. Only a new question or headline is news.
+	var relay := func(seq: float, crew: Array, text: String):
+		phone.alert = ""
+		var sample := {"ready":true, "flight":{"crew":crew}, "story":{"text":text, "points":[]}}
+		assert(phone.remote.apply_snapshot({"run":"b".repeat(32), "seq":seq, "snapshot":sample}))
+		return phone.alert
+	assert(relay.call(1.0, [[1.0, "codex", true]], "One") == "")
+	assert(relay.call(2.0, [[1.0, "codex", true], [2.0, "claude", false]], "One") == "")
+	assert(relay.call(3.0, [[1.0, "codex", true], [2.0, "claude", false]], "Two") == "message")
+	assert(relay.call(4.0, [[1.0, "codex", true], [2.0, "claude", true]], "Three") == "question")
+	phone.alert = ""
+	phone.remote.clear()
+	phone.remote.message = ""
+	# Flight: once when the neutral angle is set and once at the ceiling, not on a desk.
+	felt.clear()
+	phone.set_process(false)
+	var controls = phone.flight_controls
+	var grip := Vector3(0, -1, -1).normalized()
+	for sample in [[grip, 1], [Vector3.FORWARD, 0]]:
+		controls.cancel()
+		var count := 0
+		for i in 60:
+			hold_angle(sample[0], 1, 60)
+			count += int(controls.felt)
+		assert(count == sample[1])
+	controls.cancel()
+	hold_angle(grip, 60, 60)
+	var top := 0
+	for i in 360:
+		hold_angle(grip.rotated(Vector3.RIGHT, deg_to_rad(-25.0)), 1, 60)
+		top += int(controls.felt)
+	assert(top == 1 and controls.lift == controls.FARTHEST)
+	hold_angle(grip, 540, 60)
+	Input.set_gravity(Vector3.ZERO)
+	controls.cancel()
+	phone.set_process(true)
+	Engine.remove_meta("peekpal_vibrate")
+	phone.clear_activity()
+
 func hold_angle(g: Vector3, frames_held: int, fps: int) -> void:
 	Input.set_gravity(g * 9.81)
 	for i in frames_held: phone.flight_controls.step(phone, 1.0 / fps)
@@ -462,7 +545,7 @@ func cloud_pass() -> void:
 	var original := low.transform
 	low.rotate_y(0.04)
 	var pulses := []
-	Engine.set_meta("peekpal_cloud_touch", func(): pulses.append(true))
+	Engine.set_meta("peekpal_vibrate", func(kind): pulses.append(kind))
 	var bus := AudioServer.get_bus_index(view.engine.bus)
 	assert(bus > 0 and view.music.bus != view.engine.bus and phone.voice.bus != view.engine.bus)
 	var middle := low.global_transform * puffs[2].orthonormalized()
@@ -516,7 +599,7 @@ func cloud_pass() -> void:
 	body.transform = saved
 	low.transform = original
 	view.flight_speed = 1.0
-	Engine.remove_meta("peekpal_cloud_touch")
+	Engine.remove_meta("peekpal_vibrate")
 
 func frame_rate() -> void:
 	assert(ProjectSettings.get_setting("application/run/max_fps") == 30)
@@ -555,6 +638,7 @@ func run() -> void:
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
 	await calibration()
+	await vibrations()
 	momentum()
 	streak_fade()
 	edge_fade()

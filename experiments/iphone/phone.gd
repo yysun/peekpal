@@ -78,11 +78,12 @@ func _ready() -> void:
 		if state != "watching" or not can_count: return
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
-	view.clouds.lead_entered.connect(func():
-		if Engine.has_meta("peekpal_cloud_touch"): Engine.get_meta("peekpal_cloud_touch").call())
+	view.clouds.lead_entered.connect(vibrate.bind("cloud"))
 	add_child(view)
 	# A commit or short turn can arrive and finish between two frames.
-	view.act.happened.connect(func(_event, _data): quiet_time = 0.0)
+	view.act.happened.connect(func(event, data):
+		quiet_time = 0.0
+		if not remote.active: feel(event, data))
 	view.eye.set_process_unhandled_input(false) # Native phone touches own orbit and pinch.
 	view.cues.reading = func(): return voice.started
 	# iOS system fallback lacks glyph outlines for the 3D letters.
@@ -318,6 +319,36 @@ func tap_sky(undo: bool) -> void:
 		view.instruments.on = false
 	else: show_buttons()
 
+# Vibrations for what the Mac sends, the least important first. Those that come together make one.
+const ALERTS := ["message", "done", "question", "stopped"]
+const ALERT_WAIT := 150 # Long enough for a headline and the end of its turn to meet.
+const ALERT_GAP := 800
+const CATCH_UP := 1500 # The Mac first repeats what already runs. None of that is news.
+var alert := ""
+var alert_at := 0
+var alerted := -ALERT_GAP
+var caught_up := 0
+
+func vibrate(kind: String) -> void:
+	if not suspended and Engine.has_meta("peekpal_vibrate"): Engine.get_meta("peekpal_vibrate").call(kind)
+
+func feel(event: String, data: Dictionary) -> void:
+	if event == "question.asked": nudge("question")
+	elif event == "turn.finished":
+		if data.outcome == "stopped": nudge("stopped")
+		# With a question left open it is not done, and the question was already felt.
+		elif data.outcome == "completed" and not view.act.questions.has(data.turn): nudge("done")
+
+func nudge(kind: String) -> void:
+	var now := Time.get_ticks_msec()
+	if now < caught_up: return
+	if alert == "": alert_at = maxi(now + ALERT_WAIT, alerted + ALERT_GAP)
+	if ALERTS.find(kind) > ALERTS.find(alert): alert = kind
+
+func catch_up() -> void:
+	alert = ""
+	caught_up = Time.get_ticks_msec() + CATCH_UP
+
 # Amber until tilt has a neutral angle, then mint. They fade once it is set, unless tilt already steers.
 func show_tilt() -> void:
 	var c = flight_controls
@@ -451,6 +482,7 @@ func forget_mac() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		suspended = true
+		alert = ""
 		flight_controls.cancel()
 		if is_node_ready():
 			save_sound()
@@ -575,6 +607,7 @@ func show_status(live: bool) -> void:
 
 func _process(dt: float) -> void:
 	flight_controls.step(self, dt)
+	if flight_controls.felt: vibrate("flight")
 	view.clouds.enabled = not suspended and not panel.visible and candidate == ""
 	# Plane already tracks quiet flight, including tilt, new headlines and work.
 	# A pinch or a settings tap should wake rendering without resetting the camera.
@@ -585,6 +618,10 @@ func _process(dt: float) -> void:
 	show_tilt()
 	voice.play_on()
 	var now := Time.get_ticks_msec()
+	if alert != "" and now >= alert_at:
+		vibrate(alert)
+		alert = ""
+		alerted = now
 	remote.tick(now)
 	var live: bool = state == "watching" or remote.active
 	status_bar.live.visible = live
@@ -722,6 +759,7 @@ func _process(dt: float) -> void:
 			view.hush(flags[3])
 			continue
 		if packet == "reset":
+			catch_up()
 			clear_activity()
 			continue
 		# Older Macs disconnect on unfamiliar commands. Only send requests after the new greeting.
@@ -731,6 +769,7 @@ func _process(dt: float) -> void:
 			packet = packet.substr(6)
 		if packet in ["watching","mixed","unavailable","waiting"]:
 			if state == "":
+				catch_up()
 				cancel_lookup()
 				remote.stop()
 				last_ip = ip
@@ -752,6 +791,7 @@ func _process(dt: float) -> void:
 			var turn = item[2].get("turn","")
 			view.speaker = turn if turn is String else ""
 			view.display_headline(item[2].text,item[2].get("points",[]))
+			nudge("message")
 		elif item[1] == "agent.worked": last_worked(item[2].get("app"))
 		else:
 			view.act.receive(item[1],item[2])

@@ -36,9 +36,20 @@ Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you
 
 The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. In a fast dive, streaks race past the screen edges. They fade as you level out, while airflow around the wings continues until the extra speed wears off. The same edge streaks appear on selected stunt descents. These controls affect only this phone. Music and stunts keep their timing.
 
+**Feel what happens.** While PeekPal is open on screen, the iPhone vibrates briefly:
+
+- a light tap for a new headline
+- a firmer tap when a turn finishes
+- a double tap when Codex or Claude asks a question
+- a stronger pattern when a turn stops on an error or usage limit
+- a light tap when tilt has its neutral angle and when you reach the greatest height
+- a firm bump when you fly through a cloud. Brushing one with a wing tip gives none
+
+News that arrives together makes one vibration. Tool calls make none, and neither does what was already running when the phone connects. Over the relay you feel headlines and questions, but not how a turn ends. To turn vibrations off, switch off **System Haptics** in the iPhone’s sound settings. PeekPal cannot vibrate while the phone is locked or another app is open.
+
 **Fly through a cloud.** Watch for a bank at cruising height or dive toward a low cloud over water. Brush the edge with one wing to pull a curl of vapor from that tip. A direct pass rocks the wings and opens a gap that closes behind the plane. Dive faster for longer wisps and a stronger bump.
 
-Each plane reacts independently. When the plane you follow flies through a cloud, wisps sweep past the camera, the view briefly narrows and the propeller sounds muffled. Supported iPhones give a soft tap. Fly through the thick part and warm sunlight breaks through as you emerge. Speech and music stay clear.
+Each plane reacts independently. When the plane you follow flies through a cloud, wisps sweep past the camera, the view briefly narrows and the propeller sounds muffled. The iPhone gives a firm bump. Fly through the thick part and warm sunlight breaks through as you emerge. Speech and music stay clear.
 
 You keep your heading and control. A stunt, tumble or failed command’s crosswind takes priority over the bump and tap.
 

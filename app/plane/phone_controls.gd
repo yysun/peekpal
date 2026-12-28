@@ -36,6 +36,7 @@ var desk_time := 0.0
 var lift := 0.0
 var bank := 0.0
 var stick := Vector2.ZERO # The pilot's input, even when lift is limited.
+var felt := false # This step set the neutral angle or reached the ceiling.
 var fingers := {}
 var origin := Vector2.ZERO
 var multi := false
@@ -156,6 +157,7 @@ func tilt(dt: float) -> Vector2:
 			if steady >= SETTLE:
 				neutral = g
 				ready = READY
+				felt = g.angle_to(Vector3.FORWARD) > DESK_ANGLE # Not on a desk.
 		settling = steady < SETTLE
 		return Vector2.ZERO
 	var start := angles(neutral)
@@ -186,6 +188,7 @@ func fly(view, floor_height: float, dt: float) -> float:
 		lift = maxf(lift, bottom)
 		var height := clampf(lift + pitch * CLIMB_RATE * minf(speed, 1.5) * dt, bottom, FARTHEST)
 		climb = height - lift
+		if climb > 0.0 and height == FARTHEST: felt = true
 		lift = height
 	# Engine assist sustains a low pass. Pulling hard or banking costs speed.
 	var up := maxf(stick.y, 0.0)
@@ -202,6 +205,7 @@ func fly(view, floor_height: float, dt: float) -> float:
 func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
+	felt = false
 	settling = false
 	ready = maxf(ready - dt, 0.0)
 	stick = Vector2.ZERO # Drag right to turn right, down to pull the nose up.

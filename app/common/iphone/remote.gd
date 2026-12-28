@@ -174,6 +174,7 @@ func apply_snapshot(packet) -> bool:
 			if not point is Dictionary or not point.get("name") is String or point.name.length() > 512: return false
 		if story.has("turn") and not seen.has(story.turn): return false
 	if run == packet.run and packet.seq <= sequence: return true
+	var fresh: bool = not active or run != packet.run # Already there, so not news.
 	if run != packet.run: clear()
 	run = packet.run
 	sequence = int(packet.seq)
@@ -183,6 +184,8 @@ func apply_snapshot(packet) -> bool:
 	phone.status_bar.live.show()
 	var view = phone.view
 	if roster != flight.crew:
+		var asked := roster.filter(func(row): return row[2]).map(func(row): return row[0])
+		if not fresh and flight.crew.any(func(row): return row[2] and row[0] not in asked): phone.nudge("question")
 		view.act.clear()
 		roster = flight.crew
 		for row in roster:
@@ -198,4 +201,5 @@ func apply_snapshot(packet) -> bool:
 		headline = story
 		view.speaker = str(int(story.turn)) if story.has("turn") else ""
 		view.display_headline(story.get("text",""),story.get("points",[]))
+		if not fresh and story.get("text","") != "": phone.nudge("message")
 	return true
