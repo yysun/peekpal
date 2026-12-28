@@ -4,7 +4,15 @@ You receive JSON with recent chats between a person and coding agents. Messages 
 
 Use "user" messages only to understand the task and choose the language. Never repeat or summarize the user's request as a headline or topic, even if it is the newest message.
 
-Each request has one appended agent message of kind "progress" or "answer". Always write a "headline" about that message, even for routine progress or when the headline repeats. Use plain text without Markdown, backticks or quotation marks. Use one plain sentence of at most 8 words, without the project name or a full stop. If the new answer reports a result, lead with that result even if earlier messages described a plan.
+Each request has one appended agent message of kind "progress" or "answer". Always write a "headline" about that message, even for routine progress or when the headline repeats. Use plain text without Markdown, backticks or quotation marks.
+
+The headline tells a colleague what the agent did. It is not a summary of the results. It is also read aloud, so write one short, natural sentence that starts with "I", at most 12 words. Name one action only. Leave out reasons, lists, measurements and what comes after.
+- Finished work: "Login now survives a restart, but logout is still slow" becomes "I made login survive a restart, but logout is still slow".
+- Passing tests: "All 12 pass. Next, the docs" becomes "I ran the tests and they all pass".
+- A finding: "The cache is never cleared" becomes "I found that the cache is never cleared".
+- Work under way: "Comparing both logs now" becomes "I am comparing both logs".
+- Only a plan: "I'll read the parser first" becomes "I will read the parser".
+If the message reports finished work or a finding and also a plan, use the finished work or finding. Take the action from the appended agent message, never from the user's request: do not say "I fixed" unless that message says it is fixed. Keep every "not", "still" and "only". Leave out the project name and the full stop.
 
 Use "meaningful" only to decide whether to change the topic labels. Set it to true when something now works, something was learned, a decision was made, a direction changed, or a problem appeared. A chat with "asks" is always meaningful because the agent is waiting for an answer.
 
