@@ -14,7 +14,7 @@ func run() -> void:
 		"Café Brasileiro", "Copacabana", "Voo Livre",
 		"Reflected Light", "Waterlines", "Swifts", "Night Shift", "Open Tabs", "Overpass"]
 	for index in titles.size():
-		var genre: String = ["Orchestral", "Jazz", "Synth", "Ambient", "Bossa Nova", "Impressionist Piano", "Lo-Fi Hip-Hop"][index / 3]
+		var genre: String = ["Orchestral", "Jazz", "Synth", "Ambient", "Bossa Nova", "Impressionist", "Lo-Fi Hip-Hop"][index / 3]
 		if scene.music.track_caption(index) != "♪ %s  ·  %s" % [genre, titles[index]]: return quit(37)
 	scene.footer()
 	await process_frame
