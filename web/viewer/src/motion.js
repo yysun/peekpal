@@ -76,7 +76,8 @@ export function maneuver(data, deck) {
     age = 0
     combo = 0
   }
-  function cue([, , event, kind, action]) {
+  // Fewer words around the planes you do not follow.
+  function cue([, , event, kind, action], lead = true) {
     if (event === 'turn.started') {
       pending = ''
       requested = false
@@ -86,7 +87,7 @@ export function maneuver(data, deck) {
       tell('go!', 2.8)
     }
     if (event === 'tool.finished' && action !== 'wind') {
-      tool(kind === 'agent' ? 'helper' : kind)
+      if (lead || kind === 'command' || kind === 'agent') tool(kind === 'agent' ? 'helper' : kind)
     }
     follow(event, kind)
     if (event === 'turn.started') halted = 0

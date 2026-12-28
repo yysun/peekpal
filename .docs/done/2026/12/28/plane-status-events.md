@@ -30,4 +30,4 @@ VR passed: all acceptance criteria complete
 
 - Not tried: a physical iPhone (not installed, as asked) and Windows. The web page's wiring was checked by hand only.
 - The browser viewer shows this once the relay serves the new page.
-- Watch for too much text with several planes. If **Event messages** gets switched off for that, keep only "command" and "helper".
+- After the review the user limited the planes beside the main one to "command" and "helper", to keep the text down. Added with tests in all three viewers.

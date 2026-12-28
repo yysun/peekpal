@@ -561,7 +561,8 @@ func react(event: String, d: Dictionary) -> void:
 		if move == "wind":
 			if not p.gust.active: p.gust.start()
 			return
-		pops.work(act.PAST.get(d.kind, "tool"), p)
+		# Fewer words beside the plane you follow. While that one is idle, another is on its way to lead.
+		if p == star or star.turn == null or d.kind in ["command", "agent"]: pops.work(act.PAST.get(d.kind, "tool"), p)
 		if move != "": p.perform(move)
 
 # --- The camera

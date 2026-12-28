@@ -107,7 +107,7 @@ Godot uses the same event filter and stunt rules as the iPhone Plane scene. Each
 
 | Event | Reaction |
 | --- | --- |
-| Successful tool | Its name above the plane, such as **read** or **command ×4** |
+| Successful tool | Its name above the main plane, such as **read** or **command ×4**. Other planes name only commands and helpers. |
 | New task or successful edit | Wing waggle |
 | First successful command in a task | Barrel roll |
 | Third successful command | Loop |

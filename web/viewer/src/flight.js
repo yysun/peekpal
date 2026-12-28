@@ -258,7 +258,7 @@ function start() {
         }
         craft.repaint(color)
         slots.push(id)
-        for (const cue of cues) if (cue[0] === turn) craft.motion.cue(cue)
+        for (const cue of cues) if (cue[0] === turn) craft.motion.cue(cue, slots[0] === id)
         craft.motion.turn(live.has(turn))
         if (event.recent) {
           const { activity, recent } = event

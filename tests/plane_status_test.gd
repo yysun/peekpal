@@ -29,8 +29,22 @@ func check(app: String) -> void:
 	var total := {"elapsedMs":10,"tools":{"finished":1}}
 	host.receive("turn.started", t)
 	var p = v.pilot(t.turn)
+	v.take_lead(p)
+	assert(v.star == p)
 	looks(p, "working", p.tint)
 	assert(p.trail_color().a >= 0.8)
+	# A plane beside the main one names only commands and helpers.
+	var w := {"app":app, "turn":app + "-wing", "session":2}
+	host.receive("turn.started", w)
+	var wing = v.pilot(w.turn)
+	assert(wing != null and wing != v.star)
+	for kind in ["read", "edit", "search", "web", "tool"]: host.receive("tool.finished", w.merged({"tool":kind,"kind":kind,"ok":true}))
+	assert(words(wing).is_empty(), str(words(wing)))
+	host.receive("tool.finished", w.merged({"tool":"h","kind":"agent","ok":true}))
+	assert(words(wing) == ["helper"])
+	host.receive("tool.finished", w.merged({"tool":"c","kind":"command","ok":true}))
+	assert(words(wing).has("command"))
+	host.receive("turn.finished", w.merged({"outcome":"completed","total":total}))
 	# Events leave the trail alone and show as words.
 	for kind in ["command", "edit", "read", "search", "web", "agent", "tool"]:
 		host.receive("tool.started", t.merged({"tool":kind,"kind":kind}))

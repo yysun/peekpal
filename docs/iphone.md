@@ -118,7 +118,7 @@ The Mac reads local activity from eligible sessions in the project the window sh
 | New activity | What to look for in Plane |
 | --- | --- |
 | A turn starts | The plane wiggles its wings |
-| A tool succeeds | Its name above the plane, such as **read** or **command ×4** |
+| A tool succeeds | Its name above the plane you follow, such as **read** or **command ×4**. Other planes name only commands and helpers. |
 | An edit succeeds | The plane waggles again |
 | First and third successful commands in a turn | Barrel roll, then a loop |
 | A tool fails | A rush of wind from either side pushes the plane off course. It dips and banks back. |

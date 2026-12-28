@@ -155,7 +155,7 @@ In live Plane, **Over Canada** identifies the country under the lead plane. **Fl
 
 The live footer shows the genre and track name when background music is audible, for example **♪ Orchestral · Reverie**. In Plane, up to eight planes fly at once. Extra turns wait for a free plane while the viewer continues monitoring their events. When a tool fails, **!!!** appears one mark at a time above the plane. A crosswind from either side lifts the wing as the third mark appears. The plane dips, then banks back onto its route. Failures during the same gust share one warning. Turn starts and edits trigger a wing waggle. The first and third successful commands trigger a barrel roll and vertical loop. The camera stays on course.
 
-The trails from a plane’s wing tips show how its turn stands. What just happened shows as a word above the plane, such as **command**, **read** or **helper**. The same word again counts up, as in **command ×4**.
+The trails from a plane’s wing tips show how its turn stands. What just happened shows as a word above the plane, such as **command**, **read** or **helper**. The same word again counts up, as in **command ×4**. The plane you follow names every tool. The others name only commands and helpers.
 
 | Wing trail | The turn |
 | --- | --- |
