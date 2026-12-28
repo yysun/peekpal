@@ -57,9 +57,9 @@ No one-way changes. Nothing is persisted beyond the relay's 15-second snapshot.
 
 - [x] `docs/guide.md`, `CHANGELOG.md`; `web/README.md` or relay docs if they state the format.
 
-## Verification so far
+## Verification
 
-`npm test` 60 passed, 1 skipped (Windows). Viewer 80, relay 8, E2E 4, phone projection passed. The old and new readers over 40 real chats: turns that finished while a helper ran went from 167 to 0, with no doubled ending and no event without a turn.
+Commits `f2b17cc`, `71275d2` and `5ccea8c`. `npm test` 61 passed, 1 skipped (Windows). Viewer 80, relay 8, E2E 4, phone projection passed. The old and new readers over 40 real chats: turns that finished while a helper ran went from 167 to 0, with no doubled ending and no event without a turn.
 
 ## Risks
 

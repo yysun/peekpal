@@ -10,16 +10,16 @@ The status line answers one question: is it working, does it need me, or is it d
 
 ## Acceptance criteria
 
-- [ ] A Claude turn stays open while a helper it started or resumed in the background runs. The line says "working with a helper" once Claude itself rests.
-- [ ] Helpers belong to the chat. One that outlives a turn, because you sent a new message, also holds the next turn open.
-- [ ] The turn ends once, after the last helper has reported and Claude has read and answered the report, also when the report arrives just before Claude's answer. Its length and tool count cover the whole turn, and each helper counts once.
-- [ ] A helper that failed shows as failed. A stopped helper that Claude does not answer cannot hold a resting turn open.
-- [ ] A new message, an interruption or an error still ends the turn at once.
-- [ ] While a form blocks the agent, the line says "waiting for you". An agent that goes on working beside its question keeps its working status. Once no turn is live, an open question reads "waiting for you" until it is cleared.
-- [ ] A turn ended by a usage limit says "hit its usage limit". Other errors still say "stopped early".
-- [ ] The four desktop views, replay, the iPhone app over Wi-Fi and the web viewer agree. Relays, phones and open web pages from before this change keep working with their old wording.
-- [ ] No helper text, agent id, error text or question leaves the reader.
-- [ ] Codex behaves as before, except for the wording of an open question after its turn.
+- [x] A Claude turn stays open while a helper it started or resumed in the background runs. The line says "working with a helper" once Claude itself rests.
+- [x] Helpers belong to the chat. One that outlives a turn, because you sent a new message, also holds the next turn open.
+- [x] The turn ends once, after the last helper has reported and Claude has read and answered the report, also when the report arrives just before Claude's answer. Its length and tool count cover the whole turn, and each helper counts once.
+- [x] A helper that failed shows as failed. A stopped helper that Claude does not answer cannot hold a resting turn open.
+- [x] A new message, an interruption or an error still ends the turn at once.
+- [x] While a form blocks the agent, the line says "waiting for you". An agent that goes on working beside its question keeps its working status. Once no turn is live, an open question reads "waiting for you" until it is cleared.
+- [x] A turn ended by a usage limit says "hit its usage limit". Other errors still say "stopped early".
+- [x] The four desktop views, replay, the iPhone app over Wi-Fi and the web viewer agree. Relays, phones and open web pages from before this change keep working with their old wording.
+- [x] No helper text, agent id, error text or question leaves the reader.
+- [x] Codex behaves as before, except for the wording of an open question after its turn.
 
 ## Constraints
 
