@@ -14,12 +14,15 @@ const DESK_ANGLE := deg_to_rad(5.0) # Face up, with room for a case or camera bu
 const DESK_DRIFT := deg_to_rad(0.35)
 const DESK_TIME := 2.0
 const TURN_RATE := deg_to_rad(45.0)
+const BANK := deg_to_rad(46.0) # Matches the wings at full stick.
+const ROLL_TIME := 0.16
 const CLIMB_RATE := 7.0
 const SINK_RATE := 1.5 # Back to the usual height, gently enough to look level.
 const FARTHEST := 12.0 # As far up as down.
 const CLEAR := 5.0 # Always this far above the ground, also where a turn leads over other land.
 const DIVE := 2.0 # How much faster a full dive is. A full climb is as much slower.
-const HASTE := 2.5 # Speed builds up and wears off within about a second.
+const GRAVITY := 0.1 # Change in squared cruise speed per unit of height.
+const DRAG := 0.8 # Per second. After a dive the plane coasts for a few seconds.
 const PILOTED := 30.0 # As long as the camera stays close behind the plane.
 var flying := false
 var gravity_frame := ""
@@ -28,6 +31,8 @@ var steady := 0.0
 var desk_sample := Vector3.ZERO
 var desk_time := 0.0
 var lift := 0.0
+var bank := 0.0
+var stick := Vector2.ZERO # The pilot's input, even when lift is limited.
 var fingers := {}
 var origin := Vector2.ZERO
 var multi := false
@@ -41,6 +46,8 @@ func cancel() -> void:
 	neutral = Vector3.ZERO
 	steady = 0.0
 	desk_time = 0.0
+	bank = 0.0
+	stick = Vector2.ZERO
 
 func press(e: InputEventScreenTouch, view) -> void:
 	if fingers.is_empty(): origin = e.position
@@ -151,10 +158,39 @@ func lowest(plane, earth) -> float:
 	for t in [0.0, 0.4, 0.8, 1.2, 1.6]: ground = maxf(ground, earth.height((plane.position + way * t).normalized()))
 	return earth.R + ground + CLEAR - earth.at(plane.s).length() - plane.place.y
 
+# Cruise is 1 in every activity mode. Trade kinetic energy (speed squared)
+# against height above the route. Autopilot and terrain corrections are powered.
+func fly(view, floor_height: float, dt: float) -> float:
+	var speed: float = view.flight_speed
+	var pitch := stick.y
+	if pitch > 0.0:
+		# As lift runs out, ease the nose level even with the stick held back.
+		pitch *= smoothstep(0.52, 0.9, speed)
+	var climb := 0.0
+	if stick.y == 0.0:
+		lift = move_toward(lift, 0.0, SINK_RATE * dt)
+	else:
+		var bottom := clampf(floor_height, -FARTHEST, 0.0)
+		lift = maxf(lift, bottom)
+		var height := clampf(lift + pitch * CLIMB_RATE * minf(speed, 1.5) * dt, bottom, FARTHEST)
+		climb = height - lift
+		lift = height
+	# Engine assist sustains a low pass. Pulling hard or banking costs speed.
+	var up := maxf(stick.y, 0.0)
+	var down := maxf(-stick.y, 0.0)
+	var power := 1.0 + 3.5 * down * down - 0.8 * up * up
+	power -= 0.2 * pow(bank / BANK, 2)
+	# On a pull-up, spend the extra speed on height before returning to cruise.
+	var drag := DRAG * (1.0 - 0.5 * up)
+	var energy := lerpf(speed * speed, power, 1.0 - exp(-drag * dt)) - GRAVITY * climb
+	view.flight_speed = sqrt(clampf(energy, 1.0 / (DIVE * DIVE), DIVE * DIVE))
+	if stick == Vector2.ZERO and absf(view.flight_speed - 1.0) < 0.005: view.flight_speed = 1.0
+	return pitch
+
 func step(phone, dt: float) -> void:
 	var view = phone.view
 	camera(view)
-	var stick := Vector2.ZERO # Drag right to turn right, down to pull the nose up.
+	stick = Vector2.ZERO # Drag right to turn right, down to pull the nose up.
 	if phone.suspended or phone.panel.visible or phone.candidate != "":
 		cancel()
 	elif fingers.is_empty():
@@ -162,14 +198,14 @@ func step(phone, dt: float) -> void:
 	elif flying and not multi and fingers.size() == 1:
 		var offset := finger(0) - origin
 		stick = Vector2(axis(offset.x), axis(offset.y))
-	var speed := pow(DIVE, -stick.y)
-	view.flight_speed = lerpf(view.flight_speed, speed, 1.0 - exp(-dt * HASTE))
-	if absf(view.flight_speed - speed) < 0.005: view.flight_speed = speed
-	if stick.y != 0.0: lift = clampf(lift + stick.y * CLIMB_RATE * dt, -FARTHEST, FARTHEST)
-	else: lift = move_toward(lift, 0.0, SINK_RATE * dt)
+	# Roll into the turn. Releasing the controls still holds the chosen course.
+	if bank * stick.x <= 0.0: bank = 0.0
+	bank = lerpf(bank, stick.x * BANK, 1.0 - exp(-dt / ROLL_TIME))
+	var floor_height := lowest(view.star, view.earth)
+	var pitch := fly(view, floor_height, dt)
 	for plane in view.planes:
-		plane.stick = stick
-		plane.lift = maxf(lift, lowest(plane, view.earth))
+		plane.stick = Vector2(stick.x, pitch)
+		plane.lift = maxf(lift, floor_height if plane == view.star else lowest(plane, view.earth))
 	if stick == Vector2.ZERO: return
 	if flying:
 		phone.peek = 0
@@ -177,7 +213,8 @@ func step(phone, dt: float) -> void:
 	view.idle = 0.0
 	if stick.x == 0.0: return
 	if view.homing: view.fly_home()
-	var angle := stick.x * TURN_RATE * dt
+	# A coordinated turn widens at speed. Cap the rate at low airspeed.
+	var angle := clampf(tan(bank) / (tan(BANK) * view.flight_speed), -1.0, 1.0) * TURN_RATE * dt
 	var earth = view.earth
 	# Pivot the route about the lead's local vertical. Unlike a future bend,
 	# this starts now even at idle, without displacing the lead along the globe.

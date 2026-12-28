@@ -92,14 +92,14 @@ func tilt_flight() -> void:
 	var earth = phone.view.earth
 	var normal: Vector3 = earth.at(star.s).normalized()
 	var start: Vector3 = earth.frame(star.s).x
-	controls.step(phone, 0.25)
+	for i in 15: controls.step(phone, 1.0 / 60)
 	assert(star.stick.x > 0.95 and star.stick.y == 0.0, "Landscape bank changed pitch")
-	assert(phone.view.mode() == star.Modes.IDLE and phone.view.flight_speed == 1.0)
+	assert(phone.view.mode() == star.Modes.IDLE and phone.view.flight_speed < 1.0)
 	var right: Vector3 = earth.frame(star.s).x
-	assert(rad_to_deg(start.signed_angle_to(right, normal)) < -10.0)
+	assert(rad_to_deg(start.signed_angle_to(right, normal)) < -3.5)
 	Input.set_gravity(Vector3(0.342516, -0.392725, -0.853493) * 9.81)
-	controls.step(phone, 0.25)
-	assert(rad_to_deg(right.signed_angle_to(earth.frame(star.s).x, normal)) > 10.0)
+	for i in 15: controls.step(phone, 1.0 / 60)
+	assert(rad_to_deg(right.signed_angle_to(earth.frame(star.s).x, normal)) > 3.5)
 	await frames()
 	assert(phone.tilt.visible and star.stick == Vector2.LEFT and phone.tilt.rotation < 0)
 	Input.set_gravity(Vector3(0.257909, 0.714461, -0.650406) * 9.81)
@@ -109,7 +109,7 @@ func tilt_flight() -> void:
 	await drag(sky, sky + Vector2.DOWN * 200)
 	Input.set_gravity(level)
 	await frames()
-	assert(star.stick == Vector2(0, 1) and not phone.tilt.visible)
+	assert(controls.stick == Vector2.DOWN and star.stick.y > 0.0 and not phone.tilt.visible)
 	assert(phone.view.piloted > 0.0)
 	finger(sky + Vector2.DOWN * 200, false)
 	await frames()
@@ -122,7 +122,7 @@ func tilt_flight() -> void:
 	assert(star.stick == Vector2(0, -1))
 	Input.set_gravity(Vector3(9.81, 0, 0))
 	await frames()
-	assert(star.stick == Vector2(0, 1))
+	assert(controls.stick == Vector2.DOWN)
 	await tap(sky)
 	assert(phone.gauges.visible and star.stick == Vector2.ZERO)
 	await tap(sky)
@@ -139,6 +139,50 @@ func tilt_flight() -> void:
 func hold_angle(g: Vector3, frames_held: int, fps: int) -> void:
 	Input.set_gravity(g * 9.81)
 	for i in frames_held: phone.flight_controls.step(phone, 1.0 / fps)
+
+func momentum() -> void:
+	var view = phone.view
+	var controls = phone.flight_controls
+	var grip := Vector3(0, -1, -1).normalized()
+	var dive := grip.rotated(Vector3.RIGHT, deg_to_rad(25.0))
+	var climb := grip.rotated(Vector3.RIGHT, deg_to_rad(-25.0))
+	var right := (grip + Vector3.RIGHT * 0.5).normalized()
+	var s: float = view.star.s
+	var earth = view.earth
+	var up: Vector3 = earth.at(s).normalized()
+	controls.gravity_frame = ""
+	for fps in [30, 60]:
+		controls.cancel()
+		hold_angle(grip, 9 * fps, fps)
+		assert(view.flight_speed == 1.0 and controls.lift == 0.0)
+		hold_angle(climb, 6 * fps, fps)
+		var usual: float = controls.lift
+		assert(usual > 4.0 and usual < 5.0)
+		assert(view.star.stick.y == 0 and controls.stick.y == 1 and view.flight_speed == 0.5)
+		hold_angle(grip, 9 * fps, fps)
+		hold_angle(dive, 4 * fps, fps)
+		assert(view.flight_speed == 2.0 and view.star.lift >= controls.lowest(view.star, earth))
+		hold_angle(grip, fps, fps)
+		assert(absf(view.flight_speed - 1.53) < 0.02)
+		var low: float = controls.lift
+		hold_angle(climb, 6 * fps, fps)
+		assert(controls.lift - low > 2.0 * usual and controls.lift <= controls.FARTHEST)
+		assert(view.star.stick.y == 0 and view.flight_speed == 0.5)
+		# Compare the same one-second bank from cruise and from a dive.
+		hold_angle(grip, 9 * fps, fps)
+		var before: Vector3 = earth.frame(s).x
+		hold_angle(right, fps, fps)
+		var after: Vector3 = earth.frame(s).x
+		var turn := -rad_to_deg(before.signed_angle_to(after, up))
+		assert(turn > 36 and turn < 39 and view.flight_speed < 1.0)
+		hold_angle(dive, 4 * fps, fps)
+		hold_angle(right, fps, fps)
+		var fast := -rad_to_deg(after.signed_angle_to(earth.frame(s).x, up))
+		assert(fast > 18 and fast < turn * 0.7)
+		hold_angle(grip, 9 * fps, fps)
+		assert(view.flight_speed == 1.0 and controls.lift == 0.0)
+	Input.set_gravity(Vector3.ZERO)
+	controls.cancel()
 
 func put_down_and_pick_up() -> void:
 	var controls = phone.flight_controls
@@ -218,7 +262,7 @@ func rotate() -> void:
 		assert(view.star.stick == Vector2.UP)
 		Input.set_gravity(sample[2] * 9.81)
 		await frames()
-		assert(view.star.stick == Vector2.DOWN)
+		assert(controls.stick == Vector2.DOWN)
 	Input.set_gravity(Vector3.ZERO)
 	Engine.remove_meta("peekpal_gravity_frame")
 	finger(sky + Vector2.RIGHT * 200, false)
@@ -311,6 +355,7 @@ func run() -> void:
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
+	momentum()
 	await put_down_and_pick_up()
 	await press(phone.gear)
 	assert(panel.visible and not panel.forget.visible and panel.link.text == "Not paired yet" and panel.reconnect.text == "Connect")

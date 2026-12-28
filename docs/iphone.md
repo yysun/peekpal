@@ -16,8 +16,8 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 |---|---|
 | Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. |
 | Drag up and hold | Lower the nose and dive at up to twice normal speed. |
-| Drag down and hold | Raise the nose and climb. A full climb slows the plane to half speed. |
-| Drag left or right and hold | Bank and keep turning. |
+| Drag down and hold | Pull up to trade speed for height. In a steep climb the nose eases level as speed falls to half of cruise. |
+| Drag left or right and hold | Roll into a turn. A faster plane turns in a wider arc. |
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
@@ -30,9 +30,11 @@ You can hold a bank or dive without losing steering. A motionless phone within 5
 
 Touch takes priority over tilt. Drag farther from your starting point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Use two fingers to move the camera without steering. After you lift the last finger, tilt steering resumes with the current angle as neutral.
 
-Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. When you level out, the plane continues on the new heading, slowly returns to its usual height and follows its route again. You can climb as far as you can dive. Near high ground the planes rise by themselves to stay clear of it.
+**Try a dive and pull-up.** Tilt the top edge away for two seconds, level out for a moment, then pull back. The plane carries speed out of the dive and climbs farther than it could from cruise. Hold a steep climb and the nose gently levels as the wings lose lift. Return to neutral to regain cruising speed.
 
-The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Banking by tilt keeps that speed. Steering by drag raises the idle speed for about 30 seconds. With either control, a climb slows the plane and a dive speeds it up. Airflow continues for as long as you dive. The wing tips draw longer white trails and the engine gets louder. The speed returns within a few seconds of leveling out. It affects only this phone. Music and stunts keep their timing.
+Turning by tilt or drag cancels **Fly home**. Climbing or diving alone keeps you on course. A tight bank costs a little speed. When you let go, the plane keeps its new heading and eases back to its usual height. Near high ground the planes rise by themselves to stay clear of it.
+
+The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. Airflow fades as the extra speed wears off. These controls affect only this phone. Music and stunts keep their timing.
 
 The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
 

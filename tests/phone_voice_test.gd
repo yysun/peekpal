@@ -123,12 +123,14 @@ func gestures() -> void:
 	# Halfway between the dead zone and the full 200, then all the way, for half a second each.
 	drag(0, start + Vector2(-108, 108))
 	hold(15)
-	assert(absf(heading.call() - 11.25) < 0.05 and absf(controls.lift - 1.75) < 0.01)
+	# The roll builds before the turn. A half-stick climb spends a little speed.
+	assert(heading.call() > 6.0 and heading.call() < 8.0 and absf(controls.lift - 1.66) < 0.05)
 	phone.peek = Time.get_ticks_msec() + 5000
 	drag(0, start + Vector2(-200, 200))
 	hold(15)
-	assert(absf(heading.call() - 33.75) < 0.05 and absf(controls.lift - 5.25) < 0.01)
-	assert(star.stick == Vector2(-1, 1) and star.lift >= controls.lift and phone.peek == 0)
+	assert(absf(heading.call() - 27.6) < 0.5 and absf(controls.lift - 3.77) < 0.1)
+	assert(controls.stick == Vector2(-1, 1) and star.lift >= controls.lift and phone.peek == 0)
+	assert(star.stick.x == -1.0 and star.stick.y > 0.3 and star.stick.y < 0.6)
 	# The wings and the nose follow, and the climb costs speed.
 	var level: float = star.off.y
 	for i in 15: star.step(1.0 / 30, 1.0, false, null, star.Modes.FLY)
@@ -141,26 +143,29 @@ func gestures() -> void:
 	drag(0, start - Vector2(200, 0))
 	hold(15)
 	assert(star.stick.x > 0.4 and star.stick.y == 0.0 and heading.call() > 5.0)
-	# Pull down to climb to the ceiling. After release, the course stays and the plane sinks back.
+	# A steep climb runs out of lift before the ceiling. Release holds the course.
 	drag(0, start + Vector2(-300, 500))
 	hold(270)
-	assert(controls.lift == controls.FARTHEST and phone.view.flight_speed == 0.5)
+	var crest: float = controls.lift
+	assert(crest > 4.0 and crest < controls.FARTHEST and phone.view.flight_speed == 0.5)
+	assert(controls.stick.y == 1.0 and star.stick.y == 0.0)
 	finger(0, start + Vector2(-300, 500), false)
 	var held: float = heading.call()
 	hold(30)
-	assert(star.stick == Vector2.ZERO and absf(heading.call() - held) < 0.05 and absf(controls.lift - 10.5) < 0.01)
+	assert(star.stick == Vector2.ZERO and absf(heading.call() - held) < 0.05 and absf(controls.lift - (crest - 1.5)) < 0.01)
 	finger(0, start, true)
 	drag(0, start + Vector2.UP * 200)
 	hold(270)
-	assert(controls.lift == -controls.FARTHEST and phone.view.flight_speed == 2.0)
+	var bottom := clampf(controls.lowest(star, earth), -controls.FARTHEST, 0.0)
+	assert(is_equal_approx(controls.lift, bottom) and phone.view.flight_speed == 2.0)
 	finger(0, start + Vector2.UP * 200, false, true)
 	hold(270)
 	assert(star.stick == Vector2.ZERO and star.lift > -controls.FARTHEST and phone.view.flight_speed == 1.0) # Level again.
-	# A turn alone keeps the speed.
+	# A hard level turn costs a little speed.
 	finger(0, start, true)
 	drag(0, start + Vector2(200, 0))
 	hold(30)
-	assert(star.stick == Vector2(1, 0) and phone.view.flight_speed == 1.0 and not eye.moved)
+	assert(star.stick == Vector2(1, 0) and absf(phone.view.flight_speed - 0.95) < 0.01 and not eye.moved)
 	finger(0, start + Vector2(200, 0), false)
 	hold(1)
 	held = heading.call()
@@ -228,7 +233,9 @@ func run() -> void:
 		finger(0, middle + Vector2.DOWN * 200, false)
 		await until(func(): return phone.view.flight_speed == 1.0 and absf(phone.view.star.speed - 4.0) < 0.2)
 		assert(not phone.view.wind.visible)
-		phone.flight_controls.lift = 0.0 # What follows measures from the usual height.
+		# After a fast pull-up the plane may still be descending at cruise speed.
+		# Let it recover its usual height before measuring the next climb.
+		await until(func(): return phone.flight_controls.lift == 0.0 and absf(phone.view.star.rise) < 0.05)
 		await gestures()
 		phone.peek = 0
 	await connect_phone()

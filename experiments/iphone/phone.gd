@@ -563,8 +563,8 @@ func _process(dt: float) -> void:
 	var resting: bool = view.idle >= view.LINGER and quiet_time >= view.LINGER and not view.airshow
 	var fps := 30 if resting else 60
 	if Engine.max_fps != fps: Engine.max_fps = fps
-	tilt.visible = flight_controls.fingers.is_empty() and view.star.stick != Vector2.ZERO
-	if tilt.visible: tilt.rotation = view.star.stick.x * flight_controls.TILT_FULL
+	tilt.visible = flight_controls.fingers.is_empty() and flight_controls.stick != Vector2.ZERO
+	if tilt.visible: tilt.rotation = flight_controls.stick.x * flight_controls.TILT_FULL
 	voice.play_on()
 	var now := Time.get_ticks_msec()
 	remote.tick(now)
