@@ -25,9 +25,9 @@ Base a9dc648. Commits 6be54a7 (tilt and footer) and 1dbb4d3 (globe, 30 seconds, 
 - [x] Merge the current `main`, then run `npm test` and `npm run test:e2e`.
 
 ### 4. The same on the Mac
-- [ ] `app/plane/main.gd`, `app/plane/view.gd`, `app/plane/earth.gd`, `app/plane/city.gd`: remove the idle globe and the jump.
-- [ ] `tests/city_test.gd`: a long quiet stays in free flight, zooming out works, and work or Fly home brings the camera back.
-- [ ] Guides, changelog and index. Full suite and end-to-end tests.
+- [x] `app/plane/main.gd`, `app/plane/view.gd`, `app/plane/earth.gd`, `app/plane/city.gd`: remove the idle globe and the jump.
+- [x] `tests/city_test.gd`: a long quiet stays in free flight, zooming out works, and work or Fly home brings the camera back.
+- [x] Guides, changelog and index. Run the tests this changes. The user runs the full suite and end-to-end tests separately (decided 28 December 2026).
 
 ## Verification record
 
@@ -40,3 +40,15 @@ CR review round: 1; reviewer: not applicable.
 CR passed: no major findings
 
 Milestone f0fafe1, merged with main 7176b81 in 9d5c427. The full suite and the end-to-end tests ran on that merge.
+
+Desktop, milestone 6437575:
+
+AR risk: low — reversible, removes code, nothing stored or sent changes.
+AR review round: 2; reviewer: not applicable.
+AR passed: no blocking architecture flaws
+
+CR risk: low — same reason.
+CR review round: 2; reviewer: not applicable.
+CR passed: no major findings
+
+The full run on 6437575 was stopped at the user's request before any test finished.

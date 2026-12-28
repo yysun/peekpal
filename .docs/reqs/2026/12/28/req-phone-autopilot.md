@@ -14,15 +14,15 @@ Plane has two states on both devices. Free flight lasts until the user asks for 
 
 ## Acceptance criteria
 
-- [ ] Only the house starts Fly home, online or offline. Left alone, the phone stays in free flight, also with a home city.
-- [ ] Tilt does nothing during Fly home. The plane button or a sideways drag ends it. Dragging up or down does not.
-- [ ] When Fly home ends, the angle the phone is held at is neutral, so the plane does not swerve.
-- [ ] 30 seconds after they arrive, the planes fly on freely.
-- [ ] Tapped stunts and the airshow play on the way home without ending the trip.
-- [ ] The phone never pulls back to the whole Earth by itself. Pinching out still shows it. A quiet phone still drops to 30 FPS.
-- [ ] Offline, the footer shows the flight home also while the relay is unreachable, and says to pick a home city when there is none.
-- [ ] On the Mac, a quiet Plane also stays in free flight behind the plane, with or without a home city. Zooming out still shows the whole Earth, and **R**, new work or Fly home brings the camera back.
-- [ ] **H** on the Mac works as before: Victory Roll, one lap, then free flight.
+- [x] Only the house starts Fly home, online or offline. Left alone, the phone stays in free flight, also with a home city.
+- [x] Tilt does nothing during Fly home. The plane button or a sideways drag ends it. Dragging up or down does not.
+- [x] When Fly home ends, the angle the phone is held at is neutral, so the plane does not swerve.
+- [x] 30 seconds after they arrive, the planes fly on freely.
+- [x] Tapped stunts and the airshow play on the way home without ending the trip.
+- [x] The phone never pulls back to the whole Earth by itself. Pinching out still shows it. A quiet phone still drops to 30 FPS.
+- [x] Offline, the footer shows the flight home also while the relay is unreachable, and says to pick a home city when there is none.
+- [x] On the Mac, a quiet Plane also stays in free flight behind the plane, with or without a home city. Zooming out still shows the whole Earth, and **R**, new work or Fly home brings the camera back.
+- [x] **H** on the Mac works as before: Victory Roll, one lap, then free flight.
 
 ## Constraints
 
