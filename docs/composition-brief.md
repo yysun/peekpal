@@ -83,9 +83,9 @@ The [Bossa Nova set](bossa-nova.md) uses three two-minute loops in 4/4. Each ste
 
 Every ten seconds, the tracks reach a downbeat together after four, five and seven bars respectively. Bring the harmony together there, vary the replies in between and check switches away from those shared downbeats too.
 
-### Impressionist Piano
+### Impressionist
 
-Give a single instrument several voices. Let one hand carry a short subject while the other keeps moving across the phrase boundary. In [Swifts](impressionist-piano.md#iii--swifts), the opening fourth leads into a lower answer. The first close return waits until 0:48. If a passage keeps starting over, write the continuation before varying the ornament.
+Let the finale develop an idea from Working. In [Swifts](impressionist-piano.md#iii--swifts), the rising bass and falling fourth from Waterlines move from 100 to 150 BPM. Both pieces reach the chord passage at 0:19 and return home at 0:58. Swifts fills the gaps between chords with quick runs passed from hand to hand. Keep the shared landmarks and vary what happens between them.
 
 Check the loudest individual chords as well as the average level. In Reflected Light, the chord at 1:18 stood out even at matched loudness. Reduce the exposed swell locally and preserve the attack and decay elsewhere.
 

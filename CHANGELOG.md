@@ -4,9 +4,10 @@
 
 ### Added
 
-- Impressionist Piano and Lo-Fi Hip-Hop join the live soundtrack. Each has an Idle, Working and Airshow track. The private web viewer needs an updated relay to play them.
+- Impressionist and Lo-Fi Hip-Hop join the live soundtrack. Each has an Idle, Working and Airshow track. In the Impressionist set, Swifts turns the theme from Waterlines into a faster Airshow finale. The private web viewer needs an updated relay to play the new sets.
 - Bossa Nova joins the music rotation. Café Brasileiro plays at idle, Copacabana accompanies one active turn and Voo Livre plays for two or more turns or a manual airshow.
-- In Plane on desktop and iPhone, each aircraft can brush a cloud with one wing or fly through it. Look for curls of vapor, a brief wing rock and a gap that closes behind each plane. Only the plane you follow adds moving mist and muffles the propeller. Sunlight breaks through as you emerge from dense clouds. Supported iPhones also give a soft tap.
+- In Plane on desktop and iPhone, each aircraft can brush a cloud with one wing or fly through it. Look for curls of vapor, a brief wing rock and a gap that closes behind each plane. Only the plane you follow adds moving mist and muffles the propeller. Sunlight breaks through as you emerge from dense clouds. The iPhone also gives a firm bump.
+- The iPhone vibrates briefly for a new headline, a question, and a turn that finishes or stops on an error. In flight you feel when tilt is ready and when you reach the greatest height.
 - In Plane on desktop and iPhone, streaks sweep past the screen edges on selected stunt descents. On iPhone, a fast manual dive also brings them into view until you level out.
 
 ### Changed
@@ -29,12 +30,12 @@
 - Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
 - Plane on desktop and the iPhone app open on a new picture. On iPhone it fits both portrait and landscape. The old one was cut off in portrait.
 - On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
-- On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. The nose eases level at low speed, and turns widen at high speed. Tilt and drag use the same flight controls.
+- On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. Tilting back takes less effort than tilting into a dive. The nose rises more visibly in a climb. The nose stays up in a held climb, and turns widen at high speed. Tilt and drag use the same flight controls.
 - On iPhone, tilting no longer cancels **Fly home**. Before, a lean of a few degrees could end the trip as soon as you tapped the house. Turn it on and off with the button. Dragging left or right also ends it. Stunts and the airshow still play on the way.
-- On iPhone, 30 quiet seconds no longer pull the camera back to the whole Earth. The planes visit your home city for 30 seconds instead, then fly on, and repeat while the phone is left alone. Tilt, drag or new agent work takes over at once. Settings → **Autopilot** turns the visits off. Pinch to see the whole Earth.
-- On iPhone, a tapped **Fly home** also stays for 30 seconds instead of one lap.
+- In Plane on desktop and iPhone, 30 quiet seconds no longer pull the camera back to the whole Earth or move the planes to your home city. They stay in free flight. Zoom out to see the whole Earth, and press **H** or tap the house to fly home.
+- On iPhone, **Fly home** stays for 30 seconds instead of one lap.
 - On iPhone, the footer shows the flight home while the relay is unreachable. Offline without a home city, it says to pick one on the Mac.
-- On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady to recenter automatically. Tapping the sky still recenters immediately.
+- On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady for about half a second to recenter automatically. Tilt steering also starts sooner after launch and screen rotation. The small wings at the top are amber until the angle is set, then turn mint and fade. Tapping the sky still recenters immediately.
 - Plane on desktop, iPhone and the web cruises quietly at idle, shows brief wind streaks when work starts and on selected stunt descents and accelerates to 1.5 times working speed during airshows. The camera widens, wingtip trails brighten and the engine and wind rise. Stunt timing and frame rate limits stay the same.
 - The Plane browser viewer and native iPhone app now target 60 FPS during activity and 30 FPS after 30 quiet seconds. The desktop viewer stays at 30 FPS.
 - The Plane browser viewer shows country names on the terrain and marks nearby cities. City labels stay upright as you turn the camera. It has the same atlas look and names large cities first.

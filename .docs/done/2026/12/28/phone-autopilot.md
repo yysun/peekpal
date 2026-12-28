@@ -1,29 +1,33 @@
-# Autopilot on the iPhone
+# Fly home and free flight on iPhone and Mac
 
 ## Summary
 
-Left alone for 30 seconds, the phone flies home by itself, stays for 30 seconds, flies on and repeats. These trips are calm, and tilt, drag, the plane button or new agent work ends them. A tapped **Fly home** ignores tilt and also stays for 30 seconds. **Autopilot** in the phone's settings turns the automatic trips off. The phone no longer pulls back to the whole Earth by itself. The Mac is unchanged.
+Plane has two states. Free flight lasts until the user asks for home, with the house on the phone or **H** on the Mac. **Fly home** then steers by itself and returns to free flight, after 30 seconds on the phone and one lap on the Mac. Neither device pulls back to the whole Earth or moves to the home city by itself any more. Zooming out by hand still shows the whole Earth.
+
+On the phone, Fly home ignores tilt, and the plane button or a sideways drag ends it. Stunts and the airshow play on the way. Offline, the footer shows the flight home and says when a home city is missing.
+
+The resting camera, the jump over the city and the `--linger` option are removed. A version that flew the phone home by itself after 30 quiet seconds, with an **Autopilot** switch, was built, installed and removed the same day at the user's request.
 
 ## Verification
 
-- `npm test`: 64 passed, the Windows deployment check skipped. `npm run test:e2e`: 4 passed.
-- An earlier full run, beside the end-to-end tests on a busy computer, had two failures. The view test ran into its time limit and passed alone. The Qwen loading test started its server twice, failed once more alone, then passed 3 of 3 both here and on the base commit. It is intermittent and still open.
+- On 6437575, the tests this changes passed: phone settings, iPhone pairing, the desktop views and stunts (with `home_test.gd` and `city_test.gd`), the balloons and the settings.
+- The full suite and the end-to-end tests have not run on this version. The user runs them separately.
+- Before the desktop change, on the merge with main 7176b81, 66 tests passed and 1 failed. That one, a desktop footer of three lines, is settled: the user accepts three lines and the test allows them.
 
 VR passed: all acceptance criteria complete
 
 | Criterion | Evidence |
 |---|---|
-| Home after 30 quiet seconds | `autopilot()` in `tests/phone_settings_test.gd`, offline. The rule does not look at the connection |
-| Free 30 seconds after arrival, repeating | Same test, for an automatic and a tapped trip |
-| Calm automatic trip, full tapped trip | Same test: no sounds and no roll, then "home" and "arrive" |
-| What ends each trip | Same test for tilt, button and work, `home_flight()` for a tapped trip and drag. A drag on an automatic trip takes the same path as tilt |
-| Stunts and airshow | Both tests |
-| Switch, storage, Forget Mac | `autopilot()` and the Forget steps |
-| When none starts | Tested for settings and no city. Pairing code and airshow by reading the code |
-| No globe, pinch still works | `autopilot()` |
-| 30 FPS | `autopilot()` |
-| Mac unchanged | `home_test.gd` and `city_test.gd` |
+| Only the house starts Fly home on the phone | `quiet_flight()` in `tests/phone_settings_test.gd`: 70 seconds alone with a home city, offline |
+| Tilt ignored, what ends the trip | `home_flight()`: lean, button, vertical and sideways drag |
+| Held angle becomes neutral | `home_flight()` |
+| Free after 30 seconds | `quiet_flight()` |
+| Stunts and airshow on the way | `home_flight()` |
+| No globe on the phone, pinch works, 30 FPS | `quiet_flight()` |
+| Footer offline | `home_flight()` |
+| The Mac stays in free flight, zoom and return | `city_test.gd`: 100 seconds alone with and without a city, then zoom out, Fly home and new work. **R** by reading the code |
+| **H** as before | `home_test.gd` |
 
 ## Notes
 
-Not installed on an iPhone, and the new settings row was checked for fit in both orientations but not looked at. Watch on the device whether repeated visits are pleasant on a desk, and whether a handheld phone is ever still enough to start one.
+The iPhone still runs the trial build with automatic trips until the app is built and installed again.

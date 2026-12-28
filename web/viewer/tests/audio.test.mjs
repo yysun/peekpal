@@ -221,7 +221,7 @@ test('synth fades compensate for shared parts and stay continuous on interruptio
   assert.ok(sources[0].stopped && sources[1].stopped)
 })
 
-for (const [genre, first] of [['Bossa Nova', 12], ['Impressionist Piano', 15], ['Lo-Fi Hip-Hop', 18]]) {
+for (const [genre, first] of [['Bossa Nova', 12], ['Impressionist', 15], ['Lo-Fi Hip-Hop', 18]]) {
   test(`${genre} fetches on tap and crosses between idle, work and airshow`, async (t) => {
     const { button, sources, ctx } = environment(t)
     t.mock.method(Math, 'random', () => 0.99).mock.mockImplementationOnce(() => 0, 6 - first / 3)

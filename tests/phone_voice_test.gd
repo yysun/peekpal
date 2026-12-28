@@ -124,17 +124,17 @@ func gestures() -> void:
 	drag(0, start + Vector2(-108, 108))
 	hold(15)
 	# The roll builds before the turn. A half-stick climb spends a little speed.
-	assert(heading.call() > 6.0 and heading.call() < 8.0 and absf(controls.lift - 1.66) < 0.05)
+	assert(heading.call() > 6.0 and heading.call() < 8.0 and absf(controls.lift - 1.70) < 0.05)
 	phone.peek = Time.get_ticks_msec() + 5000
 	drag(0, start + Vector2(-200, 200))
 	hold(15)
-	assert(absf(heading.call() - 27.6) < 0.5 and absf(controls.lift - 3.77) < 0.1)
+	assert(absf(heading.call() - 26.6) < 0.5 and absf(controls.lift - 4.81) < 0.1)
 	assert(controls.stick == Vector2(-1, 1) and star.lift >= controls.lift and phone.peek == 0)
-	assert(star.stick.x == -1.0 and star.stick.y > 0.3 and star.stick.y < 0.6)
+	assert(star.stick.x == -1.0 and star.stick.y == 1.0)
 	# The wings and the nose follow, and the climb costs speed.
 	var level: float = star.off.y
 	for i in 15: star.step(1.0 / 30, 1.0, false, null, star.Modes.FLY)
-	assert(star.bank < -0.6 and star.off.y > level + 1.0 and phone.view.flight_speed < 0.75)
+	assert(star.bank < -0.6 and star.off.y > level + 1.0 and phone.view.flight_speed < 0.85)
 	assert((-star.basis.z).dot(star.position.normalized()) > 0.1) # Only a little, as it looks nose-up already.
 	distance = star.s; initial = earth.frame(distance).x; normal = earth.at(distance).normalized()
 	offset = earth.frame(distance).inverse() * air.balloons[0].node.position
@@ -143,12 +143,12 @@ func gestures() -> void:
 	drag(0, start - Vector2(200, 0))
 	hold(15)
 	assert(star.stick.x > 0.4 and star.stick.y == 0.0 and heading.call() > 5.0)
-	# A steep climb runs out of lift before the ceiling. Release holds the course.
+	# A held climb reaches the ceiling with the nose up. Release holds the course.
 	drag(0, start + Vector2(-300, 500))
 	hold(270)
 	var crest: float = controls.lift
-	assert(crest > 4.0 and crest < controls.FARTHEST and phone.view.flight_speed == 0.5)
-	assert(controls.stick.y == 1.0 and star.stick.y == 0.0)
+	assert(crest == controls.FARTHEST and phone.view.flight_speed > 0.7 and phone.view.flight_speed < 0.9)
+	assert(controls.stick.y == 1.0 and star.stick.y == 1.0)
 	finger(0, start + Vector2(-300, 500), false)
 	var held: float = heading.call()
 	hold(30)
@@ -228,7 +228,7 @@ func run() -> void:
 		assert(phone.view.music.pitch_scale == 1.0)
 		await until(func(): return phone.view.wind.visible and phone.view.wind.multimesh.visible_instance_count == 20 and phone.view.star.tips[0][-1][1].a > 0.7)
 		drag(0, middle + Vector2.DOWN * 200)
-		await until(func(): return phone.view.flight_speed == 0.5 and absf(phone.view.star.speed - 2.0) < 0.2)
+		await until(func(): return phone.view.flight_speed < 0.95 and phone.view.star.speed < 3.9)
 		assert(wings_seen() < 40.0) # Not its whole back.
 		finger(0, middle + Vector2.DOWN * 200, false)
 		await until(func(): return phone.view.flight_speed == 1.0 and absf(phone.view.star.speed - 4.0) < 0.2)

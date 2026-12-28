@@ -1,4 +1,4 @@
-# The phone's own settings, over the flight: how it sounds, whether it flies home by itself, and its Mac. The rest is set on the Mac.
+# The phone's own settings, over the flight: how it sounds, and its Mac. The rest is set on the Mac.
 # It covers the whole screen, so no touch reaches the plane.
 extends ColorRect
 signal changed
@@ -11,7 +11,6 @@ var open_relay := Button.new()
 var reconnect := Button.new()
 var forget := Button.new()
 var done := Button.new()
-var autopilot := Button.new()
 var link := Label.new()
 var note := "" # A problem, until the panel closes.
 var halves := BoxContainer.new()
@@ -64,22 +63,6 @@ func _init() -> void:
 	var rest := text("Messages, headlines and home city are set on your Mac.", 32, QUIET)
 	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mac.add_child(rest)
-	all.add_child(text("Autopilot", 36, AMBER))
-	var pilot := HBoxContainer.new()
-	pilot.add_theme_constant_override("separation", 28)
-	all.add_child(pilot)
-	var about := text("After 30 quiet seconds, visit home for 30 seconds.", 40, Color.WHITE)
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	about.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pilot.add_child(about)
-	autopilot.toggle_mode = true
-	autopilot.custom_minimum_size = Vector2(240, 112)
-	autopilot.toggled.connect(func(on):
-		settings.autopilot = on
-		sync()
-		changed.emit())
-	pilot.add_child(autopilot)
 	show_link("", false, false)
 
 func arrange(portrait: bool) -> void:
@@ -175,8 +158,6 @@ func show_link(words: String, paired: bool, connected: bool) -> void:
 	forget.visible = paired
 
 func sync() -> void:
-	autopilot.set_pressed_no_signal(settings.autopilot)
-	autopilot.text = "On" if settings.autopilot else "Off"
 	for part in sliders:
 		var value: float = settings.level(part)
 		sliders[part].set_value_no_signal(value)

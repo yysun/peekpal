@@ -2,7 +2,8 @@
 extends Node
 const Link := preload("res://common/iphone/link.gd")
 const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
-const STAY := 30.0 # Seconds at home, for a tapped trip and an automatic one.
+const QUIET := 30.0 # Seconds without touch, steering or news until it draws fewer frames.
+const STAY := 30.0 # Seconds at home.
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var remote := preload("res://common/iphone/remote.gd").new()
 var query := -1
@@ -26,6 +27,8 @@ var gear := Button.new()
 var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
 var tilt := Control.new()
+const AMBER := Color(1.0, 0.74, 0.40)
+var wing_color := StatusBar.MINT
 var portrait := false
 var edge := 0.0
 # Three pairs rise into the sky. The last plane goes between them, as in the web viewer.
@@ -59,7 +62,6 @@ var acks: Array[String] = []
 var started := 0
 var frames := 0
 var quiet_time := 0.0
-var free_time := 0.0 # Seconds since the last trip home.
 var state := ""
 var project_name := "" # Only for the current authenticated connection.
 var voice := preload("res://common/streamed_sound.gd").new()
@@ -73,18 +75,18 @@ func _ready() -> void:
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
 	view.can_pop_balloons = true
-	view.globe = false
 	view.home_stay = STAY
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
 	view.sky_tapped.connect(func(at):
 		if state != "watching" or not can_count: return
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
-	view.clouds.lead_entered.connect(func():
-		if Engine.has_meta("peekpal_cloud_touch"): Engine.get_meta("peekpal_cloud_touch").call())
+	view.clouds.lead_entered.connect(vibrate.bind("cloud"))
 	add_child(view)
 	# A commit or short turn can arrive and finish between two frames.
-	view.act.happened.connect(func(_event, _data): quiet_time = 0.0)
+	view.act.happened.connect(func(event, data):
+		quiet_time = 0.0
+		if not remote.active: feel(event, data))
 	view.eye.set_process_unhandled_input(false) # Native phone touches own orbit and pinch.
 	view.cues.reading = func(): return voice.started
 	# iOS system fallback lacks glyph outlines for the 3D letters.
@@ -286,7 +288,6 @@ func restore_sound() -> void:
 	var saved = JSON.parse_string(file.get_as_text())
 	if saved is Dictionary:
 		for part in settings.LEVELS: if saved.has(part): settings.keep(part, saved[part])
-		if saved.get("autopilot") is bool: settings.autopilot = saved.autopilot
 	set_voice_level()
 
 func save_sound() -> void:
@@ -321,10 +322,53 @@ func tap_sky(undo: bool) -> void:
 		view.instruments.on = false
 	else: show_buttons()
 
+# Vibrations for what the Mac sends, the least important first. Those that come together make one.
+const ALERTS := ["message", "done", "question", "stopped"]
+const ALERT_WAIT := 150 # Long enough for a headline and the end of its turn to meet.
+const ALERT_GAP := 800
+const CATCH_UP := 1500 # The Mac first repeats what already runs. None of that is news.
+var alert := ""
+var alert_at := 0
+var alerted := -ALERT_GAP
+var caught_up := 0
+
+func vibrate(kind: String) -> void:
+	if not suspended and Engine.has_meta("peekpal_vibrate"): Engine.get_meta("peekpal_vibrate").call(kind)
+
+func feel(event: String, data: Dictionary) -> void:
+	if event == "question.asked": nudge("question")
+	elif event == "turn.finished":
+		if data.outcome == "stopped": nudge("stopped")
+		# With a question left open it is not done, and the question was already felt.
+		elif data.outcome == "completed" and not view.act.questions.has(data.turn): nudge("done")
+
+func nudge(kind: String) -> void:
+	var now := Time.get_ticks_msec()
+	if now < caught_up: return
+	if alert == "": alert_at = maxi(now + ALERT_WAIT, alerted + ALERT_GAP)
+	if ALERTS.find(kind) > ALERTS.find(alert): alert = kind
+
+func catch_up() -> void:
+	alert = ""
+	caught_up = Time.get_ticks_msec() + CATCH_UP
+
+# Amber until tilt has a neutral angle, then mint. They fade once it is set, unless tilt already steers.
+func show_tilt() -> void:
+	var c = flight_controls
+	var steering: bool = c.stick != Vector2.ZERO
+	tilt.visible = c.fingers.is_empty() and (steering or c.settling or c.ready > 0.0)
+	if not tilt.visible: return
+	tilt.rotation = c.stick.x * c.TILT_FULL
+	tilt.modulate.a = 1.0 if steering or c.settling else c.ready / c.READY
+	var color: Color = AMBER if c.settling else StatusBar.MINT
+	if color != wing_color:
+		wing_color = color
+		tilt.queue_redraw()
+
 # Seen from behind. Outline the wings so they also read against a cloud.
 func draw_wings() -> void:
 	var wings := PackedVector2Array([Vector2(-47,-7), Vector2(-42,0), Vector2(42,0), Vector2(47,-7)])
-	for ink in [StatusBar.INK, StatusBar.MINT]:
+	for ink in [StatusBar.INK, wing_color]:
 		var width := 11.0 if ink == StatusBar.INK else 6.0
 		tilt.draw_polyline(wings, ink, width, true)
 		tilt.draw_line(Vector2.ZERO, Vector2(0,-17), ink, width, true)
@@ -433,7 +477,6 @@ func forget_mac() -> void:
 	view.city.given = []
 	view.city.reset()
 	settings.own.clear()
-	panel.sync()
 	set_voice_level()
 	token = ""
 	last_ip = ""
@@ -442,6 +485,7 @@ func forget_mac() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		suspended = true
+		alert = ""
 		flight_controls.cancel()
 		if is_node_ready():
 			save_sound()
@@ -566,22 +610,21 @@ func show_status(live: bool) -> void:
 
 func _process(dt: float) -> void:
 	flight_controls.step(self, dt)
+	if flight_controls.felt: vibrate("flight")
 	view.clouds.enabled = not suspended and not panel.visible and candidate == ""
 	# Plane already tracks quiet flight, including tilt, new headlines and work.
 	# A pinch or a settings tap should wake rendering without resetting the camera.
 	quiet_time += dt
-	var resting: bool = view.idle >= view.LINGER and quiet_time >= view.LINGER and not view.airshow
+	var resting: bool = view.idle >= QUIET and quiet_time >= QUIET and not view.airshow
 	var fps := 30 if resting else 60
 	if Engine.max_fps != fps: Engine.max_fps = fps
-	# Left alone, the planes visit home and fly on, again and again.
-	free_time = 0.0 if view.homing else free_time + dt
-	if view.auto and not settings.autopilot: view.fly_home()
-	elif resting and free_time >= view.LINGER and settings.autopilot and not suspended and not panel.visible and candidate == "" and not view.homing and not view.city.given.is_empty():
-		view.fly_home(true)
-	tilt.visible = flight_controls.fingers.is_empty() and flight_controls.stick != Vector2.ZERO
-	if tilt.visible: tilt.rotation = flight_controls.stick.x * flight_controls.TILT_FULL
+	show_tilt()
 	voice.play_on()
 	var now := Time.get_ticks_msec()
+	if alert != "" and now >= alert_at:
+		vibrate(alert)
+		alert = ""
+		alerted = now
 	remote.tick(now)
 	var live: bool = state == "watching" or remote.active
 	status_bar.live.visible = live
@@ -721,6 +764,7 @@ func _process(dt: float) -> void:
 			view.hush(flags[3])
 			continue
 		if packet == "reset":
+			catch_up()
 			clear_activity()
 			continue
 		# Older Macs disconnect on unfamiliar commands. Only send requests after the new greeting.
@@ -730,6 +774,7 @@ func _process(dt: float) -> void:
 			packet = packet.substr(6)
 		if packet in ["watching","mixed","unavailable","waiting"]:
 			if state == "":
+				catch_up()
 				cancel_lookup()
 				remote.stop()
 				last_ip = ip
@@ -751,6 +796,7 @@ func _process(dt: float) -> void:
 			var turn = item[2].get("turn","")
 			view.speaker = turn if turn is String else ""
 			view.display_headline(item[2].text,item[2].get("points",[]))
+			nudge("message")
 		elif item[1] == "agent.worked": last_worked(item[2].get("app"))
 		else:
 			view.act.receive(item[1],item[2])

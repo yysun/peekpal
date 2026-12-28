@@ -48,10 +48,10 @@ The live engine follows the plane in focus. It revs as the plane speeds up or st
 | Retro Synth | Moonrise | Orbit | Supernova |
 | [Ambient](ambient.md) | Open Sky | Sunward | Updraft |
 | [Bossa Nova](bossa-nova.md) | Café Brasileiro | Copacabana | Voo Livre |
-| [Impressionist Piano](impressionist-piano.md) | Reflected Light | Waterlines | Swifts |
+| [Impressionist](impressionist-piano.md) | Reflected Light | Waterlines | Swifts |
 | [Lo-Fi Hip-Hop](lo-fi-hip-hop.md) | Night Shift | Open Tabs | Overpass |
 
-Activity changes stay within the same row. Each activity counts down only while it plays. The player matches tracks to −26 LUFS, then raises Open Sky and Sunward by 2 dB before applying your volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient, Impressionist Piano and Lo-Fi Hip-Hop use 96-second loops. Bossa Nova uses two-minute loops. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
+Activity changes stay within the same row. Each activity counts down only while it plays. The player matches tracks to −26 LUFS, then raises Open Sky and Sunward by 2 dB before applying your volume controls. [Orchestral](orchestral.md) and [Retro Synth](retro-synth.md) use 64-beat loops. Jazz Funk keeps the original recordings at their full lengths. Ambient, Impressionist and Lo-Fi Hip-Hop use 96-second loops. Bossa Nova uses two-minute loops. Transitions normally last four beats at 128 BPM. Side Street runs at 102 BPM, so the player shortens its crossfade with other rhythmic tracks to one beat of the 128 BPM clock.
 
 In every live view, you hear **Idle** with no active turns, **Working** with one, and **Airshow** with two or more. A turn stops counting when it ends or goes quiet for 15 minutes. Multiple tools in one turn still count as one turn. The music keeps rotating across sets, and the planes keep flying normally.
 
@@ -215,7 +215,7 @@ PeekPal never requests device location. If you haven’t picked a city and your 
 
 ## Idle flight
 
-After 30 quiet seconds in live Plane on desktop, the camera pulls back to show Earth. The planes circle the same home city until activity resumes. If there’s no home city, they follow their usual route. The iPhone app has its own [Autopilot](iphone.md#autopilot) instead.
+With nothing happening, the planes stay in slow free flight and the camera stays behind them. Zoom out to see the whole Earth and press **R** to return. New work also brings the camera back from there. Only **H** takes the planes home.
 
 ## Replay
 

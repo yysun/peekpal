@@ -126,12 +126,30 @@ static void metadata(bool add, const char *name, GDExtensionCallableCustomCall h
     FN(VariantDestroy, variant_destroy)(&result);
 }
 
-static void cloud_touch(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
+// One short vibration. Questions and stopped turns use the system's own warning and error patterns.
+static void vibrate(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
 #if TARGET_OS_IOS
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIImpactFeedbackGenerator *pulse = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleSoft];
-        [pulse impactOccurredWithIntensity:0.35];
-    });
+    @autoreleasepool {
+        NSString *kind = count == 1 ? argument(args[0]) : @"";
+        dispatch_async(dispatch_get_main_queue(), ^{
+            static NSMutableArray *playing; // Released too early, it can stay silent. Keep the last one.
+            if (!playing) playing = [NSMutableArray new];
+            [playing removeAllObjects];
+            if ([kind isEqual:@"question"] || [kind isEqual:@"stopped"]) {
+                UINotificationFeedbackGenerator *notice = [UINotificationFeedbackGenerator new];
+                [playing addObject:notice];
+                [notice notificationOccurred:[kind isEqual:@"question"] ? UINotificationFeedbackTypeWarning : UINotificationFeedbackTypeError];
+                return;
+            }
+            // Soft at 0.35 could not be felt while tilting the phone.
+            UIImpactFeedbackStyle style = UIImpactFeedbackStyleLight; // A headline, or tilt and height in flight.
+            if ([kind isEqual:@"done"]) style = UIImpactFeedbackStyleMedium;
+            else if ([kind isEqual:@"cloud"]) style = UIImpactFeedbackStyleHeavy;
+            UIImpactFeedbackGenerator *pulse = [[UIImpactFeedbackGenerator alloc] initWithStyle:style];
+            [playing addObject:pulse];
+            [pulse impactOccurredWithIntensity:1.0];
+        });
+    }
 #endif
     error->error = GDEXTENSION_CALL_OK;
 }
@@ -139,7 +157,7 @@ static void cloud_touch(void *unused, const void *const *args, GDExtensionInt co
 static void register_callbacks(bool add) {
     metadata(add, "peekpal_sites_keychain", call);
     metadata(add, "peekpal_gravity_frame", gravity_frame);
-    metadata(add, "peekpal_cloud_touch", cloud_touch);
+    metadata(add, "peekpal_vibrate", vibrate);
 }
 
 static void start(void *unused, GDExtensionInitializationLevel level) {

@@ -8,15 +8,15 @@ With both apps updated, the same light sweeps across the top left on both screen
 
 ## Fly offline
 
-Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone upright or sideways with either edge down. At launch and after each screen rotation, hold it steady for about a second to set the neutral angle. Lower the screen’s right edge to bank right in any orientation.
+Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone upright or sideways with either edge down. At launch and after each screen rotation, hold it steady for about half a second to set the neutral angle. Lower the screen’s right edge to bank right in any orientation.
 
 In portrait, the camera widens to fit the formation. The buttons sit above the status line, and the Mac controls appear below Sound in Settings. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
 
 | Gesture | What happens |
 |---|---|
-| Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. |
+| Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. A climb needs less tilt: 14° is a full pull, and 22° a full dive. |
 | Drag up and hold | Lower the nose and dive at up to twice normal speed. |
-| Drag down and hold | Pull up to trade speed for height. In a steep climb the nose eases level as speed falls to half of cruise. |
+| Drag down and hold | Pull up to trade speed for height. The nose stays up in a held climb, and the plane slows down. |
 | Drag left or right and hold | Roll into a turn. A faster plane turns in a wider arc. |
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
@@ -24,35 +24,38 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
-Small mint wings at the top of the screen bank with the phone and disappear when you return to neutral. Set the phone face up on a nearly flat surface for two seconds and the plane starts to level out. Pick it up and hold it steady for about a second to set the new neutral angle. You can still tap the sky to recenter immediately. Resuming the app also resets the neutral angle. Motion readings stay on the phone.
+Small wings at the top of the screen are amber while tilt waits for a steady angle. When it is set they turn mint and fade. While you steer they stay mint and bank with the phone. Set the phone face up on a nearly flat surface for two seconds and the plane starts to level out. Pick it up and hold it steady for about half a second to set the new neutral angle. You can still tap the sky to recenter immediately. Resuming the app also resets the neutral angle. Motion readings stay on the phone.
 
 You can hold a bank or dive without losing steering. A motionless phone within 5° of flat can look like a phone on a table. For a long dive, keep the phone slightly above that angle or drag up and hold.
 
 Touch takes priority over tilt. Drag farther from your starting point for a stronger response. If you drag very far, the starting point follows your finger, so you can turn back at once. Use two fingers to move the camera without steering. After you lift the last finger, tilt steering resumes with the current angle as neutral.
 
-**Try a dive and pull-up.** Tilt the top edge away for two seconds, level out for a moment, then pull back. The plane carries speed out of the dive and climbs farther than it could from cruise. Hold a steep climb and the nose gently levels as the wings lose lift. Return to neutral to regain cruising speed.
+**Try a dive and pull-up.** Tilt the top edge away for two seconds, level out for a moment, then pull back. The plane carries speed out of the dive and climbs farther than it could from cruise. Hold a climb and the nose stays up while the plane slows. Return to neutral to regain cruising speed.
 
 After you tap **Fly home**, the planes steer themselves and ignore tilt. Dragging left or right cancels it and gives you control. Dragging up or down keeps you on course. A tight bank costs a little speed. When you let go, the plane keeps its new heading and eases back to its usual height. Near high ground the planes rise by themselves to stay clear of it.
 
 The plane idles at 15% of working speed. When work starts, the view widens slightly, the propeller speeds up and four faint streaks pass the nose for 0.8 seconds. Steering by drag raises idle speed for about 30 seconds. During a dive the wing tips draw longer white trails and the engine gets louder. In a fast dive, streaks race past the screen edges. They fade as you level out, while airflow around the wings continues until the extra speed wears off. The same edge streaks appear on selected stunt descents. These controls affect only this phone. Music and stunts keep their timing.
 
+**Feel what happens.** While PeekPal is open on screen, the iPhone vibrates briefly:
+
+- a light tap for a new headline
+- a firmer tap when a turn finishes
+- a double tap when Codex or Claude asks a question
+- a stronger pattern when a turn stops on an error or usage limit
+- a light tap when tilt has its neutral angle and when you reach the greatest height
+- a firm bump when you fly through a cloud. Brushing one with a wing tip gives none
+
+News that arrives together makes one vibration. Tool calls make none, and neither does what was already running when the phone connects. Over the relay you feel headlines and questions, but not how a turn ends. To turn vibrations off, switch off **System Haptics** in the iPhone’s sound settings. PeekPal cannot vibrate while the phone is locked or another app is open.
+
 **Fly through a cloud.** Watch for a bank at cruising height or dive toward a low cloud over water. Brush the edge with one wing to pull a curl of vapor from that tip. A direct pass rocks the wings and opens a gap that closes behind the plane. Dive faster for longer wisps and a stronger bump.
 
-Each plane reacts independently. When the plane you follow flies through a cloud, wisps sweep past the camera, the view briefly narrows and the propeller sounds muffled. Supported iPhones give a soft tap. Fly through the thick part and warm sunlight breaks through as you emerge. Speech and music stay clear.
+Each plane reacts independently. When the plane you follow flies through a cloud, wisps sweep past the camera, the view briefly narrows and the propeller sounds muffled. The iPhone gives a firm bump. Fly through the thick part and warm sunlight breaks through as you emerge. Speech and music stay clear.
 
 You keep your heading and control. A stunt, tumble or failed command’s crosswind takes priority over the bump and tap.
 
 The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
 
-The camera stays with the planes, however long the phone is quiet. To see the whole Earth, pinch to zoom out. Double-tap the sky to return.
-
-## Autopilot
-
-Tilt or drag to fly by hand. Leave the phone alone for 30 seconds and the planes fly home by themselves. They stay for 30 seconds, fly on freely and visit again after another 30 quiet seconds. These visits are calm: no Victory Roll, fireworks or chime, and the idle music plays on. They work offline too, once the phone knows your city.
-
-Tilt, drag, tap the plane button or let an agent start work, and you are back in free flight at once. Tapping a plane for a stunt or starting an airshow does not end the visit. A phone held more than about 3° from its neutral angle counts as steered, so it does not go home by itself.
-
-To turn the visits off, tap the gear and set **Autopilot** to **Off**. The house still takes you home whenever you tap it.
+The planes stay in free flight with the camera behind them, however long the phone is quiet. To see the whole Earth, pinch to zoom out. Double-tap the sky to return.
 
 The buttons are icons:
 
@@ -75,10 +78,9 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 | Section | What you can do |
 |---|---|
 | Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
-| Autopilot | Turn the [visits home](#autopilot) after 30 quiet seconds **On** or **Off**. |
 | Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
 
-The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the defaults and turns Autopilot on.
+The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the defaults.
 
 The phone connects by itself whenever it can. After **Disconnect** it stays offline, also when you lock it, until you tap **Reconnect** or start the app again. You can fly on meanwhile, and the pairing stays.
 

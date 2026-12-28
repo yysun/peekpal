@@ -80,7 +80,7 @@ func tilt_flight() -> void:
 	Input.set_gravity(Vector3(0, 0, -9.81))
 	controls.step(phone, 0.1)
 	Input.set_gravity(Vector3(0, 9.81, 0))
-	for i in 12: controls.step(phone, 1.0 / 30)
+	for i in 6: controls.step(phone, 1.0 / 30)
 	assert(star.stick == Vector2.ZERO and phone.view.piloted == 0.0 and phone.view.flight_speed == 1.0)
 	# No touch. Settle at the first of two iPhone samples about 22 degrees apart.
 	Input.set_gravity(Vector3(0.342516, 0.392725, -0.853493) * 9.81)
@@ -136,6 +136,143 @@ func tilt_flight() -> void:
 	Input.set_gravity(Vector3.ZERO)
 	await frames()
 
+# Amber wings while tilt looks for a neutral angle, a mint fade once it has one.
+func calibration() -> void:
+	var controls = phone.flight_controls
+	var grip := Vector3(0, -1, -1).normalized()
+	var mint: Color = phone.StatusBar.MINT
+	controls.gravity_frame = ""
+	for fps in [30, 60]:
+		controls.cancel()
+		# Moving keeps it amber, however long it takes.
+		for i in 10:
+			hold_angle(grip.rotated(Vector3.RIGHT, deg_to_rad(8.0 * (i % 2))), fps / 5, fps)
+			phone.show_tilt()
+			assert(phone.tilt.visible and phone.wing_color == phone.AMBER and phone.tilt.rotation == 0.0 and phone.tilt.modulate.a == 1.0)
+		hold_angle(grip, fps / 2, fps)
+		phone.show_tilt()
+		assert(phone.tilt.visible and phone.wing_color == mint and controls.stick == Vector2.ZERO)
+		var shown: float = phone.tilt.modulate.a
+		hold_angle(grip, fps / 5, fps)
+		phone.show_tilt()
+		assert(phone.tilt.visible and phone.tilt.modulate.a < shown)
+		# Steering during the fade shows them in full.
+		hold_angle((grip + Vector3.RIGHT * 0.5).normalized(), 1, fps)
+		phone.show_tilt()
+		assert(phone.tilt.modulate.a == 1.0 and phone.tilt.rotation > 0.0 and phone.wing_color == mint)
+		hold_angle(grip, fps, fps)
+		phone.show_tilt()
+		assert(not phone.tilt.visible)
+	# Pulling back takes less tilt than diving. Both start past the same dead zone.
+	controls.cancel()
+	hold_angle(grip, 60, 60)
+	for sample in [[-2.0, 0.0], [-8.5, 0.5], [-14.0, 1.0], [2.0, 0.0], [12.5, -0.5], [22.0, -1.0]]:
+		hold_angle(grip.rotated(Vector3.RIGHT, deg_to_rad(sample[0])), 1, 60)
+		assert(near(controls.stick.y, sample[1]) and controls.stick.x == 0.0)
+	hold_angle(grip, 540, 60)
+	# A tap on the sky recenters at once, so it goes straight to mint.
+	var sky := Vector2(440, 280)
+	finger(sky, true)
+	await frames(1)
+	assert(not phone.tilt.visible)
+	finger(sky, false)
+	await frames(1)
+	assert(phone.tilt.visible and phone.wing_color == mint and not controls.settling)
+	# Hidden behind the settings and without a motion sensor.
+	controls.cancel()
+	phone.open_settings()
+	await frames()
+	assert(not phone.tilt.visible)
+	panel.close()
+	Input.set_gravity(Vector3.ZERO)
+	await frames()
+	assert(not phone.tilt.visible)
+	phone.peek = 0
+	controls.cancel()
+
+# One vibration for each piece of news, from both agents. None for what the phone catches up on.
+func vibrations() -> void:
+	var felt := []
+	Engine.set_meta("peekpal_vibrate", func(kind): felt.append(kind))
+	var act = phone.view.act
+	var total := {"elapsedMs":1000, "tools":{"finished":0}}
+	var wait := func():
+		felt.clear()
+		var end := Time.get_ticks_msec() + 1000
+		while felt.is_empty() and Time.get_ticks_msec() < end: await process_frame
+	phone.caught_up = 0
+	for app in ["codex", "claude"]:
+		var turn := {"app":app, "turn":"buzz " + app}
+		act.receive("turn.started", turn)
+		act.receive("tool.started", turn.merged({"tool":"1", "kind":"read"}))
+		phone.nudge("message")
+		await wait.call()
+		assert(felt == ["message"])
+		# The headline and the end of the turn make one.
+		phone.nudge("message")
+		act.receive("turn.finished", turn.merged({"outcome":"completed", "total":total}))
+		phone.nudge("message")
+		await wait.call()
+		assert(felt == ["done"])
+		# A question is felt once, also when its turn then ends.
+		act.receive("turn.started", turn)
+		act.receive("question.asked", turn)
+		await wait.call()
+		assert(felt == ["question"])
+		act.receive("turn.finished", turn.merged({"outcome":"completed", "total":total}))
+		assert(phone.alert == "")
+		act.receive("question.cleared", turn)
+		for outcome in ["interrupted", "stopped"]:
+			act.receive("turn.started", turn)
+			act.receive("turn.finished", turn.merged({"outcome":outcome, "total":total}))
+			assert(phone.alert == ("stopped" if outcome == "stopped" else ""))
+		await wait.call()
+		assert(felt == ["stopped"])
+		phone.catch_up()
+		act.receive("question.asked", turn)
+		phone.nudge("message")
+		assert(phone.alert == "")
+		act.receive("question.cleared", turn)
+		phone.caught_up = 0
+	# The relay repeats its whole list. Only a new question or headline is news.
+	var relay := func(seq: float, crew: Array, text: String):
+		phone.alert = ""
+		var sample := {"ready":true, "flight":{"crew":crew}, "story":{"text":text, "points":[]}}
+		assert(phone.remote.apply_snapshot({"run":"b".repeat(32), "seq":seq, "snapshot":sample}))
+		return phone.alert
+	assert(relay.call(1.0, [[1.0, "codex", true]], "One") == "")
+	assert(relay.call(2.0, [[1.0, "codex", true], [2.0, "claude", false]], "One") == "")
+	assert(relay.call(3.0, [[1.0, "codex", true], [2.0, "claude", false]], "Two") == "message")
+	assert(relay.call(4.0, [[1.0, "codex", true], [2.0, "claude", true]], "Three") == "question")
+	phone.alert = ""
+	phone.remote.clear()
+	phone.remote.message = ""
+	# Flight: once when the neutral angle is set and once at the ceiling, not on a desk.
+	felt.clear()
+	phone.set_process(false)
+	var controls = phone.flight_controls
+	var grip := Vector3(0, -1, -1).normalized()
+	for sample in [[grip, 1], [Vector3.FORWARD, 0]]:
+		controls.cancel()
+		var count := 0
+		for i in 60:
+			hold_angle(sample[0], 1, 60)
+			count += int(controls.felt)
+		assert(count == sample[1])
+	controls.cancel()
+	hold_angle(grip, 60, 60)
+	var top := 0
+	for i in 360:
+		hold_angle(grip.rotated(Vector3.RIGHT, deg_to_rad(-25.0)), 1, 60)
+		top += int(controls.felt)
+	assert(top == 1 and controls.lift == controls.FARTHEST)
+	hold_angle(grip, 540, 60)
+	Input.set_gravity(Vector3.ZERO)
+	controls.cancel()
+	phone.set_process(true)
+	Engine.remove_meta("peekpal_vibrate")
+	phone.clear_activity()
+
 func hold_angle(g: Vector3, frames_held: int, fps: int) -> void:
 	Input.set_gravity(g * 9.81)
 	for i in frames_held: phone.flight_controls.step(phone, 1.0 / fps)
@@ -155,10 +292,14 @@ func momentum() -> void:
 		controls.cancel()
 		hold_angle(grip, 9 * fps, fps)
 		assert(view.flight_speed == 1.0 and controls.lift == 0.0)
-		hold_angle(climb, 6 * fps, fps)
+		hold_angle(climb, fps, fps)
 		var usual: float = controls.lift
-		assert(usual > 4.0 and usual < 5.0)
-		assert(view.star.stick.y == 0 and controls.stick.y == 1 and view.flight_speed == 0.5)
+		assert(absf(usual - 6.2) < 0.2 and absf(view.flight_speed - 0.79) < 0.02)
+		# The nose stays up all the way to the ceiling, and the climb still costs speed.
+		for i in 5 * fps:
+			hold_angle(climb, 1, fps)
+			assert(view.star.stick.y > 0.8, "The nose dropped in a held climb")
+		assert(controls.lift == controls.FARTHEST and view.flight_speed < 0.9)
 		hold_angle(grip, 9 * fps, fps)
 		hold_angle(dive, 4 * fps, fps)
 		assert(view.flight_speed == 2.0 and view.star.lift >= controls.lowest(view.star, earth))
@@ -175,9 +316,11 @@ func momentum() -> void:
 		for i in fps / 2: view._process(1.0 / fps)
 		assert(not view.streaks.visible and view.wind.visible) # Still coasting.
 		var low: float = controls.lift
-		hold_angle(climb, 6 * fps, fps)
-		assert(controls.lift - low > 2.0 * usual and controls.lift <= controls.FARTHEST)
-		assert(view.star.stick.y == 0 and view.flight_speed == 0.5)
+		# In the same second a dive buys more height, with speed left over.
+		hold_angle(climb, fps, fps)
+		assert(controls.lift - low > 1.4 * usual and view.flight_speed > 1.1)
+		hold_angle(climb, 5 * fps, fps)
+		assert(controls.lift == controls.FARTHEST and view.star.stick.y > 0.8)
 		# Compare the same one-second bank from cruise and from a dive.
 		hold_angle(grip, 9 * fps, fps)
 		var before: Vector3 = earth.frame(s).x
@@ -291,13 +434,14 @@ func put_down_and_pick_up() -> void:
 		assert(phone.view.flight_speed == 1.0 and controls.lift == 0.0)
 		# A tap on the table should still allow an immediate pickup.
 		if fps == 30: await tap(Vector2(440, 280))
-		# A new grip, with a pause on the way up, must never steer during pickup.
+		# A new grip, with a short pause on the way up, must never steer during pickup.
 		var next := flat.rotated(Vector3.RIGHT, deg_to_rad(-65))
-		hold_angle(grip, fps / 2, fps)
+		hold_angle(grip, fps / 4, fps)
 		assert(star.stick == Vector2.ZERO)
-		hold_angle(next, fps / 2, fps)
+		hold_angle(next, fps / 4, fps)
 		assert(star.stick == Vector2.ZERO)
-		hold_angle(next, fps / 2, fps)
+		# Half a second in the new grip is enough.
+		hold_angle(next, fps / 4, fps)
 		assert(star.stick == Vector2.ZERO)
 		hold_angle(grip, 1, fps)
 		assert(star.stick.y < -0.8, "Steering did not resume from the new grip")
@@ -408,7 +552,7 @@ func cloud_pass() -> void:
 	var original := low.transform
 	low.rotate_y(0.04)
 	var pulses := []
-	Engine.set_meta("peekpal_cloud_touch", func(): pulses.append(true))
+	Engine.set_meta("peekpal_vibrate", func(kind): pulses.append(kind))
 	var bus := AudioServer.get_bus_index(view.engine.bus)
 	assert(bus > 0 and view.music.bus != view.engine.bus and phone.voice.bus != view.engine.bus)
 	var middle := low.global_transform * puffs[2].orthonormalized()
@@ -462,7 +606,7 @@ func cloud_pass() -> void:
 	body.transform = saved
 	low.transform = original
 	view.flight_speed = 1.0
-	Engine.remove_meta("peekpal_cloud_touch")
+	Engine.remove_meta("peekpal_vibrate")
 
 func frame_rate() -> void:
 	assert(ProjectSettings.get_setting("application/run/max_fps") == 30)
@@ -573,113 +717,24 @@ func fly(seconds: float, until := Callable()) -> float:
 		t += 0.05
 	return t
 
-# Left alone, the phone visits home and flies on, again and again, and never shows the whole Earth by itself.
-func autopilot() -> void:
+# Left alone, the phone stays in free flight with the planes, also with a home city. The house takes it home for 30 seconds.
+func quiet_flight() -> void:
 	var view = phone.view
-	var heard := []
-	var listen := func(kind): heard.append(kind)
-	view.heard.connect(listen)
-	var level := Vector3(0, -1, -1).normalized()
-	phone.flight_controls.gravity_frame = ""
-	Input.set_gravity(level * 9.81)
-	phone.flight_controls.cancel()
-	var home := func(): return view.homing
-	var free := func(): return not view.homing
-	var fresh := func():
-		view.idle = 0.0
-		phone.quiet_time = 0.0
-		phone.free_time = 0.0
-	# Without a city nothing happens.
-	fresh.call()
-	fly(40.0, home)
-	assert(not view.homing and view.idle > 35.0 and view.rest == 0.0 and view.away < 0.02 and view.earth.city == Vector3.ZERO)
 	view.city.given = ["Montreal", 45.5, -73.6]
 	view.city.reset()
-	fresh.call()
-	var waited := fly(60.0, home)
-	assert(absf(waited - 30.0) < 1.0 and view.auto and view.star.stunt == "")
-	assert(fly(120.0, func(): return view.lap > 0.0 or not view.homing) < 120.0 and view.auto)
-	assert(Engine.max_fps == 30 and view.away < 0.02 and view.music.target == view.music.IDLE)
-	assert(absf(fly(60.0, free) - 30.0) < 1.0)
-	# Free for as long again, then the next visit. The frame rate stays low all along.
-	assert(Engine.max_fps == 30)
-	assert(absf(fly(60.0, home) - 30.0) < 1.0 and view.auto)
-	assert(heard.is_empty())
-	# A stunt and the airshow play on the way.
-	fly(1.0)
-	view.star.requested = true
-	fly(0.2)
-	assert(view.star.stunt != "" and view.auto)
-	fly(12.0, func(): return view.star.stunt == "")
-	view.toggle_airshow()
-	fly(0.2)
-	assert(view.star.stunt != "" and view.auto)
-	view.toggle_airshow()
-	# Tilt takes over at once, unlike on a tapped trip.
-	fly(2.0)
-	Input.set_gravity((level + Vector3.RIGHT * 0.5).normalized() * 9.81)
-	fly(0.1)
-	assert(not view.homing and phone.flight_controls.stick.x > 0.5)
-	fly(40.0, home)
-	assert(not view.homing) # Still steering.
-	Input.set_gravity(level * 9.81)
-	# So do the button and new work.
-	fresh.call()
-	assert(fly(60.0, home) < 60.0)
-	phone.show_buttons()
-	await frames()
-	await press(phone.go_home)
-	assert(not view.homing and not view.auto)
-	fresh.call()
-	assert(fly(60.0, home) < 60.0)
-	view.act.receive("turn.started", {"app":"claude", "turn":"9"})
-	fly(1.0, free)
-	assert(not view.homing)
-	fly(40.0, home)
-	assert(not view.homing)
-	phone.clear_activity()
-	fly(5.0)
-	# Pinched out to the whole Earth, the camera stays there.
+	view.idle = 0.0
+	phone.quiet_time = 0.0
+	fly(70.0, func(): return view.homing)
+	assert(view.idle > 60.0 and not view.homing and Engine.max_fps == 30)
+	assert(view.away < 0.02 and view.earth.city == Vector3.ZERO)
+	view.fly_home()
+	assert(fly(120.0, func(): return view.lap > 0.0) < 120.0)
+	assert(absf(fly(60.0, func(): return not view.homing) - 30.0) < 1.0)
+	# Pinching out still shows the whole Earth.
 	view.eye.zoom(100.0)
 	fly(5.0)
 	assert(view.away > 0.9)
-	fresh.call()
-	assert(fly(60.0, home) < 60.0)
-	fly(3.0)
-	assert(view.away > 0.9 and view.homing)
 	view.eye.home()
-	# The switch ends an automatic trip and is remembered. The settings hold the next one back.
-	phone.open_settings()
-	await frames()
-	assert(panel.autopilot.text == "On" and view.auto)
-	for size in [Vector2i(1200, 2130), Vector2i(2596, 1200)]:
-		root.content_scale_size = size
-		await frames(6)
-		assert(root.get_visible_rect().encloses(panel.done.get_global_rect()) and root.get_visible_rect().encloses(panel.autopilot.get_global_rect()))
-	await press(panel.autopilot)
-	assert(panel.autopilot.text == "Off" and not view.homing)
-	await press(panel.done)
-	fresh.call()
-	fly(40.0, home)
-	assert(not view.homing and view.rest == 0.0)
-	phone.settings.own.erase("autopilot")
-	phone.restore_sound()
-	assert(not phone.settings.autopilot)
-	# The house works with the switch off, stays as long, and keeps its sounds.
-	heard.clear()
-	view.fly_home()
-	assert(fly(120.0, func(): return view.lap > 0.0) < 120.0 and not view.auto)
-	assert(heard == ["home", "arrive"])
-	assert(absf(fly(60.0, free) - 30.0) < 1.0)
-	phone.open_settings()
-	await frames()
-	await press(panel.autopilot)
-	fresh.call()
-	fly(40.0, home)
-	assert(phone.settings.autopilot and not view.homing)
-	await press(panel.done)
-	view.heard.disconnect(listen)
-	Input.set_gravity(Vector3.ZERO)
 	view.city.given = []
 	view.city.reset()
 	await frames()
@@ -692,6 +747,8 @@ func run() -> void:
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tilt_flight()
+	await calibration()
+	await vibrations()
 	momentum()
 	streak_fade()
 	edge_fade()
@@ -769,7 +826,7 @@ func run() -> void:
 
 	await live()
 	await home_flight()
-	await autopilot()
+	await quiet_flight()
 	phone.offline = false
 
 	# Disconnect stays offline, also after a pause of the app. Reconnect goes back to automatic.
@@ -805,11 +862,9 @@ func run() -> void:
 	await frames()
 	assert(phone.token != "" and phone.state == "watching")
 	await press(panel.forget)
-	phone.settings.autopilot = false
 	phone.warning.get_ok_button().pressed.emit()
 	await frames()
 	assert(phone.token == "" and phone.state == "" and panel.link.text == "Not paired yet" and not panel.forget.visible)
-	assert(phone.settings.autopilot and panel.autopilot.text == "On")
 	for end in ["", ".flight", ".sound"]: assert(not FileAccess.file_exists(phone.cache + end))
 	assert(phone.settings.own.is_empty() and near(phone.settings.gain("music"), 0.4) and near(phone.voice.level, 0.4))
 	panel.close()

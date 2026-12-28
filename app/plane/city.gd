@@ -9,7 +9,7 @@ var zone := "": # Tests can supply a time zone.
 	set(value):
 		zone = value
 		reset()
-var idle := false
+var flying := false
 var target := Vector3.ZERO
 var label := ""
 var resolved := false
@@ -18,14 +18,14 @@ func reset() -> void:
 	resolved = false
 
 func update(flying_home: bool) -> Vector3:
-	if not resolved or flying_home and not idle:
+	if not resolved or flying_home and not flying:
 		var place := given
 		if place.is_empty() and OS.get_name() != "iOS":
 			place = home(settings, zone)
 		label = "" if place.is_empty() else place[0]
 		target = Vector3.ZERO if place.is_empty() else Earth.spot(place[1], place[2])
 		resolved = true
-	idle = flying_home
+	flying = flying_home
 	return target if flying_home else Vector3.ZERO
 
 static func home(from: RefCounted, zone_name := "") -> Array:
