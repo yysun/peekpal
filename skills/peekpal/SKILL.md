@@ -12,12 +12,12 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 ## Get the viewer running first
 
 1. Check the physical folder, OS, Node.js (18+), npx and Git. Support macOS and [native Windows x64 preview](https://github.com/yysun/peekpal/blob/main/docs/guide.md#windows-x64). A remote shell without access to the user's desktop can't open the viewer there. If prerequisites are missing, offer to install just those with the user's usual package manager. Respect system permission prompts.
-2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. Then continue without waiting for a yes, since they asked for PeekPal. On a Mac this read-only check prints each copy the launcher can reuse. No output means it will download Godot.
+2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. Then continue without waiting for a yes, since they asked for PeekPal. On a Mac this read-only check applies the launcher's own rules and prints each copy it can reuse. No output means it will download Godot.
 
    ```sh
    for app in /Applications/Godot.app ~/Applications/Godot.app ~/Library/Caches/PeekPal/4.8-"$(uname -m)"/Godot.app; do
      [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null)" = 4.8 ] &&
-       codesign --verify --deep --strict "$app" 2>/dev/null && spctl --assess --type execute "$app" 2>/dev/null && echo "$app"
+       codesign --verify --deep --strict '-R=anchor apple generic and identifier "org.godotengine.godot" and certificate leaf[subject.OU] = "6K46PWY5DM"' "$app" 2>/dev/null && spctl --assess --type execute "$app" 2>/dev/null && echo "$app"
    done
    ```
 
