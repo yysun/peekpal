@@ -1,5 +1,5 @@
-# Discover Claude Code chats and eligible Codex Desktop sessions off the render thread. Resolve ownership
-# for the complete workspace before dispatching activity to the scene.
+# Discover Claude Code chats and eligible Codex Desktop sessions off the render thread, in every worktree of the
+# project. Resolve ownership for all of them together before dispatching activity to the scene.
 extends Node
 signal project_started(item: Dictionary)
 var tracker: RefCounted
@@ -23,7 +23,8 @@ var root := ""
 var project := ""
 var home := "" # Codex. Empty when watching a single file.
 var claude_home := ""
-var claude_root := "" # Claude files a chat under the folder it started in.
+const Checkouts := preload("res://common/checkouts.gd")
+var checkouts: Checkouts
 var worker := Thread.new()
 var wait := 0.0
 var last_status := ""
@@ -54,7 +55,6 @@ var window_owner := [] # Survives a lock or a move through a Claude-only folder.
 var codex_baseline := true
 var claude_baseline := true
 var first_time := RegEx.create_from_string(r'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
-var unnamed := RegEx.create_from_string("[^a-zA-Z0-9]")
 var commits := preload("res://common/commit_watch.gd").new()
 # For text that Ollama writes. What agents say has its own rule in agent_log.gd.
 var pattern := RegEx.create_from_string(r"""(?i)[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|-----BEGIN|bearer\b|sk-[\w-]{8}|password|api[ _-]?key|secret|token\s*[:=]|authorization|cookie|[\w.+-]+@[\w.-]+|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
@@ -88,7 +88,7 @@ func follow(path: String, workspace: String, codex: String, claude: String) -> v
 	name_project()
 	home = codex if path == "" else ""
 	claude_home = claude if path == "" else ""
-	claude_root = claude.path_join("projects").path_join(unnamed.sub(project, "-", true))
+	checkouts = Checkouts.new(project)
 	root = path if path != "" else codex.path_join("sessions")
 	if windows:
 		if path == "" and project.is_absolute_path() and root.is_absolute_path():
@@ -218,7 +218,7 @@ func physical(cwd: String) -> String:
 		var local := cwd.replace("\\","/").trim_prefix("//?/")
 		return local if WindowsLogs.matches(local,local) else ""
 	if not cwd.begins_with("/"): return ""
-	if cwd == project: return project
+	if checkouts.folders.has(cwd): return cwd # Also one that is gone. Its chats go on.
 	var resolved := []
 	if Shell.run("/bin/realpath", [cwd], resolved) != 0: return ""
 	return resolved[0].trim_suffix("\n")
@@ -235,7 +235,7 @@ func blocked(reason: String) -> Dictionary:
 
 # List the logs in a folder, or null if they cannot be read. Codex moves files while this runs, so
 # stat skips the ones that just left, and find gets another try before the folder counts as unreadable.
-func list(folder: String, parent: String, options := []):
+func list(folder: String, parent: String, options := [], more := []):
 	if windows: return WindowsLogs.list_logs(folder, not options.is_empty(), "-mindepth" in options)
 	# A new home has no such folder yet. That is waiting, not an error.
 	if parent != "" and not DirAccess.dir_exists_absolute(folder):
@@ -243,17 +243,30 @@ func list(folder: String, parent: String, options := []):
 	for attempt in 3:
 		# macOS find does not follow symlinks. Exclude hard links and foreign files.
 		var result := []
-		if Shell.run("/usr/bin/find", [folder] + options + ["-type","f","-links","1","-user",uid,"-name","*.jsonl","-exec","/bin/sh","-c",
-			"/usr/bin/stat -f '%i %z %m %N' \"$@\" 2>/dev/null; exit 0","sh","{}","+"], result) == 0: return entries(folder, result[0])
+		if Shell.run("/usr/bin/find", [folder] + more + options + ["-type","f","-links","1","-user",uid,"-name","*.jsonl","-exec","/bin/sh","-c",
+			"/usr/bin/stat -f '%i %z %m %N' \"$@\" 2>/dev/null; exit 0","sh","{}","+"], result) == 0: return entries([folder] + more, result[0])
 	return null
 
-func entries(folder: String, text: String) -> Array:
+func entries(roots: Array, text: String) -> Array:
 	var files := []
 	for line in text.split("\n", false):
 		var fields: PackedStringArray = line.split(" ", true, 3)
-		if fields.size() != 4 or (fields[3] != folder and not fields[3].begins_with(folder + "/")): continue
+		if fields.size() != 4 or not roots.any(func(folder): return fields[3] == folder or fields[3].begins_with(folder + "/")): continue
 		files.append({"path":fields[3], "inode":fields[0], "size":fields[1].to_int(), "changed":fields[2].to_float(), "stamp":fields.slice(0,3)})
 	return files
+
+# The main Claude chats of every checkout. One that cannot be read must not hide the project's own.
+func list_claude():
+	var projects := claude_home.path_join("projects")
+	var own := projects.path_join(Checkouts.slug(project))
+	var names := checkouts.slugs()
+	if windows and names.size() > 1:
+		var all = list(projects,claude_home,["-mindepth","2","-maxdepth","2"])
+		if all != null: return all.filter(func(f): return names.has(f.path.get_base_dir().get_file()))
+	var roots: Array = names.keys().map(func(name): return projects.path_join(name)).filter(func(path): return DirAccess.dir_exists_absolute(path))
+	if roots.is_empty(): roots = [own]
+	var files = list(roots[0],claude_home,["-maxdepth","1"],roots.slice(1))
+	return files if files != null or roots.size() == 1 else list(own,claude_home,["-maxdepth","1"])
 
 # The account in use is the one behind the last day's chats.
 # Without recent chats it is the latest one. Two recent accounts are a conflict: null.
@@ -277,7 +290,8 @@ func is_old(path: String) -> bool:
 func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
-	var claude_files = list(claude_root, claude_home, ["-maxdepth","1"]) if claude_home != "" else []
+	if claude_home != "": checkouts.refresh(commits)
+	var claude_files = list_claude() if claude_home != "" else []
 	if codex_files == null or claude_files == null: return blocked("unavailable")
 	var found := {}
 	var inventory := {}
@@ -291,7 +305,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			var desktop := desktop_header(file,f.path)
 			entry = {"stamp":f.stamp, "meta":desktop}
 		inventory[f.path] = entry
-		if entry.meta.is_empty() or not matches_project(entry.meta.cwd): continue
+		if entry.meta.is_empty() or not checkouts.has(entry.meta.cwd): continue
 		f.meta = entry.meta
 		found[f.meta.id] = f
 	cache = inventory
@@ -313,7 +327,11 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	# The account check is about Codex. Claude chats carry no account and go on.
 	var oldest := Time.get_unix_time_from_system() - 604800.0
 	for f in claude_files:
-		if f.changed >= oldest or readers.has(f.path): found[f.path] = f
+		# A chat that moves to another worktree is copied there with its whole log. Go on with the copy that grows.
+		var id: String = f.path.get_file()
+		if f.changed < oldest and not readers.has(id): continue
+		if found.has(id) and (f.size < found[id].size or (f.size == found[id].size and readers.get(id,{}).get("path") != f.path)): continue
+		found[id] = f
 	if paused and found.is_empty():
 		return blocked("mixed").merged({"tracker":watch, "started":started})
 	var withdrawn := false
@@ -321,10 +339,14 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	var more := false
 	for id in readers.keys():
 		var old: Dictionary = readers[id]
-		if not found.has(id) or found[id].inode != old.inode or found[id].size < maxi(old.reader.offset, old.reader.initial_end) or (found[id].has("meta") and found[id].meta.owners != old.reader.owners):
+		var moved: bool = found.has(id) and not found[id].has("meta") and found[id].path != old.path
+		if not found.has(id) or (found[id].inode != old.inode and not moved) or found[id].size < maxi(old.reader.offset, old.reader.initial_end) or (found[id].has("meta") and found[id].meta.owners != old.reader.owners):
 			withdrawn = true
 			old.reader.withdraw(events)
 			readers.erase(id)
+		elif moved:
+			old.path = found[id].path
+			old.inode = found[id].inode
 	# A withdrawal resets both displays. Restore only prompts from chats that survived it.
 	if withdrawn:
 		for entry in readers.values():
@@ -341,8 +363,8 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			if info.path == arrival.get("file") and info.inode == arrival.inode and info.size > arrival.offset and (is_claude or info.meta.owners == arrival.owners):
 				known = arrival.offset
 				arrival = {}
-			var reader = ClaudeLog.new(number, project, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
-			readers[id] = {"reader":reader, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
+			var reader = ClaudeLog.new(number, checkouts.folders, maxi(0, info.size - 67108864), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
+			readers[id] = {"reader":reader, "path":info.path, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
 		log_reader.messages = words # They can change while it runs.
 		log_reader.names = labels

@@ -111,7 +111,7 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
   assert.match(output,/replay controls passed/)
 })
 
-test('Plane tracks linked worktrees while narration stays in the current project', {timeout:90000}, async t => {
+test('Plane tracks commits in linked worktrees while chats outside the watched subfolder stay out', {timeout:90000}, async t => {
   const {home, project, env, chat, agent} = storyHome(t)
   const watched = join(project,'watched')
   mkdirSync(watched)

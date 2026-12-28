@@ -128,10 +128,9 @@ func _ready() -> void:
 				return
 			pending_project = {}
 			client.tracker = ProjectTurns.new(client.project if locked else "")
-			if locked: client.tracker.hold(client) # Now, before an agent can remove this worktree.
 			screen.say("Locked to " + project_lock.project_name if locked else "Following new turns across projects"))
 		client.project_started.connect(func(item):
-			pending_project = {} if client.matches_project(item.path) else item)
+			pending_project = {} if item.here else item)
 	if OS.get_name() == "macOS" and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
 		iphone = preload("res://common/iphone/button.gd").new()
 		ui.add_child(iphone)

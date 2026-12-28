@@ -28,7 +28,7 @@ npx "github:yysun/peekpal#semver:*"
 
 ## Follow multiple projects
 
-PeekPal switches projects automatically when you start a new task. Click the **padlock** at the bottom left to stay on one project.
+PeekPal switches projects automatically when you start a new task. Click the **padlock** at the bottom left to stay on one project. Chats in all Git worktrees of a project show together.
 
 ## Voice and summaries
 
