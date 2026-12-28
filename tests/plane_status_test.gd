@@ -24,6 +24,56 @@ func run() -> void:
 	print("Plane status passed")
 	quit()
 
+func check_trail(p) -> void:
+	# A single glance should show several dashes, even at a different frame rate.
+	var start: Vector3 = p.position
+	var here: float = p.here
+	p.here = 1.0
+	for fps in [30, 60]:
+		p.tips = [[], []]
+		for frame in 2 * fps:
+			p.position = start + Vector3.FORWARD * (6.2 * frame / fps)
+			p.trail(1.0 / fps)
+		for side in 2:
+			var mesh: Array = p.ribbon.surface_get_arrays(side)
+			var colors: PackedColorArray = mesh[Mesh.ARRAY_COLOR]
+			var points: PackedVector3Array = mesh[Mesh.ARRAY_VERTEX]
+			var gaps := 0
+			for i in range(2, colors.size(), 2):
+				if colors[i - 2].a < 0.05 and colors[i].a >= 0.05: gaps += 1
+			assert(gaps >= 2 and colors[0].a > 0.9 and colors[-1].a < 0.01)
+			assert(points[0].distance_to(points[1]) > 2.0 * points[-2].distance_to(points[-1]))
+			assert(points[0].distance_to(points[-2]) < 7.2)
+	p.position = start
+	p.here = here
+	p.tips = [[], []]
+
+func check_roll(p) -> void:
+	var start: Vector3 = p.position
+	var pose: Transform3D = p.body.transform
+	var here: float = p.here
+	p.here = 1.0
+	p.start_stunt("barrel")
+	p.tips = [[], []]
+	var frames := roundi(p.Stunts.DURATION.barrel * 30)
+	for frame in frames:
+		p.position = start + Vector3.FORWARD * (6.2 * frame / 30.0)
+		p.Stunts.pose(p.body, p.stunt, float(frame) / frames, 0.0)
+		p.trail(1.0 / 30)
+	# Even the far end of each arc is still visible at the end of a solo roll.
+	for side in 2:
+		var colors: PackedColorArray = p.ribbon.surface_get_arrays(side)[Mesh.ARRAY_COLOR]
+		assert(p.tips[side][0][0].distance_to(p.tips[side][-1][0]) > 14.0 and colors[-1].a > 0.1)
+	p.stunt = ""
+	p.trail(1.0 / 30)
+	assert(p.trail_length > 25.6)
+	p.trail(1.0)
+	assert(p.trail_length == p.TRAIL)
+	p.position = start
+	p.body.transform = pose
+	p.here = here
+	p.tips = [[], []]
+
 func check(app: String) -> void:
 	var t := {"app":app, "turn":app + "-1", "session":1}
 	var total := {"elapsedMs":10,"tools":{"finished":1}}
@@ -32,7 +82,11 @@ func check(app: String) -> void:
 	v.take_lead(p)
 	assert(v.star == p)
 	looks(p, "working", p.tint)
-	assert(p.trail_color().a >= 0.8)
+	var old_bank: float = p.bank
+	for angle in [0.0, -0.6, 0.6]:
+		p.bank = angle
+		assert(p.trail_color().a == 1.0)
+	p.bank = old_bank
 	# A plane beside the main one names only commands and helpers.
 	var w := {"app":app, "turn":app + "-wing", "session":2}
 	host.receive("turn.started", w)
@@ -59,34 +113,60 @@ func check(app: String) -> void:
 	assert(words(p) == before and p.gust.active)
 	looks(p, "working", p.tint)
 	p.gust.clear()
-	# Dashes: the plane's color comes and goes at the wing.
+	# The helper pattern begins at the wing in the plane's colour.
 	host.receive("tool.started", t.merged({"tool":"h","kind":"agent"}))
 	v.crew()
-	var alphas := []
-	for i in 30: p.clock = i * p.DASH / 30.0; alphas.append(p.trail_color().a)
-	assert(alphas.min() == 0.0 and alphas.max() == 1.0)
+	check_trail(p)
+	p.start_stunt("loop")
+	looks(p, "helper", p.tint)
+	p.stunt = ""
 	host.receive("model.replied", t.merged({"tokens":{"input":0,"cacheRead":0,"cacheWrite":0,"output":1,"thinking":5},"total":total}))
 	looks(p, "working", p.tint)
-	# Neither a stunt nor a combo has a color of its own.
-	for combo in [1, 2, 3]:
-		p.stunt = "barrel"; p.combo = combo
-		looks(p, "working", p.tint)
+	# A waggle between moves must not use up a color. Check the shuffle boundaries too.
+	p.remaining_colors.clear()
+	assert(p.STUNT_COLORS.size() == 12)
+	for cycle in 3:
+		var seen := []
+		for i in 12:
+			var previous: Color = p.stunt_tint
+			p.start_stunt("waggle")
+			looks(p, "working", p.tint)
+			p.start_stunt("barrel")
+			p.combo = 1 + i % 3
+			var chosen: Color = p.stunt_tint
+			assert(chosen in p.STUNT_COLORS and chosen != previous and chosen not in seen)
+			seen.append(chosen)
+			looks(p, "working", chosen)
+			p.trail(1.0 / 30)
+			looks(p, "working", chosen)
+			assert(p.trail_color().a == 1.0)
 	p.stunt = ""; p.combo = 0
+	looks(p, "working", p.tint)
+	check_roll(p)
 	# A question outlasts the turn and does not need the words.
 	host.receive("question.asked", t)
+	p.start_stunt("loop")
 	looks(p, "asking", p.ASKING)
+	p.stunt = ""
 	host.settings.write("events", false)
 	host.receive("tool.finished", t.merged({"tool":"quiet","kind":"web","ok":true}))
 	assert(not words(p).has("web") or words(p) == before)
 	host.receive("turn.finished", t.merged({"outcome":"completed","total":total}))
 	looks(p, "asking", p.ASKING)
 	assert(v.pilot(t.turn) == p and not p.question.visible)
+	for i in 5:
+		p.position.z += 0.6
+		p.trail(1.0 / 30)
+	assert(p.ribbon.get_surface_count() == 2)
 	host.settings.write("events", true)
 	host.receive("question.cleared", t)
 	v.crew()
 	assert(p.status == "" and p.trail_color().a == 0.0)
-	p.stunt = "barrel"
-	looks(p, "", p.tint)
+	p.trail(1.0 / 30)
+	assert(p.ribbon.get_surface_count() == 0 and p.tips[0].is_empty() and p.tips[1].is_empty())
+	p.position.z -= 3.0
+	p.start_stunt("barrel")
+	looks(p, "", p.stunt_tint)
 	assert(p.trail_color().a > 0.0)
 	p.stunt = ""
 	# A long turn that is done ends in a loop, also beside the main plane. A short, interrupted or asking one does not.
@@ -130,7 +210,9 @@ func check(app: String) -> void:
 	host.receive("turn.started", t)
 	p = v.pilot(t.turn)
 	host.receive("turn.finished", t.merged({"outcome":"stopped","reason":"limit","total":total}))
+	p.start_stunt("barrel")
 	looks(p, "", p.STOPPED)
+	p.stunt = ""
 	p.trail(p.HALT - 0.5)
 	looks(p, "", p.STOPPED)
 	p.trail(0.6)

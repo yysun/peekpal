@@ -90,7 +90,7 @@ function start() {
   const deck = HOSTED ? shuffle(STUNTS) : null
   function spawn(color) {
     return {
-      ...aircraft(scene, color),
+      ...aircraft(scene, color, camera.position),
       roll: Infinity,
       cruise: new T.Vector3(),
       sign: signs(sky, camera),
@@ -542,7 +542,9 @@ function start() {
         'YXZ',
       )
       if (slot === 0) wind(plane, dt, busy, inShow, stunt)
-      craft.update(dt, mode, HOSTED ? stunt.status : state.active ? 'working' : '', !!stunt?.move)
+      const move = HOSTED ? stunt.move : craft.roll >= 0 && craft.roll < 2.34 ? 'barrel' : ''
+      const age = move && move !== 'waggle' ? (HOSTED ? stunt.age : craft.roll) : null
+      craft.update(dt, mode, HOSTED ? stunt.status : state.active ? 'working' : '', inShow || !!move, age)
     })
     balloonAge += dt
     if (!HOSTED && balloonAge > 20 && !commit.group.visible) {

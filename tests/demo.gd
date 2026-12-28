@@ -57,10 +57,6 @@ func _process(delta: float) -> void:
 			celebrated = true
 			view.star.start_manual("loop")
 			print("Commit celebration ", elapsed)
-	# At idle the trail barely moves. Let it clear the closing headline.
-	if celebrated and selected == "plane" and view.star.stunt == "":
-		for trail in view.star.tips:
-			for i in clampi(trail.size() - 12, 0, 4): trail.pop_front()
 	if elapsed >= 20.0:
 		print("Demo end")
 		get_tree().quit()

@@ -32,74 +32,98 @@ function part(parent, geometry, material, x, y, z, w = 1, h = 1, d = 1) {
 }
 const oval = (parent, material, ...args) => part(parent, sphere, material, ...args)
 
-// The same colours and rules as trail_color in app/plane/plane.gd. The dashes are shorter: this trail lasts under a second.
-const dash = 0.42
+// Match the status colours and distance along each wing trail in app/plane/plane.gd.
+const dash = 2.05
+const cruiseLength = 6.6, stuntLength = 33
 const asking = new T.Color().setRGB(1, 0.9, 0.22, T.SRGBColorSpace)
 const stopped = new T.Color().setRGB(1, 0.04, 0.16, T.SRGBColorSpace)
-export function ribbon(status, stunt, mode, clock) {
+const stuntColors = [
+  0xff2638, 0xff7300, 0xffb800, 0xfff600,
+  0xb0ff12, 0x00ed83, 0x00edff, 0x2876ff,
+  0x8f43ff, 0xf524ff, 0xff69ae, 0xffffff,
+].map((hex) => new T.Color(hex))
+export function ribbon(status, stunt, stuntTint) {
   if (status === 'asking') return { color: asking, opacity: 1, wide: true }
   if (status === 'stopped') return { color: stopped, opacity: 1, wide: true }
-  if (status === 'helper') return { opacity: T.MathUtils.smoothstep(Math.sin((clock * Math.PI * 2) / dash), -0.25, 0.25) }
-  if (status === 'working') return { opacity: 0.92 + 0.08 * mode.show }
-  return { opacity: stunt ? 0.8 : mode.show }
+  if (status === 'helper') return { opacity: 1, dashed: true }
+  if (stunt) return { color: stuntTint, opacity: 1 }
+  return { opacity: status === 'working' ? 1 : 0 }
 }
 
-function trail(scene) {
+// One strip per wing. The shared alpha map feathers its edges without washing out the centre.
+const profile = new Uint8Array(64 * 4)
+for (let i = 0; i < 64; i++) {
+  const edge = Math.abs(2 * i / 63 - 1)
+  profile.fill(Math.round(255 * (1 - T.MathUtils.smoothstep(edge, 0.33, 1))), i * 4, i * 4 + 4)
+}
+const feather = new T.DataTexture(profile, 64, 1)
+feather.minFilter = feather.magFilter = T.LinearFilter
+feather.needsUpdate = true
+const vapor = new T.MeshBasicMaterial({
+  alphaMap: feather, vertexColors: true, transparent: true, side: T.DoubleSide, depthWrite: false, forceSinglePass: true,
+})
+
+function trail(scene, eye) {
   const mesh = new T.BufferGeometry()
-  const points = new Float32Array(42 * 6)
-  const indices = [],
-    colors = []
-  for (let i = 0; i < 42; i++) {
-    const alpha = 0.55 * (1 - i / 41) ** 1.7
-    colors.push(0.9, 0.97, 1, alpha, 0.9, 0.97, 1, alpha)
+  const capacity = 150 // Two consecutive segments span at least 0.45 units, even at low frame rates.
+  const position = new T.BufferAttribute(new Float32Array(capacity * 6), 3)
+  const colors = new T.BufferAttribute(new Float32Array(capacity * 8), 4)
+  const indices = [], uv = []
+  for (let i = 0; i < capacity; i++) {
+    uv.push(0, 0.5, 1, 0.5)
     const k = i * 2
     if (i) indices.push(k - 2, k - 1, k, k, k - 1, k + 1)
   }
-  mesh.setAttribute('position', new T.BufferAttribute(points, 3))
-  mesh.setAttribute('color', new T.Float32BufferAttribute(colors, 4))
+  mesh.setAttribute('position', position)
+  mesh.setAttribute('color', colors)
+  mesh.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   mesh.setIndex(indices)
-  const ribbon = new T.Mesh(
-    mesh,
-    new T.MeshBasicMaterial({ vertexColors: true, transparent: true, side: T.DoubleSide, depthWrite: false }),
-  )
-  ribbon.frustumCulled = false
-  scene.add(ribbon)
+  mesh.setDrawRange(0, 0)
+  const strip = new T.Mesh(mesh, vapor)
+  strip.frustumCulled = false
+  scene.add(strip)
   const history = []
-  let sample = 0
-  return (tip, dt, visible, { color, opacity, wide }, mode, paint) => {
-    ribbon.visible = visible
-    if (!visible) {
+  const out = new T.Vector3(), view = new T.Vector3()
+  return (tip, dt, visible, { color, opacity, wide, dashed, length }, mode, paint) => {
+    strip.visible = visible && opacity > 0
+    if (!strip.visible) {
       history.length = 0
+      mesh.setDrawRange(0, 0)
       return
     }
     if (!dt) return
     for (const old of history) old.z += dt * 7 * mode.speed
-    sample += dt
-    if (!history.length || sample >= 1 / 48) {
-      tip.tint = color ?? paint
-      tip.opacity = opacity
-      tip.width = (wide ? 0.1 : 0.078) + 0.032 * mode.show
-      history.unshift(tip)
-      if (history.length > 42) history.pop()
-      sample %= 1 / 48
+    tip.tint = color ?? paint
+    tip.opacity = opacity
+    tip.dashed = dashed
+    tip.width = (wide ? 0.11 : 0.075) + 0.035 * mode.show
+    // Keep the first point on the wing, sampling the rest by distance even at low frame rates.
+    if (history.length < 2 || history[1].distanceTo(tip) > 0.45) history.unshift(tip)
+    else history[0] = tip
+    if (history.length > capacity) history.pop()
+    let distance = 0
+    for (let i = 0; i < history.length; i++) {
+      const point = history[i], next = history[i - 1] ?? point
+      distance += point.distanceTo(next)
+      const age = distance / length
+      const width = point.width * 1.37 * (1 - 0.58 * T.MathUtils.smoothstep(age, 0, 1))
+      out.subVectors(next, history[i + 1] ?? point).cross(view.subVectors(eye, point)).setLength(width)
+      let alpha = point.opacity * (1 - T.MathUtils.smoothstep(age, 0.5, 1))
+      if (point.dashed) alpha *= T.MathUtils.smoothstep(Math.abs((distance / dash) % 1 - 0.7), 0.12, 0.28)
+      const { r, g, b } = point.tint
+      const k = 2 * i
+      colors.setXYZW(k, r, g, b, alpha)
+      colors.setXYZW(k + 1, r, g, b, alpha)
+      position.setXYZ(k, point.x + out.x, point.y + out.y, point.z + out.z)
+      position.setXYZ(k + 1, point.x - out.x, point.y - out.y, point.z - out.z)
+      if (age >= 1) history.length = i + 1
     }
-    for (let i = 0; i < 42; i++) {
-      const point = history[i === 0 ? 0 : Math.min(i - 1, history.length - 1)]
-      const { x, y, z } = i === 0 ? tip : point
-      const color = point.tint
-      const w = point.width + i * 0.0017
-      const alpha = point.opacity * (1 - i / 41) ** 1.7
-      for (let side = 0; side < 2; side++)
-        mesh.attributes.color.setXYZW(i * 2 + side, color?.r ?? 0.9, color?.g ?? 0.97, color?.b ?? 1, alpha)
-      mesh.attributes.position.setXYZ(i * 2, x - w, y, z)
-      mesh.attributes.position.setXYZ(i * 2 + 1, x + w, y, z)
-    }
-    mesh.attributes.position.needsUpdate = true
-    mesh.attributes.color.needsUpdate = true
+    mesh.setDrawRange(0, 6 * (history.length - 1))
+    position.needsUpdate = colors.needsUpdate = true
   }
 }
 
-export function aircraft(scene, color) {
+export function aircraft(scene, color, eye = new T.Vector3(0, 2.5, 9.8)) {
   const plane = new T.Group()
   scene.add(plane)
   const enamel = enamelPaint(color),
@@ -202,14 +226,31 @@ export function aircraft(scene, color) {
     0,
     0.01,
   )
-  const streams = [trail(scene), trail(scene)]
-  let clock = 0
+  const streams = [trail(scene, eye), trail(scene, eye)]
+  const remainingColors = []
+  let stuntTint, previousAge = null
+  let length = cruiseLength
   return {
     plane,
     repaint: (tint) => enamel.color.setHex(tint),
-    update(dt, mode, status = '', stunt = false) {
-      clock += dt
-      const look = ribbon(status, stunt, mode, clock)
+    update(dt, mode, status = '', stunt = false, stuntAge = null) {
+      // Removing a plane calls update(0) without a flight mode to clear both histories.
+      if (!dt && plane.visible) return
+      // A combo can start the next move with no level frame in between.
+      if (stuntAge !== null && (previousAge === null || stuntAge < previousAge)) {
+        if (!remainingColors.length) remainingColors.push(...stuntColors)
+        const choices = remainingColors.filter((color) => color !== stuntTint)
+        stuntTint = choices[Math.floor(Math.random() * choices.length)]
+        remainingColors.splice(remainingColors.indexOf(stuntTint), 1)
+      }
+      previousAge = stuntAge
+      const tint = stuntAge === null ? undefined : stuntTint
+      const look = dt ? ribbon(status, stunt, tint) : {}
+      // Keep the roll through its finish, then ease back over a second unless we go idle.
+      if (!plane.visible || !look.opacity) length = cruiseLength
+      else if (stunt) length = stuntLength
+      else length = Math.max(cruiseLength, length - dt * (stuntLength - cruiseLength))
+      look.length = length
       if (dt) prop.rotation.z += dt * mode.propeller
       streams.forEach((draw, i) =>
         draw(plane.localToWorld(new T.Vector3(i ? 2.42 : -2.42, 0, 0.012)), dt, plane.visible, look, mode, enamel.color),

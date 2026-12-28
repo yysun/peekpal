@@ -4,12 +4,19 @@ extends Node3D
 const Modes := preload("res://plane/modes.gd")
 const CATCH := 5.0 # Nothing is running, but a new balloon is still ahead.
 const SPRING := 3.4
-const TRAIL := 60
+const TRAIL := 6.6 # Route units from the wing to the end of the fade in cruise.
+const STUNT_TRAIL := 33.0 # Keep the arc of a whole roll, including the longer path of the outer wing.
+const SPACING := 0.45
 # The trail shows how the turn stands, not what just happened. The web viewer has the same colours in models.js.
 const ASKING := Color(1.0, 0.90, 0.22) # Like the question mark.
 const STOPPED := Color(1.0, 0.04, 0.16)
 const HALT := 5.0 # Seconds a stop stays red.
-const DASH := 1.5 # Seconds between two dashes while a helper works.
+const DASH := 2.05 # Distance between helper dashes, independent of speed and frame rate.
+const STUNT_COLORS := [
+	Color("ff2638"), Color("ff7300"), Color("ffb800"), Color("fff600"),
+	Color("b0ff12"), Color("00ed83"), Color("00edff"), Color("2876ff"),
+	Color("8f43ff"), Color("f524ff"), Color("ff69ae"), Color("ffffff"),
+]
 var earth: Node3D
 var app := "claude"
 var tint := Color.WHITE
@@ -44,6 +51,8 @@ var status := "" # "working", "helper" or "asking". Empty without a turn.
 var halted := 0.0 # Counts down after an error or a limit.
 signal answered(move: String) # A click or tap gets its stunt now.
 var stunt := ""
+var stunt_tint := Color.TRANSPARENT
+var remaining_colors := []
 var pending := ""
 var elapsed := 0.0
 var cooldown := 0.0
@@ -51,14 +60,17 @@ var successes := 0
 var prop := Node3D.new()
 var smoke: CPUParticles3D
 var ribbon := ImmediateMesh.new()
-var tips: Array = [[], []] # Where the wing tips were, in which color and how wide.
+var trail_length := TRAIL
+var tips: Array = [[], []] # Wing position, linear colour, half width and whether it was dashed.
 
 func start(on: Node3D, whose: String, c: Color) -> void:
 	earth = on; app = whose; tint = c; add_child(body); add_child(gust); build(); visible = false
 	write()
 	smoke = CPUParticles3D.new(); var puff := earth.ball(0.3) as SphereMesh; puff.radial_segments = 8; puff.rings = 4; puff.material = earth.glow(Color(0.23, 0.23, 0.27, 0.6)); smoke.mesh = puff; smoke.amount = 40; smoke.lifetime = 0.45; smoke.spread = 25; smoke.gravity = Vector3.ZERO
 	smoke.initial_velocity_min = 0.5; smoke.initial_velocity_max = 2.0; smoke.emitting = false; var grow := Curve.new(); grow.max_value = 2.0; grow.add_point(Vector2(0, 0.5)); grow.add_point(Vector2(0.5, 1.7)); grow.add_point(Vector2(1, 0)); smoke.scale_amount_curve = grow; add_child(smoke)
-	var line := MeshInstance3D.new(); line.mesh = ribbon; line.top_level = true; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m: StandardMaterial3D = earth.glow(Color(1, 1, 1, 0.99)); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; line.material_override = m; add_child(line)
+	var line := MeshInstance3D.new(); line.mesh = ribbon; line.top_level = true; line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var vapor := ShaderMaterial.new(); vapor.shader = preload("res://plane/trail.gdshader")
+	line.material_override = vapor; add_child(line)
 
 func two(a: Color, b: Color, split: int, at: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); m.set_shader_parameter("main", a); m.set_shader_parameter("other", b); m.set_shader_parameter("split", split); m.set_shader_parameter("at", at)
@@ -171,6 +183,11 @@ func start_stunt(move: String, for_home := false) -> void:
 	combo = 0
 	home_roll = for_home
 	stunt = move
+	if move in Stunts.DURATION:
+		# Draw without replacement. The last color stays in the next shuffle but can't go first.
+		if remaining_colors.is_empty(): remaining_colors = STUNT_COLORS.duplicate()
+		stunt_tint = remaining_colors.filter(func(c): return c != stunt_tint).pick_random()
+		remaining_colors.erase(stunt_tint)
 	elapsed = 0.0
 
 func start_manual(move: String) -> void:
@@ -255,34 +272,60 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	var wings := clampf(asin(clampf(body.basis.orthonormalized().x.y, -1.0, 1.0)), -1.1, 1.1)
 	for l in get_children(): if l is Solid: l.lean = tool_text.lean if l.over == null else lerp_angle(l.lean, wings, 1.0 - exp(-d * 14.0))
 	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01) * (0.76 if compact else 1.0)
-	prop.rotation.z -= d * now.propeller; smoke.emitting = spin > 0.0; trail(d)
+	prop.rotation.z -= d * now.propeller; smoke.emitting = spin > 0.0
+	trail(d)
 
 # Plain while it works, dashed while a helper does, yellow when it needs you, red after a stop. Without work there is none,
 # except for a stunt, the airshow and a dive on the phone.
 func trail_color() -> Color:
 	if status == "asking": return ASKING
 	if halted > 0.0: return Color(STOPPED, minf(1.0, halted))
-	if status == "helper": return Color(tint, smoothstep(-0.25, 0.25, sin(clock * TAU / DASH)))
-	if status == "working": return Color(tint, 0.92 + 0.08 * now.show) # Paler, orange looks like the red.
-	if stunt != "": return Color(tint, 0.8)
-	if now.show > 0.0: return Color(tint, now.show)
+	if status == "helper": return tint
+	if stunt in Stunts.DURATION: return stunt_tint
+	if status == "working" or stunt != "" or profile.current == Modes.SHOW: return tint
 	return Color(1, 1, 1, 0.75 * clampf(throttle - 1.0, 0.0, 1.0))
 
 func trail(d: float) -> void:
 	halted = maxf(0.0, halted - d)
-	var c := trail_color()
+	var c := trail_color().srgb_to_linear()
+	ribbon.clear_surfaces()
+	if c.a == 0.0:
+		# Discard old coloured points immediately, even when the plane has stopped moving.
+		for line in tips: line.clear()
+		trail_length = TRAIL
+		return
+	var dashed := status == "helper" and halted <= 0.0
 	var wide: float = (0.11 if status == "asking" or halted > 0.0 else 0.075) + now.show * 0.035
-	var length := TRAIL + roundi(30.0 * now.show)
-	c.a *= here; ribbon.clear_surfaces(); var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
+	# Let the arc grow with the stunt, then ease back over one second if work continues.
+	if stunt != "" or profile.current == Modes.SHOW: trail_length = STUNT_TRAIL
+	else: trail_length = move_toward(trail_length, TRAIL, (STUNT_TRAIL - TRAIL) * d)
+	c.a *= here; var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
+	if eye == null: return
 	for side in 2:
 		var line: Array = tips[side]; var tip: Vector3 = body.to_global(Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))
-		if line.size() < 2 or line[-2][0].distance_to(tip) > 0.45: line.append([tip, c, wide])
-		else: line[-1] = [tip, c, wide] # The newest point stays at the wing.
-		while line.size() > length: line.pop_front()
-		if line.size() < 3 or eye == null: continue
+		if line.size() < 2 or line[-2][0].distance_to(tip) > SPACING: line.append([tip, c, wide, dashed])
+		else: line[-1] = [tip, c, wide, dashed] # The newest point stays at the wing.
+		if line.size() < 3: continue
 		ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for i in line.size():
-			var at: Vector3 = line[i][0]; var along: Vector3 = line[mini(i + 1, line.size() - 1)][0] - line[maxi(i - 1, 0)][0]; var out: Vector3 = along.cross(eye.position - at).normalized() * line[i][2] * big # Always turned to the camera.
-			var shade := Color(line[i][1], line[i][1].a * minf(2.0 * i / line.size(), 1.0))
-			ribbon.surface_set_color(shade); ribbon.surface_add_vertex(at + out); ribbon.surface_set_color(shade); ribbon.surface_add_vertex(at - out)
+		# Measure back from the wing so the fade and gaps stay in view even during a slow turn.
+		var distance := 0.0
+		for i in range(line.size() - 1, -1, -1):
+			var at: Vector3 = line[i][0]
+			var next: Vector3 = line[mini(i + 1, line.size() - 1)][0]
+			distance += at.distance_to(next)
+			var age := distance / trail_length
+			var along: Vector3 = next - line[maxi(i - 1, 0)][0]
+			var width: float = line[i][2] * big * 1.37 * (1.0 - 0.58 * smoothstep(0.0, 1.0, age))
+			var out := along.cross(eye.position - at).normalized() * width
+			var shade: Color = line[i][1]
+			shade.a *= 1.0 - smoothstep(0.5, 1.0, age)
+			if line[i][3]:
+				var gap := absf(fposmod(distance / DASH, 1.0) - 0.7)
+				shade.a *= smoothstep(0.12, 0.28, gap)
+			ribbon.surface_set_color(shade)
+			ribbon.surface_set_uv(Vector2.ZERO); ribbon.surface_add_vertex(at + out)
+			ribbon.surface_set_uv(Vector2.RIGHT); ribbon.surface_add_vertex(at - out)
+			if age >= 1.0:
+				for j in i: line.pop_front()
+				break
 		ribbon.surface_end()
