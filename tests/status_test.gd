@@ -38,8 +38,10 @@ func run() -> void:
 	says.call("Codex is working")
 	host.receive("turn.finished", cx.merged({"outcome":"completed","total":total}))
 	says.call("Codex is waiting for you")
+	act.show_meter(total.merged({"tokens":{"input":1,"cacheRead":0,"cacheWrite":0,"output":1,"thinking":0}}))
 	act.clock += 1000.0
 	says.call("Codex is waiting for you")
+	assert(act.meter.text == "")
 	host.receive("question.cleared", cx)
 	act._process(0.01)
 	assert(not (act.status.text + act.step.text).contains("waiting"))
