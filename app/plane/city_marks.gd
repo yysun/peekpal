@@ -11,6 +11,7 @@ var bold: Font
 var places := []
 var dots: Array[Vector2] = []
 var labels := {}
+var reserved: Array[Rect2] = [] # Phone controls in canvas coordinates.
 var home_visible := false
 var home_name := ""
 var home_at := Vector2.ZERO
@@ -41,6 +42,7 @@ func place(eye: Camera3D, city: RefCounted, away: float, homing: bool) -> void:
 	home_visible = false
 	home_name = city.label
 	var taken: Array[Rect2] = []
+	for box in reserved: taken.append(Rect2(box.position / scale, box.size / scale))
 	if home != Vector3.ZERO:
 		var dir: Vector3 = home
 		var world := dir * (Earth.R + 2.0)

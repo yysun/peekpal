@@ -3,6 +3,9 @@
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
 #include "gdextension_interface.h"
+#if TARGET_OS_IOS
+#import <UIKit/UIKit.h>
+#endif
 
 static NSString *credential(NSString *action, NSString *scope, NSString *token) {
     NSDictionary *query = @{ (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
@@ -33,7 +36,7 @@ static NSString *credential(NSString *action, NSString *scope, NSString *token) 
     return status == errSecSuccess ? @"ok" : @"";
 }
 
-// Expose one Callable through Engine metadata. Use the running Godot's C
+// Expose Callables through Engine metadata. Use the running Godot's C
 // interface, so the iOS export needs no separate C++ bindings or SDK checkout.
 static GDExtensionInterfaceGetProcAddress api;
 static void *library;
@@ -70,7 +73,32 @@ static void call(void *unused, const void *const *args, GDExtensionInt count, vo
     }
 }
 
-static void metadata(bool add) {
+// Godot 4.8 rotates Core Motion using the app delegate's window. With a
+// scene-owned window that can be nil, leaving gravity in portrait axes.
+// Only supply the missing rotation. Read on launch and after transitions.
+static void gravity_frame(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
+    const char *frame = "";
+#if TARGET_OS_IOS
+    UIApplication *app = UIApplication.sharedApplication;
+    if (app.delegate.window.windowScene.interfaceOrientation == UIInterfaceOrientationUnknown) {
+        for (UIScene *scene in app.connectedScenes) {
+            if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState == UISceneActivationStateBackground) continue;
+            switch (((UIWindowScene *)scene).interfaceOrientation) {
+                case UIInterfaceOrientationLandscapeLeft: frame = "left"; break;
+                case UIInterfaceOrientationLandscapeRight: frame = "right"; break;
+                case UIInterfaceOrientationPortraitUpsideDown: frame = "inverted"; break;
+                default: break;
+            }
+            break;
+        }
+    }
+#endif
+    FN(VariantDestroy, variant_destroy)(out);
+    string_variant(out, frame);
+    error->error = GDEXTENSION_CALL_OK;
+}
+
+static void metadata(bool add, const char *name, GDExtensionCallableCustomCall handler) {
     Slot engine, method, object, key, callback, value, result;
     FN(StringNameNewWithUtf8Chars, string_name_new_with_utf8_chars)(&engine, "Engine");
     void *instance = FN(GlobalGetSingleton, global_get_singleton)(&engine);
@@ -78,12 +106,12 @@ static void metadata(bool add) {
     if (!instance) return;
     FROM(OBJECT)(&object, &instance);
     FN(StringNameNewWithUtf8Chars, string_name_new_with_utf8_chars)(&method, add ? "set_meta" : "remove_meta");
-    string_variant(&key, "peekpal_sites_keychain");
+    string_variant(&key, name);
     if (add) {
         GDExtensionCallableCustomInfo2 info = {0};
         info.token = library;
         info.object_id = FN(ObjectGetInstanceId, object_get_instance_id)(instance);
-        info.call_func = call;
+        info.call_func = handler;
         FN(CallableCustomCreate2, callable_custom_create2)(&callback, &info);
         FROM(CALLABLE)(&value, &callback);
         DROP(CALLABLE)(&callback);
@@ -98,11 +126,16 @@ static void metadata(bool add) {
     FN(VariantDestroy, variant_destroy)(&result);
 }
 
+static void register_callbacks(bool add) {
+    metadata(add, "peekpal_sites_keychain", call);
+    metadata(add, "peekpal_gravity_frame", gravity_frame);
+}
+
 static void start(void *unused, GDExtensionInitializationLevel level) {
-    if (level == GDEXTENSION_INITIALIZATION_SCENE) metadata(true);
+    if (level == GDEXTENSION_INITIALIZATION_SCENE) register_callbacks(true);
 }
 static void stop(void *unused, GDExtensionInitializationLevel level) {
-    if (level == GDEXTENSION_INITIALIZATION_SCENE) metadata(false);
+    if (level == GDEXTENSION_INITIALIZATION_SCENE) register_callbacks(false);
 }
 __attribute__((visibility("default")))
 GDExtensionBool peekpal_keychain_init(GDExtensionInterfaceGetProcAddress get, void *lib, GDExtensionInitialization *init) {

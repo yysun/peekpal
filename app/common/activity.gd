@@ -22,6 +22,7 @@ var status: Label
 var meter: Label
 var idle_project := ""
 var active_project := ""
+var stack_meter := false
 var header_room := RIGHT - LEFT
 var step: Label # Where the plan stands, under the line it belongs to.
 var tool: Label # What its tool does, or the file it edits or reads, below the headline.
@@ -173,12 +174,12 @@ func project_header(project: String, room := RIGHT - LEFT) -> void:
 
 # A line under the activity. The numbers can need part of it.
 func show_step(text: String) -> void:
-	text = fit(text, RIGHT - LEFT - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0))
+	text = fit(text, meter.size.x - (meter.get_minimum_size().x + 48.0 if meter.visible and meter.position.y > 60.0 else 0.0))
 	if step.text != text: step.text = text
 
 # The tool follows the headline up and down, and starts after the headline.
 func below(d: float, text: String) -> void:
-	text = fit(text, RIGHT - LEFT)
+	text = fit(text, meter.size.x)
 	tool.position.y = lerpf(tool.position.y, under, 1.0 - exp(-d * 9.0)) if tool.text != "" else under
 	if tool.text != text:
 		tool.text = text
@@ -244,10 +245,10 @@ func _process(d: float) -> void:
 		status.add_theme_color_override("font_color", APP.get(current.app, PLAIN) if current != null else PLAIN)
 	if status.text != line: status.text = line
 	var width := status.get_minimum_size().x
-	if idle_project != "":
+	if idle_project != "" or header_room < RIGHT - LEFT:
 		status.scale = Vector2.ONE * minf(1.0,header_room / maxf(1.0,width))
-	var space := minf(header_room,RIGHT - status.position.x - width * status.scale.x - 24)
-	meter.position.y = 80 if meter.get_minimum_size().x > space else 37
+	var space := minf(header_room, meter.size.x - width * status.scale.x - 24)
+	meter.position.y = 80 if stack_meter or meter.get_minimum_size().x > space else 37
 	status.material.set_shader_parameter("width", status.get_minimum_size().x)
 	for t in turns.values(): t.tool.step(d)
 	doing = current.tool.text if current != null else ""

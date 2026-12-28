@@ -18,6 +18,9 @@ var cities := preload("res://plane/city_marks.gd").new()
 var idle := 0.0 # Seconds without work or a new story, live only.
 var awake := 0.0
 var awake_to := 0.0
+# Slot identities survive a resize, including a handoff between leads.
+var places := PLACES
+var spread := 1.0
 var flight_speed := 1.0 # Scale travel only. The formation follows the lead at its actual speed.
 var piloted := 0.0 # Seconds left in which the phone counts as flying the plane.
 var earth: Node3D
@@ -66,6 +69,8 @@ func light() -> void:
 	sky.shader = load("res://plane/sky.gdshader"); sky.render_priority = -128; dome.mesh = earth.ball(1500.0); dome.material_override = sky; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(dome)
 
 var layer := CanvasLayer.new()
+var top_shade := TextureRect.new()
+var bottom_shade := TextureRect.new()
 var instruments := preload("res://plane/instruments.gd").new()
 var photo := false
 signal photo_changed(active: bool)
@@ -94,7 +99,7 @@ func hud() -> void:
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT); flash.color = Color(1.0, 0.98, 0.92, 0.0); flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(flash)
 	for low in [false, true]: # The words are light, so the sky and the sea darken behind them.
 		var g := Gradient.new(); g.set_color(0, Color(0.03, 0.05, 0.12, 0.85)); g.set_color(1, Color(0.03, 0.05, 0.12, 0.0)); var t := GradientTexture2D.new(); t.gradient = g
-		t.fill_from = Vector2(0, 1.0 if low else 0.0); t.fill_to = Vector2(0, 0.0 if low else 1.0); var r := TextureRect.new(); r.texture = t; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if low else Control.PRESET_TOP_WIDE)
+		t.fill_from = Vector2(0, 1.0 if low else 0.0); t.fill_to = Vector2(0, 0.0 if low else 1.0); var r := bottom_shade if low else top_shade; r.texture = t; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(r); r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if low else Control.PRESET_TOP_WIDE)
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.offset_top = -90 if low else 0; r.offset_bottom = 0 if low else 150
 	foot.add_theme_font_override("font", thin); foot.add_theme_font_size_override("font_size", 17); foot.add_theme_color_override("font_color", QUIET); foot.text = "waiting for Claude Code or Codex"; layer.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_left = 96; foot.offset_top = -44
@@ -468,15 +473,15 @@ func crew(d := 0.0) -> void:
 		assigned += 1
 		if assigned == 1:
 			p.place = Vector3(4.8 if t.app == "claude" else -4.8, 0.6, 7.5)
-		elif not (p.visible and PLACES.has(p.place)):
+		elif not (p.visible and places.has(p.place)):
 			p.place = free_place(p)
 		p.join(id, star, false, assigned == 1)
 	for p in planes:
 		if p.question.visible or asking.has(p.turn): p.asking(asking.has(p.turn), d)
 
 func free_place(p: Node3D) -> Vector3:
-	for spot in PLACES: if not planes.any(func(o): return o != p and o != star and o.visible and o.place == spot): return spot
-	return PLACES[-1]
+	for spot in places: if not planes.any(func(o): return o != p and o != star and o.visible and o.place == spot): return spot
+	return places[-1]
 
 # The plane to follow: one that is working, and the same one for as long as it works. A tumble is seen to its end.
 func pick() -> void:
@@ -571,8 +576,8 @@ func film(d: float) -> void:
 	var way: Basis = earth.frame(follow.z)
 	var up := way.y
 	var ahead := -way.z
-	from = earth.beside(follow.z, follow.x * 0.72, follow.y * 0.72 + star.rise * 0.2) # A climb keeps the plane below the headline.
-	var want: Vector3 = up * (3.3 - 0.6 * star.soar) - ahead * 9.2 + way.x * follow.x * -0.05; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y # Lower behind a climb.
+	from = earth.beside(follow.z, follow.x * (0.72 if spread == 1.0 else 1.0), follow.y * 0.72 + star.rise * 0.2) # A climb keeps the plane below the headline.
+	var want: Vector3 = up * (3.3 - 0.6 * star.soar) - ahead * 9.2 + way.x * follow.x * -0.05 * spread; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y # Lower behind a climb.
 	look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
 	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d, smoothstep(0.0, 1.0, rest)); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
@@ -582,6 +587,8 @@ func film(d: float) -> void:
 	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
 	eye.transform = eye.around(home, (from + up * 0.9).lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
 	eye.fov = lerpf(64.0 + 8.0 * (flight_speed - 1.0), 52.0, r) # Wider in a dive on the phone.
+	if spread < 1.0:
+		eye.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(eye.fov) / 2.0) / sqrt(spread)))
 	env.fog_density = 0.0025 * (1.0 - r) * (1.0 - r); sky.set_shader_parameter("up", eye.position.normalized().lerp(up, 1.0 - r).normalized()); sky.set_shader_parameter("space", smoothstep(0.25, 0.8, r)); dome.position = eye.position
 	star.scale = Vector3.ONE * (1.0 + 7.0 * r * r) # A toy plane that can be seen from space. It grows no faster than the camera leaves, so zooming out never enlarges it.
 	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
@@ -667,7 +674,10 @@ func _process(d: float) -> void:
 	piloted = maxf(0.0, piloted - d)
 	var how := mode()
 	star.step(d, awake, pops.unmet(star), null, how, wait_for_group, flight_speed)
-	for p in planes: if p != star: p.scale = Vector3.ONE; p.step(d, awake, pops.unmet(p), star, how, wait_for_group, flight_speed)
+	for p in planes:
+		if p == star: continue
+		p.scale = Vector3.ONE
+		p.step(d, awake, pops.unmet(p), star, how, wait_for_group, flight_speed, spread < 1.0)
 	if flight == Flight.HOME and star.speed * d > 0.0 and earth.circling(star.s):
 		if lap == 0.0:
 			greeted = false
@@ -695,6 +705,6 @@ func _process(d: float) -> void:
 			check_headline = false
 	var full := get_viewport().get_visible_rect().size
 	controls.position = Vector2((full.x - controls.size.x) / 2.0, full.y - 54.0)
-	for a in [act, past]: a.position = Vector2((full.x - 1920.0) / 2.0, 0)
+	for a in [act, past]: a.position.x = (full.x - a.meter.size.x) / 2.0 - a.LEFT
 	if arg("report", "") != "" and int(clock) != int(clock - d): print("AT ", int(clock), " FPS ", Engine.get_frames_per_second(), " SPEED ", snappedf(star.speed, 0.1), " REST ", snappedf(away, 0.01))
 	if clock > float(arg("quit", "1e9")): get_tree().quit()

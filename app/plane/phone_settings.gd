@@ -13,6 +13,7 @@ var forget := Button.new()
 var done := Button.new()
 var link := Label.new()
 var note := "" # A problem, until the panel closes.
+var halves := BoxContainer.new()
 var sliders := {}
 var amounts := {}
 
@@ -40,10 +41,8 @@ func _init() -> void:
 	done.custom_minimum_size = Vector2(240, 112)
 	done.pressed.connect(close)
 	top.add_child(done)
-	var halves := HBoxContainer.new()
-	halves.add_theme_constant_override("separation", 100)
 	all.add_child(halves)
-	var sound := column(halves, "Sound on this iPhone", 1060)
+	var sound := column(halves, "Sound on this iPhone", 1000)
 	for part in TITLES: slider(sound, part)
 	var mac := column(halves, "Mac", 700)
 	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -65,6 +64,10 @@ func _init() -> void:
 	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mac.add_child(rest)
 	show_link("", false, false)
+
+func arrange(portrait: bool) -> void:
+	halves.vertical = portrait
+	halves.add_theme_constant_override("separation", 52 if portrait else 100)
 
 func look() -> Theme:
 	var t := Theme.new()
@@ -134,7 +137,7 @@ func slider(page: Control, part: String) -> void:
 		changed.emit())
 	row.add_child(s)
 	var amount := text("", 34, QUIET)
-	amount.custom_minimum_size.x = 260
+	amount.custom_minimum_size.x = 130
 	row.add_child(amount)
 	sliders[part] = s
 	amounts[part] = amount

@@ -196,7 +196,7 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 		if not requested: combo = 0
 		cooldown = Stunts.COOLDOWN
 
-func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for_group := false, flight_speed := 1.0) -> void:
+func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for_group := false, flight_speed := 1.0, compact := false) -> void:
 	signs(d)
 	if not visible: return
 	var brisk := 4.0 if mode == Modes.FLY else 1.0 # Someone waits for it.
@@ -211,7 +211,13 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	speed = lerpf(speed, want, 1.0 - exp(-d * (1.2 if lead == null else 1.8) * brisk)); s += speed * d
 	# It wanders gently, so that it never flies like on a rail.
 	var to := offset_at(s)
-	to.y += lift; rise = lerpf(rise, lift, 1.0 - exp(-d * 3.0)); nose = lerpf(nose, stick.y * 0.15, 1.0 - exp(-d * 10.0)); soar = lerpf(soar, maxf(stick.y, 0.0), 1.0 - exp(-d * 10.0))
+	to.y += lift
+	if compact and not leaving:
+		# Keep the rows together through bends, relative to the lead's heading.
+		var target: Vector3 = lead.position + earth.frame(lead.s) * Vector3(place.x, place.y, -place.z)
+		var local: Vector3 = earth.frame(s).inverse() * (target - earth.at(s))
+		to = Vector2(local.x, maxf(local.y, lift + place.y))
+	rise = lerpf(rise, lift, 1.0 - exp(-d * 3.0)); nose = lerpf(nose, stick.y * 0.15, 1.0 - exp(-d * 10.0)); soar = lerpf(soar, maxf(stick.y, 0.0), 1.0 - exp(-d * 10.0))
 	if leaving: to += Vector2(26.0 if place.x >= 0.0 else -26.0, 16.0)
 	to.y -= 3.0 * sin(minf(spin, 1.0) * PI)
 	var push := (to - off) * SPRING * SPRING - pull * 2.0 * SPRING; push = push.limit_length(26.0) * minf(awake + 0.05, 1.0)
@@ -231,7 +237,7 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 	# The name of a stunt goes along with the wings, up to where it can still be read. Past a quarter roll it swings back.
 	var wings := clampf(asin(clampf(body.basis.orthonormalized().x.y, -1.0, 1.0)), -1.1, 1.1)
 	for l in get_children(): if l is Solid: l.lean = tool_text.lean if l.over == null else lerp_angle(l.lean, wings, 1.0 - exp(-d * 14.0))
-	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01)
+	body.scale = Vector3.ONE * maxf(smoothstep(0.0, 0.7, here), 0.01) * (0.76 if compact else 1.0)
 	prop.rotation.z -= d * now.propeller; smoke.emitting = spin > 0.0; trail(d)
 
 # An event colours the lines from the wing tips for a while. The same kind again makes that longer.

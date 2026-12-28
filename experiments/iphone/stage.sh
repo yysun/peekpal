@@ -15,6 +15,11 @@ for role in mac phone; do
     cp -R fonts "$dir/"
     cp phone.gd "$dir/"
     sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
+    # Expand from the short edge in either grip. SCREEN_SENSOR allows iOS rotation.
+    sed -i '' 's|viewport_width=1920|viewport_width=1200|
+/^\[display\]/a\
+window/handheld/orientation=6
+' "$dir/project.godot"
     # Playback with mixing leaves other apps playing and follows iOS media volume.
     cat >>"$dir/project.godot" <<'EOF'
 [audio]

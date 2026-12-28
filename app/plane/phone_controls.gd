@@ -2,7 +2,7 @@
 # whole press. Once a second finger joins, flight stays neutral until both lift.
 extends RefCounted
 
-# Logical pixels on the 1200-high phone canvas. Separate axes let a nearly
+# Logical pixels on the phone canvas (1200 on the short edge). Separate axes let a nearly
 # vertical drag climb without breaking the route home.
 const TAP := 30.0 # A finger that stays this close only taps.
 const DEAD := 16.0
@@ -19,6 +19,7 @@ const DIVE := 2.0 # How much faster a full dive is. A full climb is as much slow
 const HASTE := 2.5 # Speed builds up and wears off within about a second.
 const PILOTED := 30.0 # As long as the camera stays close behind the plane.
 var flying := false
+var gravity_frame := ""
 var neutral := Vector3.ZERO
 var steady := 0.0
 var lift := 0.0
@@ -90,10 +91,12 @@ func release(e: InputEventScreenTouch, view) -> void:
 func axis(distance: float, dead := DEAD, full := FULL) -> float:
 	return signf(distance) * clampf((absf(distance) - dead) / (full - dead), 0.0, 1.0)
 
-# The iPhone export is locked to landscape-left. Godot 4.8 on this phone
-# reports portrait gravity, so the screen's right edge is the device's +Y.
-func angles(raw: Vector3) -> Vector2:
-	var g := Vector3(raw.y, -raw.x, raw.z)
+# Gravity in screen axes, with +X toward the right edge and +Y toward the top.
+func angles(g: Vector3) -> Vector2:
+	match gravity_frame:
+		"left": g = Vector3(g.y, -g.x, g.z)
+		"right": g = Vector3(-g.y, g.x, g.z)
+		"inverted": g = Vector3(-g.x, -g.y, g.z)
 	return Vector2(atan2(g.x, Vector2(g.y, g.z).length()), atan2(-g.y, -g.z))
 
 func tilt(dt: float) -> Vector2:

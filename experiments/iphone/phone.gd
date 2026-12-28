@@ -25,6 +25,12 @@ var gear := Button.new()
 var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
 var tilt := Control.new()
+var portrait := false
+var edge := 0.0
+# Three pairs rise into the sky. The last plane goes between them, as in the web viewer.
+const NARROW := [Vector3(4, 2, 7), Vector3(-4, 2, 7), Vector3(7.7, 5.6, 14),
+	Vector3(-7.7, 5.6, 14), Vector3(4.5, 8.2, 19), Vector3(-4.5, 8.2, 19), Vector3(0, 5, 22)]
+var header_room := 0.0
 var show_button := Button.new()
 var go_home := Button.new()
 var wind := preload("res://plane/phone_wind.gd").new()
@@ -79,8 +85,6 @@ func _ready() -> void:
 	view.thin.fallbacks = view.bold.fallbacks
 	# At phone viewing distance the city names need the same scale as the footer.
 	view.cities.scale = Vector2(2, 2)
-	view.instruments.scale = Vector2(1.6, 1.6)
-	view.instruments.margin = Vector2(160, 130) # Beside the camera cutout and above the status bar.
 	view.controls.hide()
 	view.controls.set_process(false)
 	view.awake_to = 1.0
@@ -92,9 +96,6 @@ func _ready() -> void:
 	status_bar.live.move_child(route,1)
 	status_bar.live.hide()
 	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	status_bar.offset_left = 160
-	status_bar.offset_top = -110
-	status_bar.offset_bottom = -30
 	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -103,7 +104,6 @@ func _ready() -> void:
 	tilt.hide()
 	tilt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tilt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	tilt.position.y = 72
 	tilt.draw.connect(draw_wings)
 	layer.add_child(pairing)
 	pairing.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -129,6 +129,7 @@ func _ready() -> void:
 	warning.transparent_bg = true # Round corners.
 	warning.dialog_text = "Forget Mac?\n\nThis removes the saved pairing.\nTo pair again, also choose Forget iPhone on the Mac."
 	warning.min_size = Vector2i(1000,440)
+	warning.dialog_autowrap = true
 	warning.get_label().add_theme_font_size_override("font_size",38)
 	warning.ok_button_text = "Forget Mac"
 	forget.pressed.connect(func(): warning.popup_centered())
@@ -139,10 +140,6 @@ func _ready() -> void:
 	row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	row.offset_left = -160
-	row.offset_right = -160
-	row.offset_top = -48
-	row.offset_bottom = -48
 	for button in [gauges,show_button,go_home,pair,gear]:
 		row.add_child(button)
 		button.custom_minimum_size = Vector2(122,122)
@@ -174,6 +171,9 @@ func _ready() -> void:
 	layer.add_child(panel)
 	add_child(remote)
 	remote.attach(self)
+	get_viewport().size_changed.connect(arrange)
+	DisplayServer.orientation_changed.connect(func(_orientation): arrange())
+	arrange()
 	if OS.get_name() == "iOS":
 		cache = OS.get_user_data_dir().path_join("../Library/Application Support/peekpal-pair.json").simplify_path()
 		restore_sound()
@@ -186,6 +186,54 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		view.display_headline("")
 	set_process(true)
+
+# A half turn can swap the landscape edges without changing the viewport size.
+func arrange() -> void:
+	flight_controls.cancel()
+	flight_controls.cancel_tap(view)
+	if Engine.has_meta("peekpal_gravity_frame"):
+		flight_controls.gravity_frame = Engine.get_meta("peekpal_gravity_frame").call()
+	var screen := get_viewport().get_visible_rect().size
+	portrait = screen.y > screen.x
+	var safe := Rect2(Vector2.ZERO, screen)
+	if OS.get_name() == "iOS":
+		var pixels := Vector2(DisplayServer.screen_get_size())
+		var area := Rect2(DisplayServer.get_display_safe_area())
+		safe = Rect2(area.position * screen / pixels, area.size * screen / pixels)
+	edge = maxf(44.0 if portrait else 160.0, maxf(safe.position.x, screen.x - safe.end.x) + 24.0)
+	view.spread = screen.aspect() / 1.45 if portrait else 1.0
+	var places: Array = NARROW if portrait else view.PLACES
+	for plane in view.planes:
+		var slot: int = view.places.find(plane.place)
+		if slot >= 0: plane.place = places[slot]
+	view.places = places
+	var bottom := screen.y - safe.end.y + 24.0
+	view.top_shade.offset_bottom = safe.position.y + 210.0
+	view.bottom_shade.offset_top = -bottom - (230.0 if portrait else 150.0)
+	panel.arrange(portrait)
+	if warning.visible: warning.move_to_center()
+	# Keep tilt beside the project in portrait and between the columns in landscape.
+	var width := minf(Activity.RIGHT - Activity.LEFT, screen.x - 2 * edge)
+	view.act.meter.size.x = width
+	view.act.stack_meter = portrait
+	view.act.position.y = safe.position.y
+	header_room = width - 132 if portrait else width / 2 - 72
+	update_project()
+	tilt.position = Vector2((screen.x + width) / 2 - 54 if portrait else screen.x / 2, safe.position.y + 54)
+	status_bar.offset_left = edge
+	status_bar.offset_bottom = -bottom
+	status_bar.offset_top = -bottom - (112 if portrait else 80)
+	var inset := bottom + (136 if portrait else 0)
+	row.offset_right = -edge
+	row.offset_left = -edge
+	row.offset_bottom = -inset
+	row.offset_top = -inset
+	var instruments = view.instruments
+	var margin := inset + (148 if portrait else 112)
+	# Shorter phones have less room between the lead's tail and the buttons.
+	var zoom := clampf((screen.y * 0.34 - margin) / instruments.BOX.y, 1.2, 1.6) if portrait else 1.6
+	instruments.scale = Vector2.ONE * zoom
+	instruments.margin = Vector2((screen.x - instruments.BOX.x * zoom) / 2 if portrait else edge, margin)
 
 # Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
 func restore() -> void:
@@ -392,6 +440,7 @@ func _notification(what: int) -> void:
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		suspended = false
+		if is_node_ready(): arrange()
 		retry = 0
 
 func cancel_lookup() -> void:
@@ -417,7 +466,7 @@ func lost() -> void:
 	frames = 0
 	state = ""
 	project_name = ""
-	view.act.project_header("")
+	view.act.project_header("", header_room)
 	if not remote.active: status_bar.live.hide()
 	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
@@ -525,9 +574,14 @@ func _process(dt: float) -> void:
 		show_button.tooltip_text = "Stop airshow" if view.airshow else "Start airshow"
 		show_button.queue_redraw()
 		go_home.queue_redraw()
-	# With no replay strip, the footer can use the space left by the hidden buttons.
+	# Reserve the controls and instruments before placing map labels.
+	view.cities.reserved.clear()
+	if view.instruments.on:
+		view.cities.reserved.append(Rect2(view.instruments.position, view.instruments.BOX * view.instruments.scale))
+	if row.size.x > 0: view.cities.reserved.append(row.get_global_rect())
+	view.cities.reserved.append(status_bar.get_global_rect())
 	var used := row.get_combined_minimum_size().x
-	status_bar.offset_right = -160 - (used + 40 if used > 0 else 0.0)
+	status_bar.offset_right = -edge - (used + 40 if used > 0 and not portrait else 0.0)
 	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
 	if live or state != "": show_status(live)
 	elif remote.message != "": view.foot.text = remote.message
@@ -679,11 +733,10 @@ func _process(dt: float) -> void:
 		acks.append(item[0])
 
 func update_project() -> void:
-	# Leave the center clear for the tilt indicator.
 	if project_name != "" and state in ["waiting","watching"]:
-		view.act.project_header(project_name,(Activity.RIGHT - Activity.LEFT) / 2 - 72)
+		view.act.project_header(project_name, header_room)
 	else:
-		view.act.project_header("")
+		view.act.project_header("", header_room)
 
 func tell_changes(now) -> bool:
 	if not now is Dictionary: return false

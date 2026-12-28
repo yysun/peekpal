@@ -8,7 +8,9 @@ With both apps updated, the same light sweeps across the top left on both screen
 
 ## Fly offline
 
-Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone in landscape at a comfortable angle. Keep it steady for about a second to set the neutral angle.
+Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone upright or sideways with either edge down. At launch and after each screen rotation, hold it steady for about a second to set the neutral angle. Lower the screen’s right edge to bank right in any orientation.
+
+In portrait, the camera widens to fit the formation. The buttons sit above the status line, and the Mac controls appear below Sound in Settings. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
 
 | Gesture | What happens |
 |---|---|
@@ -78,7 +80,7 @@ A private Site requires the separate Mac publishing key. The phone stores the Si
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
 3. On the Mac, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. The phone shows every project this window follows. Click the padlock first to share only this one.
-4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone in landscape and tap the chain icon, **Connect**, at the bottom right. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
+4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone and tap the chain icon, **Connect**, at the bottom right. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.
 7. If all 12 match, tap **Codes match** on the phone. The Mac needs no second click. Close its window once it says **Connected**. If it says so but your phone does not, another device answered first: choose **Forget iPhone** at once.

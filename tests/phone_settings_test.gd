@@ -69,12 +69,13 @@ func live() -> void:
 
 func near(value: float, wanted: float) -> bool: return absf(value - wanted) < 0.02
 
-# The iPhone reports portrait gravity in the landscape-left viewer.
+# Recorded samples from a landscape-left iPhone reporting portrait gravity.
 func tilt_flight() -> void:
 	var sky := Vector2(440, 280)
 	var level := Vector3(1, 0, -1).normalized() * 9.81
 	var star = phone.view.star
 	var controls = phone.flight_controls
+	controls.gravity_frame = "left"
 	# The app can start flat or sideways while the phone is being picked up.
 	Input.set_gravity(Vector3(0, 0, -9.81))
 	controls.step(phone, 0.1)
@@ -135,6 +136,97 @@ func tilt_flight() -> void:
 	Input.set_gravity(Vector3.ZERO)
 	await frames()
 
+# Rotate with the same scene and settings. The axis correction is supplied only
+# when Godot has left gravity in the device frame.
+func rotate() -> void:
+	var view = phone.view
+	var controls = phone.flight_controls
+	var wide := Vector2i(2596, 1200)
+	var tall := Vector2i(1200, 2596)
+	var sky := Vector2(320, 320)
+	await drag(sky, sky + Vector2.RIGHT * 200)
+	assert(controls.flying)
+	for sample in [[tall, "", Vector3.DOWN, Vector3.RIGHT],
+			[tall, "inverted", Vector3.UP, Vector3.LEFT],
+			[wide, "right", Vector3.LEFT, Vector3.DOWN],
+			[wide, "left", Vector3.RIGHT, Vector3.UP],
+			[wide, "", Vector3.DOWN, Vector3.RIGHT]]:
+		Engine.set_meta("peekpal_gravity_frame", func(): return sample[1])
+		root.content_scale_size = sample[0]
+		DisplayServer.orientation_changed.emit(DisplayServer.SENSOR_ORIENTATION_LANDSCAPE if sample[0] == wide else DisplayServer.SENSOR_ORIENTATION_PORTRAIT)
+		var level: Vector3 = (sample[2] + Vector3.FORWARD).normalized()
+		Input.set_gravity(level * 9.81)
+		await frames()
+		assert(controls.fingers.is_empty() and not controls.flying and not view.sky_pending)
+		assert(view.star.stick == Vector2.ZERO and controls.steady < controls.SETTLE)
+		for i in 30: controls.step(phone, 1.0 / 30)
+		for side in [1, -1]:
+			Input.set_gravity((level + sample[3] * side * 0.5).normalized() * 9.81)
+			await frames()
+			assert(view.star.stick == Vector2(side, 0) and signf(phone.tilt.rotation) == side)
+		Input.set_gravity(Vector3.FORWARD * 9.81)
+		await frames()
+		assert(view.star.stick == Vector2.UP)
+		Input.set_gravity(sample[2] * 9.81)
+		await frames()
+		assert(view.star.stick == Vector2.DOWN)
+	Input.set_gravity(Vector3.ZERO)
+	Engine.remove_meta("peekpal_gravity_frame")
+	finger(sky + Vector2.RIGHT * 200, false)
+	await frames()
+	phone.show_buttons()
+	root.content_scale_size = tall
+	await frames()
+	assert(phone.portrait and phone.row.get_global_rect().end.y < phone.status_bar.get_global_rect().position.y)
+	for button in [phone.gear, phone.pair, phone.gauges, phone.go_home, phone.show_button]:
+		assert(root.get_visible_rect().encloses(button.get_global_rect()))
+	await press(phone.gear)
+	assert(panel.visible and panel.link.get_global_rect().position.y > panel.sliders.voice.get_global_rect().end.y)
+	assert(root.get_visible_rect().encloses(panel.done.get_global_rect()))
+	await tap(along("effects", 0.7))
+	assert(near(phone.settings.gain("effects"), 0.7))
+	root.content_scale_size = wide
+	await frames()
+	assert(panel.visible and panel.link.get_global_rect().position.x > panel.sliders.voice.get_global_rect().end.x)
+	assert(near(phone.settings.gain("effects"), 0.7))
+	panel.sliders.effects.value = 40
+	await press(panel.done)
+
+func formation() -> void:
+	var view = phone.view
+	phone.state = "watching"
+	phone.project_name = "a-long-project-name".repeat(4)
+	phone.show_buttons()
+	view.instruments.on = true
+	for i in 8:
+		view.act.receive("turn.started", {"app":"codex" if i % 2 == 0 else "claude", "turn":str(i)})
+	view.display_headline("Checking the new flight controls on iPhone", [{"name":"Camera framing"}, {"name":"Steering"}, {"name":"Portrait layout"}, {"name":"Verification"}])
+	var lead = view.star
+	var story = view.live.heads.back()
+	for height in [2596, 2130]:
+		root.content_scale_size = Vector2i(1200, height)
+		await frames()
+		for i in 240: view._process(1.0 / 30)
+		assert(view.star == lead and view.planes.size() == 8 and view.live.heads.back() == story)
+		assert(view.act.status.get_global_rect().end.x < phone.tilt.position.x - 48)
+		var screen := root.get_visible_rect()
+		assert(view.instruments.position.y + view.instruments.scale.y * view.instruments.BOX.y < phone.row.position.y)
+		var centers: Array[Vector2] = []
+		for plane in view.planes:
+			var center: Vector2 = view.eye.unproject_position(plane.position)
+			for other in centers: assert(other.distance_to(center) > 70)
+			centers.append(center)
+			for side in [-1, 1]:
+				var tip: Vector2 = view.eye.unproject_position(plane.body.to_global(Vector3(side * 2.35, 0, 0)))
+				assert(screen.has_point(tip) and tip.y < phone.row.position.y)
+		for side in [-1, 1]:
+			var end: Vector2 = view.eye.unproject_position(story.root.to_global(Vector3(side * story.half.x, 0, 0)))
+			assert(screen.has_point(end) and end.y < centers[0].y)
+	root.content_scale_size = Vector2i(2596, 1200)
+	await frames()
+	assert(view.star == lead and story.fit == 1.0)
+	for plane in view.planes: assert(plane == lead or plane.place in view.PLACES)
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
@@ -146,6 +238,8 @@ func run() -> void:
 	assert(root.get_visible_rect().encloses(panel.done.get_global_rect()) and root.get_visible_rect().encloses(panel.amounts.voice.get_global_rect()))
 	await press(panel.done)
 	assert(not panel.visible and not FileAccess.file_exists(phone.cache + ".sound"))
+
+	await rotate()
 
 	# Paired and live, a tap brings the gear for a moment, and no Reconnect on the picture.
 	phone.token = "a".repeat(64)
@@ -236,6 +330,9 @@ func run() -> void:
 	await frames()
 	await press(panel.forget)
 	assert(phone.warning.visible and phone.token != "")
+	root.content_scale_size = Vector2i(1200, 2130)
+	await frames()
+	assert(root.get_visible_rect().encloses(Rect2(phone.warning.position, phone.warning.size)))
 	phone.warning.get_cancel_button().pressed.emit()
 	await frames()
 	assert(phone.token != "" and phone.state == "watching")
@@ -264,5 +361,6 @@ func run() -> void:
 		phone.free()
 		await start()
 		assert(phone.settings.level("voice") == level and near(phone.voice.level, level / 100.0))
+	await formation()
 	print("Phone settings passed")
 	quit()

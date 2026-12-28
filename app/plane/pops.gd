@@ -132,7 +132,7 @@ func headline(p: Dictionary) -> void:
 		for word in lines[i].split(" ", false):
 			solid(word, bold, tall, Color(1.0, 0.96, 0.86), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
+	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "fit": 1.0, "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
 
 # Light crosses the headline once for each message. A headline that has just come up is let in first.
 const SWEEP := 1.3
@@ -178,7 +178,19 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 			spot = spot.lerp(home * Vector3(sin(clock * 0.37) * 0.8, HIGH, -h.hold - 9.0), aside)
 			# It drifts, but never out of the picture or under the lines at the top. Looking around does not move it.
 			var seen: Vector3 = home.affine_inverse() * spot; var high: float = -seen.z * tan(deg_to_rad(eye.fov) / 2.0); var view := eye.get_viewport().get_visible_rect().size
-			var room := maxf(high * view.x / view.y * 0.93 - h.half.x, 0.0); seen.x = clampf(seen.x, -room, room); seen.y = minf(seen.y, high * 0.77 - h.half.y); spot = home * seen
+			# Fit the full story in the resting chase view, including its topic names.
+			var half: Vector2 = h.half
+			if view.x < view.y:
+				var depth := minf(-seen.z, HOLD + 8.0)
+				var span := depth * tan(deg_to_rad(eye.fov) / 2.0)
+				h.fit = minf(1.0, span * view.aspect() * 0.84 / maxf(half.x, 1.0))
+				half *= h.fit
+				seen.y += span * 0.21
+			else: h.fit = 1.0
+			var room := maxf(high * view.aspect() * (0.85 if view.x < view.y else 0.93) - half.x, 0.0)
+			seen.x = clampf(seen.x, -room, room)
+			seen.y = minf(seen.y, high * 0.77 - half.y)
+			spot = home * seen
 			h.root.position = spot.lerp(eye.basis.y * earth.R * 1.5, r * r) # Resting, it floats above the Earth and grows with the distance.
 		else:
 			h.root.position += star.basis.z * 55.0 * d # It comes towards the planes, as they are too slow to reach it soon.
@@ -186,7 +198,7 @@ func float_heads(d: float, clock: float, star: Node3D, eye: Camera3D, home: Tran
 		var gone: bool = h.get("past", false); h.show = move_toward(h.show, 0.0 if gone or (h.held and heads.size() > 1) else 1.0, d * 3.0)
 		var to: Vector3 = eye.position - h.root.position; var face := Basis.looking_at(-to, eye.basis.y.lerp(h.root.position.normalized(), 1.0 - r)).rotated(to.normalized(), sin(clock * 0.45) * 0.025).orthonormalized()
 		if h.held or to.length() > 24.0: h.turn = face.get_rotation_quaternion() if fresh else h.turn.slerp(face.get_rotation_quaternion(), 1.0 - exp(-d * lerpf(6.0, 8.0, r)))
-		h.root.basis = Basis(h.turn).scaled(Vector3.ONE * maxf(h.show, 0.01) * lerpf(1.0, to.length() / 56.0, minf(r * 4.0, 1.0))); h.root.visible = h.show > 0.02
+		h.root.basis = Basis(h.turn).scaled(Vector3.ONE * h.fit * maxf(h.show, 0.01) * lerpf(1.0, to.length() / 56.0, minf(r * 4.0, 1.0))); h.root.visible = h.show > 0.02
 	while heads.size() > 1 and heads[0].show <= 0.0: heads.pop_front().root.queue_free()
 
 # --- Events
