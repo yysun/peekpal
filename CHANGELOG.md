@@ -11,6 +11,7 @@
 
 ### Changed
 
+- One window now shows the working chats of the whole repository. A chat in a linked worktree gets its own plane beside the others, and its messages join the headlines, topics, usage and replay, also on your phone and in the browser. Before, the window showed one folder and jumped to another worktree with each new turn there. It still follows turns into other projects unless locked. Two Codex accounts used within a day in any of the worktrees now pause Codex for the repository.
 - Headlines and speech start sooner after a pause. Ollama keeps its model loaded for 10 minutes after a headline instead of 1. With **Play on this Mac** on, Qwen loads when PeekPal opens and stays loaded when it follows a turn to another project.
 - With an Ollama model on, headlines now say what the agent did, such as “I ran the tests and they all pass”, instead of summarizing the result. They are full sentences that sound natural when read aloud, so they are a little longer.
 - A spoken headline now stays until it has been read, instead of being cut off by the next one. Every headline still shows. When several wait, only the newest is read aloud. Questions are always read and don’t wait for the line before them.

@@ -40,6 +40,31 @@ func expect(name):
 	print("expected ", name," got ",current_scene.client.project)
 	quit(12)
 
+# The turn of a chat, once a plane or kart has it.
+func flying(id):
+	for turn in current_scene.view.act.turns: if turn.ends_with("-" + id): return turn
+	return ""
+
+func joins(id):
+	for i in 300:
+		if flying(id) != "": return
+		await process_frame
+	print("missing ",id," in ",current_scene.view.act.turns.keys())
+	quit(13)
+
+func leaves(id):
+	for i in 300:
+		if flying(id) == "": return
+		await process_frame
+	print("still there: ",id)
+	quit(14)
+
+func message(key, folder, id):
+	append(key,{"type":"user","cwd":home + "/" + folder,"uuid":id,"message":{"role":"user","content":"Task " + id}})
+
+func answer(key, folder, id):
+	append(key,{"type":"assistant","cwd":home + "/" + folder,"uuid":id,"message":{"id":id,"role":"assistant","stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}})
+
 const Choice := preload("res://common/choice.gd")
 const SavedFile := preload("res://common/saved_file.gd")
 const Access := preload("res://common/relay_access.gd")
@@ -223,7 +248,8 @@ func run():
 	assert(current_scene.client.project.ends_with("/Shared"))
 	current_scene.screen.close()
 	await expect("project")
-	assert(current_scene.view.act.turns.size() == 2)
+	# Both agents, in the main folder and in a worktree.
+	assert(current_scene.view.act.turns.size() == 3)
 	assert(current_scene.narrator.model == "")
 	current_scene.narrator.model = "carried:1b" # Not installed, so nothing is generated.
 	# One pairing and relay for every project, saved here by 5.0.0. Keep both off, so nothing listens or connects.
@@ -235,57 +261,109 @@ func run():
 	share.verifier = verifier
 	var relay := "https://relay.example.org " + "b".repeat(32) + " stopped"
 	assert(Choice.new("relay",home + "/project",current_scene.client.store_home,current_scene.client.uid).remember(relay))
-	# The lock follows a second checkout, even detached, and rejects a clone.
-	await click(current_scene.project_lock)
+	names()
+	saved_files()
+	# Photo mode waits before it moves to another project.
 	current_scene.select_view("plane")
 	current_scene.view.set_photo(true)
-	start("LINKED","linked")
+	turn("photo")
 	await create_timer(1.6).timeout
 	assert(current_scene.client.project == home + "/project")
 	current_scene.view.set_photo(false)
-	await expect("Linked worktree")
-	assert(current_scene.project_lock.button_pressed)
+	await expect("Another project")
 	same(verifier)
-	# Its folder is called Linked worktree.
-	assert(current_scene.project_lock.project_name == "project" and current_scene.client.label == "project")
-	names()
-	saved_files()
+	start("FIRST","home again")
+	await expect("project")
+	same(verifier)
+	# Turns in a second checkout, even detached, join this window. A lock changes nothing about that, and rejects a clone.
+	host = current_scene
+	for locked in [false,true]:
+		if locked: await click(host.project_lock)
+		assert(host.project_lock.button_pressed == locked)
+		var id := "linked %s" % locked
+		start("LINKED",id)
+		await joins(id)
+		assert(current_scene == host and flying("home again") != "" and host.view.act.turns.size() == 3)
 	turn("clone")
 	await create_timer(1.3).timeout
-	assert(current_scene.client.project == home + "/Linked worktree")
-	# A lock holds the repository, also when it was closed in a worktree.
-	for i in 2: await click(current_scene.project_lock)
-	assert(current_scene.project_lock.button_pressed and current_scene.client.tracker.locked_to == home + "/Linked worktree")
-	current_scene.replay.key(KEY_1)
-	while current_scene.replay.waiting: await process_frame
-	assert(current_scene.replay.playing)
-	current_scene.replay.key(KEY_SPACE)
-	append("AT_ROOT",{"type":"user","cwd":home + "/project","uuid":"home","message":{"role":"user","content":"Return"}})
-	await create_timer(1.4).timeout
-	assert(current_scene.client.project == home + "/Linked worktree")
-	current_scene.replay.go_live()
-	await expect("project")
-	assert(current_scene.project_lock.button_pressed)
-	same(verifier)
-	# A worktree made after locking.
+	assert(current_scene == host and flying("clone") == "")
+	# Every one of them has a plane, and headlines name the turn that said them.
+	await create_timer(0.2).timeout
+	for id in host.view.act.turns: assert(host.view.pilot(id) != null)
+	host.replay.key(KEY_1)
+	while host.replay.waiting: await process_frame
+	assert(host.replay.playing)
+	for id in ["linked true","home again"]:
+		assert(host.replay.queue.any(func(one): return str(one[1].data.get("turn","")).ends_with("-" + id)))
+	host.replay.go_live()
+	# A chat that moves to a worktree is copied there. It stays one chat, with one plane.
+	message("AT_ROOT","project","before")
+	await joins("before")
+	var number = flying("before").get_slice("-",0)
+	var root_file := OS.get_environment("AT_ROOT")
+	var moved := root_file.get_base_dir().get_base_dir().path_join(host.client.Checkouts.slug(home + "/Linked worktree")).path_join(root_file.get_file())
+	DirAccess.make_dir_recursive_absolute(moved.get_base_dir())
+	assert(DirAccess.copy_absolute(root_file,moved) == OK)
+	await create_timer(1.3).timeout
+	OS.set_environment("AT_ROOT",moved)
+	message("AT_ROOT","Linked worktree","after")
+	await joins("after")
+	assert(current_scene == host and flying("after").get_slice("-",0) == number and flying("before") == "")
+	assert(host.view.act.turns.size() == 3)
+	# A worktree made while the window is open. Agents remove theirs, and the turn still ends as usual.
 	git(["worktree","add","--detach",home + "/Later worktree"])
-	append("LATER",{"type":"user","cwd":home + "/Later worktree","uuid":"later","message":{"role":"user","content":"Later"}})
-	await expect("Later worktree")
-	# Agents remove their worktrees. The lock goes on in the main folder, and still keeps others out.
-	for i in 2: await click(current_scene.project_lock)
+	message("LATER","Later worktree","later")
+	await joins("later")
+	assert(host.view.act.turns.size() == 4)
 	git(["worktree","remove","--force",home + "/Later worktree"])
+	await create_timer(2.8).timeout
+	assert(flying("later") != "")
+	answer("LATER","Later worktree","reply")
+	await leaves("later")
+	assert(current_scene == host and flying("after") != "" and flying("home again") != "")
+	# A clone in its place is another project.
+	assert(OS.execute("/usr/bin/git",["clone","-q",home + "/project",home + "/Later worktree"]) == 0)
+	await create_timer(2.8).timeout
+	message("LATER","Later worktree","replaced")
+	await create_timer(1.3).timeout
+	assert(current_scene == host and flying("replaced") == "")
+	# The window can start from a worktree. When that one is removed, the next turn moves it, and the lock goes on.
+	await click(host.project_lock)
+	turn("away")
+	await expect("Another project")
+	start("LINKED","in the worktree")
+	await expect("Linked worktree")
+	# It shows the name of the repository, not of the folder.
+	assert(current_scene.project_lock.project_name == "project" and current_scene.client.label == "project")
+	await joins("home again")
+	# A second Codex account in any worktree pauses Codex for all of them, and Claude goes on.
+	var chat := OS.get_environment("LINKED")
+	var intruder := chat.get_base_dir().path_join("rollout-test-00000000-0000-4000-8000-000000000000.jsonl")
+	var header: Dictionary = JSON.parse_string(FileAccess.open(chat,FileAccess.READ).get_line())
+	header.payload.merge({"id":"00000000-0000-4000-8000-000000000000","cwd":home + "/project","creator_account_id":"other"},true)
+	FileAccess.open(intruder,FileAccess.WRITE).store_line(JSON.stringify(header))
+	await leaves("home again")
+	assert(current_scene.codex_paused and current_scene.client.up and flying("after") != "")
+	DirAccess.remove_absolute(intruder)
+	await joins("home again")
+	assert(not current_scene.codex_paused and flying("after") != "")
+	await click(current_scene.project_lock)
+	git(["worktree","remove","--force",home + "/Linked worktree"])
 	turn("clone again")
 	await create_timer(1.5).timeout
-	assert(current_scene.client.project == home + "/Later worktree")
-	append("AT_ROOT",{"type":"user","cwd":home + "/project","uuid":"merged","message":{"role":"user","content":"Merged"}})
+	assert(current_scene.client.project == home + "/Linked worktree")
+	start("FIRST","merged")
 	await expect("project")
 	assert(current_scene.project_lock.button_pressed)
 	same(verifier)
 	# There is nothing left to lock in a folder that is gone.
-	append("LINKED",{"type":"event_msg","payload":{"type":"task_started","turn_id":"last"}})
+	await click(current_scene.project_lock)
+	turn("away again")
+	await expect("Another project")
+	git(["worktree","add","--detach",home + "/Linked worktree"])
+	start("LINKED","last")
 	await expect("Linked worktree")
 	git(["worktree","remove","--force",home + "/Linked worktree"])
-	await click(current_scene.project_lock)
 	await click(current_scene.project_lock)
 	assert(not current_scene.project_lock.button_pressed and current_scene.client.tracker.locked_to == "")
 	turn("unrelated")
