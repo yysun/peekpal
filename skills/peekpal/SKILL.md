@@ -12,6 +12,15 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 ## Get the viewer running first
 
 1. Check the physical folder, OS, Node.js (18+), npx and Git. Support macOS and [native Windows x64 preview](https://github.com/yysun/peekpal/blob/main/docs/guide.md#windows-x64). A remote shell without access to the user's desktop can't open the viewer there. If prerequisites are missing, offer to install just those with the user's usual package manager. Respect system permission prompts.
+
+   On Windows, also run this read-only PowerShell check, since the launcher doesn't check the Windows version. Continue only if the version starts with `10.0` (Windows 10 and 11 both do), Node reports `x64` and all three files are `True`. Otherwise tell the user what is missing and don't launch.
+
+   ```powershell
+   [Environment]::OSVersion.Version.ToString()
+   node -p process.arch
+   "System32\curl.exe", "System32\tar.exe", "Microsoft.NET\Framework64\v4.0.30319\csc.exe" | ForEach-Object { "$_ $(Test-Path (Join-Path $env:SystemRoot $_))" }
+   ```
+
 2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. Then continue without waiting for a yes, since they asked for PeekPal. On a Mac this read-only check applies the launcher's own rules and prints each copy it can reuse. No output means it will download Godot.
 
    ```sh
