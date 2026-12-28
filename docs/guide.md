@@ -92,6 +92,10 @@ Ollama writes in the language of your latest message. To always read English or 
 
 ![Headline source set to Ollama with gemma4:e4b, language set to Automatic](headlines-settings.png)
 
+### Free the GPU for Ollama
+
+On a Mac, minimize the PeekPal window with **⌘M** when you want more GPU capacity for Ollama or other work. The animation stops drawing while PeekPal keeps running in the background. Don't quit PeekPal or let the Mac sleep if you're sharing to a phone or browser. The padlock is out of sight while minimized, so [lock the project](#follow-projects) first if you want to share only that one. Qwen speech still uses the GPU, even with Mac playback off if a phone or browser is listening. To avoid that, set **Engine** to **Kokoro** under **Settings → Voice**. It runs on the CPU and still reaches phones and browsers.
+
 ### Spoken headlines
 
 Turn on **Settings → Voice → Play on this Mac** to hear the next headline. Voice starts off. After updating from 4.2.0 or earlier, turn it on again if you want to hear headlines. PeekPal generates speech only when a viewer requests it. New live headlines containing Han characters use the Mandarin voice, including lines with English names. Other headlines use an English voice. Each line is read when its headline appears, and interrupts the previous one. Voice has its own volume, independent of **Sound → Main**. Restored stories and your typed messages stay silent. Other people nearby may hear project details.
