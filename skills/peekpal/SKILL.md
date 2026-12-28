@@ -12,7 +12,15 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 ## Get the viewer running first
 
 1. Check the physical folder, OS, Node.js (18+), npx and Git. Support macOS and [native Windows x64 preview](https://github.com/yysun/peekpal/blob/main/docs/guide.md#windows-x64). A remote shell without access to the user's desktop can't open the viewer there. If prerequisites are missing, offer to install just those with the user's usual package manager. Respect system permission prompts.
-2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. On a Mac look for `Godot.app` in `/Applications`, `~/Applications` and `~/Library/Caches/PeekPal/4.8-*`.
+2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. Then continue without waiting for a yes, since they asked for PeekPal. On a Mac this read-only check prints each copy the launcher can reuse. No output means it will download Godot.
+
+   ```sh
+   for app in /Applications/Godot.app ~/Applications/Godot.app ~/Library/Caches/PeekPal/4.8-"$(uname -m)"/Godot.app; do
+     [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null)" = 4.8 ] &&
+       codesign --verify --deep --strict "$app" 2>/dev/null && spctl --assess --type execute "$app" 2>/dev/null && echo "$app"
+   done
+   ```
+
    - **PeekPal** runs through npx. It is not a global npm install and adds no `peekpal` command. npm keeps a copy in its own cache, usually `~/.npm` on a Mac.
    - **Godot 4.8**, the free engine that draws the window, is needed. If a signed copy is found, say it will be reused. Otherwise say the launcher will download the official build, about 70 MB, or about 130 MB unpacked on a Mac. It stays in `~/Library/Caches/PeekPal`, or `%LOCALAPPDATA%\PeekPal` on Windows, not in Applications. The launcher verifies it before use.
    - PeekPal also prepares its graphics in that same cache folder and saves settings in `~/.peekpal`.
@@ -24,23 +32,23 @@ Work on the user's desktop in the exact folder of their agent session. Read link
    npx --yes "github:yysun/peekpal#semver:*"
    ```
 
-4. Check the launcher's `PeekPal watching` line against the requested folder. Report the view, eligible session count and any pause warning. PeekPal shows Claude Code chats and Codex Desktop sessions, not Codex CLI sessions. If the user works in Codex CLI, tell them to open this project in Codex Desktop, since a new CLI turn will not appear. Otherwise, with zero sessions, verify the folder and try a new turn there before claiming live activity. If no agent data is found, check CODEX_HOME and CLAUDE_CONFIG_DIR or ask the user to start a local desktop session. For a startup timeout, inspect only launcher diagnostics and retry after fixing the cause. Never bypass account checks or print chat logs.
+4. The command exits after printing `PeekPal watching`, and the window stays open. Check that line against the requested folder. Report the view, eligible session count and any pause warning. PeekPal shows Claude Code chats and Codex Desktop sessions, not Codex CLI sessions. If the user works in Codex CLI, tell them to open this project in Codex Desktop, since a new CLI turn will not appear. Otherwise, with zero sessions, verify the folder and try a new turn there before claiming live activity. If no agent data is found, check CODEX_HOME and CLAUDE_CONFIG_DIR or ask the user to start a local desktop session. For a startup timeout, inspect only launcher diagnostics and retry after fixing the cause. Never bypass account checks or print chat logs.
 
 ## Ask about Ollama, then Qwen
 
 For setup, once the viewer is running, ask these two questions in order. Ask one, wait for the answer, finish or skip that step, then ask the next. Skip a question the user has already answered. Keep existing settings if the user declines.
 
-**Never download silently.** Check what is installed first, using read-only commands. Before each Ollama, model, Qwen or Python download, name what will be installed, its size and where it goes, then wait for a clear yes. A request to set up PeekPal covers only PeekPal and Godot, and a yes to one download does not cover another. Say when a download starts and report progress and the result.
+**Never download silently.** Check what is installed first, using read-only commands. Before each Ollama, model, Qwen or Python download, name what will be installed, its size and where it goes, then wait for a clear yes. A request to set up PeekPal covers only PeekPal and Godot, and a yes to Ollama does not cover Qwen. Ask once per feature. One yes covers the items listed in that question and nothing else. Say when a download starts and report progress and the result.
 
 Use Settings directly when UI control is available. Otherwise give only the exact remaining click. Don't edit private settings files.
 
 ### 1. Ollama for shorter updates
 
-Check whether Ollama is installed and running, and use `ollama list` against the local service only. Explain that [local summaries](https://github.com/yysun/peekpal/blob/main/docs/guide.md#local-headlines) send recent chat excerpts to a model on this computer and save the resulting story locally. Ask the question that fits.
+Check whether Ollama is installed, then whether its service answers at `http://127.0.0.1:11434/api/version`. Run `ollama list` only if it does, against that local service. Explain that [local summaries](https://github.com/yysun/peekpal/blob/main/docs/guide.md#local-headlines) send recent chat excerpts to a model on this computer and save the resulting story locally. Ask the question that fits.
 
 - **A chat model is installed.** “Want shorter updates, written by your local model `<name>`? Nothing to download.” Embedding models don't count.
 - **Ollama is installed but stopped.** Ask to start it, then check its models.
-- **Ollama or a chat model is missing.** “Want shorter updates? This needs `<Ollama and/or model>`, a `<size>` download.” Look up the current size first. If you can't, say so.
+- **Ollama or a chat model is missing.** “Want shorter updates? This needs `<Ollama and/or model>`, a `<size>` download.” Suggest `gemma4:e4b`, a 6.6 to 9.5 GB download depending on the build Ollama picks. Offer `gemma4:e2b`, 4.6 to 7.5 GB, as the smaller choice, especially with 16 GB of memory or less, and say its summaries may be less accurate. Give the full range unless you can confirm the build for this computer. Look up the size of the Ollama app, about 240 MB on a Mac. After installing Ollama, check for existing models before downloading one.
 
 On yes, install only what was approved, choose the model under **Settings → Headlines → Headline source** and verify a new update. On no, keep **Agent messages** and go on. The `--ollama` flag requests `gemma4:e4b` on fresh launch only.
 
@@ -49,7 +57,7 @@ On yes, install only what was approved, choose the model under **Settings → He
 Ask this only after the Ollama step is finished or declined. Qwen needs Apple silicon. Look for `venv` and `model` in `~/.local/share/peekpal/qwen`. Warn that others nearby may hear replies.
 
 - **Qwen is installed.** “Want PeekPal to read updates aloud with Qwen? It's already installed.”
-- **Qwen is missing.** “Want PeekPal to read updates aloud with Qwen? The model is about 2 GB, plus its Python packages, and uses about 2.5 GB of memory while reading. The built-in system voice needs no download.” Include Python 3.12 in the question if it is missing too.
+- **Qwen is missing.** “Want PeekPal to read updates aloud with Qwen? The model is about 2 GB, plus roughly 170 MB of Python packages, and uses about 2.5 GB of memory while reading. The built-in system voice needs no download.” If Python 3.12 is missing, add it to the question, about 32 MB with Homebrew.
 - **No Apple silicon.** Offer only the [system voice](https://github.com/yysun/peekpal/blob/main/docs/guide.md#spoken-headlines).
 
 On yes, follow the exact pinned [Qwen TTS](https://github.com/yysun/peekpal/blob/main/docs/guide.md#qwen-tts) instructions, or reuse the working installation. After a new installation, restart only the affected viewer when convenient. Turn on **Settings → Voice → Play on this Mac**, set **Engine** to **Qwen** and test a sample. If the user prefers the system voice, set **Engine** to **System**. On no, leave voice settings unchanged.
