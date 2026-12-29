@@ -17,6 +17,7 @@ var retry := 0
 var suspended := false
 const Listening := preload("res://common/iphone/listening.gd")
 var listener: Listening
+var idle_music := preload("res://common/iphone/idle_music.gd").new()
 var audio_output: Callable
 var offline := false # The user disconnected. Until Reconnect or the next launch.
 var sent := false
@@ -498,7 +499,12 @@ func approve() -> void:
 	pairing.text = "Connecting…"
 	socket.send_text("confirmed")
 
+func reset_music() -> void:
+	idle_music = preload("res://common/iphone/idle_music.gd").new()
+	settings.music_scale = 1.0
+
 func go_offline() -> void:
+	reset_music()
 	remote.stop()
 	lost()
 	offline = true
@@ -529,6 +535,7 @@ func forget_mac() -> void:
 	view.city.given = []
 	view.city.reset()
 	settings.own.clear()
+	reset_music()
 	save_sound()
 	set_voice_level()
 	token = ""
@@ -556,6 +563,7 @@ func _notification(what: int) -> void:
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		end_listening()
+		settings.music_scale = idle_music.factor(Time.get_ticks_msec())
 		suspended = false
 		quiet_time = 0.0
 		if is_node_ready(): arrange()
@@ -689,6 +697,7 @@ func _process(dt: float) -> void:
 		alert = ""
 		alerted = now
 	remote.tick(now)
+	settings.music_scale = idle_music.factor(now)
 	var live: bool = state == "watching" or remote.active
 	status_bar.live.visible = live
 	if live: route.text = "Relay" if remote.active else "Wi-Fi"
@@ -828,6 +837,7 @@ func _process(dt: float) -> void:
 			view.hush(flags[3])
 			continue
 		if packet == "reset":
+			idle_music.clear_turns(now)
 			catch_up()
 			clear_activity()
 			continue
@@ -845,6 +855,7 @@ func _process(dt: float) -> void:
 				socket.send_text("mirror1")
 				check_mix_at = now + 2200
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
+			if state == "" or packet != "watching": idle_music.clear_turns(now)
 			state = packet
 			if state != "watching":
 				clear_activity()
@@ -863,6 +874,7 @@ func _process(dt: float) -> void:
 			nudge("message")
 		elif item[1] == "agent.worked": last_worked(item[2].get("app"))
 		else:
+			idle_music.direct(item[1], item[2], now)
 			view.act.receive(item[1],item[2])
 			if item[1] == "turn.started": worked(item[2].app)
 		print("Received ",item[1])

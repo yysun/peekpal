@@ -35,11 +35,18 @@ static void verifyCalls(NSData *music) {
         AVAudioPlayer *player = [p valueForKey:@"music"];
         player.currentTime = 2;
         float gain = player.volume;
+        assert([p command:@"music.gain" value:gain * 0.2f data:nil]);
+        assert(player.playing && player.volume < gain && player.volume > 0);
+        gain = player.volume;
         for (int cycle = 0; cycle < 2; ++cycle) {
             assert([p updateHeadline:cycle ? @"Reconnecting…" : @"Private headline"]);
             assert([p command:@"voice.start" value:24000 data:nil]);
             assert([p command:@"pcm" value:0.4 data:[NSMutableData dataWithLength:48000]]);
+            AVAudioPlayerNode *voice = [p valueForKey:@"voice"];
+            assert([p command:@"music.gain" value:gain data:nil]);
+            assert(voice.playing && voice.volume == 0.4f && player.currentTime >= 1.9);
             interrupt(p);
+            assert([p command:@"music.gain" value:0.4 data:nil] && player.volume == gain);
             double position = player.currentTime;
             assert(!player.playing && ![p valueForKey:@"engine"] && position > 1.9);
             assert([center.nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] intValue] == 0);
@@ -66,6 +73,7 @@ static void verifyCalls(NSData *music) {
             case 5: [p resumeIfAllowed:NO]; break;
         }
         finish(p, YES);
+        assert(![p command:@"music.gain" value:0.4 data:nil]);
         assert(!player.playing && [[p workerState:YES] isEqual:@""]);
         assert(!center.nowPlayingInfo.count && mixes());
     }

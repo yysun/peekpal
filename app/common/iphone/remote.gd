@@ -225,6 +225,7 @@ func apply_snapshot(packet) -> bool:
 	sequence = int(packet.seq)
 	if not active: print("PeekPal remote connected via ", "Sites" if Address.sites(origin) else "Node")
 	active = true
+	phone.idle_music.relay(sample, Time.get_ticks_msec())
 	message = "Relay · Watching Mac"
 	phone.status_bar.live.show()
 	var view = phone.view

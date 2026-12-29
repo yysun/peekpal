@@ -13,6 +13,7 @@ var seq: int
 var fresh_until: int
 var retry := false
 var live := false
+var idle_music := preload("res://common/iphone/idle_music.gd").new()
 var rejoining := false
 var next := 0
 var deadline := 0
@@ -102,6 +103,7 @@ func accept(packet, now: int) -> bool:
 	seq = int(packet.seq)
 	fresh_until = now + 15000
 	live = true
+	idle_music.relay(sample, now)
 	var story = sample.get("story")
 	if not headline.call(story.get("text") if story is Dictionary else ""): return false
 	return not enabled or decoder.accept(sample)

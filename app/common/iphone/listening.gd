@@ -11,6 +11,9 @@ var stopped := false
 var interrupted := false
 var ack_failed := false
 var watching := false
+var idle_music := preload("res://common/iphone/idle_music.gd").new()
+var music := 0.0
+var gain := 0.0
 var effects := 0.0
 var voice := 0.0
 var rate := 0
@@ -81,7 +84,10 @@ func start(phone) -> void:
 				peer.close()
 				peer = null
 				break
-	if audio.call("play", str(phone.settings.gain("music"))) != "ok" or thread.start(run.bind(peer, read)) != OK:
+	idle_music = phone.idle_music
+	music = phone.settings.level("music") / 100.0
+	gain = music * idle_music.factor(Time.get_ticks_msec())
+	if audio.call("play", str(gain)) != "ok" or thread.start(run.bind(peer, read)) != OK:
 		stop()
 
 func relay_sound(kind: String, bytes: PackedByteArray) -> bool:
@@ -103,7 +109,14 @@ func running(now: int) -> bool:
 	# A suspended phone can return long after the previous network deadline.
 	interrupted = state == "paused"
 	stopped = not interrupted and (state != "ok" or (expires != 0 and now >= expires))
-	return not stopped and not interrupted
+	if stopped or interrupted: return false
+	var level := music * idle_music.factor(now)
+	if level != gain:
+		if audio.call("music.gain", str(level)) != "ok":
+			stopped = true
+			return false
+		gain = level
+	return true
 
 # Both transports have closed. Acknowledge only after dropping all partial speech.
 func resume_after_call() -> bool:
@@ -117,6 +130,7 @@ func resume_after_call() -> bool:
 			"paused": OS.delay_msec(100)
 			"ok":
 				interrupted = false
+				gain = -1.0 # Reapply any change that raced the interruption.
 				expires = 0
 				return true
 			_: return false
@@ -181,6 +195,7 @@ func reconnect() -> WebSocketPeer:
 				var line := peer.get_packet().get_string_from_utf8()
 				if not peer.was_string_packet() or line not in ["ready watching","ready waiting","ready mixed","ready unavailable"]: break
 				if peer.send_text("mirror1") != OK: break
+				idle_music.clear_turns(Time.get_ticks_msec())
 				watching = line == "ready watching"
 				return peer
 		OS.delay_msec(40)
@@ -189,6 +204,7 @@ func reconnect() -> WebSocketPeer:
 
 # A false result ends the session. Only transport failures enter recovery.
 func poll_relay(read: Relay) -> bool:
+	read.idle_music = idle_music
 	watching = true
 	while running(Time.get_ticks_msec()):
 		if not read.step(Time.get_ticks_msec()): return read.retry
@@ -250,7 +266,9 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 			origin = ""
 		return true
 	if packet in ["watching","mixed","unavailable","waiting"]: watching = packet == "watching"
-	if packet in ["reset","waiting","mixed","unavailable"] and not headline(""): return false
+	if packet in ["reset","waiting","mixed","unavailable"]:
+		idle_music.clear_turns(now)
+		if not headline(""): return false
 	if packet in ["reset","voice.stop","waiting","mixed","unavailable"] or packet.begins_with("voice.start "):
 		rate = 0
 		pending.clear()
@@ -273,6 +291,7 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 		ack_failed = true
 		return false
 	if item[1] == "progress": return headline(item[2].get("text"))
+	if item[1] is String: idle_music.direct(item[1], item[2], now)
 	var cue := ""
 	if item[1] == "git.changed" and item[2].get("commits", 0) > 0: cue = "commit"
 	if item[1] == "user.followup" or (item[1] == "turn.started" and not item[2].has("total")): cue = "message"

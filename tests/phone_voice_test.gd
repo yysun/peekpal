@@ -807,6 +807,8 @@ func offline_flight() -> void:
 # The device replaces this sink with the native extension. Read its log only after joining.
 class Output extends RefCounted:
 	var calls := []
+	var gains := []
+	var expected_start := 0.4
 	var headlines := []
 	var interrupted := Semaphore.new()
 	var incoming := Semaphore.new()
@@ -832,7 +834,8 @@ class Output extends RefCounted:
 		if kind == "voice.start":
 			assert(value == "24000")
 			lines += 1
-		if kind == "play": assert(is_equal_approx(float(value), 0.4))
+		if kind == "play": assert(is_equal_approx(float(value), expected_start))
+		if kind in ["play","music.gain"]: gains.append(float(value))
 		return "ok"
 
 func tap_listen(at: Vector2) -> void:
@@ -847,7 +850,30 @@ func tap_listen(at: Vector2) -> void:
 		root.push_input(e, true)
 		await process_frame
 
+func check_idle_music() -> void:
+	var fade := preload("res://common/iphone/idle_music.gd").new()
+	fade.clear_turns(0)
+	assert(fade.factor(119999) == 1.0 and fade.factor(120000) == 1.0)
+	assert(fade.factor(122500) == 0.75 and fade.factor(125000) == 0.5)
+	assert(fade.factor(300000) == 0.5 and is_equal_approx(fade.factor(302500), 0.35))
+	var one := {"turn":"1", "app":"codex"}
+	var two := {"turn":"2", "app":"claude"}
+	fade.direct("turn.started", one, 302500)
+	assert(is_equal_approx(fade.factor(302500), 0.35))
+	assert(is_equal_approx(fade.factor(305000), 0.675) and fade.factor(307500) == 1.0)
+	fade.direct("turn.started", two, 308000)
+	fade.direct("turn.finished", one, 309000)
+	assert(fade.factor(700000) == 1.0)
+	fade.direct("turn.finished", two, 700000)
+	fade.direct("question.asked", two, 800000)
+	assert(fade.factor(819999) == 1.0 and is_equal_approx(fade.factor(1005000), 0.2))
+	fade.direct("turn.started", two, 1005000)
+	assert(fade.factor(1010000) == 1.0 and fade.factor(1905000) == 1.0)
+	assert(fade.factor(2030000) == 0.5) # An abandoned turn expired.
+	print("Idle thresholds, overlapping agents, reversal and live-turn expiry passed")
+
 func background() -> void:
+	check_idle_music()
 	phone.cache = reader.store_home.path_join("phone.json")
 	var out := Output.new()
 	phone.audio_output = out.play
@@ -900,6 +926,12 @@ func background() -> void:
 	phone.panel.sliders.music.value = 40
 	await until(func(): return mac.listening and phone.eligible())
 	phone.panel.close()
+	# Advance idle time before handoff, leaving the normal listener clock running.
+	out.expected_start = 0.2
+	phone.idle_music.idle_since = Time.get_ticks_msec() - 125000
+	await until(func(): return is_equal_approx(phone.view.music.volume_linear, 0.2))
+	assert(phone.settings.level("music") == 40 and phone.panel.sliders.music.value == 40)
+	assert(is_equal_approx(phone.settings.gain("effects"), 0.4))
 	mac.headline("First line", [{"name":"Private topic"}], "codex")
 	await until(func(): return not phone.view.live.heads.is_empty() and phone.view.live.heads[-1].name == "First line")
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
@@ -914,6 +946,7 @@ func background() -> void:
 		expected.append_array(heard)
 		await create_timer(0.8).timeout
 		mac.forward("turn.finished", {"turn":app, "app":app, "outcome":"completed"})
+	await create_timer(5.1).timeout
 	mac.forward("git.changed", {"commits":1})
 	mac.send_event("user.words", {"text":"Not a headline"})
 	mac.headline("", [])
@@ -929,6 +962,12 @@ func background() -> void:
 	assert(not phone.listener and button.button_pressed)
 	assert(out.calls.count("play") == 1 and out.calls.count("message") == 2 and out.calls.count("commit") == 1)
 	assert(out.calls.find("headline") < out.calls.find("play"))
+	assert(is_equal_approx(out.gains[0], 0.2) and is_equal_approx(out.gains[-1], 0.4))
+	assert(out.gains.size() > 10 and is_equal_approx(phone.settings.gain("music"), 0.4))
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).music == 40)
+	assert(out.gains.all(func(x): return x >= 0.1999 and x <= 0.4001))
+	out.gains.clear()
+	out.expected_start = 0.4
 	assert(out.headlines == ["First line", "News from codex.", "News from claude.", "", "测试 完成 ✅", "test", ""])
 	assert(out.lines == 2 and out.pcm == expected and out.calls[-1] == "end")
 	assert(out.calls[-2] == "voice.stop" and not phone.voice.opened)
@@ -968,8 +1007,11 @@ func background() -> void:
 	await until(func(): return mac.listening)
 	mac.socket.send_text("voice.start 24000")
 	mac.socket.send(PackedByteArray([1,2]))
+	mac.forward("turn.started", {"turn":"gap", "app":"claude"})
+	await until(func(): return mac.pending.is_empty())
 	await create_timer(0.15).timeout
 	mac.drop()
+	mac.forward("turn.finished", {"turn":"gap", "app":"claude","outcome":"completed"})
 	await until(func(): return out.reconnecting.try_wait())
 	await until(func(): return mac.mirror and mac.listening)
 	say("Fresh after reconnect.")
@@ -978,6 +1020,7 @@ func background() -> void:
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(out.calls.count("play") == 1 and out.calls.count("end") == 1)
 	assert(out.headlines.has("Reconnecting…") and out.headlines[-1] == "Fresh after reconnect.")
+	assert(phone.idle_music.turns.is_empty() and phone.idle_music.idle_since != -1)
 	assert(out.pcm == heard)
 	await until(func(): return mac.listening and phone.state == "watching")
 	mac.headline("", [])
@@ -1032,12 +1075,24 @@ func background() -> void:
 	assert(not held.thread.is_started() and out.calls[-1] == "end")
 	var long_call := preload("res://common/iphone/listening.gd").new()
 	long_call.audio = out.play
+	long_call.music = 0.4
 	assert(long_call.gap(1000))
 	out.incoming.post()
 	assert(not long_call.running(601000) and long_call.interrupted and not long_call.stopped)
 	out.allowed.post()
 	assert(long_call.resume_after_call() and long_call.running(601000))
 	assert(long_call.gap(601000) and long_call.expires == 901000)
+	var locked := preload("res://common/iphone/listening.gd").new()
+	locked.music = 0.4
+	locked.audio = out.play
+	locked.idle_music.clear_turns(0)
+	out.gains.clear()
+	for ms in [0, 120000, 122500, 125000, 300000, 302500, 305000, 400000]:
+		assert(locked.running(ms))
+	assert(out.gains.size() == 5)
+	var expected_gains := [0.4, 0.3, 0.2, 0.14, 0.08]
+	for i in out.gains.size(): assert(is_equal_approx(out.gains[i], expected_gains[i]))
+	assert(locked.expires == 0 and not locked.stopped)
 	var timed := preload("res://common/iphone/listening.gd").new()
 	timed.audio = out.play
 	timed.origin = "https://relay.example.org"

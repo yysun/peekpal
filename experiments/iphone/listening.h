@@ -240,6 +240,11 @@
         // Commands racing deactivation belong to the abandoned feed.
         if (_interrupted || _rejoin || (_published && !_music.playing)) return YES;
         if (!_music.playing) return NO;
+        if ([key isEqual:@"music.gain"]) {
+            if (!(value > 0 && value <= 1)) return NO;
+            _music.volume = value;
+            return YES;
+        }
         if ([key isEqual:@"voice.stop"]) {
             [self stopVoice];
             return YES;

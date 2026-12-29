@@ -137,6 +137,7 @@ func run() -> void:
 	var agents := {}
 	for row in phone.remote.roster: agents[row[1]] = true
 	assert(agents.has("codex") and agents.has("claude"))
+	assert(phone.idle_music.idle_since == -1)
 	await wait_for(func(): return phone.remote.headline.get("text") == "Remote flight")
 	await wait_for(func(): return phone.route.text == "Relay")
 	assert(phone.route.is_visible_in_tree() and not phone.gear.visible)
@@ -481,6 +482,23 @@ func check_recovery() -> void:
 	packet.seq = 101.0
 	packet.snapshot.story.text = "fresh"
 	assert(resume.accept(packet, 500) and resume.live and output.headlines == ["fresh"])
+	# A live Relay snapshot can show a question with zero active tasks.
+	packet.snapshot.flight.crew = [[1.0, "codex", true]]
+	var start := 1000
+	for app in ["codex", "claude"]:
+		packet.seq += 1.0
+		packet.snapshot[app] = {"active":0.0}
+		assert(resume.accept(packet, start))
+		assert(is_equal_approx(resume.idle_music.factor(start + 305000), 0.2))
+		packet.snapshot[app].active = 1.0
+		assert(resume.accept(packet, start + 305000)) # Duplicate cannot wake music.
+		assert(is_equal_approx(resume.idle_music.factor(start + 310000), 0.2))
+		packet.seq += 1.0
+		assert(resume.accept(packet, start + 310000))
+		assert(is_equal_approx(resume.idle_music.factor(start + 312500), 0.6))
+		assert(resume.idle_music.factor(start + 315000) == 1.0)
+		packet.snapshot[app].active = 0.0
+		start += 320000
 	for code in [301, 302, 401, 403, 404]:
 		assert(not read.failure(code) and not read.retry)
 	for code in [408, 429, 503]:
