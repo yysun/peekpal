@@ -2,21 +2,21 @@
 
 ## Summary
 
-Moving any live viewer slider to a positive level turns on that channel. The icon still mutes without losing the chosen volume. The browser keeps a saved mute on reload.
+The live web viewer now shows Off at 0% and On at positive levels. Turning a channel off hides its remembered level until the icon restores it. Existing muted choices stay silent.
 
 ## Verification
 
-VR risk: non-low — private speech opt-in and saved playback preferences
-VR review round: 1; reviewer: reused
+VR risk: non-low — saved Voice consent and playback recovery
+VR review round: 2; reviewer: reused
 
-1. **Slider activation complete.** Fresh-browser keyboard and pointer checks enabled Voice at 99% and Music and Effects separately at 3%. Audio tests confirmed active adjustments preserve playback.
-2. **Mute and recovery complete.** New viewers started silent. Voice remained muted at 99% after reload. Zero preserved the switch and canceled speech requests. Raising the level restored fresh listening. Blocked storage, autoplay and pause tests passed.
-3. **Deployment complete.** Owner-private Site 31 served the matching viewer, updated help, manifest and icons. Only the viewer bundle changed. The refreshed tab showed LIVE with all switches off. Native playback and the public demo were unchanged.
+1. **Controls complete.** Browser checks confirmed each slider enables only its channel. All three showed Off at 0% after pointer drags. Voice showed On at 100%. Active adjustments preserved playback.
+2. **Preferences complete.** Legacy conflicting states restored silently. Icon mute survived reload and restored the remembered level. Tests covered accessible values, Voice cancellation, fresh speech, failed starts, blocked storage and autoplay.
+3. **Local delivery complete.** Commit `197d5fd` includes the corrected viewer, rebuilt bundle, tests and guides. Native apps, relay protocol and public demo behavior remain unchanged. Site 31 still serves the previous display. Automatic approval review declined publication under the narrowed local-only instruction.
 
-All plan tasks and CR complete. Selected tests passed 104/104 and focused tests 21/21, with no skips. Private speech was not used for browser verification.
+All plan tasks and CR complete. Selected tests passed 106/106 and focused tests 23/23, with no skips.
 
 VR passed: all acceptance criteria complete
 
 ## Notes
 
-Implementation 5b0f0b8. The focused tests are included in the selected run. The local fixture carried no workspace data. The production check preserved the owner's choices.
+Site 31 received the original change from 5b0f0b8. The owner then reported the switch discrepancy. The correction was verified with the local live viewer and isolated audio fixtures. No private speech was used. Publication of the correction requires explicit approval.
