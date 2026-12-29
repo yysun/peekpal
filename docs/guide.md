@@ -77,7 +77,7 @@ Narration, session counts, replay and usage span worktrees too.
 
 ## Local headlines
 
-By default, PeekPal shows progress and final answers directly from local Codex and Claude Code sessions. With a model selected, PeekPal asks it to say in each headline what the agent did in its latest update, as in “I ran the tests and they all pass”, including any unresolved problem it mentions. The previous headline and topics help the model match ongoing work. Up to four labels show recent topics, including work that may already be finished. The first headline can appear before any topics exist. In Plane, sending a message leaves the current headline and topics visible until the next update.
+By default, PeekPal shows progress and final answers directly from local Codex and Claude Code sessions. With a model selected, PeekPal asks for one conversational sentence about the latest action or result, such as “All twelve tests passed!” Routine updates should sound calm, and any uncertainty or unresolved problem should stay in the headline. The previous headline and topics help the model match ongoing work. Up to four labels show recent topics, including work that may already be finished. The first headline can appear before any topics exist. In Plane, sending a message leaves the current headline and topics visible until the next update.
 
 Open **Settings → Headlines**. **Agent messages** shows original updates and makes no model requests. To shorten them, choose a chat model under **Headline source**. The menu beside the view picker controls the same choice. Choose **Agent messages** in either menu to stop.
 
