@@ -793,13 +793,13 @@ func offline_flight() -> void:
 	file.close()
 	phone.restore_flight()
 	assert(is_equal_approx(phone.settings.gain("effects"), 0.4) and phone.view.city.given[0] == "Montreal")
-	assert(phone.panel.listen.button_pressed) # Old levels file has no background key.
-	phone.panel.listen.button_pressed = false
+	assert(phone.listen.button_pressed) # Old levels file has no background key.
+	phone.listen.button_pressed = false
 	phone.forget_mac()
 	assert(JSON.parse_string(FileAccess.get_file_as_string(path + ".sound")) == {"background":false})
-	phone.panel.set_background(true)
+	phone.listen.set_pressed_no_signal(true)
 	phone.restore_sound()
-	assert(not phone.panel.listen.button_pressed)
+	assert(not phone.listen.button_pressed)
 	assert(phone.token == "" and phone.view.city.given.is_empty() and not FileAccess.file_exists(path + ".flight"))
 	assert(phone.settings.gain("music") > 0)
 	print("Offline flight passed")
@@ -840,12 +840,15 @@ func background() -> void:
 	phone.cache = reader.store_home.path_join("phone.json")
 	var out := Output.new()
 	phone.audio_output = out.play
-	var button: Button = phone.panel.listen
-	phone.open_settings()
+	var button: Button = phone.listen
+	assert(not button.visible and not phone.panel.visible)
+	phone.tap_sky(false)
 	await process_frame
+	await process_frame
+	assert(button.is_visible_in_tree() and button.get_parent() == phone.row)
 	assert(not phone.eligible() and button.button_pressed and not button.disabled)
 	button.button_pressed = false
-	phone.panel.set_background(true)
+	phone.listen.set_pressed_no_signal(true)
 	phone.restore_sound()
 	assert(not button.button_pressed)
 	button.button_pressed = true
@@ -854,23 +857,29 @@ func background() -> void:
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	await connect_phone()
 	await until(func(): return mac.listening and phone.eligible())
-	assert(button.is_visible_in_tree())
+	phone.show_buttons()
+	await process_frame
+	assert(button.is_visible_in_tree() and not phone.panel.visible)
 	await process_frame
 	await process_frame
 	await tap_listen(button.get_global_rect().get_center())
 	assert(not button.button_pressed and not phone.listener)
 	var path: String = phone.cache + ".sound"
 	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).background == false)
-	phone.panel.set_background(true)
+	phone.listen.set_pressed_no_signal(true)
 	phone.restore_sound()
-	assert(not button.button_pressed and button.text.ends_with("Off"))
+	assert(not button.button_pressed and button.tooltip_text == "Background playback")
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	await until(func(): return not mac.paired)
 	assert(out.calls.is_empty())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	await until(func(): return mac.listening)
+	phone.show_buttons()
+	await process_frame
+	await process_frame
 	await tap_listen(button.get_global_rect().get_center())
-	assert(button.button_pressed and not phone.listener)
+	assert(button.button_pressed and not phone.listener and not phone.panel.visible)
+	phone.open_settings()
 	phone.panel.sliders.music.value = 0
 	assert(not phone.eligible())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)

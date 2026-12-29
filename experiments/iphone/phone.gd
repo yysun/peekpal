@@ -26,6 +26,7 @@ var panel := preload("res://plane/phone_settings.gd").new()
 var forget: Button = panel.forget
 var reconnect: Button = panel.reconnect
 var pair := Button.new() # Until a Mac is paired.
+var listen := Button.new() # Saved background playback preference, even when offline.
 var gear := Button.new()
 var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
@@ -154,7 +155,7 @@ func _ready() -> void:
 	row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	for button in [gauges,show_button,go_home,pair,gear]:
+	for button in [gauges,show_button,go_home,pair,listen,gear]:
 		row.add_child(button)
 		button.custom_minimum_size = Vector2(122,122)
 		button.hide()
@@ -164,6 +165,13 @@ func _ready() -> void:
 	go_home.draw.connect(draw_home)
 	pair.tooltip_text = "Connect"
 	pair.draw.connect(draw_links)
+	listen.toggle_mode = true
+	listen.set_pressed_no_signal(true)
+	listen.tooltip_text = "Background playback"
+	listen.draw.connect(draw_listen)
+	listen.toggled.connect(func(_on):
+		show_buttons()
+		save_sound())
 	gear.draw.connect(draw_gear)
 	gear.pressed.connect(open_settings)
 	pair.pressed.connect(retry_now)
@@ -179,7 +187,6 @@ func _ready() -> void:
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
-	panel.listen.toggled.connect(func(_on): save_sound())
 	panel.settings = settings
 	set_voice_level()
 	panel.changed.connect(set_voice_level)
@@ -295,14 +302,17 @@ func restore_sound() -> void:
 	var saved = JSON.parse_string(file.get_as_text())
 	if saved is Dictionary:
 		for part in settings.LEVELS: if saved.has(part): settings.keep(part, saved[part])
-		panel.set_background(saved.get("background", true) == true)
+		listen.set_pressed_no_signal(saved.get("background", true) == true)
 	set_voice_level()
 
 func save_sound() -> void:
 	if cache == "": return
 	var saved: Dictionary = settings.own.duplicate()
-	if not panel.listen.button_pressed: saved.background = false
-	if not write_sound(saved): panel.note = "Sound settings not saved. Check storage."
+	if not listen.button_pressed: saved.background = false
+	if not write_sound(saved):
+		# A failed quick toggle must still show the storage warning.
+		if listen.visible and not suspended: open_settings()
+		panel.note = "Sound settings not saved. Check storage."
 
 # Replace the complete file so an interrupted volume change cannot lose an opt-out.
 func write_sound(saved: Dictionary) -> bool:
@@ -401,6 +411,20 @@ func draw_wings() -> void:
 		tilt.draw_polyline(wings, ink, width, true)
 		tilt.draw_line(Vector2.ZERO, Vector2(0,-17), ink, width, true)
 		tilt.draw_circle(Vector2.ZERO, width + 1.0, ink, true, -1, true)
+
+# The lock and sound waves refer to listening with the screen locked.
+# Label the saved choice explicitly, including when music or the link is off.
+func draw_listen() -> void:
+	var on := listen.button_pressed
+	var ink := StatusBar.MINT if on else Color.WHITE
+	var c := listen.size / 2.0 + Vector2(-11, -11)
+	listen.draw_rect(Rect2(c - Vector2(18, 14), Vector2(36, 28)), ink, false, 5.0, true)
+	listen.draw_arc(c + Vector2(0, -19), 12, PI, TAU, 24, ink, 5.0, true)
+	for side in [-12, 12]:
+		listen.draw_line(c + Vector2(side, -19), c + Vector2(side, -14), ink, 5.0, true)
+	for radius in [16, 27]:
+		listen.draw_arc(c + Vector2(17, 0), radius, -0.72, 0.72, 18, ink, 5.0, true)
+	listen.draw_string(listen.get_theme_font("font"), Vector2(0, c.y + 52), "On" if on else "Off", HORIZONTAL_ALIGNMENT_CENTER, listen.size.x, 32, ink)
 
 # Drawn, as not every system font has a gear.
 func draw_gear() -> void:
@@ -518,7 +542,7 @@ func _notification(what: int) -> void:
 		flight_controls.cancel()
 		if is_node_ready():
 			save_sound()
-			if panel.listen.button_pressed and eligible():
+			if listen.button_pressed and eligible():
 				var session := Listening.new()
 				var current := ""
 				if (remote.active or state == "watching") and not view.live.heads.is_empty():
@@ -655,7 +679,6 @@ func show_status(live: bool) -> void:
 
 func _process(dt: float) -> void:
 	if suspended: return
-	if panel.visible: panel.listen.visible = audio_output.is_valid()
 	flight_controls.step(self, dt)
 	if flight_controls.felt: vibrate("flight")
 	view.clouds.enabled = not suspended and not panel.visible and candidate == ""
@@ -683,6 +706,7 @@ func _process(dt: float) -> void:
 	go_home.disabled = view.city.given.is_empty() and not view.homing
 	gauges.visible = candidate == "" and now < peek
 	show_button.visible = gauges.visible
+	listen.visible = gauges.visible and audio_output.is_valid()
 	if gauges.visible:
 		gauges.queue_redraw()
 		show_button.tooltip_text = "Stop airshow" if view.airshow else "Start airshow"

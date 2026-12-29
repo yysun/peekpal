@@ -77,6 +77,8 @@ Dragging to steer hides the buttons. Tilting leaves them available.
 
 Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**, also offline once you tap the sky. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
 
+**Background playback.** Tap the sky, then tap the **lock with sound waves** just left of the gear. **On** or **Off** shows your saved choice. The button hides with the flight controls after five seconds. [Listening while locked](#listen-with-the-screen-locked-device-trial) can show private headlines.
+
 ## Phone settings
 
 Tap the sky, then tap the gear at the bottom right. While live, the gear hides with the other controls after five seconds. It stays visible offline. The label beside **LIVE** shows **Wi-Fi** for a direct connection to your Mac or **Relay** for remote viewing, even when the phone itself is on Wi-Fi.
@@ -84,7 +86,6 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 | Section | What you can do |
 |---|---|
 | Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
-| Background playback | On by default, including after upgrading. Tap to switch it off for future locks and app switches. Your choice survives restarts. |
 | Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
 
 The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the three volume defaults and keeps your background playback choice.
@@ -179,7 +180,7 @@ The phone shows the country under its own lead plane, for example **Over Japan �
 
 White dots mark the cities named on screen. Large cities have a ring around the dot and a bolder name. They fade in and out and stay clear of country names and planes. An amber ring and house mark home.
 
-Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle for 30 seconds, then fly on by themselves. Tilting the phone does not disturb the trip. You can tap a plane for a stunt or start an airshow on the way. They begin after the Victory Roll. To cancel, tap the screen and then the plane button, or drag left or right. Tilt then starts from the angle you are holding. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+Once the phone knows your city, tap the screen online or offline and then the house beside the airshow button. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle for 30 seconds, then fly on by themselves. Tilting the phone does not disturb the trip. You can tap a plane for a stunt or start an airshow on the way. They begin after the Victory Roll. To cancel, tap the screen and then the plane button, or drag left or right. Tilt then starts from the angle you are holding. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 
@@ -229,7 +230,7 @@ sequenceDiagram
 
 ### Listen with the screen locked (device trial)
 
-**Background playback is on by default**, including after an upgrade. Tap the sky → gear → **Background playback** to turn it off. The choice stays on this phone. Background audio can pause another app. Anyone nearby may hear private headlines even in Silent Mode.
+**Background playback is on by default**, including after an upgrade. Tap the sky, then tap the **lock with sound waves** beside the gear to switch between **On** and **Off**. The choice stays on this phone. Background audio can pause another app. Anyone nearby may hear private headlines even in Silent Mode.
 
 1. Check for **LIVE · Wi-Fi** or **LIVE · Relay** and keep **Music** above zero. Switch apps or lock the screen. No setup is needed for each session.
 2. PeekPal loops *Open Sky* and plays new spoken headlines if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off. There is no voice-only mode.
