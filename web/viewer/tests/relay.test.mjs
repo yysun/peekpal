@@ -1,3 +1,4 @@
+// Verify the shared Worker protocol and viewer against isolated flight storage.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -921,4 +922,26 @@ test('new words reach new pages, and pages opened earlier get the old ones', asy
   s.flight.crew = [[3, 'codex', true]]
   s.codex.questions = 1
   assert.deepEqual(statusText(update(data)), ['Codex is waiting for you', 'Question waiting'])
+})
+
+test('muted reads wake one flight, internal reads and expired viewers do not', async t => {
+  const db = database(t)
+  const data = message()
+  const publish = async (at, snapshot = data.snapshot) => {
+    const response = await flight(write({ ...data, seq: at, snapshot }), db, at)
+    assert.equal(response.status, 200)
+    assert.equal(await response.json(), null)
+    return Number(response.headers.get('X-PeekPal-Watch'))
+  }
+  assert.equal(await publish(1), 0)
+  await flight(new Request(url), db, 2, false)
+  assert.equal(await publish(3), 0)
+  const read = await flight(new Request(url + '?events=4'), db, 4)
+  assert.deepEqual((await read.json()).snapshot, data.snapshot)
+  assert.equal(await publish(5), 11999)
+  assert.deepEqual((await (await flight(new Request(url), db, 6)).json()).snapshot, data.snapshot)
+  assert.equal(await publish(12005), 0)
+  await flight(new Request(url), db, 12006)
+  assert.equal(await publish(12007, null), 0)
+  assert.equal(await (await flight(new Request(url), db, 12008)).json(), null)
 })

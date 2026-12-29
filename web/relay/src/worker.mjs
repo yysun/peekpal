@@ -17,7 +17,7 @@ const reply = (status, data = null) => Response.json(data, { status, headers })
 
 // The private Sites gateway authenticates viewers and consumes service credentials.
 // Never accept writes from a browser, even from the signed-in viewer.
-export async function flight(request, db, now = Date.now()) {
+export async function flight(request, db, now = Date.now(), viewer = true) {
   if (request.method === 'GET') {
     const row = await db
       .prepare('SELECT * FROM flight WHERE id=1 AND received>?')
@@ -27,6 +27,15 @@ export async function flight(request, db, now = Date.now()) {
     let snapshot = JSON.parse(row.snapshot)
     // A snapshot from the previous deployment can survive for one heartbeat.
     delete snapshot.voice?.volume
+    // Only real reads renew interest. Never expose server metadata to strict clients.
+    if (viewer && !(snapshot.watchUntil >= now + 6000)) {
+      await db.prepare(
+        `UPDATE flight SET snapshot=json_set(snapshot,'$.watchUntil',?)
+         WHERE id=1 AND run=? AND snapshot!='null' AND received>?
+         AND coalesce(json_extract(snapshot,'$.watchUntil'),0)<?`,
+      ).bind(now + 12000, row.run, now - lifetime, now + 6000).run()
+    }
+    delete snapshot.watchUntil
     const until = snapshot.listenUntil ?? 0
     delete snapshot.listenUntil
     // Older tabs validate exact field names. Keep their feed working until reload.
@@ -98,19 +107,22 @@ export async function flight(request, db, now = Date.now()) {
     ON CONFLICT(id) DO UPDATE SET run=excluded.run,seq=excluded.seq,
     received=excluded.received,snapshot=CASE
       WHEN excluded.snapshot='null' THEN 'null'
-      WHEN flight.run=excluded.run AND json_extract(flight.snapshot,'$.listenUntil')>excluded.received
-      THEN json_set(excluded.snapshot,'$.listenUntil',json_extract(flight.snapshot,'$.listenUntil'))
+      WHEN flight.run=excluded.run THEN json_patch(excluded.snapshot,json_object(
+        'watchUntil',json_extract(flight.snapshot,'$.watchUntil'),
+        'listenUntil',CASE WHEN json_extract(flight.snapshot,'$.listenUntil')>excluded.received
+          THEN json_extract(flight.snapshot,'$.listenUntil') END))
       ELSE excluded.snapshot END
     WHERE flight.received<=?
        OR (flight.run=excluded.run AND (flight.seq<excluded.seq OR
           (flight.seq=excluded.seq AND excluded.snapshot='null' AND flight.snapshot!='null')))
        OR (flight.run!=excluded.run AND flight.snapshot='null' AND excluded.snapshot!='null')
-    RETURNING json_extract(snapshot,'$.listenUntil') AS until_ms`,
+    RETURNING json_extract(snapshot,'$.listenUntil') AS until_ms, json_extract(snapshot,'$.watchUntil') AS watch_ms`,
     )
     .bind(run, seq, now, run, now, raw, raw, now - lifetime)
     .first()
   if (!result) return reply(409)
   const response = reply(200, result.until_ms ? result.until_ms - now : null)
+  response.headers.set('X-PeekPal-Watch', String(Math.max(0, (result.watch_ms ?? 0) - now)))
   response.headers.set('X-PeekPal-Activity', '1')
   response.headers.set('X-PeekPal-Status', '2')
   return response

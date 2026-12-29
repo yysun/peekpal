@@ -122,6 +122,11 @@ Tap a plane for a random stunt, never the barrel roll or loop that mark a comman
 
 ### Privacy and authorization
 
+Update both the Mac and relay to pause uploads of workspace activity when nobody watches remotely. The Mac sends an empty heartbeat every five seconds while idle. A remote viewer can wait one heartbeat plus network and polling time for the current activity. Muted viewers still receive events. Voice requires a separate request. Direct Wi-Fi viewing alone leaves relay publishing idle.
+
+A relay read keeps updates active for up to 12 seconds. Node also checks connected browser sockets on each publish. Older relays without the demand signal and older Macs continue publishing continuously.
+
+
 Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
 
 - **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser or iPhone can also receive short clips of spoken replies. Treat the relay and its backups as private.
