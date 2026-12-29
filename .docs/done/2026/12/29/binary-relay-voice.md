@@ -4,7 +4,11 @@
 
 The private Site and Node relay now deliver speech on the activity WebSocket to each listener with Voice enabled. The iPhone and live viewer play the incoming PCM directly. The Mac publisher and short relay window are unchanged.
 
-## Verification
+## iPhone listening check after installation
+
+The owner confirmed hearing speech on the updated iPhone running build 1.0.3. They did not specify whether the phone used Relay or direct Wi-Fi, or whether the screen was locked. Recovery after a real call remains unverified on this build.
+
+## Verification at rollout
 
 VR risk: non-low — binary framing, private speech authorization, playback limits and coordinated rollout
 VR review round: 1; reviewer: reused
