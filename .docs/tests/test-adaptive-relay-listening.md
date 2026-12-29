@@ -1,5 +1,7 @@
 # Adaptive Relay listening checks
 
+HTTPS speech pickup is superseded by binary-relay-voice. The event-only Mac publishing and quiet-state rules still apply.
+
 1. With isolated Node and Sites storage, run an updated Mac without a viewer. Verify filtered changes from both sources, including tool events, then no posts across a former heartbeat. Confirm Stop, clearing, publisher replacement and grants.
 2. Advance beyond the old freshness limit. Read as a muted viewer and a voice listener. Check for Waiting without stale content or false disconnection. Verify voice renewal for open listening sockets, expiry after Stop, first new line following long silence with Mac sound on and off, no viewer, cancellation, and fresh follow-up. Check browser and native transitions at the same sequence.
 3. Verify the socket scenarios below and preserve existing direct/Wi-Fi, reconnect, call, mute, idle and Stop checks.

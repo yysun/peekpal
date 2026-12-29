@@ -1,5 +1,7 @@
 # Adaptive Relay listening
 
+HTTPS speech pickup is superseded by binary-relay-voice. The event-only Mac publishing and quiet-state rules still apply.
+
 The owner wants quiet iPhone listening with fewer requests and no periodic Mac heartbeat. They approved sending changes to their private relay with no viewers, keeping all events and showing Waiting for updates when the Mac is silent.
 
 - [x] With updated Mac and relay, publish the initial state and all existing filtered changes, including tool activity, even without viewers. No periodic Mac post when unchanged. Do not identify viewers. Preserve Stop, pairing and access guards.

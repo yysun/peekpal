@@ -1,5 +1,7 @@
 # Adaptive Relay listening
 
+HTTPS speech pickup is superseded by binary-relay-voice. The event-only Mac publishing and quiet-state rules still apply.
+
 The final decision uses WebSocket notices on both servers and HTTPS for announced audio. The timed HTTPS experiment and mixed-version requirements below are superseded by the owner’s socket decision and Node extension.
 
 Original baseline b50aeca6c0b3a7bb7cfdd4cc95bdc3d80ad5108a. Non-low risk due to authenticated polling, battery use, audio continuity and deployment. Reversible client and Worker, no migration or new retained audio. One phone request can wait while the Site reads the existing latest snapshot at 320 ms intervals. Server reads continue. Initial Mac unchanged constraint superseded by the user’s request for event-only publishing. Roll back each side independently with the prior Worker or signed build.

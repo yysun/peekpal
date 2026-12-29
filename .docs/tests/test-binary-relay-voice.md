@@ -1,0 +1,6 @@
+# Binary relay voice checks
+
+1. Subscribe a browser and phone to the same isolated relay with Voice on and include a muted socket. Send a short line and rolling speech. Check equal raw bytes, independent cursors, no PCM on muted sockets, no replay of previously sent chunks and continued delivery after one listener leaves. Test Node and Worker. Exercise grant revocation, denial and quiet expiry.
+2. Run the actual Godot listener over TLS in foreground and background using both activity sources. Verify zero HTTP audio pickups, a quiet interval, a short line, then nine half-second chunks across planned renewal, without omission or duplication. Retain direct Wi-Fi, failed upgrades, Stop, calls, network recovery and muted checks.
+3. Run web playback and socket fixtures. Verify speech follows matching events, no fetch for audio, mute ignores late frames, malformed frames fail closed and gaps skip the rest of the line. Retain slider and audio recovery checks.
+4. Compare the signed app, project and Site to existing identities. Verify live viewer script, install assets and authenticated socket after private deployment and check Xcode install metadata. Avoid private content in evidence. Physical device listening is a separate check.
