@@ -57,6 +57,8 @@ Activity changes stay within the same row. Each activity counts down only while 
 
 In every live view, you hear **Idle** with no active turns, **Working** with one, and **Airshow** with two or more. A turn stops counting when it ends or goes quiet for 15 minutes. Multiple tools in one turn still count as one turn. The music keeps rotating across sets, and the planes keep flying normally.
 
+On Mac, music fades to 50% of your chosen level after two minutes with no active tasks and to 5% of that same level after five minutes. New work brings it back over five seconds, even during a fade. Each downward fade also takes five seconds. With **Main** at 40% and **Music** at 100%, you hear 20% after the first fade and 2% after the second. Your sliders, voice and effects stay unchanged. Quiet tasks still count. Changing views or skipping a track keeps the same timer. A manual airshow uses your usual music level until it ends.
+
 In Plane, flying home also plays Working when no turn is active. **Q** takes priority over the turn count and pauses automatic rotation. You can still skip to another genre’s Airshow track during the show. When you stop the show or it ends, rotation resumes using the current turn count. Clicking a plane or pressing **Space** keeps the current score.
 
 Click a plane or press **Space** for a cartoon slide whistle when the stunt starts. A formation gets one whistle. Automatic stunts and the **Q** airshow use engine and wind effects without a whistle.

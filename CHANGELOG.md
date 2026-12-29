@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Music in all four Mac views and the private live web viewer now fades to 50% after two idle minutes and 5% after five. Each fade takes five seconds, including the return to normal when work resumes. Manual airshows use normal volume.
 - On iPhone, music fades to half your chosen level after two idle minutes and 5% after five. It fades back as work resumes, including while locked. Voice and effects stay at their own levels.
 - The separately built iPhone companion pauses background playback for incoming calls. When iOS recommends resuming, the same track continues and live voice reconnects without replaying missed speech. Stop or headphone removal ends the session.
 

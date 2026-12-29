@@ -44,6 +44,8 @@ In Plane, a solid trail in the plane’s color means work is underway. Dashes me
 
 Press **Q** for an airshow or **H** to fly home. Click the genre or track beside **LIVE** to skip to the next of seven shuffled music sets.
 
+On Mac and in the private live web viewer, music fades to half its usual volume after two minutes without active tasks and to 5% after five minutes. When Codex or Claude Code starts work, the music returns to its usual volume. Each fade takes five seconds. Manual airshows play at normal volume.
+
 ## Voice and summaries
 
 Turn on **Settings → Voice → Play on this Mac** to hear updates in English or Mandarin.
