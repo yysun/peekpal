@@ -38,10 +38,10 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   assert.equal(launch(['--has=' + both], other), 'started other:1b')
   assert.equal(launch(['--has=' + both]), 'started other:1b')
   // Both menus use the same project selection. Remote models never become choices.
-  assert.equal(launch(['--settings=on', '--has=' + both, '--pick=Agent messages']), 'started other:1b · picked none menu No Ollama')
+  assert.equal(launch(['--settings=on', '--has=' + both, '--pick=Agent messages']), 'started other:1b · picked none menu Agent messages')
   assert.equal(launch(['--has=' + both], other), 'started none')
-  assert.equal(launch(['--settings=on', '--has=' + both, '--remote=on', '--pick=Ollama · gemma4:e4b']), 'started none · picked none menu No Ollama')
-  assert.equal(launch(['--settings=on', '--has=' + both, '--pick=Ollama · gemma4:e4b']), 'started none · picked gemma4:e4b menu gemma4:e4b')
+  assert.equal(launch(['--settings=on', '--has=' + both, '--remote=on', '--pick=gemma4:e4b']), 'started none · picked none menu Agent messages')
+  assert.equal(launch(['--settings=on', '--has=' + both, '--pick=gemma4:e4b']), 'started none · picked gemma4:e4b menu gemma4:e4b')
   assert.equal(launch(['--has=']), 'started gemma4:e4b')
   // Turning it off is a choice too, before any model check.
   assert.equal(launch(['--has=' + both, '--early=off']), 'started none')

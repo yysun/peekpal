@@ -15,7 +15,7 @@ var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
 var ui := CanvasLayer.new()
 var picker := OptionButton.new()
-var narrator := preload("res://common/ollama.gd").new()
+var narrator := preload("res://common/story_server.gd").new()
 var models := preload("res://common/model_picker.gd").new()
 var iphone
 var sites
@@ -158,11 +158,18 @@ func _ready() -> void:
 	var choice := Choice.new("model", client.project, client.store_home, client.uid)
 	choice.path = SavedFile.path("model", client.store_home)
 	# A saved selection is enough to read the story. Validate it before sending anything.
-	var selected_model: String = automatic_model if automatic_model != null else narrator.DEFAULT if arg("ollama") == "on" else choice.recall()
-	narrator.resume_model(selected_model)
+	if automatic_model != null:
+		narrator.resume_model(automatic_model)
+	elif arg("ollama") == "on":
+		narrator.resume_model(narrator.DEFAULT)
+	else:
+		var saved := choice.selection()
+		var url = saved.get("base_url",narrator.OLLAMA)
+		if url is String and narrator.configure(url,""): narrator.resume_model(saved.get("model",""))
 	for menu in [models, screen.headline_source]:
 		menu.picked.connect(func(name):
-			if not choice.remember(name): push_warning("Could not save the headline source.")
+			var url := "" if narrator.base_url == narrator.OLLAMA else narrator.base_url
+			if not choice.remember(name,url): screen.say("Could not save the headline source.")
 			if screen.cover.visible: screen.sync())
 		menu.refresh()
 	if iphone != null and sites == null:
@@ -464,6 +471,7 @@ func follow_turn() -> void:
 	next.destination = item
 	next.automatic_view = selected
 	next.automatic_model = narrator.model
+	next.narrator.configure(narrator.base_url,narrator.api_key)
 	next.client.tracker = client.tracker
 	next.client.window_owner = client.window_owner
 	# Keep the pending HTTPS request alive while the reader changes folders.

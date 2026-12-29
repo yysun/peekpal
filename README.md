@@ -46,11 +46,13 @@ Turn on **Settings → Voice → Play on this Mac** to hear updates in English o
 
 Restart PeekPal, select **Settings → Voice → Engine → Qwen**, then pick an English or Mandarin voice to hear a sample.
 
-**Ollama summaries** shorten the updates before PeekPal reads them aloud. To set up Ollama, ask Codex for help.
+**Local summaries** shorten updates before PeekPal reads them aloud. In **Settings → Headlines**, the OpenAI-compatible server defaults to Ollama. For Magnitude, change port `11434` to `10100` and click **Apply and check**. Both work locally with the API key blank.
+
+Choose a model under **Headline source** to send it chat excerpts for all projects you follow. Choose **Agent messages** to stop. [Server settings and privacy](docs/guide.md#local-headlines)
+
+To set up Ollama, ask Codex for help.
 
 > Set up local summaries for PeekPal on this Mac. Reuse an installed Ollama model if available. Follow `yysun/peekpal/docs/guide.md` on GitHub.
-
-Choose the model under **Settings → Headlines → Headline source**.
 
 ## Watch on iPhone
 

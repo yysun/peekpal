@@ -1,11 +1,11 @@
 extends SceneTree
-class Stub extends "res://common/ollama.gd":
+class Stub extends "res://common/story_server.gd":
 	var calls := []
 	var reply := {}
 	var delayed := false
 	var remote := false
 	func fetch(route: String, data: Dictionary, http: HTTPRequest) -> Dictionary:
-		if delayed and route == "chat": add_child(http)
+		if delayed and route == "chat/completions": add_child(http)
 		else: http.queue_free()
 		calls.append([route,data])
 		match route:
@@ -106,7 +106,7 @@ func run() -> void:
 	if stub.models != ["gemma4:e4b"]: return quit(2)
 	stub.choose("gemma4:e4b")
 	for i in 2:
-		stub.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
+		stub.reply = {"choices":[{"message":{"content":JSON.stringify(oracle.replies[i])}}]}
 		if i == 1:
 			append(oracle.file,oracle.later.left(27))
 			await create_timer(1.0).timeout
@@ -177,7 +177,7 @@ func run() -> void:
 	if JSON.stringify(latest).contains("context") or JSON.stringify(latest).contains("README"): return quit(74)
 	var evidence := {"sessions":[{}]}
 	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"meaningful":false})}},{"message":{"content":JSON.stringify({"meaningful":true,"headline":"password=private","workstreams":oracle.replies[0].workstreams})}}]:
-		stub.reply = bad
+		stub.reply = {"choices":[bad]}
 		stub.generate(evidence)
 		if stub.story.headline != oracle.replies[1].headline: return quit(7)
 	stub.remote = true
@@ -197,7 +197,7 @@ func run() -> void:
 	stub.story.streams[0].changed = "owner-18"
 	if stub.story.request(stub.model,private_evidence).messages[1].content.contains("owner-18"): return quit(25)
 	stub.delayed = true
-	stub.reply = {"message":{"content":JSON.stringify(oracle.replies[0])}}
+	stub.reply = {"choices":[{"message":{"content":JSON.stringify(oracle.replies[0])}}]}
 	stub.generate(evidence)
 	stub.generate(evidence)
 	if stub.pending == null: return quit(10)
@@ -288,7 +288,7 @@ func run() -> void:
 	if not "--real" in OS.get_cmdline_user_args(): return quit(0)
 	host.client.store_home = store.path_join("real")
 	var menu = host.models
-	if menu.text != "No Ollama" or n.discovering or menu.get_global_rect().intersects(host.picker.get_global_rect()): return quit(12)
+	if menu.text != "Agent messages" or n.discovering or menu.get_global_rect().intersects(host.picker.get_global_rect()): return quit(12)
 	menu.show_popup()
 	while n.discovering: await process_frame
 	if not "gemma4:e4b" in n.models or "qwen3-embedding:0.6b" in n.models: return quit(13)
@@ -314,6 +314,6 @@ func run() -> void:
 	host.replay.go_live()
 	if host.view.pops.heads[-1].name != n.story.headline or n.asked_at != version: return quit(20)
 	menu.item_selected.emit(0)
-	if host.live_text() != host.client.visible_text or menu.text != "No Ollama" or not n.story.streams.is_empty(): return quit(21)
+	if host.live_text() != host.client.visible_text or menu.text != "Agent messages" or not n.story.streams.is_empty(): return quit(21)
 	print("real narration passed")
 	quit(0)

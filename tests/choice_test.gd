@@ -1,6 +1,6 @@
 # One launch of the packaged viewer with a stand-in for Ollama. Optionally pick a model, as the menu does.
 extends SceneTree
-class Stub extends "res://common/ollama.gd":
+class Stub extends "res://common/story_server.gd":
 	var calls := []
 	var names := []
 	var remote := false
@@ -36,14 +36,14 @@ func run() -> void:
 	await process_frame
 	if not n.calls.is_empty() or (n.model != "" and host.models.text != n.model): return quit(8)
 	var source = host.screen.headline_source
-	if source.text != ("Agent messages" if n.model == "" else "Ollama · " + n.model): return quit(9)
+	if source.text != ("Agent messages" if n.model == "" else n.model): return quit(9)
 	print("started ", n.model if n.model != "" else "none")
 	if host.arg("later") != "":
 		n.names = Array(host.arg("later").split(",", false))
 		host.receive("turn.started", {"turn":"1-a","session":1,"app":"claude"})
 		if not n.calls.is_empty(): return quit(1)
 		await n.generate({"sessions":[{}]})
-		print("message ", "sent" if "chat" in n.calls else "skipped")
+		print("message ", "sent" if "chat/completions" in n.calls else "skipped")
 	if host.arg("pick") != "":
 		var menu = host.models
 		if host.arg("settings") == "on":
@@ -56,7 +56,7 @@ func run() -> void:
 		while n.discovering: await process_frame
 		await process_frame
 		menu.get_popup().hide()
-		if n.calls.count("tags") != 1 or "chat" in n.calls: return quit(12)
+		if n.calls.count("tags") != 1 or "chat/completions" in n.calls: return quit(12)
 		for i in menu.item_count:
 			if menu.get_item_text(i) == host.arg("pick") and not menu.is_item_disabled(i): menu.item_selected.emit(i)
 		print("picked ", n.model if n.model != "" else "none", " menu ", host.models.text)

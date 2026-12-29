@@ -1,6 +1,6 @@
 # Stories from Claude Code chats alone, through the real reader, with a stand-in for Ollama.
 extends SceneTree
-class Stub extends "res://common/ollama.gd":
+class Stub extends "res://common/story_server.gd":
 	var calls := []
 	var reply := {}
 	func fetch(route: String, data: Dictionary, http: HTTPRequest) -> Dictionary:
@@ -25,12 +25,12 @@ func run() -> void:
 	var oracle = JSON.parse_string(FileAccess.get_file_as_string(host.arg("oracle")))
 	while not host.client.up: await process_frame
 	n.models.assign(["gemma4:e4b"])
-	n.reply = {"message":{"content":JSON.stringify(oracle.replies[0])}}
+	n.reply = {"choices":[{"message":{"content":JSON.stringify(oracle.replies[0])}}]}
 	n.choose("gemma4:e4b")
 	var count: int = oracle.replies.size()
 	for i in count:
 		if i > 0:
-			n.reply = {"message":{"content":JSON.stringify(oracle.replies[i])}}
+			n.reply = {"choices":[{"message":{"content":JSON.stringify(oracle.replies[i])}}]}
 			for part in oracle.later[i-1]: # Each part is read in a scan of its own.
 				append(oracle.file,part)
 				await create_timer(1.6 if oracle.later[i-1].size() > 1 else 0.0).timeout

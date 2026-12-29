@@ -3,55 +3,56 @@
   {
    "model": "gemma4:e4b",
    "stream": false,
-   "think": false,
-   "keep_alive": "10m",
-   "format": {
-    "type": "object",
-    "properties": {
-     "meaningful": {
-      "type": "boolean"
-     },
-     "headline": {
-      "type": "string"
-     },
-     "workstreams": {
-      "type": "array",
-      "maxItems": 2,
-      "items": {
-       "type": "object",
-       "properties": {
-        "quote": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "changed": {
-         "type": "string"
-        },
-        "open": {
-         "type": "string"
-        }
+   "temperature": 0,
+   "max_tokens": 900,
+   "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+     "name": "story",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "meaningful": {
+        "type": "boolean"
        },
-       "required": [
-        "quote",
-        "name",
-        "changed",
-        "open"
-       ]
-      }
+       "headline": {
+        "type": "string"
+       },
+       "workstreams": {
+        "type": "array",
+        "maxItems": 2,
+        "items": {
+         "type": "object",
+         "properties": {
+          "quote": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "changed": {
+           "type": "string"
+          },
+          "open": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "quote",
+          "name",
+          "changed",
+          "open"
+         ]
+        }
+       }
+      },
+      "required": [
+       "meaningful",
+       "headline",
+       "workstreams"
+      ]
      }
-    },
-    "required": [
-     "meaningful",
-     "headline",
-     "workstreams"
-    ]
-   },
-   "options": {
-    "temperature": 0,
-    "num_ctx": 16384,
-    "num_predict": 900
+    }
    },
    "messages": [
     {
@@ -62,68 +63,71 @@
      "role": "user",
      "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":1,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The replay controls and view picker now stay aligned in all four views.\"}]}]}\n\nFor the headline only, use the latest agent message marked \"appended\": true in Chats. Say what the agent did, or is doing, in that message, including any unresolved problem. Never take the headline from On screen now.\n\nWrite the headline, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
-   ]
+   ],
+   "keep_alive": "10m",
+   "reasoning_effort": "none"
   },
   {
    "model": "gemma4:e4b",
    "stream": false,
-   "think": false,
-   "keep_alive": "10m",
-   "format": {
-    "type": "object",
-    "properties": {
-     "meaningful": {
-      "type": "boolean"
-     },
-     "headline": {
-      "type": "string"
-     },
-     "workstreams": {
-      "type": "array",
-      "maxItems": 2,
-      "items": {
-       "type": "object",
-       "properties": {
-        "quote": {
-         "type": "string"
-        },
-        "updates": {
-         "type": "integer",
-         "enum": [
-          0,
-          1
-         ]
-        },
-        "name": {
-         "type": "string"
-        },
-        "changed": {
-         "type": "string"
-        },
-        "open": {
-         "type": "string"
-        }
+   "temperature": 0,
+   "max_tokens": 900,
+   "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+     "name": "story",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "meaningful": {
+        "type": "boolean"
        },
-       "required": [
-        "quote",
-        "updates",
-        "name",
-        "changed",
-        "open"
-       ]
-      }
+       "headline": {
+        "type": "string"
+       },
+       "workstreams": {
+        "type": "array",
+        "maxItems": 2,
+        "items": {
+         "type": "object",
+         "properties": {
+          "quote": {
+           "type": "string"
+          },
+          "updates": {
+           "type": "integer",
+           "enum": [
+            0,
+            1
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "changed": {
+           "type": "string"
+          },
+          "open": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "quote",
+          "updates",
+          "name",
+          "changed",
+          "open"
+         ]
+        }
+       }
+      },
+      "required": [
+       "meaningful",
+       "headline",
+       "workstreams"
+      ]
      }
-    },
-    "required": [
-     "meaningful",
-     "headline",
-     "workstreams"
-    ]
-   },
-   "options": {
-    "temperature": 0,
-    "num_ctx": 16384,
-    "num_predict": 900
+    }
    },
    "messages": [
     {
@@ -134,62 +138,65 @@
      "role": "user",
      "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":0},\"files\":{\"added\":0,\"updated\":0,\"deleted\":0,\"distinct\":0},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep replay controls aligned when resizing the window.\"},{\"id\":5,\"appended\":true,\"kind\":\"answer\",\"text\":\"The new model selector lists two local chat models.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Replay stays aligned\",\"workstreams\":[{\"point\":1,\"name\":\"Replay\",\"changed\":\"The replay controls and view picker now stay aligned in all four views.\",\"open\":\"Complete.\"}]}\n\nFor the headline only, use the latest agent message marked \"appended\": true in Chats. Say what the agent did, or is doing, in that message, including any unresolved problem. Never take the headline from On screen now.\n\nWrite the headline, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
-   ]
+   ],
+   "keep_alive": "10m",
+   "reasoning_effort": "none"
   }
  ],
  "claude": [
   {
    "model": "gemma4:e4b",
    "stream": false,
-   "think": false,
-   "keep_alive": "10m",
-   "format": {
-    "type": "object",
-    "properties": {
-     "meaningful": {
-      "type": "boolean"
-     },
-     "headline": {
-      "type": "string"
-     },
-     "workstreams": {
-      "type": "array",
-      "maxItems": 2,
-      "items": {
-       "type": "object",
-       "properties": {
-        "quote": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "changed": {
-         "type": "string"
-        },
-        "open": {
-         "type": "string"
-        }
+   "temperature": 0,
+   "max_tokens": 900,
+   "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+     "name": "story",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "meaningful": {
+        "type": "boolean"
        },
-       "required": [
-        "quote",
-        "name",
-        "changed",
-        "open"
-       ]
-      }
+       "headline": {
+        "type": "string"
+       },
+       "workstreams": {
+        "type": "array",
+        "maxItems": 2,
+        "items": {
+         "type": "object",
+         "properties": {
+          "quote": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "changed": {
+           "type": "string"
+          },
+          "open": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "quote",
+          "name",
+          "changed",
+          "open"
+         ]
+        }
+       }
+      },
+      "required": [
+       "meaningful",
+       "headline",
+       "workstreams"
+      ]
      }
-    },
-    "required": [
-     "meaningful",
-     "headline",
-     "workstreams"
-    ]
-   },
-   "options": {
-    "temperature": 0,
-    "num_ctx": 16384,
-    "num_predict": 900
+    }
    },
    "messages": [
     {
@@ -200,68 +207,71 @@
      "role": "user",
      "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"active\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":1,\"messages\":[{\"id\":1,\"appended\":true,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":3,\"appended\":true,\"kind\":\"progress\",\"text\":\"I will check every view.\"}]}]}\n\nFor the headline only, use the latest agent message marked \"appended\": true in Chats. Say what the agent did, or is doing, in that message, including any unresolved problem. Never take the headline from On screen now.\n\nWrite the headline, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
-   ]
+   ],
+   "keep_alive": "10m",
+   "reasoning_effort": "none"
   },
   {
    "model": "gemma4:e4b",
    "stream": false,
-   "think": false,
-   "keep_alive": "10m",
-   "format": {
-    "type": "object",
-    "properties": {
-     "meaningful": {
-      "type": "boolean"
-     },
-     "headline": {
-      "type": "string"
-     },
-     "workstreams": {
-      "type": "array",
-      "maxItems": 2,
-      "items": {
-       "type": "object",
-       "properties": {
-        "quote": {
-         "type": "string"
-        },
-        "updates": {
-         "type": "integer",
-         "enum": [
-          0,
-          1
-         ]
-        },
-        "name": {
-         "type": "string"
-        },
-        "changed": {
-         "type": "string"
-        },
-        "open": {
-         "type": "string"
-        }
+   "temperature": 0,
+   "max_tokens": 900,
+   "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+     "name": "story",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "meaningful": {
+        "type": "boolean"
        },
-       "required": [
-        "quote",
-        "updates",
-        "name",
-        "changed",
-        "open"
-       ]
-      }
+       "headline": {
+        "type": "string"
+       },
+       "workstreams": {
+        "type": "array",
+        "maxItems": 2,
+        "items": {
+         "type": "object",
+         "properties": {
+          "quote": {
+           "type": "string"
+          },
+          "updates": {
+           "type": "integer",
+           "enum": [
+            0,
+            1
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "changed": {
+           "type": "string"
+          },
+          "open": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "quote",
+          "updates",
+          "name",
+          "changed",
+          "open"
+         ]
+        }
+       }
+      },
+      "required": [
+       "meaningful",
+       "headline",
+       "workstreams"
+      ]
      }
-    },
-    "required": [
-     "meaningful",
-     "headline",
-     "workstreams"
-    ]
-   },
-   "options": {
-    "temperature": 0,
-    "num_ctx": 16384,
-    "num_predict": 900
+    }
    },
    "messages": [
     {
@@ -272,7 +282,9 @@
      "role": "user",
      "content": "## Chats\n\n{\"sessions\":[{\"session\":1,\"state\":\"ended\",\"updatedAt\":\"TIME\",\"commands\":{\"passed\":1,\"failed\":0},\"edits\":{\"passed\":0,\"failed\":1},\"historyIncomplete\":false,\"omittedMessages\":2,\"messages\":[{\"id\":1,\"appended\":false,\"kind\":\"user\",\"text\":\"Keep the wings steady.\"},{\"id\":4,\"appended\":true,\"kind\":\"answer\",\"text\":\"The wings stay steady in every view.\"}]}]}\n\n## On screen now\n\n{\"headline\":\"Wings under review\",\"workstreams\":[{\"point\":1,\"name\":\"Wings\",\"changed\":\"Wings under review.\",\"open\":\"Complete.\"}]}\n\nFor the headline only, use the latest agent message marked \"appended\": true in Chats. Say what the agent did, or is doing, in that message, including any unresolved problem. Never take the headline from On screen now.\n\nWrite the headline, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
     }
-   ]
+   ],
+   "keep_alive": "10m",
+   "reasoning_effort": "none"
   }
  ],
  "merged": {

@@ -35,6 +35,10 @@ var yours_text: Label
 var labels := {}
 var events := {}
 var headline_source := preload("res://common/model_picker.gd").new()
+var headline_url := LineEdit.new()
+var headline_key := LineEdit.new()
+var headline_apply := Button.new()
+var headline_note: Label
 var languages := {}
 var languages_text: Label
 var launched: Label
@@ -355,15 +359,79 @@ func choices(page: Control, title: String, options: Array, chosen: Callable) -> 
 
 # The source controls summaries. Playback is on the Voice page.
 func build_headlines(page: Control) -> void:
+	page.add_theme_constant_override("separation",14)
+	page.add_child(text("OpenAI-compatible server", 30, Color.WHITE))
+	for pair in [["Base URL",headline_url],["API key",headline_key]]:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",12)
+		var label := text(pair[0],26,Color.WHITE)
+		label.custom_minimum_size.x = 260
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(label)
+		var field: LineEdit = pair[1]
+		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		field.add_theme_font_size_override("font_size",23)
+		field.text_submitted.connect(func(_value): apply_server())
+		line.add_child(field)
+		page.add_child(line)
+	headline_url.placeholder_text = host.narrator.OLLAMA
+	headline_key.secret = true
+	headline_key.placeholder_text = "Optional · kept until this window closes"
+	headline_url.text_changed.connect(func(_value):
+		headline_key.clear()
+		server_edited())
+	headline_key.text_changed.connect(func(_value): server_edited())
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation",18)
+	page.add_child(actions)
+	headline_apply.text = "Apply and check"
+	headline_apply.pressed.connect(apply_server)
+	actions.add_child(headline_apply)
+	headline_note = text("",22,QUIET)
+	headline_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	headline_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	actions.add_child(headline_note)
+	page.add_child(HSeparator.new())
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
 	var name_it := text("Headline source", 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
 	headline_source.narrator = host.narrator
 	headline_source.in_settings = true
 	headline_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(headline_source)
-	page.add_child(text("Show the original messages or choose a local Ollama model to summarize them. This choice applies to every project.", 22, QUIET))
+	page.add_child(text("The model receives chat excerpts from every project you follow. Use a trusted local server.", 22, QUIET))
 	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], func(value): host.settings.write("headline_language", value); sync())
 	languages_text = text("", 22, QUIET); page.add_child(languages_text)
+
+func load_server() -> void:
+	headline_url.text = host.narrator.base_url
+	headline_key.text = host.narrator.api_key
+	headline_note.text = "Use port 11434 for Ollama or 10100 for Magnitude."
+	headline_source.disabled = false
+
+func server_edited() -> void:
+	headline_source.disabled = true
+	headline_note.text = "Applying changes returns to Agent messages."
+
+func apply_server() -> void:
+	var server = host.narrator
+	var url: String = server.normalize(headline_url.text)
+	if url.is_empty():
+		headline_note.text = "Use a local URL like " + server.OLLAMA
+		return
+	var before: int = server.connection
+	if not server.configure(url,headline_key.text.strip_edges()):
+		headline_note.text = "Check the API key for spaces or line breaks."
+		return
+	load_server()
+	if before != server.connection: headline_source.picked.emit("")
+	if server.discovering: return
+	headline_note.text = "Checking models…"
+	var current: int = server.connection
+	await server.discover()
+	if current != server.connection or headline_source.disabled: return
+	headline_note.text = server.discovery_error
+	if headline_note.text.is_empty():
+		headline_note.text = "No local chat models found." if server.models.is_empty() else "Connected. Choose a model below."
 
 func build_messages(page: Control) -> void:
 	var switch := [[true, "On"], [false, "Off"]]
@@ -534,7 +602,7 @@ func sync() -> void:
 		control.get_parent().modulate.a = 1.0 if on else 0.5
 	var model: String = host.narrator.model
 	for b in languages.values(): lock(b, model == "")
-	languages_text.text = "Agent messages keep their original language." if model == "" else "Automatic follows the language of your messages. A change starts with the next update, in every project. An agent’s question stays as it was asked."
+	languages_text.text = "Agent messages keep their original language." if model == "" else "Automatic follows your messages. Changes apply to the next update. Agent questions keep their original language."
 	tabs[PAGES.find("Voice")].visible = host.speech.engine() != ""
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
 	heavy.visible = host.speech.engine() == "qwen"; lock(speakers.qwen, not host.speech.qwen.available)
@@ -551,6 +619,7 @@ func lock(b: Button, on: bool) -> void:
 
 func open() -> void:
 	if cover.visible: return
+	load_server()
 	relay_url.text = host.sites.origin() if host.sites != null else ""
 	relay_error.text = ""
 	zone = City.zone_city(City.system_zone()); sure = 0.0; search.text = ""
@@ -558,12 +627,20 @@ func open() -> void:
 	for tab in tabs: if tab.button_pressed: tab.grab_focus()
 
 func close() -> void:
+	headline_key.clear()
 	relay_advanced.button_pressed = false
 	cancel_approval()
 	cover.hide(); gear.show(); host.settings.flush()
 
 func ask_reset() -> void:
-	if sure > 0.0: sure = 0.0; host.settings.reset(); fill_list()
+	if sure > 0.0:
+		sure = 0.0
+		host.settings.reset()
+		if host.narrator.base_url != host.narrator.OLLAMA or host.narrator.api_key != "":
+			host.narrator.configure(host.narrator.OLLAMA,"")
+			headline_source.picked.emit("")
+		load_server()
+		fill_list()
 	else: sure = 5.0
 	sync()
 

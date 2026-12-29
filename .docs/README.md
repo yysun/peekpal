@@ -23,7 +23,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Composing a new set | Write three related tracks and check all six live transitions. Includes examples for nine genres. | [Composition brief](../docs/composition-brief.md) | current |
 | Cities and countries | Atlas labels, the country under the lead plane, free flight at idle, home selection and time-zone defaults · `app/plane/city_marks.gd`, `app/plane/countries.gd`, `app/plane/city.gd`, `app/plane/main.gd` | [Fly home](../docs/guide.md#fly-home), [idle flight](../docs/guide.md#idle-flight) | current |
 | Settings | Controls, volumes, message visibility and saved preferences · `app/common/settings.gd`, `app/common/settings_screen.gd`, `app/common/choice.gd` | [Settings](../docs/guide.md#settings) | current |
-| Local headlines | Latest agent updates, Ollama topic matching, privacy and saved stories by project and account · `app/common/ollama.gd`, `app/common/story*.gd` | [Local headlines](../docs/guide.md#local-headlines) | current |
+| Local headlines | Latest agent updates, local OpenAI-compatible servers, topic matching, privacy and saved stories by project and account · `app/common/story_server.gd`, `app/common/story*.gd` | [Local headlines](../docs/guide.md#local-headlines) | current |
 | Spoken headlines | System voices, Kokoro, Qwen and the shared voice server · `app/common/speech.gd`, `app/common/voices.gd`, `app/scripts/voice_server.py` | [Voice setup and privacy](../docs/guide.md#spoken-headlines) | current |
 
 ## Browser
@@ -63,6 +63,7 @@ Tag `1.0.0` contains the retired desktop server, CLI and four viewers. The curre
 
 | In the records | Now |
 |---|---|
+| `app/common/ollama.gd` | [story_server.gd](../app/common/story_server.gd) |
 | `$peekpal`, `/peekpal`, `.agents/skills/peekpal` | [Run the npx command](../README.md#quick-start) in the project folder |
 | `skills/peekpal/` | [app/](../app/) for the viewer. [SKILL.md](../skills/peekpal/SKILL.md) is now a setup guide for agents. |
 | `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |

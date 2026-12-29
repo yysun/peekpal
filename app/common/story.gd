@@ -1,4 +1,4 @@
-# The request to Ollama, the rules for merging its reply, and the story as text.
+# The Chat Completions request, the rules for merging its reply, and the story as text.
 extends RefCounted
 # A picked language, and the line that ends each request.
 const PICKED := {
@@ -61,9 +61,9 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}
 	if not streams.is_empty(): parts = {"quote":text,"updates":{"type":"integer","enum":range(streams.size() + 1)},"name":text,"changed":text,"open":text}
 	fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
-	return {"model":model,"stream":false,"think":false,"keep_alive":"10m",
-		"format":{"type":"object","properties":fields,"required":fields.keys()},
-		"options":{"temperature":0,"num_ctx":16384,"num_predict":900},
+	var schema := {"type":"object","properties":fields,"required":fields.keys()}
+	return {"model":model,"stream":false,"temperature":0,"max_tokens":900,
+		"response_format":{"type":"json_schema","json_schema":{"name":"story","schema":schema}},
 		"messages":[{"role":"system","content":instructions()},{"role":"user","content":content}]}
 
 func tidy(text: String) -> String: return RegEx.create_from_string(r"[\p{Cc}\p{Cf}\s]+").sub(text," ",true).replace("**","").lstrip("# ").strip_edges()

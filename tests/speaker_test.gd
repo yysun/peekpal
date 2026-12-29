@@ -6,14 +6,14 @@ class Share extends "res://common/iphone/mac.gd":
 	func send_event(event: String, clean: Dictionary) -> void: sent.append([event, clean])
 
 # A summary takes as long as the test wants.
-class Slow extends "res://common/ollama.gd":
+class Slow extends "res://common/story_server.gd":
 	signal written
 	var title := ""
 	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
 		http.queue_free()
 		if route == "show": return {"capabilities":["completion"],"model_info":{"size":42}}
 		await written
-		return {"message":{"content":JSON.stringify({"meaningful":false,"headline":title,"workstreams":[]})}}
+		return {"choices":[{"message":{"content":JSON.stringify({"meaningful":false,"headline":title,"workstreams":[]})}}]}
 
 func _initialize() -> void: run.call_deferred()
 

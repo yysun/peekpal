@@ -289,12 +289,17 @@ func run() -> void:
 	# Without a model the agents write, and the language has no effect.
 	screen.open()
 	var source = screen.headline_source
-	if source.get_parent().get_index() != 0 or source.get_parent().get_child(0).text != "Headline source": return fail(51)
+	if source.get_parent().get_child(0).text != "Headline source": return fail(51)
+	await process_frame
+	await process_frame
+	var fields = [screen.headline_url, screen.headline_key, screen.headline_apply, source, screen.languages.auto]
+	for i in range(1,fields.size()):
+		if fields[i-1].get_global_rect().end.y > fields[i].get_global_rect().position.y: return fail(53)
 	if not screen.languages.values().all(func(b): return b.disabled) or source.text != "Agent messages": return fail(48)
 	host.narrator.models.assign(["fixture"])
 	host.narrator.discovered.emit()
 	source.item_selected.emit(1)
-	if screen.languages.values().any(func(b): return b.disabled) or source.text != "Ollama · fixture" or host.models.text != "fixture": return fail(49)
+	if screen.languages.values().any(func(b): return b.disabled) or source.text != "fixture" or host.models.text != "fixture": return fail(49)
 	host.models.item_selected.emit(0)
 	if source.text != "Agent messages" or not screen.languages.auto.disabled: return fail(52)
 	screen.close()

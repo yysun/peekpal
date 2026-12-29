@@ -7,7 +7,7 @@ var in_settings := false
 func _ready() -> void:
 	fit_to_longest_item = false
 	clip_text = true
-	tooltip_text = "Local Ollama uses chat excerpts and activity counts. Saved project stories can include other accounts or agents."
+	tooltip_text = "The selected local server receives chat excerpts and activity counts. Saved stories can include other accounts or agents."
 	narrator.discovered.connect(refresh)
 	narrator.changed.connect(sync)
 	get_popup().about_to_popup.connect(func():
@@ -28,7 +28,7 @@ func sync() -> void:
 
 func refresh() -> void:
 	clear()
-	add_item("Agent messages" if in_settings else "No Ollama")
+	add_item("Agent messages")
 	set_item_metadata(0,"")
 	for name in narrator.models:
 		add_model(name, narrator.discovering)
@@ -36,14 +36,17 @@ func refresh() -> void:
 	if narrator.model != "" and narrator.model not in narrator.models:
 		add_model(narrator.model, true)
 	if narrator.discovering or narrator.models.is_empty():
-		add_item("Checking models…" if narrator.discovering else "No local chat models")
+		var empty: String = "No local chat models" if narrator.discovery_error == "" else narrator.discovery_error
+		add_item("Checking models…" if narrator.discovering else empty)
 		set_item_disabled(item_count - 1,true)
 	sync()
 	if get_popup().visible: position_popup.call_deferred()
 
 func add_model(name: String, unavailable: bool) -> void:
-	add_item("Ollama · " + name if in_settings else name)
+	# Magnitude may return a repository and a filename. Keep the complete ID for requests.
+	add_item(name.get_file() if name.begins_with("hf:") and name.contains("/") else name)
 	set_item_metadata(item_count - 1, name)
+	set_item_tooltip(item_count - 1, name)
 	set_item_disabled(item_count - 1, unavailable)
 
 func position_popup() -> void:

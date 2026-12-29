@@ -46,11 +46,13 @@ npx "github:yysun/peekpal#semver:*"
 
 重启 PeekPal，在 **Settings → Voice → Engine** 中选择 **Qwen**，再选一个普通话或英语音色试听。
 
-**Ollama 摘要**可以让 PeekPal 先概括进展再朗读。把下面这段话发给 Codex 即可开始配置。
+**本地摘要**可以让 PeekPal 先概括进展再朗读。打开 **Settings → Headlines**，兼容 OpenAI API 的本地服务默认为 Ollama。使用 Magnitude 时，把端口从 `11434` 改成 `10100`，点击 **Apply and check**。这两个服务在本机使用时都可以留空 API key。
+
+在 **Headline source** 中选择模型后，PeekPal 会把当前窗口跟随的所有项目的聊天片段发送给该服务。选择 **Agent messages** 即可停止。[服务设置与隐私](docs/guide.md#local-headlines)
+
+需要设置 Ollama 时，可以把下面这段话发给 Codex。
 
 > 请帮我在这台 Mac 上设置 Ollama，让 PeekPal 生成摘要。优先使用已安装的模型。按 GitHub 仓库 `yysun/peekpal` 中的 `docs/guide.md` 操作。
-
-在 **Settings → Headlines → Headline source** 中选择模型即可。
 
 ## 用 iPhone 观看
 
