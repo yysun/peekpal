@@ -96,7 +96,7 @@ Use ChatGPT Sites as a relay server so you can watch your agents work over the i
 
 3. **Watch on iPhone away from Wi-Fi.** After setup, connect your paired iPhone to your Mac once over Wi-Fi. When you leave that network, the app automatically switches to the relay.
 
-With both the Mac and Relay updated, the Mac pauses activity uploads when nobody watches remotely. It sends an empty heartbeat every five seconds. The first viewer may wait for the next heartbeat. Muted viewers still receive updates.
+With the updated Mac and relay, sharing sends filtered changes even when nobody is watching. There are no periodic Mac uploads. After ten seconds of silence, **Waiting for updates** replaces the last headline. Music keeps playing. The iPhone and web viewer use WebSockets for updates and HTTPS to download announced speech. Update both viewers and the relay together. Use **Stop** on the Mac to stop sharing.
 
 ## Guides
 

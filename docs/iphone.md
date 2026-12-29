@@ -102,11 +102,11 @@ The Mac supplies messages, headlines and the home city. It also selects the voic
 
 When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
 
-After four seconds without a direct connection, the foreground app requests the current roster, pending questions, headline and topics about every two seconds. With **Voice** above zero it polls more frequently for speech on compatible relays. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and Mac controls still require a direct connection.
+After four seconds without a direct connection, the foreground app opens a secure WebSocket to the configured relay. It receives the current roster, pending questions, headline and topics. With **Voice** above zero, the relay announces available speech over that same socket. The app downloads the audio over HTTPS. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and Mac controls still require a direct connection.
 
 A private Site requires the separate Mac publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 
-**Disconnect** pauses viewing. **Forget Mac** on the phone removes its saved access. **If the phone is lost, rotate the Sites service token.** Forgetting a phone on the Mac alone cannot revoke an existing copy of that token. After **Sites sign-in needed** appears, ask Codex to [refresh Site access](../web/README.md#private-sites-deployment) and reconnect a trusted phone over Wi-Fi. Sign out of any separate browser sessions on shared devices. The live feed expires after 15 seconds without a Mac update.
+**Disconnect** pauses viewing. **Forget Mac** on the phone removes its saved access. **If the phone is lost, rotate the Sites service token.** Forgetting a phone on the Mac alone cannot revoke an existing copy of that token. After **Sites sign-in needed** appears, ask Codex to [refresh Site access](../web/README.md#private-sites-deployment) and reconnect a trusted phone over Wi-Fi. Sign out of any separate browser sessions on shared devices. After ten seconds of silence the updated relay hides old activity and shows **Waiting for updates**.
 
 ## First flight
 
@@ -238,9 +238,13 @@ sequenceDiagram
 2. PeekPal loops *Open Sky* and plays new spoken headlines if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off. There is no voice-only mode.
 3. Look for **PeekPal** and its icon on the Lock Screen or in Control Center. The second line shows the current headline, or **Live agent updates** when there is none. It updates over Wi-Fi and Relay even when **Voice** is muted. Long headlines may be shortened. Anyone who can see the Lock Screen or connected media displays may see private details in the headline. Turn off **Background playback** to keep it off those displays.
 4. If the connection drops, **Reconnecting…** replaces the headline. Music is stored on the phone and continues while PeekPal retries for up to five minutes. It tries the same paired Mac address first. If that fails, it can use your previously authorized Relay over mobile data. A session that started on Relay retries that relay. Reopen the app to find a new Mac address or return to Wi-Fi.
-5. With the latest Mac and Relay, the first remote request wakes an idle publisher. Allow time for its five-second heartbeat and the next live update. Once the feed is live, the current headline returns. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal or removing headphones ends playback.
+5. With the updated Mac and relay, **Waiting for updates** means the relay is reachable but the Mac may be quiet or disconnected. Music and listening continue until you stop. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal or removing headphones ends playback.
 6. An incoming call pauses music and clears speech. If iOS recommends resuming when the call ends, PeekPal continues the same track and reconnects for new spoken headlines. It skips lines interrupted or missed during the call. A call during reconnection starts a fresh five-minute retry window after playback resumes. If iOS withholds permission or terminates the app, reopen PeekPal to listen again.
 7. **Stop** (or **Pause**) ends playback and cancels retries. Your saved switch stays on. Reopen PeekPal to restore foreground mixing. Leaving again starts a new session if eligible.
+
+**Battery and Relay.** The locked phone listens on a WebSocket without polling for updates. It downloads speech only when notified. The relay still checks for activity on the server. If the socket drops, the phone reconnects. It can use HTTPS to check access after a failed connection, but it cannot receive live updates on networks that block WebSockets. Update the relay and phone together.
+
+While sharing is on, the updated Mac sends filtered changes to the updated relay even without viewers. It sends no periodic heartbeat. A voice request expires within 12 seconds. The relay keeps only the current line’s short audio window. Speech from before listening started, interruptions, replaced lines and long network delays cannot be recovered. Use the current Site or Node relay with the updated app.
 
 ## What the code protects
 

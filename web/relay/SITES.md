@@ -46,6 +46,8 @@ If a different relay is saved, stop and confirm the intended switch. Only with o
 
 For an explicitly requested viewer update, deploy the requested revision to the same owner-private project with its existing credentials, audience and data. Confirm the signed-in root links the manifest and serves both manifest and icons. [PeekPal Live](../README.md#install-plane) loads that version on the next fresh launch. A public Pages deployment never updates this Site.
 
+Update the Worker, web viewer, Mac and iPhone together. Use the push build. The Mac sends filtered changes even without viewers and skips periodic uploads. After ten seconds without changes the next read clears stale activity and shows Waiting for updates. A WebSocket carries events and speech notices. Only an announced line triggers an HTTPS audio download. The Worker still checks D1 while a viewer is connected. No new database migration, signing key or service token is needed.
+
 ### 4. Connect this Mac automatically
 
 Recheck the exact deployed origin, owner and owner-only audience with Sites. The local probes verify the writer guard only. Retrieve the service token privately from the matching Site. Create a missing token only on an explicit request such as the prompt above. Never rotate an existing token without an explicit rotation request. Rotation disconnects all existing clients.
@@ -60,7 +62,7 @@ Supply the token and one newline through private stdin to this command. Keep the
 The helper uses two empty probes and refuses redirects. It saves verified access to macOS Keychain. Remove the disposable stage on completion or failure. If verification fails, check the origin, guard and token before retrying. Never print either key.
 
 - **Stopped** stays stopped across setup and credential changes. Respect it. Only the owner’s **Start** resumes publishing.
-- For an open viewer, verify **Sites live**, an advancing heartbeat at `/api/flight` and access in the owner’s signed-in browser. Never print activity payloads. If the desktop is closed, report saved access and verify live publishing when it next opens. Distinguish a verified deployment, saved connection and live feed in your report. Give the owner the viewer link.
+- For an open viewer, verify **Sites live**, a changed sequence after a new event at `/api/flight` and access in the owner’s signed-in browser. Never print activity payloads. If the desktop is closed, report saved access and verify live publishing when it next opens. Distinguish a verified deployment, saved connection and live feed in your report. Give the owner the viewer link.
 - The Mac sends the Site-wide viewing token to the paired iPhone over direct Wi-Fi only after confirming the publishing guard. The writer key stays on the Mac. If a phone is lost, have the owner request rotation of the service token, repeat setup and reconnect trusted devices over Wi-Fi. Forgetting local access cannot revoke a token already on a phone.
 
 ### Manual fallback

@@ -1,4 +1,7 @@
 # Relay viewer demand
+
+The heartbeat policy is superseded by [WebSocket relay listening](plan-adaptive-relay-listening.md).
+
 Base d978955bcf58c3ce818384f3d8bc364e4fb6b853. Keep the existing valid zeroed offline snapshot for initial negotiation and idle heartbeats. Use a server-only watch expiry in existing transient JSON, stripped from GETs. No migration or irreversible step. Missing capability on legacy servers retains continuous publishing. First viewer may wait one heartbeat plus transport latency.
 ## Phased Tasks
 ### 1. Detect viewers

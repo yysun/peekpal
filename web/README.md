@@ -56,9 +56,9 @@ Visitors see a sample flight. **Watch live** takes them to a private relay they 
 flowchart LR
     Demo["Static demo"] -->|"Watch live opens a new origin"| Browser["Private HTML viewer"]
     Mac["Godot on the Mac"] -->|"HTTPS snapshots"| Relay["Owner's relay"]
-    Relay -->|"WebSocket or HTTPS"| Browser
+    Relay -->|"WebSocket events and HTTPS speech"| Browser
     Mac -->|"Preferred direct Wi-Fi"| Phone["Paired iPhone"]
-    Relay -->|"HTTPS when direct Wi-Fi fails"| Phone
+    Relay -->|"WebSocket events and HTTPS speech"| Phone
 ```
 
 Keep the Mac awake and PeekPal running. The [iPhone app](../docs/iphone.md#watch-away-from-wi-fi) tries the relay after four seconds without a direct connection. It returns to Wi-Fi automatically in the foreground. **Wi-Fi** and **Relay** beside **LIVE** identify the active connection. With **Voice** above zero the phone requests live speech over either link. [Background playback](../docs/iphone.md#listen-with-the-screen-locked-device-trial) defaults to on with Music above zero. Relay playback can use mobile data while locked.
@@ -75,7 +75,7 @@ The Mac viewer sends updates directly over HTTPS, even while minimized. Lock it 
 
 Only one window can publish to a relay at a time. A second authorized window shows **Another window is sharing** and retries every five seconds. It can take over after the current window clears the feed or the relay goes 15 seconds without an update.
 
-When the Mac window moves to another project, the feed continues with that project. Lock the window with the padlock to share only one. Closing the window stops updates. After 15 seconds without an update, the browser shows **OFFLINE**.
+When the Mac window moves to another project, the feed continues with that project. Lock the window with the padlock to share only one. Closing the window stops updates. After ten seconds without a change the browser shows **Waiting for updates**. It cannot tell whether the Mac is quiet or disconnected.
 
 **LIVE** means the reader is available. Standing by means no active work. **PAUSED** means the reader is unavailable. Each active task or unanswered question keeps its own plane, up to eight planes. A single agent can have two tasks in flight. During standby, a single plane cruises.
 
@@ -101,7 +101,7 @@ Live music fades to 50% of your Music setting after two minutes with no active t
 
 The live viewer keeps MP3s in the browser’s Cache Storage as it needs them, up to about 16 MB for all 21. Each new build includes a hash of each recording. Unchanged tracks play from storage without a relay request. If the browser clears a file or the recording changes, the viewer downloads it when needed. Playback still works when storage is blocked. Music updates preserve your saved Voice choice.
 
-While a browser listens, the Mac sends the relay up to 2.5 seconds of audio at a time for the displayed headline. These chunks can contain private replies. Listening permission expires within 12 seconds of the last request. The browser skips lines already in progress when it joins or reconnects.
+While a browser listens, the Mac sends the relay up to 2.5 seconds of audio at a time for the displayed headline. These chunks can contain private replies. An open voice socket renews listening permission. It expires within 12 seconds of the last renewal. The browser skips lines already in progress when it joins or reconnects.
 
 ### How the planes react
 
@@ -126,16 +126,16 @@ Tap a plane for a random stunt, never the barrel roll or loop that mark a comman
 
 ### Privacy and authorization
 
-Update both the Mac and relay to pause uploads of workspace activity when nobody watches remotely. The Mac sends an empty heartbeat every five seconds while idle. A remote viewer can wait one heartbeat plus network and polling time for the current activity. Muted viewers still receive events. Voice requires a separate request. Direct Wi-Fi viewing alone leaves relay publishing idle.
+With the updated Mac and relay, sharing sends filtered changes even when nobody is watching. The Mac sends no periodic heartbeat. Settings still control event messages. Counters and animation cues work as before. Stop sharing on the Mac to end uploads.
 
-A relay read keeps updates active for up to 12 seconds. Node also checks connected browser sockets on each publish. Older relays without the demand signal and older Macs continue publishing continuously.
+Only a listener requesting voice grants up to 12 seconds of speech demand. After a quiet spell, the Mac checks for a listener when it sends the next eligible headline. Update the relay, Mac and viewers together.
 
 
-Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
+Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. Both the web viewer and iPhone reconnect the WebSocket after an interruption. A network that blocks WebSockets prevents live updates. When Voice is on, a socket notification triggers an HTTPS request for the missing audio chunks.
 
 - **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser or iPhone can also receive short clips of spoken replies. Treat the relay and its backups as private.
 - **Identifiers.** Original chat IDs, account IDs and project paths stay on the Mac. The feed uses a random run ID, a sequence number and up to eight temporary task numbers. Typed messages, tool arguments and topic evidence are excluded as separate fields. Displayed text can still disclose project details.
-- **Continuity.** The relay keeps one current snapshot with up to 32 recent animation cues. Reconnecting starts at the current flight. Older actions can be missed. The Mac refreshes an unchanged snapshot every five seconds. After 15 seconds of silence, the API hides it and a new publisher can take over. On Sites the stale D1 row may remain until cleared or overwritten.
+- **Continuity.** The relay keeps one current snapshot with up to 32 recent animation cues. Reconnecting starts at the current flight. Older actions can be missed. After ten seconds the API returns only a run and sequence with an empty snapshot. On Sites, stored activity remains until the next read, clear or replacement. A different publisher can take over after 15 seconds.
 
 ### Private Sites deployment
 
