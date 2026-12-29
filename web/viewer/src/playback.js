@@ -47,12 +47,8 @@ export function playback(note, unlock, scope = 'live') {
       previous = undefined
     }
   }
-  // A channel at zero keeps its switch, but requires no audio session or voice feed.
-  function audible() {
-    return [...selected.values()].some(channel => channel.level > 0)
-  }
   function running() {
-    return audible() && !document.hidden && !paused
+    return selected.size > 0 && !document.hidden && !paused
   }
   async function resume() {
     const routed = requestMedia()
@@ -73,9 +69,10 @@ export function playback(note, unlock, scope = 'live') {
     if (running() && ctx.state && ctx.state !== 'running') throw Error('Playback suspended')
   }
   function close(button) {
+    const channel = selected.get(button)
     selected.delete(button)
-    button.setAttribute('aria-pressed', 'false')
-    if (!audible()) release()
+    channel?.show()
+    if (!selected.size) release()
   }
   async function recover() {
     if (!running()) return
@@ -92,7 +89,7 @@ export function playback(note, unlock, scope = 'live') {
     if (current !== attempt || !running()) return
     prompt(false)
     for (const [button, channel] of selected) {
-      if (!channel.start || !channel.level) continue
+      if (!channel.start) continue
       const start = channel.start
       channel.start = null
       try {
@@ -120,62 +117,59 @@ export function playback(note, unlock, scope = 'live') {
       if (!Context) return
       const key = 'peekpal.audio.' + scope + '.' + button.id
       const slider = scope === 'live' && document.getElementById?.(button.id + 'Volume')
-      const channel = { level: 100, start: null }
-      let gain
+      const levelKey = key + '.volume'
+      const channel = { start: null, show }
+      // Only selected channels have a visible level. Keep the last positive
+      // value for icon unmute, even when the slider itself turns audio off.
+      let level = 100, gain
+      function show() {
+        const on = selected.has(button)
+        button.setAttribute('aria-pressed', String(on))
+        if (!slider) return
+        const value = on ? level : 0
+        slider.value = String(value)
+        slider.nextElementSibling.textContent = value + '%'
+        slider.setAttribute('aria-valuetext', value + '%')
+        slider.style.setProperty('--level', value + '%')
+      }
       function select(manual) {
-        button.setAttribute('aria-pressed', 'true')
         selected.set(button, channel)
+        show()
         channel.start = () => {
           if (slider && !gain) {
             gain = ctx.createGain()
-            gain.gain.value = channel.level / 100
             gain.connect(destination)
           }
+          if (gain) gain.gain.value = level / 100
           change(ctx, manual, gain ?? destination)
         }
       }
+      let restore = false
+      try {
+        const saved = slider ? window.localStorage.getItem(levelKey) : null
+        if (/^(?:100|[1-9]\d?)$/.test(saved)) level = Number(saved)
+        // Older viewers could store a selected channel at zero. Keep it silent.
+        restore = saved !== '0' && window.localStorage.getItem(key) === '1'
+      } catch {} // Storage may be blocked or unavailable for a local file.
+      if (restore) select(false)
+      else show()
       if (slider) {
-        const levelKey = key + '.volume'
-        function show() {
-          slider.value = String(channel.level)
-          slider.nextElementSibling.textContent = channel.level + '%'
-          slider.setAttribute('aria-valuetext', channel.level + '%')
-          slider.style.setProperty('--level', channel.level + '%')
-        }
-        try {
-          const saved = window.localStorage.getItem(levelKey)
-          if (/^(?:100|[1-9]?\d)$/.test(saved)) channel.level = Number(saved)
-        } catch {} // A private browser may deny storage.
-        show()
         slider.oninput = () => {
-          const before = channel.level
-          channel.level = Number(slider.value)
+          const value = Number(slider.value)
+          const on = selected.has(button)
+          if (!value) return on ? setEnabled(false) : undefined
+          level = value
+          if (!on) return setEnabled(true)
           show()
           try { window.localStorage.setItem(levelKey, slider.value) } catch {}
-          if (gain) {
-            const value = channel.level / 100
-            if (selected.has(button) && before && running() && !channel.start)
-              gain.gain.setTargetAtTime(value, ctx.currentTime, 0.015)
-            else gain.gain.value = value
-          }
-          if (before === channel.level) return
-          // Moving a live slider opts in. Restoring its saved value never does.
-          if (!selected.has(button)) {
-            if (channel.level > 0) return setEnabled(true)
-            return
-          }
-          if (!channel.level) {
-            if (!channel.start) change(null)
-            select(false)
-            if (!audible()) release()
-          } else if (!before) return recover()
+          if (gain && running() && !channel.start)
+            gain.gain.setTargetAtTime(level / 100, ctx.currentTime, 0.015)
+          else if (gain) gain.gain.value = level / 100
         }
       }
-      try {
-        if (window.localStorage.getItem(key) === '1') select(false)
-      } catch {} // Storage may be blocked or unavailable for a local file.
       function setEnabled(on) {
         try {
+          if (on && slider) window.localStorage.setItem(levelKey, String(level))
           if (on) window.localStorage.setItem(key, '1')
           else window.localStorage.removeItem(key)
         } catch {} // The controls still work for this visit.
@@ -185,7 +179,7 @@ export function playback(note, unlock, scope = 'live') {
           close(button)
           if (started) change(null)
         }
-        if (on || [...selected.values()].some(item => item.start && item.level)) return recover()
+        if (on || [...selected.values()].some(item => item.start)) return recover()
       }
       button.onclick = () => setEnabled(!selected.has(button))
     },

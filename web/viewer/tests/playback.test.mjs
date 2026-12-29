@@ -211,7 +211,7 @@ test('a saved zero waits through restore, blocked autoplay and pauses until expl
     if (context) started = target.gain.value
   })
   await output.restore()
-  assert.equal(voice['aria-pressed'], 'true')
+  assert.equal(voice['aria-pressed'], 'false')
   assert.equal(level.value, '0')
   assert.equal(attempts, 0)
   level.value = '40'
@@ -220,6 +220,8 @@ test('a saved zero waits through restore, blocked autoplay and pauses until expl
   level.value = '0'
   await level.oninput()
   assert.equal(unlock.hidden, true)
+  assert.equal(voice['aria-pressed'], 'false')
+  assert.equal(data.has('peekpal.audio.live.voice'), false)
   await unlock.onclick()
   assert.equal(attempts, 1)
   output.pause(true)
@@ -251,7 +253,7 @@ test('muted levels stay off on restore until the listener moves that slider abov
       if (context) starts.push([manual, target.gain.value])
     })
     await output.restore()
-    assert.equal(level.value, '75')
+    assert.equal(level.value, '0')
     await level.oninput()
     level.value = '0'
     await level.oninput()
@@ -268,7 +270,18 @@ test('muted levels stay off on restore until the listener moves that slider abov
     level.value = '100'
     await level.oninput()
     assert.deepEqual(starts, [[true, 0.01], [true, 1]])
+    assert.equal(button['aria-pressed'], 'true')
+    assert.equal(level['aria-valuetext'], '100%')
+    level.value = '0'
+    await level.oninput()
+    assert.equal(button['aria-pressed'], 'false')
+    assert.equal(level.nextElementSibling.textContent, '0%')
+    assert.equal(level['aria-valuetext'], '0%')
+    assert.equal(data.has(key), false)
     await button.onclick()
+    assert.equal(level.value, '100')
+    await button.onclick()
+    assert.equal(level.value, '0')
   }
 })
 
@@ -284,7 +297,7 @@ test('invalid or blocked storage keeps defaults silent and allows slider activat
     const output = playback()
     let starts = 0
     output.bind(button, context => { if (context) starts++ })
-    assert.equal(level.value, '100')
+    assert.equal(level.value, '0')
     await output.restore()
     assert.equal(starts, 0)
     level.value = '37'
@@ -297,4 +310,48 @@ test('invalid or blocked storage keeps defaults silent and allows slider activat
     await button.onclick()
     assert.equal(data.has('peekpal.audio.live.music'), false)
   }
+})
+
+test('the old On at zero and Off at full volume both reload silently and unmute by icon', async t => {
+  const { ctx } = environment(t)
+  ctx.createGain = () => ({ gain: {}, connect() {} })
+  const data = storage()
+  data.set('peekpal.audio.live.music', '1')
+  data.set('peekpal.audio.live.music.volume', '0')
+  data.set('peekpal.audio.live.voice.volume', '100')
+  data.set('peekpal.audio.live.sound.volume', '34')
+  for (const [id, amount] of [['music', 100], ['voice', 100], ['sound', 34]]) {
+    const key = 'peekpal.audio.live.' + id
+    const output = playback(), button = control(id), level = slider(id + 'Volume')
+    document.getElementById = () => level
+    const starts = []
+    output.bind(button, (context, manual, gain) => {
+      if (context) starts.push(gain.gain.value)
+    })
+    await output.restore()
+    assert.deepEqual(starts, [])
+    assert.equal(button['aria-pressed'], 'false')
+    assert.equal(level.value, '0')
+    await button.onclick()
+    assert.deepEqual(starts, [amount / 100])
+    assert.equal(button['aria-pressed'], 'true')
+    assert.equal(level.value, String(amount))
+    assert.equal(data.get(key + '.volume'), String(amount))
+    await button.onclick()
+    assert.equal(level.value, '0')
+    assert.equal(button['aria-pressed'], 'false')
+  }
+})
+
+test('a failed start returns both the icon and slider to off', async t => {
+  const { ctx } = environment(t)
+  ctx.createGain = () => ({ gain: {}, connect() {} })
+  const output = playback(), button = control('music'), level = slider('musicVolume')
+  document.getElementById = () => level
+  output.bind(button, () => { throw Error('unavailable') })
+  level.value = '60'
+  await level.oninput()
+  assert.equal(button['aria-pressed'], 'false')
+  assert.equal(level.value, '0')
+  assert.equal(level['aria-valuetext'], '0%')
 })

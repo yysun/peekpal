@@ -61,7 +61,7 @@ for (const [file, live] of [
     const buttons = (text) => [...text.matchAll(/<button id="([^"]+)"/g)].map((match) => match[1])
     const audio = live ? ['sound', 'music', 'voice'] : ['sound', 'music']
     assert.deepEqual(buttons(group), audio)
-    const sliders = [...group.matchAll(/<input type="range" id="(\w+)Volume" min="0" max="100" value="100" aria-label="(\w+) volume">/g)]
+    const sliders = [...group.matchAll(/<input type="range" id="(\w+)Volume" min="0" max="100" value="0" aria-label="(\w+) volume">/g)]
     assert.deepEqual(sliders.map(m => [m[1], m[2]]), live ? [['sound', 'Effects'], ['music', 'Music'], ['voice', 'Voice']] : [])
     assert.equal(group.match(/aria-pressed="false"/g).length, audio.length)
     assert.deepEqual(buttons(footer), ['play', 'next', 'show', 'reset', 'audioToggle', ...audio])

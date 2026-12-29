@@ -102,7 +102,7 @@ if (!hosted) {
     .replace('>DEMO<', '>LINKING<')
     .replace(
       'All activity is simulated offline.',
-      'The Mac shares activity, elapsed time, token counts, estimated cost, headlines and topic names here. Headlines may include agent replies. Tap a headline to read the full update. Tap the speaker to adjust Effects, Music and Voice. Moving a slider to any level above 0% turns that channel on. Tap its icon to mute or restore it at the same level. This browser remembers the switches and levels. The waveform turns green during speech. At 0%, Voice stops requesting speech.',
+      'The Mac shares activity, elapsed time, token counts, estimated cost, headlines and topic names here. Headlines may include agent replies. Tap a headline to read the full update. Tap the speaker to adjust Effects, Music and Voice. Drag to 0% to turn a channel off. Any higher level turns it on. Tap its icon to mute or restore the last volume. This browser remembers the switches and levels. The waveform turns green during speech. At 0%, Voice stops requesting speech.',
     )
     .replace(
       'Tap a plane to give it the lead and watch it roll.',
@@ -119,8 +119,8 @@ template = template
   )
   .replace("default-src 'none'; script-src", "default-src 'none'; media-src 'self' blob:; script-src")
   .replace(/<!-- VOLUME (\w+) (\w+) -->/g, (_, id, name) => hosted ? `<label for="${id}Volume">${name}</label>
-      <input type="range" id="${id}Volume" min="0" max="100" value="100" aria-label="${name} volume">
-      <span aria-hidden="true">100%</span>` : '')
+      <input type="range" id="${id}Volume" min="0" max="100" value="0" aria-label="${name} volume">
+      <span aria-hidden="true">0%</span>` : '')
   .replace('<!-- VOICE -->', hosted ? `<button id="voice" title="Spoken headlines" aria-label="Spoken headlines" aria-pressed="false">
     <svg viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg></button>` : '')
 
