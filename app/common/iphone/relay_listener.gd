@@ -1,4 +1,4 @@
-# One already authenticated relay while the scene sleeps. No redirect handling,
+# One authorized origin while the scene sleeps. No redirect handling,
 # discovery, cookies or saved credentials. One nonblocking HTTP operation per poll.
 extends RefCounted
 const Voice := preload("res://common/iphone/relay_voice.gd")
@@ -11,6 +11,8 @@ var enabled: bool
 var run: String
 var seq: int
 var fresh_until: int
+var retry := false
+var live := false
 var next := 0
 var deadline := 0
 var requested := false
@@ -26,8 +28,12 @@ func _init(url: String, header: String, current_run: String, current_seq: int, v
 	headline = show
 	fresh_until = Time.get_ticks_msec() + 15000
 
+func outage() -> bool:
+	retry = true
+	return false
+
 func step(now: int) -> bool:
-	if now >= fresh_until: return false
+	if now >= fresh_until: return outage()
 	if now < next: return true
 	if deadline == 0:
 		deadline = now + 4000
@@ -35,8 +41,11 @@ func step(now: int) -> bool:
 			# The foreground accepts only bare HTTPS origins, including optional ports.
 			var host := origin.trim_prefix("https://")
 			var port := int(host.get_slice(":",1)) if host.contains(":") else 443
-			if client.connect_to_host(host.get_slice(":",0), port, TLSOptions.client()) != OK: return false
-	if now >= deadline or client.poll() != OK: return false
+			if client.connect_to_host(host.get_slice(":",0), port, TLSOptions.client()) != OK: return outage()
+	if now >= deadline: return outage()
+	var result := client.poll()
+	if client.get_status() == HTTPClient.STATUS_TLS_HANDSHAKE_ERROR: return false
+	if result != OK: return outage()
 	match client.get_status():
 		HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_REQUESTING: return true
 		HTTPClient.STATUS_CONNECTED:
@@ -44,28 +53,48 @@ func step(now: int) -> bool:
 				var headers := PackedStringArray([authorization, "Accept-Encoding: identity"])
 				if enabled: headers.append("X-PeekPal-Voice: " + decoder.cursor())
 				requested = true
-				return client.request(HTTPClient.METHOD_GET, "/api/flight?events=5" if enabled else "/api/flight?events=4", headers) == OK
+				return client.request(HTTPClient.METHOD_GET, "/api/flight?events=5" if enabled else "/api/flight?events=4", headers) == OK or outage()
 		HTTPClient.STATUS_BODY:
-			if client.get_response_code() != 200 or client.get_response_body_length() > Voice.LIMIT: return false
+			if client.get_response_code() != 200: return failure(client.get_response_code())
+			if client.get_response_body_length() > Voice.LIMIT: return false
 			body.append_array(client.read_response_body_chunk())
 			if body.size() > Voice.LIMIT: return false
 			if client.get_status() == HTTPClient.STATUS_BODY: return true
-		_: return false
-	if client.get_response_code() != 200: return false
-	var packet = JSON.parse_string(body.get_string_from_utf8())
+		_: return outage()
+	if client.get_response_code() != 200: return failure(client.get_response_code())
+	var text := body.get_string_from_utf8()
+	if text.strip_edges() == "null": return outage()
+	var packet = JSON.parse_string(text)
 	body.clear()
 	requested = false
 	deadline = 0
 	next = now + (Voice.POLL_MS if enabled else 2000)
-	if not packet is Dictionary or packet.get("run") != run or not packet.get("seq") is float: return false
-	if packet.seq < seq or packet.seq != floor(packet.seq) or packet.seq > 1e12: return false
+	return accept(packet, now)
+
+func failure(code: int) -> bool:
+	# Access denied, redirects and all unrecognized replies are terminal.
+	retry = code in [408, 429] or (code >= 500 and code < 600)
+	return false
+
+func accept(packet, now: int) -> bool:
+	if not packet is Dictionary or not packet.get("run") is String or packet.run.length() != 32: return false
+	if not packet.get("seq") is float or packet.seq != floor(packet.seq) or packet.seq < 0 or packet.seq > 1e12: return false
 	var sample = packet.get("snapshot")
-	if not sample is Dictionary or sample.get("ready") != true or not sample.get("flight") is Dictionary: return false
-	if packet.seq == seq and not decoder.initial: return true
-	if packet.seq > seq:
+	if not sample is Dictionary or not sample.get("ready") is bool: return false
+	if not sample.ready: return outage()
+	if not sample.get("flight") is Dictionary: return false
+	# A reconnect can land on a cached snapshot. Prime the voice cursor but
+	# wait for a later publisher sequence before restoring live metadata.
+	if run == "":
+		run = packet.run
 		seq = int(packet.seq)
-		fresh_until = now + 15000
-		# A fresh story can arrive even when no speech was requested.
-		var story = sample.get("story")
-		if not headline.call(story.get("text") if story is Dictionary else ""): return false
+		return not enabled or decoder.accept(sample)
+	if packet.run != run: return outage()
+	if packet.seq < seq: return false
+	if packet.seq == seq: return not enabled or not decoder.initial or decoder.accept(sample)
+	seq = int(packet.seq)
+	fresh_until = now + 15000
+	live = true
+	var story = sample.get("story")
+	if not headline.call(story.get("text") if story is Dictionary else ""): return false
 	return not enabled or decoder.accept(sample)

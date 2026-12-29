@@ -809,12 +809,15 @@ class Output extends RefCounted:
 	var calls := []
 	var headlines := []
 	var interrupted := Semaphore.new()
+	var reconnecting := Semaphore.new()
 	var pcm := PackedByteArray()
 	var lines := 0
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
 		if kind == "playing": return "" if interrupted.try_wait() else "ok"
 		calls.append(kind)
-		if kind == "headline": headlines.append(value)
+		if kind == "headline":
+			headlines.append(value)
+			if value == "Reconnecting…": reconnecting.post()
 		if kind == "pcm":
 			assert(is_equal_approx(float(value), 0.4))
 			pcm.append_array(bytes)
@@ -923,6 +926,28 @@ func background() -> void:
 	assert(out.calls[-2] == "voice.stop" and not phone.voice.opened)
 	mac.status("watching", 1)
 	await until(func(): return mac.listening and phone.state == "watching")
+	# A network break interrupts a partial line but not the music.
+	out.calls.clear()
+	out.headlines.clear()
+	out.pcm.clear()
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	await until(func(): return mac.listening)
+	mac.socket.send_text("voice.start 24000")
+	mac.socket.send(PackedByteArray([1,2]))
+	await create_timer(0.15).timeout
+	mac.drop()
+	await until(func(): return out.reconnecting.try_wait())
+	await until(func(): return mac.mirror and mac.listening)
+	say("Fresh after reconnect.")
+	await until(func(): return speech.kokoro.complete and heard.size() == 96000)
+	await create_timer(0.8).timeout
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(out.calls.count("play") == 1 and out.calls.count("end") == 1)
+	assert(out.headlines.has("Reconnecting…") and out.headlines[-1] == "Fresh after reconnect.")
+	assert(out.pcm == heard)
+	await until(func(): return mac.listening and phone.state == "watching")
+	mac.headline("", [])
+	await until(func(): return phone.view.live.heads.is_empty())
 	for failure in ["disconnect", "interruption"]:
 		out.calls.clear()
 		out.headlines.clear()
@@ -937,14 +962,39 @@ func background() -> void:
 		mac.socket.send(PackedByteArray([1, 2]))
 		mac.socket.send_text("voice.end")
 		await until(func(): return mac.pending.is_empty())
-		if failure == "disconnect": mac.drop()
-		else: out.interrupted.post()
+		if failure == "disconnect":
+			mac.drop()
+			await until(func(): return out.reconnecting.try_wait())
+			await until(func(): return mac.mirror and not mac.listening)
+			await create_timer(0.2).timeout
+			mac.drop()
+			await until(func(): return out.reconnecting.try_wait())
+		out.interrupted.post()
 		await until(func(): return not phone.listener.thread.is_alive())
 		phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
-		assert(out.headlines == ["界".repeat(255) + "…", ""])
+		var shown := ["界".repeat(255) + "…", ""]
+		if failure == "disconnect": shown.append_array(["Reconnecting…", "", "Reconnecting…"])
+		assert(out.headlines == shown and out.calls.count("play") == 1)
 		assert(out.calls[-1] == "end" and not out.calls.has("pcm") and not out.calls.has("commit"))
 		assert(not phone.listener and button.button_pressed)
 		await until(func(): return phone.state == "watching")
 		assert(not phone.voice.opened)
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	mac.drop()
+	await until(func(): return out.reconnecting.try_wait())
+	var active = phone.listener
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(not active.thread.is_started() and out.calls[-1] == "end")
+	await until(func(): return phone.state == "watching")
+	var timed := preload("res://common/iphone/listening.gd").new()
+	timed.audio = out.play
+	timed.origin = "https://relay.example.org"
+	timed.relay_key = "saved"
+	assert(timed.handle(null, 'relay {"url":"https://relay.example.org","read":"saved"}', 0))
+	assert(timed.origin != "")
+	assert(timed.handle(null, "relay {}", 1) and timed.origin == "")
+	assert(timed.gap(1000) and timed.gap(299000))
+	assert(timed.running(300999) and not timed.running(301000))
+	print("Pinned recovery, fresh speech, mute, stop and five-minute cutoff passed")
 	print("Background handoff passed after 9s, two agents and 150 receipts")
 	quit()

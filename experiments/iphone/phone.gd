@@ -550,10 +550,8 @@ func _notification(what: int) -> void:
 				if session.arm(audio_output, current): listener = session
 			if listener:
 				voice.finish()
-				if remote.active: listener.start_relay(remote, settings)
-				else:
-					listener.start(socket, state, settings, acks)
-					socket = null
+				listener.start(self)
+				if not remote.active: socket = null
 			remote.stop()
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
@@ -602,14 +600,9 @@ func lost() -> void:
 	print("Disconnected")
 
 func connect_pinned(now: int) -> void:
-	var cert := X509Certificate.new()
-	if cert.load_from_string(pem) != OK or cert.save_to_string() != pem:
-		lost()
-		return
-	socket = WebSocketPeer.new()
-	socket.inbound_buffer_size = Link.BUFFER
 	deadline = now + 6000
-	if socket.connect_to_url("wss://%s:%d%s" % [ip,Link.PORT,Link.LOCAL_PATH],TLSOptions.client(cert,"peekpal.local")) != OK: lost()
+	socket = Link.pinned(ip, pem, Link.LOCAL_PATH)
+	if not socket: lost()
 
 func discover(now: int) -> void:
 	if probe == null:

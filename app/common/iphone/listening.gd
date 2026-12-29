@@ -1,5 +1,5 @@
-# Own one direct socket or one authorized relay while the scene sleeps.
-# Never touch a Node or switch routes. Returning always takes a fresh snapshot.
+# Keep one local player through transient gaps. Only the foreground reads Nodes.
+# The worker owns one transport at a time and can reuse only existing credentials.
 extends RefCounted
 const Link := preload("res://common/iphone/link.gd")
 const Relay := preload("res://common/iphone/relay_listener.gd")
@@ -7,6 +7,8 @@ const Cues := preload("res://plane/cues.gd")
 var audio: Callable
 var thread := Thread.new()
 var cancel := Semaphore.new()
+var stopped := false
+var ack_failed := false
 var watching := false
 var effects := 0.0
 var voice := 0.0
@@ -15,6 +17,15 @@ var received := 0
 var pending := PackedByteArray()
 var next := {}
 var subtitle := ""
+const GAP_MS := 300000
+var expires := 0
+var ip := ""
+var pin := ""
+var token := ""
+var origin := ""
+var authorization := ""
+var relay_key := ""
+var relay_voice := false
 
 # Only the live headline belongs on iOS media displays. Bound by characters
 # before crossing the native bridge, which accepts at most 2048 UTF-8 bytes.
@@ -39,34 +50,40 @@ func arm(output: Callable, current: String) -> bool:
 	stop()
 	return false
 
-func start_relay(remote, settings) -> void:
-	voice = settings.gain("voice")
-	var read := Relay.new(remote.origin, remote.authorization(), remote.run, remote.sequence, voice > 0 and not remote.legacy, relay_sound, headline)
-	if audio.call("play", str(settings.gain("music"))) != "ok" or thread.start(poll_relay.bind(read)) != OK:
+func start(phone) -> void:
+	# Snapshot before the foreground clears its connection and Relay state.
+	var remote = phone.remote
+	effects = phone.settings.gain("effects")
+	voice = phone.settings.gain("voice")
+	if remote.read_key != "" and remote.origin != "":
+		origin = remote.origin
+		relay_key = remote.read_key
+		authorization = remote.authorization()
+		relay_voice = voice > 0 and not remote.legacy
+	var peer: WebSocketPeer
+	var read: Relay
+	if remote.active:
+		if origin == "":
+			stop()
+			return
+		read = Relay.new(origin, authorization, remote.run, remote.sequence, relay_voice, relay_sound, headline)
+	else:
+		ip = phone.last_ip
+		pin = phone.pem
+		token = phone.token
+		peer = phone.socket
+		watching = phone.state == "watching"
+		for id in phone.acks:
+			if peer.send_text(id) != OK:
+				peer.close()
+				peer = null
+				break
+	if audio.call("play", str(phone.settings.gain("music"))) != "ok" or thread.start(run.bind(peer, read)) != OK:
 		stop()
 
 func relay_sound(kind: String, bytes: PackedByteArray) -> bool:
 	if kind == "pcm": return feed(bytes)
 	return handle(null, kind, 0)
-
-func poll_relay(read: Relay) -> void:
-	watching = true
-	while not cancel.try_wait() and audio.call("playing") == "ok" and read.step(Time.get_ticks_msec()):
-		OS.delay_msec(20)
-	read.client.close()
-	audio.call("end")
-	pending.clear()
-
-func start(peer: WebSocketPeer, state: String, settings, acks: Array) -> void:
-	watching = state == "watching"
-	effects = settings.gain("effects")
-	voice = settings.gain("voice")
-	for id in acks:
-		if peer.send_text(id) != OK:
-			stop()
-			return
-	if audio.call("play", str(settings.gain("music"))) != "ok" or thread.start(run.bind(peer)) != OK:
-		stop()
 
 func stop() -> void:
 	if thread.is_started():
@@ -74,31 +91,101 @@ func stop() -> void:
 		thread.wait_to_finish()
 	elif audio.is_valid(): audio.call("end")
 
-func run(peer: WebSocketPeer) -> void:
-	poll(peer)
+func running(now: int) -> bool:
+	if not stopped:
+		stopped = (expires != 0 and now >= expires) or cancel.try_wait() or audio.call("playing") != "ok"
+	return not stopped
+
+func gap(now: int) -> bool:
+	if expires == 0: expires = now + GAP_MS
+	watching = false
+	return handle(null, "voice.stop", now) and headline("Reconnecting…")
+
+func wait_before_retry(delay: int) -> bool:
+	var due := Time.get_ticks_msec() + delay
+	while running(Time.get_ticks_msec()):
+		if Time.get_ticks_msec() >= due: return true
+		OS.delay_msec(40)
+	return false
+
+func run(peer: WebSocketPeer, read: Relay) -> void:
+	var delay := 500
+	while running(Time.get_ticks_msec()):
+		if peer:
+			var retry := poll(peer)
+			peer.close()
+			peer = null
+			if not retry: break
+		elif read:
+			var retry := poll_relay(read)
+			read.client.close()
+			read = null
+			if not retry: break
+		if expires == 0: delay = 500
+		if not gap(Time.get_ticks_msec()): break
+		if not wait_before_retry(delay): break
+		delay = mini(10000, delay * 2)
+		if ip != "":
+			peer = reconnect()
+			if peer: continue
+		if origin != "" and running(Time.get_ticks_msec()):
+			read = Relay.new(origin, authorization, "", -1, relay_voice, relay_sound, headline)
 	audio.call("end")
 	pending.clear()
-	peer.close()
 
-func poll(peer: WebSocketPeer) -> void:
+# Only an authenticated greeting permits mirror and voice requests. Never pair here.
+func reconnect() -> WebSocketPeer:
+	var peer := Link.pinned(ip, pin, Link.LOCAL_PATH)
+	if not peer: return null
+	var sent := false
+	var until := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < until and running(Time.get_ticks_msec()):
+		peer.poll()
+		if peer.get_ready_state() >= WebSocketPeer.STATE_CLOSING: break
+		if peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			if not sent:
+				if peer.send_text(token) != OK: break
+				sent = true
+			if peer.get_available_packet_count():
+				var line := peer.get_packet().get_string_from_utf8()
+				if not peer.was_string_packet() or line not in ["ready watching","ready waiting","ready mixed","ready unavailable"]: break
+				if peer.send_text("mirror1") != OK: break
+				watching = line == "ready watching"
+				return peer
+		OS.delay_msec(40)
+	peer.close()
+	return null
+
+# A false result ends the session. Only transport failures enter recovery.
+func poll_relay(read: Relay) -> bool:
+	watching = true
+	while running(Time.get_ticks_msec()):
+		if not read.step(Time.get_ticks_msec()): return read.retry
+		if read.live: expires = 0
+		OS.delay_msec(20)
+	return false
+
+func poll(peer: WebSocketPeer) -> bool:
+	ack_failed = false
 	var ping := 0
 	var deadline := Time.get_ticks_msec() + 8000
-	if peer.send_text("voice.on" if voice > 0 else "voice.off") != OK: return
-	while not cancel.try_wait():
+	if peer.send_text("voice.on" if voice > 0 else "voice.off") != OK: return true
+	while running(Time.get_ticks_msec()):
 		var now := Time.get_ticks_msec()
-		if now >= deadline or audio.call("playing") != "ok": return
+		if now >= deadline: return true
 		peer.poll()
-		if peer.get_ready_state() != WebSocketPeer.STATE_OPEN: return
+		if peer.get_ready_state() != WebSocketPeer.STATE_OPEN: return true
 		if now >= ping:
-			if peer.send_text("ping") != OK: return
+			if peer.send_text("ping") != OK: return true
 			ping = now + 2000
 		while peer.get_available_packet_count():
 			var bytes := peer.get_packet()
 			deadline = now + 8000
 			if peer.was_string_packet():
-				if not handle(peer, bytes.get_string_from_utf8(), now): return
-			elif not feed(bytes): return
+				if not handle(peer, bytes.get_string_from_utf8(), now): return ack_failed
+			elif not feed(bytes): return false
 		OS.delay_msec(40)
+	return false
 
 func feed(bytes: PackedByteArray) -> bool:
 	if bytes.size() % 2 != 0 or received + bytes.size() > Link.MAX_VOICE: return false
@@ -115,7 +202,16 @@ func flush_pcm() -> bool:
 	return ok
 
 func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
-	if packet == "pong": return true
+	if packet == "pong":
+		var recovering := expires != 0
+		expires = 0
+		return not recovering or subtitle != "Reconnecting…" or headline("")
+	if packet.begins_with("relay "):
+		# Never adopt new credentials on a worker. A changed grant revokes fallback.
+		var grant = JSON.parse_string(packet.substr(6))
+		if not grant is Dictionary or grant.get("url") != origin or grant.get("sites", grant.get("read")) != relay_key:
+			origin = ""
+		return true
 	if packet in ["watching","mixed","unavailable","waiting"]: watching = packet == "watching"
 	if packet in ["reset","waiting","mixed","unavailable"] and not headline(""): return false
 	if packet in ["reset","voice.stop","waiting","mixed","unavailable"] or packet.begins_with("voice.start "):
@@ -133,10 +229,12 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 		rate = 0
 		received = 0
 		return flush_pcm()
-	if not packet.begins_with("["): return true # Ignore foreground preferences and relay grants.
+	if not packet.begins_with("["): return true # Ignore foreground preferences.
 	var item = JSON.parse_string(packet)
 	if not watching or not item is Array or item.size() != 3 or not item[0] is String or not item[0].is_valid_int() or not item[2] is Dictionary: return false
-	if peer.send_text(item[0]) != OK: return false
+	if peer.send_text(item[0]) != OK:
+		ack_failed = true
+		return false
 	if item[1] == "progress": return headline(item[2].get("text"))
 	var cue := ""
 	if item[1] == "git.changed" and item[2].get("commits", 0) > 0: cue = "commit"

@@ -12,7 +12,7 @@ class Phone extends "res://phone.gd":
 func _initialize() -> void:
 	root.content_scale_size = Vector2i(2596,1200)
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
-	create_timer(46.0).timeout.connect(quit.bind(1))
+	create_timer(51.0).timeout.connect(quit.bind(1))
 	run.call_deferred()
 
 func wait_for(condition: Callable) -> void:
@@ -26,6 +26,7 @@ func wait_for(condition: Callable) -> void:
 
 func run() -> void:
 	check_cursor()
+	check_recovery()
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	await wait_for(func(): return host.client.up)
@@ -123,6 +124,7 @@ func run() -> void:
 	assert(phone.remote.read_key != host.sites.token and phone.remote.read_key != phone.token)
 	assert(not FileAccess.get_file_as_string(phone.cache+".relay").contains(host.sites.token))
 	print("Direct pairing shared read access")
+	await fallback(phone, host, mac)
 	phone.wifi = false
 	phone.lost()
 	phone.remote.stop()
@@ -280,9 +282,20 @@ class Sink extends RefCounted:
 	var changed := Semaphore.new()
 	var headlines := []
 	var ended := false
+	var plays := 0
+	var gap := Semaphore.new()
+	var recovered := Semaphore.new()
+	var offline := false
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
 		if kind == "playing" and stop.try_wait(): return ""
+		if kind == "play": plays += 1
 		if kind == "headline":
+			if value == "Reconnecting…":
+				offline = true
+				gap.post()
+			elif offline:
+				offline = false
+				recovered.post()
 			headlines.append(value)
 			changed.post()
 		if kind == "pcm":
@@ -300,6 +313,36 @@ func emit_line(host, app: String, text: String, pcm: PackedByteArray) -> void:
 	host.speech.line_sound.emit(pcm)
 	host.speech.line_ended.emit()
 	assert(not host.sites.voice.line.is_empty())
+
+func fallback(phone, host, mac) -> void:
+	host.speech.kokoro.available = true
+	host.speech.wanted = "kokoro"
+	var out := Sink.new()
+	phone.audio_output = out.play
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	mac.set_process(false)
+	mac.server.stop()
+	mac.drop()
+	await wait_for(func(): return out.gap.try_wait())
+	host.iphone.share.headline("Via Relay", [], "codex")
+	await wait_for(func(): return host.sites.voice.listening())
+	host.sites.heartbeat = 0
+	await wait_for(func(): return out.recovered.try_wait())
+	var pcm := PackedByteArray()
+	pcm.resize(48000)
+	pcm.fill(13)
+	emit_line(host, "codex", "After handoff", pcm)
+	await wait_for(func(): return out.received.try_wait())
+	await create_timer(0.4).timeout
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(out.pcm == pcm and out.plays == 1 and out.headlines[-1] == "After handoff")
+	phone.audio_output = Callable()
+	host.speech.live = false
+	host.sites.voice.cancel()
+	mac.address = ""
+	mac.set_process(true)
+	await wait_for(func(): return mac.mirror)
+	print("Direct to Relay recovery passed")
 
 func relay_audio(phone, host, app: String) -> void:
 	host.speech.kokoro.available = true
@@ -324,10 +367,21 @@ func relay_audio(phone, host, app: String) -> void:
 	assert(phone.listener.thread.is_started() and phone.remote.http == null)
 	await create_timer(0.9).timeout
 	assert(phone.listener.thread.is_alive())
+	var mode := OS.get_environment("TEST_SITE_MODE")
+	if app == "claude":
+		var down := FileAccess.open(mode, FileAccess.WRITE)
+		down.store_string("down")
+		down.close()
+		await wait_for(func(): return out.gap.try_wait())
+		emit_line(host, app, "Missed", pcm)
+		await create_timer(0.5).timeout
+		assert(DirAccess.remove_absolute(mode) == OK)
+		await create_timer(1.5).timeout
+		host.sites.heartbeat = 0
+		await wait_for(func(): return out.recovered.try_wait())
 	pcm.fill(28)
 	emit_line(host, app, "Background " + app, pcm)
 	await wait_for(func(): return out.received.try_wait())
-	var mode := OS.get_environment("TEST_SITE_MODE")
 	if app == "claude":
 		var file := FileAccess.open(mode, FileAccess.WRITE)
 		file.store_string("revoked")
@@ -336,7 +390,11 @@ func relay_audio(phone, host, app: String) -> void:
 	await wait_for(func(): return not phone.listener.thread.is_alive())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(out.ended and out.pcm == pcm and phone.listener == null)
-	assert(out.headlines == ["Foreground " + app, "Background " + app])
+	assert(out.plays == 1)
+	if app == "claude":
+		assert(out.headlines == ["Foreground claude", "Reconnecting…", "Missed", "Background claude"])
+		print("Temporary Relay outage recovered")
+	else: assert(out.headlines == ["Foreground codex", "Background codex"])
 	phone.audio_output = Callable()
 	if app == "claude":
 		var file := FileAccess.open(mode, FileAccess.WRITE)
@@ -372,6 +430,18 @@ func relay_audio(phone, host, app: String) -> void:
 		phone.remote.due = 1
 		await wait_for(func(): return phone.remote.active)
 	print("Foreground and background voice passed for ", app)
+
+func check_recovery() -> void:
+	var output := Sink.new()
+	var read := preload("res://common/iphone/relay_listener.gd").new("https://relay.example.org", "", "", -1, false, Callable(), func(text): return output.play("headline", text) == "ok")
+	var packet := {"run":"a".repeat(32), "seq":1.0, "snapshot":{"ready":true,"flight":{},"story":{"text":"stale"}}}
+	assert(read.accept(packet, 100) and read.accept(packet, 200))
+	assert(not read.live and output.headlines.is_empty())
+	assert(not read.step(read.fresh_until) and read.retry)
+	for code in [301, 302, 401, 403, 404]:
+		assert(not read.failure(code) and not read.retry)
+	for code in [408, 429, 503]:
+		assert(not read.failure(code) and read.retry)
 
 func check_cursor() -> void:
 	var sent := []

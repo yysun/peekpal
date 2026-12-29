@@ -25,3 +25,13 @@ const CHUNK := 16384
 const VOICE_WAITING := 32768 # Voice in the socket. The rest of its buffer stays free for headlines.
 const BUFFER := 256 * 1024
 const MAX_VOICE := 8 * 1024 * 1024 # Almost three minutes.
+
+# Both players verify the original Mac before sending a pairing token.
+static func pinned(ip: String, pem: String, path: String) -> WebSocketPeer:
+	if not local_ip(ip): return null
+	var cert := X509Certificate.new()
+	if cert.load_from_string(pem) != OK or cert.save_to_string() != pem: return null
+	var peer := WebSocketPeer.new()
+	peer.inbound_buffer_size = BUFFER
+	if peer.connect_to_url("wss://%s:%d%s" % [ip,PORT,path],TLSOptions.client(cert,"peekpal.local")) != OK: return null
+	return peer

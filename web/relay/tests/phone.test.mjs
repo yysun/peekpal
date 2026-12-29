@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { execFile } from 'node:child_process'
 import { createServer } from 'node:net'
 import { createServer as gateway } from 'node:http'
+import { createServer as secureGateway } from 'node:https'
 import worker from '../src/worker.mjs'
 import { join } from 'node:path'
 import { mkdirSync, existsSync, mkdtempSync, rmSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
@@ -73,6 +74,21 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   await new Promise(done => site.listen(0, '127.0.0.1', done))
   t.after(() => site.close())
   env.TEST_SITES = 'http://127.0.0.1:' + site.address().port
+  // Exercise the background HTTPClient over TLS. Only trust this test's certificate.
+  env.TEST_CERT = join(home, 'relay.crt')
+  const key = join(home, 'relay.key')
+  await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', env.TEST_CERT,
+    '-days', '1', '-subj', '/CN=localhost'])
+  const secure = secureGateway({ key: readFileSync(key), cert: readFileSync(env.TEST_CERT) }, async (req, res) => {
+    if (existsSync(env.TEST_SITE_MODE) && readFileSync(env.TEST_SITE_MODE, 'utf8') === 'down') return res.writeHead(503).end()
+    const target = req.headers['oai-sites-authorization'] ? env.TEST_SITES : env.TEST_HTTP
+    const response = await fetch(target + req.url, { headers: req.headers, redirect: 'manual' })
+    res.writeHead(response.status)
+    res.end(await response.text())
+  })
+  await new Promise(done => secure.listen(0, '127.0.0.1', done))
+  t.after(() => secure.close())
+  env.TEST_TLS_PORT = String(secure.address().port)
   install(app)
   mkdirSync(join(app, 'listening'))
   for (const item of ['music', 'message', 'commit']) writeFileSync(join(app, 'listening', item + '.m4a'), item)
@@ -112,8 +128,10 @@ esac`)
   substitute('settings_screen.gd','pair_request.request(pair_owner.origin() +','pair_request.request(OS.get_environment("TEST_HTTP") +')
   substitute('sites.gd','http.request(endpoint,','http.request(OS.get_environment("TEST_SITES" if destination == "Sites" else "TEST_HTTP") + "/api/flight",')
   substitute('iphone/remote.gd','http.request(origin +','http.request(OS.get_environment("TEST_SITES" if Address.sites(origin) else "TEST_HTTP") +')
-  substitute('iphone/relay_listener.gd', 'client.connect_to_host(host.get_slice(":",0), port, TLSOptions.client())',
-    'client.connect_to_host("127.0.0.1", int(OS.get_environment("TEST_SITES" if origin.ends_with(".chatgpt.site") else "TEST_HTTP").get_slice(":",2)))')
+  substitute('iphone/relay_listener.gd', 'if client.connect_to_host(host.get_slice(":",0), port, TLSOptions.client())',
+    `var cert := X509Certificate.new()
+			assert(cert.load(OS.get_environment("TEST_CERT")) == OK)
+			if client.connect_to_host("127.0.0.1", int(OS.get_environment("TEST_TLS_PORT")), TLSOptions.client(cert,"localhost"))`)
   chat(user('test'))
   claudeChat(claudeUser('test'),project.replace(/[^a-zA-Z0-9]/g,'-'))
   const args = ['--headless','--path',app]
@@ -125,6 +143,8 @@ esac`)
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
   assert.match(result.stdout,/Sites fallback restored and direct Wi-Fi resumed/)
   for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))
+  assert.match(result.stdout, /Direct to Relay recovery passed/)
+  assert.match(result.stdout, /Temporary Relay outage recovered/)
   assert.match(result.stdout, /Revoked listener stopped and legacy viewing resumed/)
   assert.ok(claims >= 2)
   assert.match(result.stdout,/Browser paired from Settings/)
