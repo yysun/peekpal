@@ -28,12 +28,7 @@ var sent_offer := 0
 var voice_retry_at := 0
 var stopping := false
 var due := 0
-var heartbeat := 0
-var watch_until := 0
 var posted_at := 0
-# Negotiate with a valid offline sample so older relays still accept the first POST.
-const EMPTY := {"active":0,"failed":0,"questions":0,"tools":0}
-const IDLE := {"ready":false,"lead":"codex","kind":"tool","commits":0,"codex":EMPTY,"claude":EMPTY}
 var check_cache := 0
 var note := ""
 var lead := "codex"
@@ -135,9 +130,7 @@ func cached() -> bool:
 
 func attach(window: Node) -> void:
 	voice.reset()
-	var events_only := voice.events_only
 	voice = preload("res://common/sites_voice.gd").new()
-	voice.events_only = events_only
 	host = window
 	if host.iphone != null: host.iphone.share.relay_info = phone_access
 	reset()
@@ -282,7 +275,7 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 	if ready and voice.host != null and now >= voice_retry_at:
 		sample.voice = voice.sample(sample.get("story",{}))
 		# An expiring lease alone is not a new event.
-		if voice.events_only and sample.voice.state == "listening" and not sample.voice.has("line"):
+		if sample.voice.state == "listening" and not sample.voice.has("line"):
 			sample.voice.state = "ready"
 	return sample
 
@@ -341,8 +334,7 @@ func _process(_delta: float) -> void:
 		return
 	if now >= check_cache: check_cache = now + 5000
 	var clear := stopping
-	var idle := not voice.events_only and watch_until >= 0 and now >= watch_until
-	var sample = null if clear else (IDLE if idle else snapshot(now))
+	var sample = null if clear else snapshot(now)
 	# The viewer ticks locally. Elapsed time alone should not trigger a write.
 	var ticking: bool = not clear and sample.has("activity") and not sample.activity.has("tools")
 	var elapsed: int = sample.activity.elapsed if ticking else 0
@@ -352,12 +344,11 @@ func _process(_delta: float) -> void:
 	var read_key: String = "" if clear or destination != "Relay" else phone_access().get("read","")
 	var grant := read_key.sha256_text() if read_key != "" else ""
 	sent_offer = voice.pending_id(sample.get("story",{})) if not clear and sample.has("voice") else 0
-	if body == last and grant == phone_id and (voice.events_only or now < heartbeat) and not clear and not sent_offer:
+	if body == last and grant == phone_id and not clear and not sent_offer:
 		if not sample.has("voice") or not voice.needs_check(now, sample.get("story",{})): return
 	phone_id = grant
 	last = body
 	if ticking: sample.activity.elapsed = elapsed
-	heartbeat = now + 5000
 	seq += 1
 	var headers := ["Content-Type: application/json","X-PeekPal-Events: 1",auth_header + ": Bearer " + token]
 	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
@@ -397,16 +388,10 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 		protected_site = false
 		supports_activity = false
 		supports_status = false
-		voice.events_only = false
-		watch_until = -1 # Older relays have no demand signal.
 		for header in _headers:
-			var name := "x-peekpal-watch:"
 			var field: String = header.to_lower().strip_edges()
-			if field.begins_with(name):
-				watch_until = posted_at + clampi(field.trim_prefix(name).strip_edges().to_int(),0,12000)
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
-			if field == "x-peekpal-events: 1": voice.events_only = true
 			if field == "x-peekpal-status: 2": supports_status = true
 		if sent_voice:
 			voice_retry_at = 0

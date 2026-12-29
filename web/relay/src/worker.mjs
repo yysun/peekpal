@@ -15,72 +15,46 @@ export const installTypes = {
 const headers = { 'Cache-Control': 'private, no-store' }
 const reply = (status, data = null) => Response.json(data, { status, headers })
 
-// Only a real GET renews demand. A held request or disconnected phone
-// must not extend the Mac's two 12-second leases on each internal check.
-async function renew(db, row, snapshot, now, voice, waiting) {
-  const renewBefore = now + (waiting ? 7500 : 6000)
-  let watch = snapshot.watchUntil ?? 0, listen = snapshot.listenUntil ?? 0
-  if (!snapshot.onChange && watch < renewBefore) {
-    watch = now + 12000
-    await db.prepare(
-      "UPDATE flight SET snapshot=json_set(snapshot,'$.watchUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND received>? AND coalesce(json_extract(snapshot,'$.watchUntil'),0)<?",
-    ).bind(watch, row.run, now - lifetime, renewBefore).run()
-  }
-  if (voice && (snapshot.voice || snapshot.onChange) && listen < renewBefore) {
-    listen = now + 12000
+// Only a viewer read or an open subscription can renew demand.
+async function renew(db, row, snapshot, now, voice) {
+  const renewBefore = now + 6000
+  if (voice && (snapshot.voice || snapshot.onChange) && (snapshot.listenUntil ?? 0) < renewBefore) {
+    const listen = now + 12000
     await db.prepare(
       "UPDATE flight SET snapshot=json_set(CASE WHEN json_extract(snapshot,'$.listenUntil')>? THEN snapshot ELSE json_remove(snapshot,'$.voice.line') END,'$.listenUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND (received>? OR json_extract(snapshot,'$.onChange'))",
     ).bind(now, listen, row.run, now - lifetime).run()
   }
-  return snapshot.onChange ? listen : Math.min(watch, listen)
 }
 
-// Compare with the last snapshot the phone actually accepted. A new line
-// or change between requests must come back on the first read.
-async function readFlight(request, db, now, viewer, cursor, waitFor) {
-  let deadline
-  for (;;) {
-    const row = await db.prepare("SELECT * FROM flight WHERE id=1 AND (received>? OR json_extract(snapshot,'$.onChange'))").bind(now - lifetime).first()
-    if (!row || row.snapshot === 'null' || request.signal?.aborted) return null
-    const snapshot = JSON.parse(row.snapshot)
-    const quiet = snapshot.onChange && (now >= row.received + 10000 || !snapshot.ready)
-    if (quiet && snapshot.ready) {
-      // Retain only the cursor and live demand. Never erase a concurrent update or Stop.
-      await db.prepare(
-        "UPDATE flight SET snapshot=json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')",
-      ).bind(row.run, row.seq).run()
-    }
-    // Crossing into Waiting changes the display without changing the Mac sequence.
-    const position = row.run + ':' + row.seq + (quiet ? ':quiet' : '')
-    const waiting = cursor && waitFor === position && snapshot.listenUntil > now &&
-      (quiet || (snapshot.ready && snapshot.voice && !snapshot.voice.line))
-    if (deadline === undefined && viewer) {
-      const expiry = await renew(db, row, snapshot, now, cursor, waiting)
-      const busy = !quiet && (snapshot.codex.active > 0 || snapshot.claude.active > 0)
-      deadline = Math.min(now + (busy ? 1000 : 5000), expiry - 6000)
-      if (snapshot.onChange && !quiet) deadline = Math.min(deadline, row.received + 10000)
-    }
-    if (!viewer || !waiting || now >= deadline) return { row, snapshot: quiet ? null : snapshot, now }
-    await new Promise(resolve => setTimeout(resolve, Math.min(320, deadline - now)))
-    if (request.signal?.aborted) return null
-    now = Date.now()
+// Never return an old headline just because an event-only publisher is silent.
+async function readFlight(db, now, viewer, cursor) {
+  const row = await db.prepare("SELECT * FROM flight WHERE id=1 AND (received>? OR json_extract(snapshot,'$.onChange'))").bind(now - lifetime).first()
+  if (!row || row.snapshot === 'null') return null
+  const snapshot = JSON.parse(row.snapshot)
+  const quiet = snapshot.onChange && (now >= row.received + 10000 || !snapshot.ready)
+  if (quiet && snapshot.ready) {
+    // Retain only the cursor and live demand. Never erase a concurrent update or Stop.
+    await db.prepare(
+      "UPDATE flight SET snapshot=json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')",
+    ).bind(row.run, row.seq).run()
   }
+  if (viewer) await renew(db, row, snapshot, now, cursor)
+  return { row, snapshot: quiet ? null : snapshot }
 }
 
 // The private Sites gateway authenticates viewers and consumes service credentials.
 // Never accept writes from a browser, even from the signed-in viewer.
-export async function flight(request, db, now = Date.now(), viewer = true, waitFor = null) {
+export async function flight(request, db, now = Date.now(), viewer = true) {
   if (request.method === 'GET') {
     const params = new URL(request.url).searchParams
     const version = params.get('events')
     const cursor = version === '5' && /^(\d{1,9})[.](\d{1,9})$/.exec(request.headers.get('X-PeekPal-Voice'))
-    const result = await readFlight(request, db, now, viewer, cursor, waitFor)
+    const result = await readFlight(db, now, viewer, cursor)
     if (!result) return reply(200)
     const { row } = result
     let { snapshot } = result
     if (!snapshot) return reply(200, { run: row.run, seq: row.seq, snapshot: null })
     delete snapshot.onChange
-    now = result.now
     // A snapshot from the previous deployment can survive for one heartbeat.
     delete snapshot.voice?.volume
     delete snapshot.watchUntil
@@ -146,7 +120,6 @@ export async function flight(request, db, now = Date.now(), viewer = true, waitF
     received=excluded.received,snapshot=CASE
       WHEN excluded.snapshot='null' THEN 'null'
       WHEN flight.run=excluded.run THEN json_patch(excluded.snapshot,json_object(
-        'watchUntil',json_extract(flight.snapshot,'$.watchUntil'),
         'listenUntil',CASE WHEN json_extract(flight.snapshot,'$.listenUntil')>excluded.received
           THEN json_extract(flight.snapshot,'$.listenUntil') END))
       ELSE excluded.snapshot END
@@ -154,16 +127,14 @@ export async function flight(request, db, now = Date.now(), viewer = true, waitF
        OR (flight.run=excluded.run AND (flight.seq<excluded.seq OR
           (flight.seq=excluded.seq AND excluded.snapshot='null' AND flight.snapshot!='null')))
        OR (flight.run!=excluded.run AND flight.snapshot='null' AND excluded.snapshot!='null')
-    RETURNING json_extract(snapshot,'$.listenUntil') AS until_ms, json_extract(snapshot,'$.watchUntil') AS watch_ms`,
+    RETURNING json_extract(snapshot,'$.listenUntil') AS until_ms`,
     )
     .bind(run, seq, now, run, now, raw, raw, now - lifetime)
     .first()
   if (!result) return reply(409)
   const response = reply(200, result.until_ms ? result.until_ms - now : null)
-  response.headers.set('X-PeekPal-Watch', String(Math.max(0, (result.watch_ms ?? 0) - now)))
   response.headers.set('X-PeekPal-Activity', '1')
   response.headers.set('X-PeekPal-Status', '2')
-  response.headers.set('X-PeekPal-Events', '1')
   return response
 }
 
@@ -176,11 +147,29 @@ function stream(request, db) {
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reply(426)
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
+  subscribe(server, url, db)
+  return new Response(null, { status: 101, webSocket: client })
+}
+
+// Sockets carry the filtered flight and a pickup number. PCM stays behind the
+// authenticated HTTPS cursor so each listener downloads just its missing bytes.
+export async function notification(read, db) {
+  const event = await (await flight(read, db)).json()
+  const voice = event?.snapshot?.voice
+  const audio = voice?.line?.id ?? 0
+  if (voice) delete voice.line
+  return { event, audio }
+}
+
+export function subscribe(server, url, db) {
   const wants = url.searchParams.get('activity')
-  const read = new Request(url.origin + '/api/flight?events=4' + (['1', '2', '3'].includes(wants) ? '&activity=' + wants : ''))
-  let timer,
-    last,
-    reads = 0
+  const notify = url.searchParams.get('notify') === '1'
+  const sound = notify && url.searchParams.get('voice') === '1'
+  const read = new Request(url.origin + '/api/flight?events=' + (sound ? '5' : '4') +
+    (['1', '2', '3'].includes(wants) ? '&activity=' + wants : ''), {
+      headers: sound ? { 'X-PeekPal-Voice': '0.0' } : {},
+    })
+  let timer, last, reads = 0, sent = 0
   const stop = () => clearTimeout(timer)
   server.addEventListener('close', stop)
   server.addEventListener('error', stop)
@@ -188,17 +177,21 @@ function stream(request, db) {
   async function next() {
     try {
       if (server.readyState !== 1) return
-      const value = await (await flight(read, db)).text()
-      if (value !== last || reads % 6 === 0) server.send(value)
-      last = value
+      const { event, audio } = await notification(read, db)
+      if (server.readyState !== 1) return
+      const value = JSON.stringify(notify ? { event, audio } : event)
+      if (value !== last || Date.now() - sent >= 8000) {
+        server.send(value)
+        sent = Date.now()
+        last = value
+      }
       if (++reads >= 40) return server.close(1000, 'Renew')
-      timer = setTimeout(next, value === 'null' ? 2000 : 750)
+      timer = setTimeout(next, audio ? 320 : sound ? 500 : event ? 750 : 2000)
     } catch {
       server.close(1011, 'Reconnect')
     }
   }
   next()
-  return new Response(null, { status: 101, webSocket: client })
 }
 
 export default {
@@ -209,7 +202,7 @@ export default {
       // Sites authenticates the reader before dispatch. Only the Mac has
       // the additional publishing key. A missing verifier must fail closed.
       if (request.method !== 'POST')
-        return flight(request, env.DB, Date.now(), true, request.headers.get('X-PeekPal-Wait'))
+        return flight(request, env.DB)
       const key = request.headers.get('X-PeekPal-Publisher')
       if (!key || !/^[a-f0-9]{64}$/.test(key)) return reply(403)
       const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))

@@ -161,7 +161,7 @@ func run() -> void:
 	await wait_for(func(): return not phone.remote.quiet and phone.remote.sequence > current)
 	await relay_audio(phone, host, "codex")
 	phone._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
-	assert(not phone.remote.active and not phone.remote.available() and phone.remote.http == null)
+	assert(not phone.remote.active and not phone.remote.available() and phone.remote.stream == null)
 	phone._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active)
@@ -190,28 +190,18 @@ func run() -> void:
 	await wait_for(func(): return phone.route.text == "Relay" and not phone.gear.visible)
 	assert(phone.link_text() == "Relay · Watching Mac")
 	await relay_audio(phone, host, "claude")
-	for response in [[200,"null\n","Relay · Mac offline"],[200,"","Relay sent a bad reply"],[200,"{}","Relay sent a bad reply"],
-		[503,"null","Relay error 503"],[401,"null","Relay refused access"],[302,"","Relay refused access"],
-		[0,"","No internet",HTTPRequest.RESULT_CANT_RESOLVE],[0,"","Relay timed out",HTTPRequest.RESULT_TIMEOUT],
-		[0,"","Cannot reach relay",HTTPRequest.RESULT_CANT_CONNECT]]:
-		var request := HTTPRequest.new()
-		phone.remote.add_child(request)
-		phone.remote.http = request
-		phone.remote.complete(response[3] if response.size() > 3 else HTTPRequest.RESULT_SUCCESS,response[0],[],response[1].to_utf8_buffer(),request)
-		var expected: String = response[2] + ("" if response[2] == "Relay · Mac offline" else " · Looking for Mac")
-		await wait_for(func(): return phone.view.foot.text == expected)
-		assert(phone.link_text() == expected and not phone.status_bar.live.visible)
-		assert(not phone.remote.active and phone.remote.roster.is_empty() and phone.remote.headline.is_empty())
+	phone.remote.stop()
+	phone.remote.due = 1
 	# The relay and the search for the Mac never wait in the same lookup queue.
 	phone.query = 99
 	phone.remote.due = 1
 	for i in 3: await process_frame
-	assert(phone.remote.http == null)
+	assert(phone.remote.stream == null)
 	phone.query = -1
-	await wait_for(func(): return phone.remote.http != null)
+	await wait_for(func(): return phone.remote.stream != null)
 	phone.look_up(Time.get_ticks_msec())
 	assert(phone.query == -1)
-	# Let the next scheduled poll restore the flight without a manual reconnect.
+	# Let the next socket restore the flight without a manual reconnect.
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active and phone.remote.roster.size() == 2)
 	assert(phone.link_text() == "Relay · Watching Mac")
@@ -235,7 +225,7 @@ func run() -> void:
 	phone.remote.due = 1
 	await wait_for(func(): return phone.panel.open_relay.visible)
 	assert(not phone.route.is_visible_in_tree() and phone.gear.visible)
-	assert(phone.remote.http == null)
+	assert(phone.remote.stream == null)
 	phone.go_offline()
 	assert(not phone.panel.open_relay.visible and not phone.remote.available())
 	phone.forget_mac()
@@ -377,7 +367,7 @@ func relay_audio(phone, host, app: String) -> void:
 	host.speech.kokoro.available = true
 	host.speech.wanted = "kokoro"
 	host.sites.commits += 1
-	await wait_for(func(): return host.sites.voice.listening() and phone.remote.decoder and not phone.remote.decoder.initial)
+	await wait_for(func(): return host.sites.voice.listening() and phone.remote.stream and not phone.remote.stream.decoder.initial)
 	var pcm := PackedByteArray()
 	pcm.resize(48000)
 	pcm.fill(17)
@@ -385,15 +375,15 @@ func relay_audio(phone, host, app: String) -> void:
 	await wait_for(func(): return phone.voice.complete and phone.voice.sound == pcm)
 	phone.open_settings()
 	phone.panel.sliders.voice.value = 0
-	assert(not phone.voice.opened and phone.remote.decoder == null)
+	assert(not phone.voice.opened and phone.remote.stream == null or not phone.remote.stream.enabled)
 	phone.panel.sliders.voice.value = 40
 	phone.panel.close()
-	await wait_for(func(): return phone.remote.decoder and not phone.remote.decoder.initial)
+	await wait_for(func(): return phone.remote.stream and not phone.remote.stream.decoder.initial)
 	assert(not phone.voice.opened)
 	var out := Sink.new()
 	phone.audio_output = out.play
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
-	assert(phone.listener.thread.is_started() and phone.remote.http == null)
+	assert(phone.listener.thread.is_started() and phone.remote.stream == null)
 	await create_timer(0.9).timeout
 	assert(phone.listener.thread.is_alive())
 	var mode := OS.get_environment("TEST_SITE_MODE")
@@ -442,13 +432,13 @@ func relay_audio(phone, host, app: String) -> void:
 		file.store_string("old")
 		file.close()
 		phone.remote.due = 1
-		await wait_for(func(): return phone.remote.active and phone.remote.legacy)
-		assert(phone.remote.decoder == null and not phone.voice.opened)
+		await wait_for(func(): return not phone.remote.active and phone.remote.message == "Relay refused access")
+		assert(not phone.voice.opened)
 		assert(DirAccess.remove_absolute(mode) == OK)
 		phone.remote.stop()
-		print("Revoked listener stopped and legacy viewing resumed")
+		print("Revoked listener stopped and denied upgrades stayed offline")
 	phone.remote.due = 1
-	await wait_for(func(): return phone.remote.active and phone.remote.http == null)
+	await wait_for(func(): return phone.remote.active and phone.remote.stream != null)
 	assert(not phone.voice.opened)
 	host.speech.live = false
 	host.sites.voice.cancel()
@@ -573,7 +563,7 @@ func quiet_listening() -> void:
 		"https://example.owner.chatgpt.site", "OAI-Sites-Authorization: Bearer fixture-quiet",
 		"a".repeat(32), 0, true, session.relay_sound, session.headline)
 	session.poll_relay(reader)
-	reader.client.close()
+	reader.close()
 	var expected := PackedByteArray([1, 2])
 	for n in 9:
 		var chunk := PackedByteArray()

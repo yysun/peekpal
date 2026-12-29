@@ -65,7 +65,7 @@ func start(phone) -> void:
 		origin = remote.origin
 		relay_key = remote.read_key
 		authorization = remote.authorization()
-		relay_voice = voice > 0 and not remote.legacy
+		relay_voice = voice > 0
 	var peer: WebSocketPeer
 	var read: Relay
 	if remote.active:
@@ -158,7 +158,7 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 			peer = null
 		elif read:
 			retry = poll_relay(read)
-			read.client.close()
+			read.close()
 			last_run = read.run
 			last_seq = read.seq
 			read = null

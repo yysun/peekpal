@@ -95,109 +95,110 @@ export function watch(receive, voice) {
       last = { ...data, snapshot: { ready, commits, flight: { cursor: flight.cursor } } }
     } else last = data
   }
-  // Sites can still use the HTTP feed when its gateway cannot upgrade.
-  // A new socket always sends the current snapshot before incremental updates.
-  let socket,
-    deadline,
-    failures = 0
-  const push = document.documentElement?.hasAttribute('data-relay-stream')
+  let socket, deadline, failures = 0, latest, pending
+  function cancelAudio() {
+    controller?.abort()
+    controller = pending = latest = null
+  }
+  // Coalesce notices while a download is in flight. Display only socket data.
+  async function pickup() {
+    if (controller || !pending || !voice?.header()) return
+    const { event, audio } = pending
+    pending = null
+    const cursor = voice.header(), request = controller = new AbortController()
+    const timeout = setTimeout(() => request.abort(), 4000)
+    try {
+      const response = await fetch('/api/flight?events=5', {
+        headers: { 'X-PeekPal-Voice': cursor }, signal: request.signal,
+        cache: 'no-store', redirect: 'manual',
+      })
+      if (!response.ok) throw Error()
+      const data = await response.json()
+      if (controller !== request || !voice.header() || !data) return
+      if (!packet(data)) throw Error()
+      if (data.run === event.run && data.seq >= event.seq &&
+          data.snapshot?.voice?.line?.id === audio && data.snapshot.story.text === event.snapshot.story.text) {
+        voice.accept(data, cursor)
+        if (pending && pending.event.seq <= data.seq) pending = null
+      }
+    } catch {
+      if (controller === request) socket?.close()
+    } finally {
+      clearTimeout(timeout)
+      if (controller === request) {
+        controller = null
+        pickup()
+      }
+    }
+  }
+  function retry() {
+    last = null
+    cancelAudio()
+    voice?.accept(null)
+    receive({ pilot: 0, badge: 'OFFLINE', title: 'Connection lost', detail: 'Reconnecting…' })
+    timer = setTimeout(connect, Math.min(10000, 1000 * 2 ** Math.min(4, failures++)))
+  }
   function connect() {
     if (document.hidden) return
-    // Audio needs a per-viewer cursor. While listening, request events and
-    // sound together instead of opening a second stream alongside the socket.
-    if (voice?.header() || !push || typeof WebSocket === 'undefined') return poll()
+    if (!document.documentElement?.hasAttribute("data-relay-stream")) return retry()
+    const sound = !!voice?.header()
     let current
     try {
-      const url = new URL('/api/stream?activity=3', location.href)
+      const url = new URL('/api/stream?activity=3&notify=1' + (sound ? '&voice=1' : ''), location.href)
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = current = new WebSocket(url)
     } catch {
-      return poll()
+      return retry()
     }
     let received = false
-    deadline = setTimeout(() => current.close(), 6000)
+    deadline = setTimeout(() => current.close(), 7000)
     current.onmessage = ({ data }) => {
       if (socket !== current) return
-      let value
+      let event, audio
       try {
-        value = JSON.parse(data)
+        ;({ event, audio } = JSON.parse(data))
+        if ((event !== null && !packet(event)) || !Number.isInteger(audio) || audio < 0 ||
+            event?.snapshot?.voice?.line || (audio && (!sound || !event?.snapshot?.story))) throw Error()
       } catch {
         return current.close()
       }
-      if (value !== null && !packet(value)) return current.close()
       received = true
       failures = 0
       clearTimeout(deadline)
-      // A suspended network can leave TCP open long after the Mac disappears.
       deadline = setTimeout(() => current.close(), 20000)
-      show(value)
+      if (last && event?.run === last.run && (event.seq < last.seq || (quiet && event.seq === last.seq && event.snapshot))) return
+      show(event)
+      if (!sound) return
+      if (!audio || latest?.audio !== audio || latest.event.run !== event.run ||
+          latest.event.snapshot.story.text !== event.snapshot.story.text) cancelAudio()
+      if (!audio) return voice.accept(event, voice.header())
+      if (latest?.event.seq === event.seq) return
+      latest = pending = { event, audio }
+      pickup()
     }
-    current.onclose = ({ code }) => {
+    current.onclose = ({ code, reason }) => {
       if (current !== socket) return
       socket = null
       clearTimeout(deadline)
-      if (code === 1008) return location.reload()
-      if (code === 1000 && received) return connect()
-      last = null
-      receive({ pilot: 0, badge: 'OFFLINE', title: 'Connection lost', detail: 'Reconnecting…' })
-      if (!received && ++failures >= 2) return poll()
-      timer = setTimeout(connect, 1200)
-    }
-  }
-  async function poll() {
-    const current = (controller = new AbortController())
-    const deadline = setTimeout(() => current.abort(), 3500)
-    const cursor = voice?.header()
-    try {
-      const response = await fetch(cursor ? '/api/flight?events=5&activity=3' : '/api/flight?events=4&activity=3', {
-        headers: cursor ? { 'X-PeekPal-Voice': cursor } : {},
-        cache: 'no-store',
-        signal: current.signal,
-        redirect: 'manual',
-      })
-      if (response.type === 'opaqueredirect' || [401, 403].includes(response.status)) {
-        if (controller === current) {
-          voice?.accept(null)
-          last = null
-          receive({ pilot: 0, badge: 'OFFLINE', title: 'Sign in again', detail: 'Reload this page to reconnect' })
-        }
-        return
-      }
-      if (!response.ok) throw Error()
-      const data = await response.json()
-      if (data !== null && !packet(data)) throw Error()
-      if (controller === current && !(last && data?.run === last.run && data.seq < last.seq)) {
-        show(data)
-        if (cursor) voice.accept(data, cursor)
-      }
-    } catch {
-      if (controller === current) {
+      if (code === 1000 && reason === 'Renew' && received) return connect()
+      if (code === 1008) {
+        cancelAudio()
         voice?.accept(null)
-        last = null
-        receive({ pilot: 0, badge: 'OFFLINE', title: 'Connection lost', detail: 'Retrying · Reload to sign in' })
+        return location.reload()
       }
-    } finally {
-      clearTimeout(deadline)
-      if (controller === current) {
-        // Retry the upgrade periodically if a proxy was temporarily unavailable.
-        if (!cursor && push && failures >= 2 && ++failures >= 20) {
-          failures = 0
-          timer = setTimeout(connect, 1000)
-        } else timer = setTimeout(poll, last ? (cursor ? 320 : 650) : 2000)
-      }
+      retry()
     }
   }
   function reconnect() {
     clearTimeout(timer)
     clearTimeout(deadline)
+    cancelAudio()
     const previous = socket
     socket = null
     previous?.close()
-    controller?.abort()
-    controller = null
-    if (!document.hidden) connect()
+    connect()
   }
   document.addEventListener('visibilitychange', reconnect)
   voice?.onChange(reconnect)
-  if (!document.hidden) connect()
+  connect()
 }

@@ -129,6 +129,13 @@ test(
     assert.equal((await get(mobile)).status, 401)
     assert.equal((await post(sample, grant)).status, 200)
     assert.deepEqual(await (await get(mobile)).json(), sample)
+    const socketUrl = () => server.origin.replace('http:', 'ws:') + '/api/stream?activity=3&notify=1&voice=1'
+    const paired = new WebSocket(socketUrl(), { headers: mobile })
+    assert.deepEqual(await next(paired), { event: sample, audio: 0 })
+    for (const headers of [{ Authorization: 'Bearer ' + secret }, { ...mobile, Origin: server.origin }]) {
+      const [error] = await once(new WebSocket(socketUrl(), { headers }), 'error')
+      assert.match(error.message, /403/)
+    }
     assert.equal((await get({ ...mobile, Origin: server.origin })).status, 401)
     assert.equal((await get({ Authorization: 'PeekPalRead ' + secret })).status, 401)
     assert.equal((await post(sample, mobile)).status, 401)
@@ -165,7 +172,11 @@ test(
     const fresh = next(restored)
     await post({ ...sample, seq: 4 }, grant)
     assert.equal((await get(mobile)).status, 200)
+    const phoneSocket = new WebSocket(socketUrl(), { headers: mobile })
+    assert.equal((await next(phoneSocket)).event.seq, 4)
+    const denied = once(phoneSocket, 'close')
     await post({ ...sample, seq: 5 })
+    assert.equal((await denied)[0], 1008)
     assert.equal((await get(mobile)).status, 401)
     assert.equal((await fresh).seq, 4)
     const expired = next(restored)
@@ -193,7 +204,13 @@ test(
     voice.state = 'listening'
     voice.line = { id: 7, first: 0, end: true, chunks: Array(5).fill(pcm) }
     const muted = next(restored)
+    const listening = new WebSocket(socketUrl(), { origin: server.origin, headers: { cookie } })
+    assert.equal((await next(listening)).audio, 0)
+    const notice = next(listening)
     assert.ok((await (await post(spoken(6), grant)).json()) > 0)
+    const announced = await notice
+    assert.equal(announced.audio, 7)
+    assert.equal(announced.event.snapshot.voice.line, undefined)
     assert.equal((await muted).snapshot.voice, undefined)
     assert.equal((await (await phoneVoice('7.4')).json()).snapshot.voice.line.chunks.length, 1)
     assert.equal((await (await get(mobile)).json()).snapshot.voice, undefined)

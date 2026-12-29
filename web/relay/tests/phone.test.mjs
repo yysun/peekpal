@@ -6,7 +6,8 @@ import { execFile } from 'node:child_process'
 import { createServer } from 'node:net'
 import { createServer as gateway } from 'node:http'
 import { createServer as secureGateway } from 'node:https'
-import worker from '../src/worker.mjs'
+import WebSocket, { WebSocketServer } from 'ws'
+import worker, { subscribe } from '../src/worker.mjs'
 import { join } from 'node:path'
 import { mkdirSync, existsSync, mkdtempSync, rmSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { godot, install } from '../../../tests/app.js'
@@ -93,34 +94,76 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
     }
     const now = Date.now()
     quiet.prepare('INSERT OR REPLACE INTO flight VALUES (1,?,?,?,?)').bind(runId, ++sequence, now,
-      JSON.stringify({ ...snapshot, watchUntil: now + 12000, listenUntil: now + 12000 })).run()
+      JSON.stringify({ ...snapshot, onChange: 1, listenUntil: now + 12000 })).run()
   }
-  const reads = []
+  const reads = [], timers = []
+  let began, upgrades = 0
+  const mode = () => existsSync(env.TEST_SITE_MODE) ? readFileSync(env.TEST_SITE_MODE, 'utf8') : ''
   const secure = secureGateway({ key: readFileSync(key), cert: readFileSync(env.TEST_CERT) }, async (req, res) => {
-    if (existsSync(env.TEST_SITE_MODE) && readFileSync(env.TEST_SITE_MODE, 'utf8') === 'down') return res.writeHead(503).end()
+    if (mode() === 'down') return res.writeHead(503).end()
+    if (req.url === '/api/stream') return res.writeHead(['old','revoked'].includes(mode()) ? 403 : 426).end()
+    // No client notification HTTP requests, including during reconnect.
+    assert.equal(req.url, '/api/flight?events=5')
+    assert.ok(req.headers['x-peekpal-voice'])
     if (req.headers['oai-sites-authorization'] === 'Bearer fixture-quiet') {
-      reads.push({ at: Date.now(), wait: req.headers['x-peekpal-wait'], voice: req.headers['x-peekpal-voice'] })
-      // Start the synthetic publisher with the first read. Godot startup
-      // under load must not consume the idle hold's renewal margin.
-      if (reads.length === 1) {
-        postLine()
-        quiet.prepare("UPDATE flight SET received=?,snapshot=json_set(snapshot,'$.onChange',1)").bind(Date.now() - 30000).run()
-      }
-      if (reads.length === 3) setTimeout(() => postLine(1, 0, ['AQI='], true), 100)
-      if (reads.length >= 4 && reads.length <= 12) {
-        const n = reads.length - 3, first = Math.max(0, n - 5)
+      reads.push({ at: Date.now(), voice: req.headers['x-peekpal-voice'] })
+      const request = new Request('https://example.owner.chatgpt.site' + req.url, { headers: req.headers })
+      const result = await worker.fetch(request, { DB: quiet })
+      res.end(await result.text())
+      const n = reads.length, first = Math.max(0, n - 5)
+      if (n <= 9) {
         const chunks = Array.from({ length: n - first }, (_, i) => Buffer.alloc(24000, first + i + 1).toString('base64'))
         postLine(2, first, chunks, n === 9)
       }
-      const request = new Request('https://example.owner.chatgpt.site' + req.url, { headers: req.headers })
-      const result = await worker.fetch(request, { DB: quiet })
-      if (reads.length === 2) t.diagnostic('Idle hold in ms: ' + (Date.now() - reads[1].at))
-      return res.end(await result.text())
+      if (n === 3) for (const ws of sockets.clients) ws.close(1000, 'Renew')
+      return
     }
     const target = req.headers['oai-sites-authorization'] ? env.TEST_SITES : env.TEST_HTTP
     const response = await fetch(target + req.url, { headers: req.headers, redirect: 'manual' })
     res.writeHead(response.status)
     res.end(await response.text())
+  })
+  const sockets = new WebSocketServer({ server: secure })
+  sockets.on('connection', (socket, req) => {
+    socket.on('error', () => {})
+    assert.match(req.url, /^\/api\/stream[?]activity=3&notify=1(&voice=1)?$/)
+    if (mode() === 'old' || mode() === 'revoked') return socket.close(1008)
+    if (mode() === 'down') return socket.terminate()
+    const token = req.headers['oai-sites-authorization']
+    if (token) {
+      assert.ok(['Bearer fixture-quiet', 'Bearer test-site-access-token'].includes(token))
+      const trial = token === 'Bearer fixture-quiet'
+      if (trial && ++upgrades === 1) {
+        began = Date.now()
+        postLine()
+        quiet.prepare("UPDATE flight SET received=?").bind(began - 30000).run()
+        timers.push(setTimeout(() => postLine(1, 0, ['AQI='], true), 5200))
+      }
+      const original = socket.send.bind(socket)
+      socket.send = value => {
+        assert.doesNotMatch(value, /"chunks"/)
+        original(value)
+      }
+      subscribe(socket, new URL(req.url, 'https://example.owner.chatgpt.site'), trial ? quiet : db)
+      return
+    }
+    const peer = new WebSocket(relay.origin.replace('http:', 'ws:') + req.url, { headers: { authorization: req.headers.authorization } })
+    peer.on('message', body => socket.send(body.toString()))
+    peer.on('error', () => socket.terminate())
+    peer.on('close', () => socket.close())
+    socket.on('close', () => peer.terminate())
+  })
+  const monitor = setInterval(() => {
+    for (const client of sockets.clients) {
+      if (mode() === 'down') client.terminate()
+      if (mode() === 'revoked') client.close(1008)
+    }
+  }, 100)
+  t.after(() => {
+    clearInterval(monitor)
+    timers.forEach(clearTimeout)
+    for (const client of sockets.clients) client.terminate()
+    sockets.close()
   })
   await new Promise(done => secure.listen(0, '127.0.0.1', done))
   t.after(() => secure.close())
@@ -163,11 +206,14 @@ esac`)
   substitute('relay_approval.gd','request(url + path,','request(OS.get_environment("TEST_SITES" if Address.sites(url) or path.ends_with("/claim") else "TEST_HTTP") + path,')
   substitute('settings_screen.gd','pair_request.request(pair_owner.origin() +','pair_request.request(OS.get_environment("TEST_HTTP") +')
   substitute('sites.gd','http.request(endpoint,','http.request(OS.get_environment("TEST_SITES" if destination == "Sites" else "TEST_HTTP") + "/api/flight",')
-  substitute('iphone/remote.gd','http.request(origin +','http.request(OS.get_environment("TEST_SITES" if Address.sites(origin) else "TEST_HTTP") +')
   substitute('iphone/relay_listener.gd', 'if client.connect_to_host(host.get_slice(":",0), port, TLSOptions.client())',
     `var cert := X509Certificate.new()
 			assert(cert.load(OS.get_environment("TEST_CERT")) == OK)
 			if client.connect_to_host("127.0.0.1", int(OS.get_environment("TEST_TLS_PORT")), TLSOptions.client(cert,"localhost"))`)
+  substitute('iphone/relay_listener.gd', 'if socket.connect_to_url(url, TLSOptions.client())',
+    `var cert := X509Certificate.new()
+		assert(cert.load(OS.get_environment("TEST_CERT")) == OK)
+		if socket.connect_to_url("wss://127.0.0.1:" + OS.get_environment("TEST_TLS_PORT") + path, TLSOptions.client(cert,"localhost"))`)
   chat(user('test'))
   claudeChat(claudeUser('test'),project.replace(/[^a-zA-Z0-9]/g,'-'))
   const args = ['--headless','--path',app]
@@ -176,13 +222,13 @@ esac`)
   assert.doesNotMatch(trial.stderr, /SCRIPT ERROR|ERROR:/)
   assert.match(trial.stdout, /Quiet loop checks/)
   t.diagnostic(trial.stdout.trim().split('\n').at(-1))
-  assert.equal(reads.length, 12)
-  assert.equal(reads[0].wait, undefined)
-  assert.equal(reads[1].wait, runId + ':1:quiet')
-  assert.equal(reads[2].wait, runId + ':1:quiet')
-  assert.ok(reads[2].at - reads[1].at >= 5000)
-  assert.equal(reads[3].voice, '1.1')
-  assert.ok(reads.slice(3).every(read => read.wait === undefined))
+  assert.equal(reads.length, 10)
+  assert.ok(reads[0].at - began >= 5000)
+  assert.equal(reads[0].voice, '0.0')
+  assert.equal(reads[1].voice, '1.1')
+  assert.equal(reads.at(-1).voice, '2.8')
+  assert.equal(upgrades, 2)
+  t.diagnostic('Quiet interval with zero GETs in ms: ' + (reads[0].at - began))
   const setup = await run(godot,[...args,'--script',join(root,'web/relay/provision-sites.gd'),'--',
     project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare'],{env,timeout:9000})
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
@@ -192,7 +238,7 @@ esac`)
   for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))
   assert.match(result.stdout, /Direct to Relay recovery passed/)
   assert.match(result.stdout, /Temporary Relay outage recovered/)
-  assert.match(result.stdout, /Revoked listener stopped and legacy viewing resumed/)
+  assert.match(result.stdout, /Revoked listener stopped and denied upgrades stayed offline/)
   assert.ok(claims >= 2)
   assert.match(result.stdout,/Browser paired from Settings/)
   assert.match(result.stdout,/Node approved and remembered/)

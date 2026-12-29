@@ -5,7 +5,6 @@ const MAX_BYTES := preload("res://common/iphone/link.gd").MAX_VOICE
 const WINDOW := 5
 var host: Node
 var until := 0
-var events_only := false
 var offer := ""
 var expires := 0
 var offered_id := 0
@@ -36,7 +35,7 @@ func listening() -> bool:
 # The first eligible headline after silence doubles as a demand check.
 # Never synthesize just for Relay until its own POST confirms a listener.
 func requested(text: String) -> void:
-	if not events_only or (listening() and until - Time.get_ticks_msec() > 1500) or host.speech.engine() not in ["kokoro","qwen"]: return
+	if (listening() and until - Time.get_ticks_msec() > 1500) or host.speech.engine() not in ["kokoro","qwen"]: return
 	if host.iphone == null or host.iphone.share.snapshot.get("text","") != text: return
 	offer = text
 	offered_id += 1
@@ -45,7 +44,7 @@ func requested(text: String) -> void:
 # A cold voice engine can take longer than the remaining listener grant.
 # Recheck only while preparing this live line, once per expiring grant.
 func needs_check(now: int, story: Dictionary) -> bool:
-	if not events_only or not listening() or until - now > 2000 or until <= checked_until: return false
+	if not listening() or until - now > 2000 or until <= checked_until: return false
 	var speech = host.speech
 	if not speech.live or speech.last == "" or speech.last != story.get("text",""): return false
 	if speech.engine() not in ["kokoro","qwen"] or not line.is_empty(): return false

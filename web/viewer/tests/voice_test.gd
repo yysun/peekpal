@@ -51,9 +51,8 @@ func run():
 	assert(sites.snapshot().voice == {"state":"ready"})
 	assert(not sites.voice.listening())
 	relay_upgrade(sites, host)
-	var events = ["X-PeekPal-Events: 1"]
+	var events = []
 	sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"null".to_utf8_buffer())
-	assert(sites.voice.events_only)
 	for source in ["codex","claude"]:
 		host.settings.write("events",false)
 		sites.receive("turn.started",{"turn":source,"app":source})
@@ -147,7 +146,6 @@ func run():
 	host.settings.write("play_voice",false)
 	host.settings.write("voice",0)
 	sites.completed(HTTPRequest.RESULT_SUCCESS,200,[], "12000".to_utf8_buffer())
-	assert(not sites.voice.events_only)
 	host.present_headline("Long until expiry.", [], "codex")
 	host.speech.speak("Long until expiry.", true)
 	assert(host.speech.kokoro.saying > 0)

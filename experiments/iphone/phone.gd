@@ -616,7 +616,7 @@ func connect_pinned(now: int) -> void:
 func discover(now: int) -> void:
 	if probe == null:
 		if query < 0:
-			if remote.http != null and not remote.active: return # The relay's turn.
+			if remote.stream != null and not remote.active: return # The relay's turn.
 			IP.clear_cache(Link.NAME)
 			query = IP.resolve_hostname_queue_item(Link.NAME,IP.TYPE_IPV4)
 			query_until = now + 7000

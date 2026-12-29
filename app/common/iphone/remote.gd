@@ -2,13 +2,12 @@
 extends Node
 const Address := preload("res://common/relay_address.gd")
 const Voice := preload("res://common/iphone/relay_voice.gd")
-var decoder: Voice
-var legacy := false
+const Listener := preload("res://common/iphone/relay_listener.gd")
+var stream: Listener
 var phone
 var origin := ""
 var read_key := ""
 var due := 0
-var http: HTTPRequest
 var active := false
 var quiet := false
 var run := ""
@@ -85,12 +84,12 @@ func configure(info, save := true) -> bool:
 func authorization() -> String:
 	return ("OAI-Sites-Authorization: Bearer " if Address.sites(origin) else "Authorization: PeekPalRead ") + read_key
 
+func close_stream() -> void:
+	if stream: stream.close()
+	stream = null
+
 func voice_changed() -> void:
-	if http:
-		http.cancel_request()
-		http.queue_free()
-		http = null
-	decoder = null
+	close_stream()
 	if not active: return
 	phone.voice.silence()
 	due = 1
@@ -105,7 +104,6 @@ func play(kind: String, bytes: PackedByteArray) -> bool:
 	return true
 
 func clear() -> void:
-	decoder = null
 	if active:
 		phone.clear_activity()
 		phone.status_bar.live.hide()
@@ -117,12 +115,8 @@ func clear() -> void:
 	headline = {}
 
 func stop() -> void:
-	if is_instance_valid(http):
-		http.cancel_request()
-		http.queue_free()
-	http = null
+	close_stream()
 	clear()
-	legacy = false
 	message = ""
 	due = 0
 	phone.panel.open_relay.hide()
@@ -135,66 +129,15 @@ func tick(now: int) -> void:
 		phone.panel.open_relay.show()
 		message = "Wi-Fi unavailable · Settings → Open relay"
 		return
-	if http != null: return
-	# Godot looks up one address at a time. Off Wi-Fi the Mac's name takes seconds to fail,
-	# and a relay request queued behind it times out. Take turns until the relay has answered.
-	if not active and phone.query >= 0: return
-	http = HTTPRequest.new()
-	http.max_redirects = 0
-	http.timeout = 4.0
-	var request_voice: bool = not legacy and phone.voice.level > 0
-	if request_voice and not decoder: decoder = Voice.new(play)
-	http.body_size_limit = Voice.LIMIT if request_voice else 65536
-	add_child(http)
-	http.request_completed.connect(complete.bind(http))
-	var headers := [authorization()]
-	if request_voice: headers.append("X-PeekPal-Voice: " + decoder.cursor())
-	var path := "/api/flight?events=5" if request_voice else "/api/flight?events=4"
-	if http.request(origin + path,headers) != OK:
-		complete(-1,0,[],PackedByteArray(),http)
-
-func complete(result: int, code: int, _headers, body: PackedByteArray, source: HTTPRequest) -> void:
-	if source != http: return
-	http.queue_free()
-	http = null
-	if not available(): return
-	due = Time.get_ticks_msec() + 2000
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-		var reply := JSON.new()
-		if reply.parse(body.get_string_from_utf8()) == OK:
-			if reply.data == null:
-				clear()
-				message = "Relay · Mac offline"
-				return
-			var wants: bool = not legacy and phone.voice.level > 0
-			var sample = reply.data.get("snapshot") if reply.data is Dictionary else null
-			if wants and sample is Dictionary and sample.get("ready") == true and not sample.has("flight"):
-				# Old workers strip the roster from query versions they do not know.
-				legacy = true
-				clear()
-				due = 1
-				return
-			var previous := sequence
-			var previous_run := run
-			if apply_snapshot(reply.data):
-				if wants and active:
-					if not decoder: decoder = Voice.new(play)
-					if sample == null: sample = {"voice":{"state":"ready"}}
-					if sample.has("voice"): due = Time.get_ticks_msec() + Voice.POLL_MS
-					if previous_run != run or sequence > previous or (decoder.initial and reply.data.seq == sequence): decoder.accept(sample)
-				return
+	if not stream:
+		if not active and phone.query >= 0: return
+		stream = Listener.new(origin, authorization(), run, sequence, phone.voice.level > 0, play, Callable())
+		stream.foreground = apply_snapshot
+	if stream.step(now): return
+	message = "Reconnecting to relay" if stream.retry else "Relay refused access"
+	due = now + (2000 if stream.retry else 7000)
+	close_stream()
 	clear()
-	message = failure(result,code) + " · Looking for Mac"
-	if code in [401,403]: due += 5000
-
-# Say what to check. The private Sites gateway can redirect to its sign-in page instead of answering 401.
-static func failure(result: int, code: int) -> String:
-	if result == HTTPRequest.RESULT_CANT_RESOLVE: return "No internet"
-	if result == HTTPRequest.RESULT_TIMEOUT: return "Relay timed out"
-	if result == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED or code in [401,403] or (code >= 300 and code < 400): return "Relay refused access"
-	if result == HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED or (result == HTTPRequest.RESULT_SUCCESS and code == 200): return "Relay sent a bad reply"
-	if result == HTTPRequest.RESULT_SUCCESS: return "Relay error %d" % code
-	return "Cannot reach relay"
 
 # Only render the bounded, anonymized roster and the visible story. Never run
 # arbitrary Mac protocol commands or open URLs supplied by the remote server.

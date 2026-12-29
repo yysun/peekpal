@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, sessionSeconds } from './store.mjs'
 import { forPage } from './schema.mjs'
-import { flight, installTypes, maxUpload, trackPath } from './worker.mjs'
+import { flight, notification, installTypes, maxUpload, trackPath } from './worker.mjs'
 
 const read = (name) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
 const local = '127.0.0.1'
@@ -22,6 +22,10 @@ const latest = new Request('https://relay.invalid/api/flight?events=4')
 const withActivity = new Request(latest.url + '&activity=3')
 // What each kind of page understands. Pages from before a change keep their stream until they reload.
 const streams = { '/api/stream': '0', '/api/stream?activity=1': '1', '/api/stream?activity=2': '2', '/api/stream?activity=3': '3' }
+const notices = '/api/stream?activity=3&notify=1'
+const soundRead = new Request('https://relay.invalid/api/flight?events=5&activity=3', {
+  headers: { 'X-PeekPal-Voice': '0.0' },
+})
 const reject = (status) => {
   throw Object.assign(new Error(), { status })
 }
@@ -62,6 +66,32 @@ export async function start(options = {}) {
   // A phone grant is replaced on every accepted publish. It never grants
   // access to the browser session, the publisher endpoint or a future run.
   let phoneGrant
+  function nativeGrant(req) {
+    const key = /^PeekPalRead ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
+    if (!key || req.headers.origin || req.headers['sec-fetch-site'] || !phoneGrant) return
+    if (createHash('sha256').update(key).digest('hex') !== phoneGrant.digest) return
+    if (db.isPublisher(phoneGrant.publisher)) return phoneGrant
+  }
+  function authorized(client) {
+    if (!client.grant) return db.viewer(client.session)
+    return client.grant.digest === phoneGrant?.digest && client.grant.run === phoneGrant.run &&
+      client.grant.publisher === phoneGrant.publisher && db.isPublisher(phoneGrant.publisher)
+  }
+  async function notify(client) {
+    if (client.readyState !== WebSocket.OPEN) return
+    if (!authorized(client)) return client.close(1008)
+    const data = await notification(client.sound ? soundRead : withActivity, db)
+    if (client.readyState !== WebSocket.OPEN) return
+    if (!authorized(client)) return client.close(1008)
+    if (client.grant && data.event &&
+        (data.event.run !== phoneGrant.run || data.event.seq !== phoneGrant.seq)) return
+    const value = JSON.stringify(data)
+    if (client.previous === value && Date.now() - client.sent < 8000) return
+    if (client.bufferedAmount > 128 * 1024) return client.terminate()
+    client.send(value)
+    client.previous = value
+    client.sent = Date.now()
+  }
   function send(client) {
     if (client.readyState !== WebSocket.OPEN) return
     if (!db.viewer(client.session)) return client.close(1008)
@@ -71,12 +101,13 @@ export async function start(options = {}) {
   // Re-read after writes so rejected, obsolete and foreign clears never reach viewers.
   async function broadcast() {
     const value = await (await flight(withActivity, db, Date.now(), false)).text()
+    for (const client of ws.clients) if (client.notify) await notify(client)
     if (value === previous) return
     previous = value
     const now = JSON.parse(value)
     for (const wants of Object.values(streams))
       sent[wants] = JSON.stringify(now && { ...now, snapshot: forPage(now.snapshot, wants) })
-    for (const client of ws.clients) send(client)
+    for (const client of ws.clients) if (!client.notify) send(client)
   }
   async function handle(req, res) {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -147,6 +178,7 @@ export async function start(options = {}) {
       res.writeHead(status)
       return res.end(status === 200 ? 'approved' : '')
     }
+    if (path === '/api/stream' && req.method === 'GET') reject(view() || nativeGrant(req) ? 426 : 401)
     if (path !== '/api/flight') reject(404)
     let token
     if (req.method === 'GET') {
@@ -183,12 +215,8 @@ export async function start(options = {}) {
     const request = new Request(origin + req.url, { method: req.method, headers: req.headers, body: input })
     const response = await flight(request, db)
     if (input && response.ok) {
-      // Push clients do not poll. Count only sockets whose session still works.
-      const watching = [...ws.clients].some(c => c.readyState === WebSocket.OPEN && db.viewer(c.session))
-      res.setHeader('X-PeekPal-Watch', watching ? '12000' : response.headers.get('X-PeekPal-Watch'))
       res.setHeader('X-PeekPal-Activity', '1')
       res.setHeader('X-PeekPal-Status', '2')
-      res.setHeader('X-PeekPal-Events', '1')
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
       phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest)
@@ -206,16 +234,21 @@ export async function start(options = {}) {
     })
   })
   server.on('upgrade', (req, socket, head) => {
+    const sound = req.url === notices + '&voice=1'
+    const modern = sound || req.url === notices
+    const grant = modern && nativeGrant(req)
     if (
-      !Object.hasOwn(streams, req.url) ||
+      (!modern && !Object.hasOwn(streams, req.url)) ||
       req.headers.host !== authority ||
-      req.headers.origin !== origin ||
-      !db.viewer(session(req)) ||
+      (!grant && (req.headers.origin !== origin || !db.viewer(session(req)))) ||
       ws.clients.size >= 64
     ) {
       return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
     }
     ws.handleUpgrade(req, socket, head, (client) => {
+      client.notify = modern
+      client.grant = grant
+      client.sound = sound
       client.session = session(req)
       client.wants = streams[req.url]
       client.alive = true
@@ -225,7 +258,8 @@ export async function start(options = {}) {
       })
       client.on('message', () => client.close(1008))
       // Supply the baseline immediately, including null when no Mac is active.
-      send(client)
+      if (modern) notify(client).catch(() => client.terminate())
+      else send(client)
     })
   })
   db.expire()
@@ -250,12 +284,12 @@ export async function start(options = {}) {
       await broadcast()
       const ping = ++ticks % 10 === 0
       for (const client of ws.clients) {
-        if (!db.viewer(client.session)) client.close(1008)
+        if (!authorized(client)) client.close(1008)
         else if (ping && !client.alive) client.terminate()
         else if (ping) {
           client.alive = false
           client.ping()
-          if (!JSON.parse(previous ?? 'null')?.snapshot) send(client)
+          if (!client.notify && !JSON.parse(previous ?? 'null')?.snapshot) send(client)
         }
       }
     } catch {
