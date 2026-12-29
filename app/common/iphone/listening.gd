@@ -14,8 +14,20 @@ var rate := 0
 var received := 0
 var pending := PackedByteArray()
 var next := {}
+var subtitle := ""
 
-func arm(output: Callable) -> bool:
+# Only the live headline belongs on iOS media displays. Bound by characters
+# before crossing the native bridge, which accepts at most 2048 UTF-8 bytes.
+func headline(text) -> bool:
+	var line := ""
+	if text is String and text.length() <= 8192:
+		line = text.replace("\n", " ").replace("\t", " ").strip_escapes().strip_edges()
+		if line.length() > 256: line = line.left(255) + "…"
+	if line == subtitle: return true
+	subtitle = line
+	return audio.call("headline", line) == "ok"
+
+func arm(output: Callable, current: String) -> bool:
 	audio = output
 	if audio.call("arm") != "ok": return false
 	for key in ["music", "message", "commit"]:
@@ -23,11 +35,13 @@ func arm(output: Callable) -> bool:
 		if data.is_empty() or audio.call("load." + key, "", data) != "ok":
 			stop()
 			return false
-	return true
+	if headline(current): return true
+	stop()
+	return false
 
 func start_relay(remote, settings) -> void:
 	voice = settings.gain("voice")
-	var read := Relay.new(remote.origin, remote.authorization(), remote.run, remote.sequence, voice > 0 and not remote.legacy, relay_sound)
+	var read := Relay.new(remote.origin, remote.authorization(), remote.run, remote.sequence, voice > 0 and not remote.legacy, relay_sound, headline)
 	if audio.call("play", str(settings.gain("music"))) != "ok" or thread.start(poll_relay.bind(read)) != OK:
 		stop()
 
@@ -103,6 +117,7 @@ func flush_pcm() -> bool:
 func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 	if packet == "pong": return true
 	if packet in ["watching","mixed","unavailable","waiting"]: watching = packet == "watching"
+	if packet in ["reset","waiting","mixed","unavailable"] and not headline(""): return false
 	if packet in ["reset","voice.stop","waiting","mixed","unavailable"] or packet.begins_with("voice.start "):
 		rate = 0
 		pending.clear()
@@ -122,6 +137,7 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 	var item = JSON.parse_string(packet)
 	if not watching or not item is Array or item.size() != 3 or not item[0] is String or not item[0].is_valid_int() or not item[2] is Dictionary: return false
 	if peer.send_text(item[0]) != OK: return false
+	if item[1] == "progress": return headline(item[2].get("text"))
 	var cue := ""
 	if item[1] == "git.changed" and item[2].get("commits", 0) > 0: cue = "commit"
 	if item[1] == "user.followup" or (item[1] == "turn.started" and not item[2].has("total")): cue = "message"

@@ -520,7 +520,10 @@ func _notification(what: int) -> void:
 			save_sound()
 			if panel.listen.button_pressed and eligible():
 				var session := Listening.new()
-				if session.arm(audio_output): listener = session
+				var current := ""
+				if (remote.active or state == "watching") and not view.live.heads.is_empty():
+					current = view.live.heads[-1].name
+				if session.arm(audio_output, current): listener = session
 			if listener:
 				voice.finish()
 				if remote.active: listener.start_relay(remote, settings)

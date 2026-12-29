@@ -807,12 +807,14 @@ func offline_flight() -> void:
 # The device replaces this sink with the native extension. Read its log only after joining.
 class Output extends RefCounted:
 	var calls := []
+	var headlines := []
 	var interrupted := Semaphore.new()
 	var pcm := PackedByteArray()
 	var lines := 0
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
 		if kind == "playing": return "" if interrupted.try_wait() else "ok"
 		calls.append(kind)
+		if kind == "headline": headlines.append(value)
 		if kind == "pcm":
 			assert(is_equal_approx(float(value), 0.4))
 			pcm.append_array(bytes)
@@ -878,6 +880,8 @@ func background() -> void:
 	phone.panel.sliders.music.value = 40
 	await until(func(): return mac.listening and phone.eligible())
 	phone.panel.close()
+	mac.headline("First line", [{"name":"Private topic"}], "codex")
+	await until(func(): return not phone.view.live.heads.is_empty() and phone.view.live.heads[-1].name == "First line")
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	assert(phone.socket == null and phone.listener.thread.is_started() and not phone.voice.opened)
 	await create_timer(9.0).timeout
@@ -891,6 +895,9 @@ func background() -> void:
 		await create_timer(0.8).timeout
 		mac.forward("turn.finished", {"turn":app, "app":app, "outcome":"completed"})
 	mac.forward("git.changed", {"commits":1})
+	mac.send_event("user.words", {"text":"Not a headline"})
+	mac.headline("", [])
+	mac.headline("  测试\n完成 ✅ ", [], "claude")
 	for batch in 3:
 		for i in 50: mac.send_event("progress", {"text":"test", "points":[]})
 		await until(func(): return mac.pending.is_empty())
@@ -901,17 +908,22 @@ func background() -> void:
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(not phone.listener and button.button_pressed)
 	assert(out.calls.count("play") == 1 and out.calls.count("message") == 2 and out.calls.count("commit") == 1)
+	assert(out.calls.find("headline") < out.calls.find("play"))
+	assert(out.headlines == ["First line", "News from codex.", "News from claude.", "", "测试 完成 ✅", "test", ""])
 	assert(out.lines == 2 and out.pcm == expected and out.calls[-1] == "end")
 	assert(out.calls[-2] == "voice.stop" and not phone.voice.opened)
 	mac.status("watching", 1)
 	await until(func(): return mac.listening and phone.state == "watching")
 	for failure in ["disconnect", "interruption"]:
 		out.calls.clear()
+		out.headlines.clear()
 		phone.panel.sliders.voice.value = 0
 		phone.panel.sliders.effects.value = 0
 		phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 		await until(func(): return not mac.listening)
 		mac.forward("git.changed", {"commits":1})
+		mac.send_event("progress", {"text":"界".repeat(300)})
+		mac.send_event("progress", {"text":42})
 		mac.socket.send_text("voice.start 24000")
 		mac.socket.send(PackedByteArray([1, 2]))
 		mac.socket.send_text("voice.end")
@@ -920,6 +932,7 @@ func background() -> void:
 		else: out.interrupted.post()
 		await until(func(): return not phone.listener.thread.is_alive())
 		phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+		assert(out.headlines == ["界".repeat(255) + "…", ""])
 		assert(out.calls[-1] == "end" and not out.calls.has("pcm") and not out.calls.has("commit"))
 		assert(not phone.listener and button.button_pressed)
 		await until(func(): return phone.state == "watching")

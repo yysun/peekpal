@@ -6,6 +6,7 @@ var client := HTTPClient.new()
 var origin: String
 var authorization: String
 var decoder: Voice
+var headline: Callable
 var enabled: bool
 var run: String
 var seq: int
@@ -15,13 +16,14 @@ var deadline := 0
 var requested := false
 var body := PackedByteArray()
 
-func _init(url: String, header: String, current_run: String, current_seq: int, voice: bool, output: Callable) -> void:
+func _init(url: String, header: String, current_run: String, current_seq: int, voice: bool, output: Callable, show: Callable) -> void:
 	origin = url
 	authorization = header
 	run = current_run
 	seq = current_seq
 	enabled = voice
 	decoder = Voice.new(output)
+	headline = show
 	fresh_until = Time.get_ticks_msec() + 15000
 
 func step(now: int) -> bool:
@@ -63,4 +65,7 @@ func step(now: int) -> bool:
 	if packet.seq > seq:
 		seq = int(packet.seq)
 		fresh_until = now + 15000
+		# A fresh story can arrive even when no speech was requested.
+		var story = sample.get("story")
+		if not headline.call(story.get("text") if story is Dictionary else ""): return false
 	return not enabled or decoder.accept(sample)

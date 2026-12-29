@@ -277,9 +277,14 @@ class Sink extends RefCounted:
 	var pcm := PackedByteArray()
 	var stop := Semaphore.new()
 	var received := Semaphore.new()
+	var changed := Semaphore.new()
+	var headlines := []
 	var ended := false
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
 		if kind == "playing" and stop.try_wait(): return ""
+		if kind == "headline":
+			headlines.append(value)
+			changed.post()
 		if kind == "pcm":
 			assert(is_equal_approx(float(value), 0.4))
 			pcm.append_array(bytes)
@@ -331,6 +336,7 @@ func relay_audio(phone, host, app: String) -> void:
 	await wait_for(func(): return not phone.listener.thread.is_alive())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(out.ended and out.pcm == pcm and phone.listener == null)
+	assert(out.headlines == ["Foreground " + app, "Background " + app])
 	phone.audio_output = Callable()
 	if app == "claude":
 		var file := FileAccess.open(mode, FileAccess.WRITE)
@@ -347,6 +353,24 @@ func relay_audio(phone, host, app: String) -> void:
 	assert(not phone.voice.opened)
 	host.speech.live = false
 	host.sites.voice.cancel()
+	if app == "codex":
+		phone.open_settings()
+		phone.panel.sliders.voice.value = 0
+		phone.panel.close()
+		var muted := Sink.new()
+		phone.audio_output = muted.play
+		phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+		assert(muted.changed.try_wait())
+		host.iphone.share.headline("Muted update", [{"name":"Private topic"}], app)
+		await wait_for(func(): return muted.changed.try_wait())
+		host.iphone.share.headline("", [])
+		await wait_for(func(): return muted.changed.try_wait())
+		phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+		assert(muted.headlines == ["Background codex", "Muted update", ""] and muted.pcm.is_empty())
+		phone.audio_output = Callable()
+		phone.panel.sliders.voice.value = 40
+		phone.remote.due = 1
+		await wait_for(func(): return phone.remote.active)
 	print("Foreground and background voice passed for ", app)
 
 func check_cursor() -> void:

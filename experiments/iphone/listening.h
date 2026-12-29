@@ -1,5 +1,5 @@
 // Native playback while Godot's rendering and Core Audio driver are stopped.
-// The foreground prepares one session. Only the socket worker sends live PCM.
+// The foreground prepares one session. Its worker sends live PCM and headline changes.
 // Notifications may arrive on other threads, so invalidate the whole mix together.
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
@@ -14,6 +14,7 @@
     AVAudioFormat *_format;
     BOOL _ended, _exclusive, _published;
     MPMediaItemArtwork *_artwork;
+    NSString *_headline;
 }
 
 - (instancetype)init {
@@ -46,10 +47,23 @@
     for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand])
         [command addTarget:self action:@selector(stopFromControl:)];
     _published = YES;
-    // Never expose text from the paired project to system surfaces.
+    [self updateCard];
+}
+
+// Refresh the text without restarting playback or adding more remote targets.
+- (BOOL)updateHeadline:(NSString *)line {
+    @synchronized(self) {
+        if (_ended) return NO;
+        _headline = line.length ? [line copy] : nil;
+        if (_published) [self updateCard];
+        return YES;
+    }
+}
+
+- (void)updateCard {
     MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
         MPMediaItemPropertyTitle: @"PeekPal",
-        MPMediaItemPropertyArtist: @"Open Sky · Live agent updates",
+        MPMediaItemPropertyArtist: _headline ?: @"Live agent updates",
         MPMediaItemPropertyArtwork: _artwork,
         MPNowPlayingInfoPropertyIsLiveStream: @YES,
         MPNowPlayingInfoPropertyPlaybackRate: @1.0
@@ -60,6 +74,7 @@
     @synchronized(self) {
         if (_ended) return;
         _ended = YES;
+        _headline = nil;
         if (_published) {
             MPRemoteCommandCenter *remote = MPRemoteCommandCenter.sharedCommandCenter;
             for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand])
@@ -190,6 +205,8 @@ static void listenAudio(void *unused, const void *const *args, GDExtensionInt co
         if ([key isEqual:@"arm"] || [key isEqual:@"end"]) {
             [session end];
             session = [key isEqual:@"arm"] ? [PPListening new] : nil;
+        } else if ([key isEqual:@"headline"]) {
+            ok = [session updateHeadline:count == 2 ? argument(args[1]) : @""];
         } else {
             ok = [session command:key value:count > 1 ? argument(args[1]).floatValue : 0
                              data:count > 2 ? audioBytes(args[2]) : nil];

@@ -20,12 +20,21 @@ int main(int argc, char **argv) {
             assert([current command:@"load.music" value:0 data:music]);
             assert(mixes() && !center.nowPlayingInfo.count);
             if (pass == 0) { [current end]; continue; }
+            if (pass == 1) assert([current updateHeadline:@"Already on screen"]);
+            assert(!center.nowPlayingInfo.count);
             assert([current command:@"play" value:0.000000001 data:nil]);
             [previous stopFromControl:nil];
             assert(!mixes());
             NSDictionary *card = center.nowPlayingInfo;
             assert(card.count == 5 && [card[MPMediaItemPropertyTitle] isEqual:@"PeekPal"]);
-            assert([card[MPMediaItemPropertyArtist] isEqual:@"Open Sky · Live agent updates"]);
+            assert([card[MPMediaItemPropertyArtist] isEqual:(pass == 1 ? @"Already on screen" : @"Live agent updates")]);
+            assert([current updateHeadline:@"测试完成 ✅"]);
+            assert([center.nowPlayingInfo[MPMediaItemPropertyArtist] isEqual:@"测试完成 ✅"]);
+            assert([center.nowPlayingInfo[MPMediaItemPropertyTitle] isEqual:@"PeekPal"]);
+            assert(center.nowPlayingInfo.count == 5);
+            assert([current updateHeadline:@""]);
+            assert([center.nowPlayingInfo[MPMediaItemPropertyArtist] isEqual:@"Live agent updates"]);
+            assert([current updateHeadline:@"Another line"]);
             assert([card[MPNowPlayingInfoPropertyIsLiveStream] boolValue]);
             assert([card[MPNowPlayingInfoPropertyPlaybackRate] floatValue] == 1);
             assert([card[MPMediaItemPropertyArtwork] imageWithSize:CGSizeMake(128,128)]);
@@ -35,6 +44,7 @@ int main(int argc, char **argv) {
             if (pass == 2) [NSNotificationCenter.defaultCenter postNotificationName:AVAudioSessionInterruptionNotification
                 object:nil userInfo:@{AVAudioSessionInterruptionTypeKey:@(AVAudioSessionInterruptionTypeBegan)}];
             if (pass == 3) [current end]; // Worker shutdown on disconnect or foreground return.
+            assert(![current updateHeadline:@"Late message"]);
             assert(![current command:@"playing" value:0 data:nil]);
             assert(![current command:@"play" value:0.4 data:nil]);
             assert(mixes() && !center.nowPlayingInfo.count);
