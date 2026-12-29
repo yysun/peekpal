@@ -945,3 +945,157 @@ test('muted reads wake one flight, internal reads and expired viewers do not', a
   assert.equal(await publish(12007, null), 0)
   assert.equal(await (await flight(new Request(url), db, 12008)).json(), null)
 })
+
+// Advance only the Worker clock. The phone has one GET in flight at a time.
+function quietSite(t) {
+  const db = database(t), data = message()
+  const s = data.snapshot
+  s.flight = { crew: [], recent: [], cursor: 0 }
+  s.story = { text: 'Ready', points: [] }
+  s.voice = { state: 'listening' }
+  let now = 100000
+  const clock = {
+    data, requests: 0,
+    async muted() {
+      return (await worker.fetch(new Request(url + '?events=4'), { DB: db })).json()
+    },
+    async publish() {
+      data.seq++
+      const r = await flight(write(data), db)
+      assert.equal(r.status, 200)
+      return [Number(r.headers.get('X-PeekPal-Watch')), (await r.json()) ?? 0]
+    },
+    async get(wait = data.run + ':' + data.seq, cursor = '0.0', signal) {
+      const headers = { 'X-PeekPal-Voice': cursor }
+      if (wait) headers['X-PeekPal-Wait'] = wait
+      clock.requests++
+      const request = new Request(url + '?events=5', { headers, signal })
+      return (await worker.fetch(request, { DB: db })).json()
+    },
+    async advance(ms) {
+      now += ms
+      await clock.tick?.(now)
+    },
+  }
+  t.mock.method(Date, 'now', () => now)
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => {
+    assert.ok(ms > 0 && ms <= 320)
+    return clock.advance(ms).then(fn)
+  })
+  return clock
+}
+
+test('locked phone leaves quiet reads open across skewed Mac heartbeats and stops renewing after Stop', async t => {
+  const site = quietSite(t)
+  const start = Date.now()
+  assert.deepEqual(await site.publish(), [0, 0])
+  let accepted = await site.get(null)
+  let heartbeat = start + 4000, leases = [start + 12000, start + 12000]
+  site.tick = async now => {
+    if (now < heartbeat) return
+    assert.ok(leases.every(expiry => expiry > now), 'Mac lost a viewer between heartbeats')
+    const [watch, listen] = await site.publish()
+    // Mac counts watch from POST start and voice from response receipt.
+    leases = [now - 100 + watch, now + 100 + listen]
+    heartbeat += 5000
+  }
+  while (Date.now() - start < 30000) {
+    await site.advance(420) // phone wait plus 100 ms transport
+    accepted = await site.get(accepted.run + ':' + accepted.seq)
+    assert.deepEqual(accepted.snapshot, site.data.snapshot)
+  }
+  assert.ok(site.requests <= 9)
+  t.diagnostic('Idle requests in first 30 s including primer: ' + site.requests)
+  assert.ok(heartbeat > start + 30000)
+  site.tick = async () => {
+    site.data.snapshot.voice.line = { first: 0, id: 1, chunks: ['AQI='], end: true }
+    await site.publish()
+  }
+  const line = (await site.get()).snapshot.voice.line
+  assert.deepEqual(line.chunks, ['AQI='])
+  delete site.data.snapshot.voice.line
+  await site.get(null)
+  const remaining = await site.publish()
+  const stop = new AbortController()
+  site.tick = () => stop.abort()
+  const before = Date.now()
+  assert.equal(await site.get(undefined, '1.1', stop.signal), null)
+  assert.deepEqual(await site.publish(), remaining.map(ms => ms - (Date.now() - before)))
+  site.tick = null
+  await site.advance(12001)
+  assert.deepEqual(await site.publish(), [0, 0])
+})
+
+for (const agent of ['codex', 'claude']) {
+  test('quiet Sites GET wakes on ' + agent + ' activity, headlines and rolling voice', async t => {
+    const site = quietSite(t), s = site.data.snapshot
+    await site.publish()
+    await site.get(null)
+    const previous = site.data.run + ':' + site.data.seq
+    const start = Date.now()
+    s.story.text = 'Between requests'
+    await site.publish()
+    assert.equal((await site.get(previous)).snapshot.story.text, 'Between requests')
+    for (const [wait, cursor] of [[null, '0.0'], ['bad', '0.0'], [site.data.run, 'bad']])
+      await site.get(wait, cursor)
+    assert.equal(Date.now(), start)
+    site.tick = async () => {
+      s[agent].active = 1
+      await site.publish()
+    }
+    assert.equal((await site.get()).snapshot[agent].active, 1)
+    assert.equal(Date.now() - start, 320)
+    site.tick = null
+    await site.get()
+    assert.equal(Date.now() - start, 1320)
+    site.tick = async () => {
+      s.story.text = 'New headline'
+      await site.publish()
+    }
+    assert.equal((await site.get()).snapshot.story.text, 'New headline')
+    assert.equal(Date.now() - start, 1640)
+    site.tick = async () => {
+      s.voice.line = { id: 1, first: 0, end: true, chunks: ['AQI='] }
+      await site.publish()
+    }
+    assert.deepEqual((await site.get()).snapshot.voice.line.chunks, ['AQI='])
+    site.tick = null
+    const speaking = Date.now()
+    const chunks = Array.from({ length: 9 }, (_, i) => Buffer.alloc(24000, i).toString('base64'))
+    const received = []
+    for (let i = 0; i < chunks.length; i++) {
+      const first = Math.max(0, i - 4)
+      s.voice.line = { id: 2, first, end: i === 8, chunks: chunks.slice(first, i + 1) }
+      await site.publish()
+      const line = (await site.get(undefined, i ? '2.' + i : '1.1')).snapshot.voice.line
+      received.push(...line.chunks)
+    }
+    assert.deepEqual(received, chunks)
+    assert.equal(Date.now(), speaking)
+    await site.advance(lifetime + 1)
+    assert.equal(await site.get(), null)
+  })
+}
+
+test('a cold publisher wakes for muted viewers, shares voice only on demand and can go idle again', async t => {
+  const site = quietSite(t), live = site.data.snapshot
+  const idle = { ...sample(), ready: false }
+  site.data.snapshot = idle
+  assert.deepEqual(await site.publish(), [0, 0])
+  assert.equal((await site.muted()).snapshot.ready, false)
+  await site.advance(5000)
+  assert.deepEqual(await site.publish(), [7000, 0])
+  site.data.snapshot = live
+  assert.deepEqual(await site.publish(), [7000, 0])
+  assert.equal((await site.muted()).snapshot.voice, undefined)
+  await site.get(null)
+  await site.advance(5000)
+  assert.deepEqual(await site.publish(), [2000, 7000])
+  await site.muted()
+  await site.advance(8000)
+  assert.deepEqual(await site.publish(), [4000, 0])
+  await site.advance(5000)
+  site.data.snapshot = idle
+  assert.deepEqual(await site.publish(), [0, 0])
+  assert.deepEqual((await site.muted()).snapshot, idle)
+})

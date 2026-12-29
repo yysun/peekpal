@@ -15,47 +15,73 @@ export const installTypes = {
 const headers = { 'Cache-Control': 'private, no-store' }
 const reply = (status, data = null) => Response.json(data, { status, headers })
 
+// Only a real GET renews demand. A held request or disconnected phone
+// must not extend the Mac's two 12-second leases on each internal check.
+async function renew(db, row, snapshot, now, voice, waiting) {
+  const renewBefore = now + (waiting ? 7500 : 6000)
+  let watch = snapshot.watchUntil ?? 0, listen = snapshot.listenUntil ?? 0
+  if (watch < renewBefore) {
+    watch = now + 12000
+    await db.prepare(
+      "UPDATE flight SET snapshot=json_set(snapshot,'$.watchUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND received>? AND coalesce(json_extract(snapshot,'$.watchUntil'),0)<?",
+    ).bind(watch, row.run, now - lifetime, renewBefore).run()
+  }
+  if (voice && snapshot.voice && listen < renewBefore) {
+    listen = now + 12000
+    await db.prepare(
+      "UPDATE flight SET snapshot=json_set(CASE WHEN json_extract(snapshot,'$.listenUntil')>? THEN snapshot ELSE json_remove(snapshot,'$.voice.line') END,'$.listenUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND received>?",
+    ).bind(now, listen, row.run, now - lifetime).run()
+  }
+  return Math.min(watch, listen)
+}
+
+// Compare with the last snapshot the phone actually accepted. A new line
+// or change between requests must come back on the first read.
+async function readFlight(request, db, now, viewer, cursor, waitFor) {
+  let deadline
+  for (;;) {
+    const row = await db.prepare('SELECT * FROM flight WHERE id=1 AND received>?').bind(now - lifetime).first()
+    if (!row || row.snapshot === 'null' || request.signal?.aborted) return null
+    const snapshot = JSON.parse(row.snapshot)
+    const waiting = cursor && waitFor === row.run + ':' + row.seq && snapshot.ready &&
+      snapshot.voice && !snapshot.voice.line && snapshot.listenUntil > now
+    if (deadline === undefined && viewer) {
+      const expiry = await renew(db, row, snapshot, now, cursor, waiting)
+      const busy = snapshot.codex.active > 0 || snapshot.claude.active > 0
+      // Leave a five-second publisher heartbeat plus margin.
+      deadline = Math.min(now + (busy ? 1000 : 5000), expiry - 6000)
+    }
+    if (!viewer || !waiting || now >= deadline) return { row, snapshot, now }
+    await new Promise(resolve => setTimeout(resolve, Math.min(320, deadline - now)))
+    if (request.signal?.aborted) return null
+    now = Date.now()
+  }
+}
+
 // The private Sites gateway authenticates viewers and consumes service credentials.
 // Never accept writes from a browser, even from the signed-in viewer.
-export async function flight(request, db, now = Date.now(), viewer = true) {
+export async function flight(request, db, now = Date.now(), viewer = true, waitFor = null) {
   if (request.method === 'GET') {
-    const row = await db
-      .prepare('SELECT * FROM flight WHERE id=1 AND received>?')
-      .bind(now - lifetime)
-      .first()
-    if (!row || row.snapshot === 'null') return reply(200)
-    let snapshot = JSON.parse(row.snapshot)
+    const params = new URL(request.url).searchParams
+    const version = params.get('events')
+    const cursor = version === '5' && /^(\d{1,9})[.](\d{1,9})$/.exec(request.headers.get('X-PeekPal-Voice'))
+    const result = await readFlight(request, db, now, viewer, cursor, waitFor)
+    if (!result) return reply(200)
+    const { row } = result
+    let { snapshot } = result
+    now = result.now
     // A snapshot from the previous deployment can survive for one heartbeat.
     delete snapshot.voice?.volume
-    // Only real reads renew interest. Never expose server metadata to strict clients.
-    if (viewer && !(snapshot.watchUntil >= now + 6000)) {
-      await db.prepare(
-        `UPDATE flight SET snapshot=json_set(snapshot,'$.watchUntil',?)
-         WHERE id=1 AND run=? AND snapshot!='null' AND received>?
-         AND coalesce(json_extract(snapshot,'$.watchUntil'),0)<?`,
-      ).bind(now + 12000, row.run, now - lifetime, now + 6000).run()
-    }
     delete snapshot.watchUntil
     const until = snapshot.listenUntil ?? 0
     delete snapshot.listenUntil
     // Older tabs validate exact field names. Keep their feed working until reload.
-    const params = new URL(request.url).searchParams
-    const version = params.get('events')
     const wants = params.get('activity')
     snapshot = forPage(snapshot, ['4', '5'].includes(version) ? wants : null)
-    // A signed-in, foreground player opts in with a custom header. Only
+    // A signed-in player opts in with a custom header. Only
     // the server sets the short expiry. It cannot extend the Mac's heartbeat.
     if (version === '5') {
-      const want = request.headers.get('X-PeekPal-Voice')
-      const cursor = /^(\d{1,9})[.](\d{1,9})$/.exec(want)
       if (cursor && snapshot.voice) {
-        if (until < now + 6000)
-          await db
-            .prepare(
-              "UPDATE flight SET snapshot=json_set(CASE WHEN json_extract(snapshot,'$.listenUntil')>? THEN snapshot ELSE json_remove(snapshot,'$.voice.line') END,'$.listenUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND received>?",
-            )
-            .bind(now, now + 12000, row.run, now - lifetime)
-            .run()
         const line = snapshot.voice.line
         if (line && until <= now) delete snapshot.voice.line
         else if (line && line.id === Number(cursor[1])) {
@@ -169,7 +195,8 @@ export default {
     if (path === '/api/flight') {
       // Sites authenticates the reader before dispatch. Only the Mac has
       // the additional publishing key. A missing verifier must fail closed.
-      if (request.method !== 'POST') return flight(request, env.DB)
+      if (request.method !== 'POST')
+        return flight(request, env.DB, Date.now(), true, request.headers.get('X-PeekPal-Wait'))
       const key = request.headers.get('X-PeekPal-Publisher')
       if (!key || !/^[a-f0-9]{64}$/.test(key)) return reply(403)
       const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))

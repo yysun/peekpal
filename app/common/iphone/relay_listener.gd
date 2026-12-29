@@ -2,6 +2,9 @@
 # discovery, cookies or saved credentials. One nonblocking HTTP operation per poll.
 extends RefCounted
 const Voice := preload("res://common/iphone/relay_voice.gd")
+const Address := preload("res://common/relay_address.gd")
+var adaptive := false
+var waiting := false
 var client := HTTPClient.new()
 var origin: String
 var authorization: String
@@ -26,6 +29,7 @@ func _init(url: String, header: String, current_run: String, current_seq: int, v
 	run = current_run
 	seq = current_seq
 	enabled = voice
+	adaptive = voice and Address.sites(url)
 	decoder = Voice.new(output)
 	headline = show
 	fresh_until = Time.get_ticks_msec() + 15000
@@ -33,6 +37,13 @@ func _init(url: String, header: String, current_run: String, current_seq: int, v
 func outage() -> bool:
 	retry = true
 	return false
+
+# Sleep between reads and while the Site watches for speech. Cap the sleep
+# so foreground handoff, Stop, gain ramps and calls stay responsive.
+func sleep_ms(now: int) -> int:
+	if now < next: return mini(80, next - now)
+	if waiting and client.get_status() == HTTPClient.STATUS_REQUESTING: return 80
+	return 20
 
 func step(now: int) -> bool:
 	if now >= fresh_until: return outage()
@@ -54,6 +65,11 @@ func step(now: int) -> bool:
 			if not requested:
 				var headers := PackedStringArray([authorization, "Accept-Encoding: identity"])
 				if enabled: headers.append("X-PeekPal-Voice: " + decoder.cursor())
+				# Older Sites ignore this hint and keep the ordinary fast cadence.
+				waiting = adaptive and live and not decoder.initial and not decoder.playing and run.is_valid_hex_number()
+				if waiting:
+					headers.append("X-PeekPal-Wait: %s:%d" % [run, seq])
+					deadline += 5000
 				requested = true
 				return client.request(HTTPClient.METHOD_GET, "/api/flight?events=5" if enabled else "/api/flight?events=4", headers) == OK or outage()
 		HTTPClient.STATUS_BODY:
@@ -69,6 +85,7 @@ func step(now: int) -> bool:
 	var packet = JSON.parse_string(text)
 	body.clear()
 	requested = false
+	waiting = false
 	deadline = 0
 	next = now + (Voice.POLL_MS if enabled else 2000)
 	return accept(packet, now)

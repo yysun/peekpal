@@ -10,6 +10,9 @@ class Phone extends "res://phone.gd":
 		connect_pinned(now)
 
 func _initialize() -> void:
+	if "--adaptive" in OS.get_cmdline_user_args():
+		quiet_listening.call_deferred()
+		return
 	root.content_scale_size = Vector2i(2596,1200)
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	create_timer(51.0).timeout.connect(quit.bind(1))
@@ -535,3 +538,33 @@ func check_cursor() -> void:
 	line.id = 1.0
 	assert(decoder.accept(sample) and sent.is_empty())
 	assert(decoder.accept({}) and sent.is_empty())
+
+# Run the production background loop against a dedicated TLS Site fixture.
+# Count wakeups at the native audio bridge, without playing anything.
+func quiet_listening() -> void:
+	var session := preload("res://common/iphone/listening.gd").new()
+	var out := Sink.new()
+	var wakes := [0]
+	var start := Time.get_ticks_msec()
+	session.voice = 0.4
+	session.audio = func(kind, value := "", bytes := PackedByteArray()):
+		if kind == "playing":
+			var elapsed := Time.get_ticks_msec() - start
+			if elapsed < 5000: wakes[0] += 1
+			if elapsed > 15000 or out.pcm.size() >= 2 + 9 * 24000: return ""
+		return out.play(kind, value, bytes)
+	var reader := preload("res://common/iphone/relay_listener.gd").new(
+		"https://example.owner.chatgpt.site", "OAI-Sites-Authorization: Bearer fixture-quiet",
+		"a".repeat(32), 0, true, session.relay_sound, session.headline)
+	session.poll_relay(reader)
+	reader.client.close()
+	var expected := PackedByteArray([1, 2])
+	for n in 9:
+		var chunk := PackedByteArray()
+		chunk.resize(24000)
+		chunk.fill(n + 1)
+		expected.append_array(chunk)
+	assert(out.pcm == expected and reader.decoder.cursor() == "2.9")
+	assert(wakes[0] > 0 and wakes[0] < 120)
+	print("Quiet loop checks in 5 seconds: ", wakes[0])
+	quit()

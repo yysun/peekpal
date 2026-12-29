@@ -79,8 +79,37 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   const key = join(home, 'relay.key')
   await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', env.TEST_CERT,
     '-days', '1', '-subj', '/CN=localhost'])
+  const quiet = openStore(':memory:')
+  t.after(() => quiet.close())
+  const runId = 'a'.repeat(32)
+  const counts = { active: 0, failed: 0, questions: 0, tools: 0 }
+  const snapshot = { ready: true, codex: counts, claude: counts, lead: 'codex', kind: 'command', commits: 0,
+    flight: { cursor: 0, crew: [], recent: [] }, voice: { state: 'listening' } }
+  let sequence = 0
+  function postLine(id, first, chunks, end) {
+    if (id) {
+      snapshot.story = { text: 'Line ' + id, points: [] }
+      snapshot.voice.line = { id, first, chunks, end }
+    }
+    const now = Date.now()
+    quiet.prepare('INSERT OR REPLACE INTO flight VALUES (1,?,?,?,?)').bind(runId, ++sequence, now,
+      JSON.stringify({ ...snapshot, watchUntil: now + 12000, listenUntil: now + 12000 })).run()
+  }
+  const reads = []
   const secure = secureGateway({ key: readFileSync(key), cert: readFileSync(env.TEST_CERT) }, async (req, res) => {
     if (existsSync(env.TEST_SITE_MODE) && readFileSync(env.TEST_SITE_MODE, 'utf8') === 'down') return res.writeHead(503).end()
+    if (req.headers['oai-sites-authorization'] === 'Bearer fixture-quiet') {
+      reads.push({ at: Date.now(), wait: req.headers['x-peekpal-wait'], voice: req.headers['x-peekpal-voice'] })
+      if (reads.length === 3) setTimeout(() => postLine(1, 0, ['AQI='], true), 100)
+      if (reads.length >= 4 && reads.length <= 12) {
+        const n = reads.length - 3, first = Math.max(0, n - 5)
+        const chunks = Array.from({ length: n - first }, (_, i) => Buffer.alloc(24000, first + i + 1).toString('base64'))
+        postLine(2, first, chunks, n === 9)
+      }
+      const request = new Request('https://example.owner.chatgpt.site' + req.url, { headers: req.headers })
+      const result = await worker.fetch(request, { DB: quiet })
+      return res.end(await result.text())
+    }
     const target = req.headers['oai-sites-authorization'] ? env.TEST_SITES : env.TEST_HTTP
     const response = await fetch(target + req.url, { headers: req.headers, redirect: 'manual' })
     res.writeHead(response.status)
@@ -136,6 +165,18 @@ esac`)
   claudeChat(claudeUser('test'),project.replace(/[^a-zA-Z0-9]/g,'-'))
   const args = ['--headless','--path',app]
   await run(godot,[...args,'--import'],{env,timeout:26000})
+  postLine()
+  const trial = await run(godot, [...args, '--script', join(root, 'tests/relay_phone.gd'), '--', '--adaptive'], { env, timeout: 20000 })
+  assert.doesNotMatch(trial.stderr, /SCRIPT ERROR|ERROR:/)
+  assert.match(trial.stdout, /Quiet loop checks/)
+  t.diagnostic(trial.stdout.trim().split('\n').at(-1))
+  assert.equal(reads.length, 12)
+  assert.equal(reads[0].wait, undefined)
+  assert.equal(reads[1].wait, runId + ':1')
+  assert.equal(reads[2].wait, runId + ':1')
+  assert.ok(reads[2].at - reads[1].at >= 5000)
+  assert.equal(reads[3].voice, '1.1')
+  assert.ok(reads.slice(3).every(read => read.wait === undefined))
   const setup = await run(godot,[...args,'--script',join(root,'web/relay/provision-sites.gd'),'--',
     project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare'],{env,timeout:9000})
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]

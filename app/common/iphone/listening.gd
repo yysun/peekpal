@@ -215,7 +215,7 @@ func poll_relay(read: Relay) -> bool:
 			pin = ""
 			token = ""
 			expires = 0
-		OS.delay_msec(20)
+		OS.delay_msec(read.sleep_ms(Time.get_ticks_msec()))
 	return false
 
 func poll(peer: WebSocketPeer) -> bool:
