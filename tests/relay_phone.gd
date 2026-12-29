@@ -15,12 +15,12 @@ func _initialize() -> void:
 	create_timer(51.0).timeout.connect(quit.bind(1))
 	run.call_deferred()
 
-func wait_for(condition: Callable) -> void:
-	var until := Time.get_ticks_msec() + 8000
+func wait_for(condition: Callable, seconds := 8, label := "Relay transition") -> void:
+	var until := Time.get_ticks_msec() + seconds * 1000
 	while not condition.call():
 		if Time.get_ticks_msec() > until:
 			quit(2)
-			assert(false,"Relay transition timed out")
+			assert(false, label + " timed out")
 			return
 		await process_frame
 
@@ -323,24 +323,37 @@ func fallback(phone, host, mac) -> void:
 	mac.set_process(false)
 	mac.server.stop()
 	mac.drop()
-	await wait_for(func(): return out.gap.try_wait())
+	await wait_for(func(): return out.gap.try_wait(), 8, "Detect outage")
 	host.iphone.share.headline("Via Relay", [], "codex")
-	await wait_for(func(): return host.sites.voice.listening())
+	# Idle publishing and speech can each take a five-second heartbeat.
+	await wait_for(func(): return host.sites.voice.listening(), 15, "Wake idle publisher and request speech")
 	host.sites.heartbeat = 0
-	await wait_for(func(): return out.recovered.try_wait())
+	await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
+	# Bring Wi-Fi back, then drop the Relay. Recovery stays on Relay.
+	mac.address = ""
+	mac.set_process(true)
+	await wait_for(func(): return mac.server.is_listening())
+	var mode := OS.get_environment("TEST_SITE_MODE")
+	var down := FileAccess.open(mode, FileAccess.WRITE)
+	down.store_string("down")
+	down.close()
+	await wait_for(func(): return out.gap.try_wait(), 8, "Detect outage")
+	assert(DirAccess.remove_absolute(mode) == OK)
+	await create_timer(1.0).timeout
+	host.sites.heartbeat = 0
+	await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
+	assert(not mac.paired)
 	var pcm := PackedByteArray()
 	pcm.resize(48000)
 	pcm.fill(13)
 	emit_line(host, "codex", "After handoff", pcm)
-	await wait_for(func(): return out.received.try_wait())
+	await wait_for(func(): return out.received.try_wait(), 8, "New voice after recovery")
 	await create_timer(0.4).timeout
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(out.pcm == pcm and out.plays == 1 and out.headlines[-1] == "After handoff")
 	phone.audio_output = Callable()
 	host.speech.live = false
 	host.sites.voice.cancel()
-	mac.address = ""
-	mac.set_process(true)
 	await wait_for(func(): return mac.mirror)
 	print("Direct to Relay recovery passed")
 
@@ -372,16 +385,16 @@ func relay_audio(phone, host, app: String) -> void:
 		var down := FileAccess.open(mode, FileAccess.WRITE)
 		down.store_string("down")
 		down.close()
-		await wait_for(func(): return out.gap.try_wait())
+		await wait_for(func(): return out.gap.try_wait(), 8, "Detect outage")
 		emit_line(host, app, "Missed", pcm)
 		await create_timer(0.5).timeout
 		assert(DirAccess.remove_absolute(mode) == OK)
 		await create_timer(1.5).timeout
 		host.sites.heartbeat = 0
-		await wait_for(func(): return out.recovered.try_wait())
+		await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
 	pcm.fill(28)
 	emit_line(host, app, "Background " + app, pcm)
-	await wait_for(func(): return out.received.try_wait())
+	await wait_for(func(): return out.received.try_wait(), 8, "New voice after recovery")
 	if app == "claude":
 		var file := FileAccess.open(mode, FileAccess.WRITE)
 		file.store_string("revoked")
@@ -438,6 +451,17 @@ func check_recovery() -> void:
 	assert(read.accept(packet, 100) and read.accept(packet, 200))
 	assert(not read.live and output.headlines.is_empty())
 	assert(not read.step(read.fresh_until) and read.retry)
+	var resume := preload("res://common/iphone/relay_listener.gd").new("https://relay.example.org", "", packet.run, 100, false, Callable(), func(text): return output.play("headline", text) == "ok")
+	resume.rejoining = true
+	packet.snapshot.ready = false
+	assert(resume.accept(packet, 300) and resume.rejoining)
+	packet.snapshot.ready = true
+	for seq in [99.0, 100.0, 100.0]:
+		packet.seq = seq
+		assert(resume.accept(packet, 400) and not resume.live and resume.seq == 100 and output.headlines.is_empty())
+	packet.seq = 101.0
+	packet.snapshot.story.text = "fresh"
+	assert(resume.accept(packet, 500) and resume.live and output.headlines == ["fresh"])
 	for code in [301, 302, 401, 403, 404]:
 		assert(not read.failure(code) and not read.retry)
 	for code in [408, 429, 503]:

@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
         assert([audio setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil]);
         MPNowPlayingInfoCenter *center = MPNowPlayingInfoCenter.defaultCenter;
         PPListening *previous = nil;
-        for (int pass = 0; pass < 4; ++pass) {
+        for (int pass = 0; pass < 7; ++pass) {
             PPListening *current = [PPListening new];
             assert([current command:@"load.music" value:0 data:music]);
             assert(mixes() && !center.nowPlayingInfo.count);
@@ -40,10 +40,18 @@ int main(int argc, char **argv) {
             assert([card[MPMediaItemPropertyArtwork] imageWithSize:CGSizeMake(128,128)]);
             assert([current command:@"voice.start" value:24000 data:nil]);
             assert([current command:@"pcm" value:0.4 data:[NSMutableData dataWithLength:48000]]);
-            if (pass == 1) assert([current stopFromControl:nil] == MPRemoteCommandHandlerStatusSuccess);
-            if (pass == 2) [NSNotificationCenter.defaultCenter postNotificationName:AVAudioSessionInterruptionNotification
+            if (pass >= 4) {
+                assert([current command:@"voice.stop" value:0 data:nil]);
+                assert([current updateHeadline:@"Reconnecting…"]);
+                assert([center.nowPlayingInfo[MPMediaItemPropertyArtist] isEqual:@"Reconnecting…"]);
+                assert([current command:@"playing" value:0 data:nil]);
+            }
+            if (pass == 1 || pass == 5) assert([current stopFromControl:nil] == MPRemoteCommandHandlerStatusSuccess);
+            if (pass == 2 || pass == 6) [NSNotificationCenter.defaultCenter postNotificationName:AVAudioSessionInterruptionNotification
                 object:nil userInfo:@{AVAudioSessionInterruptionTypeKey:@(AVAudioSessionInterruptionTypeBegan)}];
-            if (pass == 3) [current end]; // Worker shutdown on disconnect or foreground return.
+            if (pass == 3) [current end]; // Recovery expired or foreground resumed.
+            if (pass == 4) [NSNotificationCenter.defaultCenter postNotificationName:AVAudioSessionRouteChangeNotification
+                object:nil userInfo:@{AVAudioSessionRouteChangeReasonKey:@(AVAudioSessionRouteChangeReasonOldDeviceUnavailable)}];
             assert(![current updateHeadline:@"Late message"]);
             assert(![current command:@"playing" value:0 data:nil]);
             assert(![current command:@"play" value:0.4 data:nil]);

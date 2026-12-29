@@ -26,6 +26,8 @@ var origin := ""
 var authorization := ""
 var relay_key := ""
 var relay_voice := false
+var last_run := ""
+var last_seq := -1
 
 # Only the live headline belongs on iOS media displays. Bound by characters
 # before crossing the native bridge, which accepts at most 2048 UTF-8 bytes.
@@ -119,6 +121,8 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 		elif read:
 			var retry := poll_relay(read)
 			read.client.close()
+			last_run = read.run
+			last_seq = read.seq
 			read = null
 			if not retry: break
 		if expires == 0: delay = 500
@@ -129,7 +133,8 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 			peer = reconnect()
 			if peer: continue
 		if origin != "" and running(Time.get_ticks_msec()):
-			read = Relay.new(origin, authorization, "", -1, relay_voice, relay_sound, headline)
+			read = Relay.new(origin, authorization, last_run, last_seq, relay_voice, relay_sound, headline)
+			read.rejoining = true
 	audio.call("end")
 	pending.clear()
 
@@ -161,7 +166,12 @@ func poll_relay(read: Relay) -> bool:
 	watching = true
 	while running(Time.get_ticks_msec()):
 		if not read.step(Time.get_ticks_msec()): return read.retry
-		if read.live: expires = 0
+		if read.live and expires != 0:
+			# Stay on this route until the owner reopens the app.
+			ip = ""
+			pin = ""
+			token = ""
+			expires = 0
 		OS.delay_msec(20)
 	return false
 

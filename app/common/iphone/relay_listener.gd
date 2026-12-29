@@ -13,6 +13,7 @@ var seq: int
 var fresh_until: int
 var retry := false
 var live := false
+var rejoining := false
 var next := 0
 var deadline := 0
 var requested := false
@@ -81,16 +82,22 @@ func accept(packet, now: int) -> bool:
 	if not packet.get("seq") is float or packet.seq != floor(packet.seq) or packet.seq < 0 or packet.seq > 1e12: return false
 	var sample = packet.get("snapshot")
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
-	if not sample.ready: return outage()
+	if not sample.ready:
+		# An idle publisher wakes on the next heartbeat after our first read.
+		if rejoining:
+			next = now + 1000
+			return true
+		return outage()
 	if not sample.get("flight") is Dictionary: return false
 	# A reconnect can land on a cached snapshot. Prime the voice cursor but
 	# wait for a later publisher sequence before restoring live metadata.
-	if run == "":
+	if run == packet.run and packet.seq < seq: return true
+	if rejoining or run == "":
+		rejoining = false
 		run = packet.run
 		seq = int(packet.seq)
 		return not enabled or decoder.accept(sample)
 	if packet.run != run: return outage()
-	if packet.seq < seq: return false
 	if packet.seq == seq: return not enabled or not decoder.initial or decoder.accept(sample)
 	seq = int(packet.seq)
 	fresh_until = now + 15000
