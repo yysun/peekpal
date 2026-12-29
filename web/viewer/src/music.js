@@ -158,13 +158,13 @@ export function soundtrack(button, score, read, output = playback()) {
     change(index())
   }
   document.addEventListener('visibilitychange', sync)
-  output.bind(button, (context) => {
+  output.bind(button, (context, _manual, destination) => {
     enabled = !!context
     if (enabled) {
       ctx = context
       if (!master) {
         master = ctx.createGain()
-        master.connect(output.destination)
+        master.connect(destination)
       }
     }
     sync()

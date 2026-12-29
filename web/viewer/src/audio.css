@@ -15,3 +15,40 @@ nav:not(:has(.audio button:not([hidden]))) #audioToggle{display:none}
 #resumeAudio::before{content:"";border:6px solid transparent;border-left:9px solid #ffdf7b;border-right:0}
 #resumeAudio:not([hidden]) ~ #audioNote{display:none}
 body:has(#audioToggle[aria-expanded=true]) :is(#resumeAudio,#audioNote:not(:empty)){bottom:calc(151px + env(safe-area-inset-bottom))}
+
+/* The live panel keeps the three switches beside their saved levels. */
+.audio:has(input){
+  display:grid;grid-template-columns:44px auto minmax(0,1fr) 43px;
+  gap:8px 10px;left:50%;right:auto;transform:translateX(-50%);
+  width:min(368px,100vw - 2 * var(--edge));padding:12px 18px 12px 12px;
+  border-radius:24px;background:#082750f5;font-size:15px;
+  max-height:calc(100dvh - var(--top) - var(--bottom) - 70px);overflow-y:auto;overscroll-behavior:contain
+}
+.audio:has(input) button[aria-pressed=false]{background:#ffffff14;color:#c4d9f0}
+.audio:has(input) button[aria-pressed=false]:hover{background:#ffffff29}
+.audio label{line-height:1.2;font-weight:900;cursor:pointer}
+.audio label:after{content:"Off";display:block;margin-top:1px;font-size:12px;color:#b3cce6}
+.audio button[aria-pressed=true] + label:after{content:"On";color:#ffdf7b}
+.audio #voice.speaking + label:after{content:"On";color:#89ffcf}
+.audio span{font-variant-numeric:tabular-nums;text-align:right}
+.audio input{
+  --accent:#ffdf7b;appearance:none;-webkit-appearance:none;
+  width:100%;min-width:0;height:44px;margin:0;cursor:pointer;touch-action:pan-y;
+  border:0;border-radius:10px;background:linear-gradient(to right,var(--accent) var(--level),#ffffff38 var(--level)) center / 100% 5px no-repeat
+}
+.audio button[aria-pressed=false] + label + input{--accent:#a6c4e4}
+.audio input:focus-visible{outline:2px solid #ffe892;outline-offset:1px}
+.audio input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);box-shadow:0 1px 5px #00163770}
+.audio input::-moz-range-thumb{width:18px;height:18px;border:none;border-radius:50%;background:var(--accent);box-shadow:0 1px 5px #00163770}
+body:has(#audioPanel:not([hidden]) input) :is(#resumeAudio,#audioNote:not(:empty)){
+  bottom:calc(var(--bottom) + 248px);max-height:calc(100dvh - var(--top) - var(--bottom) - 250px);overflow:auto
+}
+@media(max-width:380px){
+  .audio:has(input){padding-inline:10px;column-gap:6px;font-size:14px;grid-template-columns:44px auto minmax(0,1fr) 39px}
+}
+@media(max-height:340px){
+  .audio:has(input){padding-block:5px;row-gap:0;max-height:calc(100dvh - var(--top) - var(--bottom) - 115px)}
+  body:has(#audioPanel:not([hidden]) input) :is(#resumeAudio,#audioNote:not(:empty)){
+    bottom:auto;top:var(--top);font-size:13px;max-height:40px
+  }
+}

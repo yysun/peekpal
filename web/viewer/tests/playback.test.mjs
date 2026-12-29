@@ -1,3 +1,4 @@
+// Exercise browser activation, channel preferences and shared media routing.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playback } from '../src/playback.js'
@@ -101,6 +102,9 @@ test('older iPhone WebKit sends the shared mix to one media element on tap', asy
   }
   const output = playback()
   const sound = control('sound'), music = control('music')
+  const targets = []
+  document.getElementById = slider
+  ctx.createGain = () => ({ gain: {}, connect(target) { targets.push(target) } })
   output.bind(sound, () => {})
   output.bind(music, () => {})
   const start = sound.onclick()
@@ -108,6 +112,7 @@ test('older iPhone WebKit sends the shared mix to one media element on tap', asy
   await start
   await music.onclick()
   assert.equal(output.destination, sink)
+  assert.deepEqual(targets, [sink, sink])
   assert.equal(element.srcObject, sink.stream)
   await music.onclick()
   assert.equal(element.paused, false)
@@ -185,4 +190,70 @@ test('blocked storage keeps the controls working for this tab', async (t) => {
   await b.onclick()
   await b.onclick()
   assert.deepEqual(states, [true, false])
+})
+
+function slider(id) {
+  return { ...control(id), style: { setProperty() {} }, nextElementSibling: {} }
+}
+
+test('a saved zero waits through restore, blocked autoplay and pauses until explicitly raised', async (t) => {
+  const { ctx } = environment(t)
+  const data = storage()
+  data.set('peekpal.audio.live.voice', '1')
+  data.set('peekpal.audio.live.voice.volume', '0')
+  const voice = control('voice'), level = slider('voiceVolume'), unlock = { hidden: true }
+  document.getElementById = () => level
+  const output = playback(null, unlock)
+  let attempts = 0, started = 0
+  ctx.resume = () => { if (++attempts === 1) throw Error('blocked') }
+  ctx.createGain = () => ({ gain: {}, connect() {} })
+  output.bind(voice, (context, manual, target) => {
+    if (context) started = target.gain.value
+  })
+  await output.restore()
+  assert.equal(voice['aria-pressed'], 'true')
+  assert.equal(level.value, '0')
+  assert.equal(attempts, 0)
+  level.value = '40'
+  await level.oninput()
+  assert.equal(unlock.hidden, false)
+  level.value = '0'
+  await level.oninput()
+  assert.equal(unlock.hidden, true)
+  await unlock.onclick()
+  assert.equal(attempts, 1)
+  output.pause(true)
+  level.value = '20'
+  await level.oninput()
+  assert.equal(attempts, 1)
+  output.pause(false)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(started, 0.2)
+  assert.equal(data.get('peekpal.audio.live.voice.volume'), '20')
+  await voice.onclick()
+  assert.equal(data.get('peekpal.audio.live.voice.volume'), '20')
+  await voice.onclick()
+  assert.equal(started, 0.2)
+})
+
+test('invalid or blocked storage leaves a usable level that never enables an off channel', async (t) => {
+  environment(t)
+  const data = storage()
+  for (const bad of ['101', '-1', '20x', '', null]) {
+    if (bad === null) delete window.localStorage
+    else data.set('peekpal.audio.live.music.volume', bad)
+    const button = control('music'), level = slider('musicVolume')
+    document.getElementById = () => level
+    const output = playback()
+    let starts = 0
+    output.bind(button, () => starts++)
+    assert.equal(level.value, '100')
+    level.value = '37'
+    await level.oninput()
+    assert.equal(level['aria-valuetext'], '37%')
+    assert.equal(level.nextElementSibling.textContent, '37%')
+    await output.restore()
+    assert.equal(starts, 0)
+    assert.equal(data.has('peekpal.audio.live.music'), false)
+  }
 })

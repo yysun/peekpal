@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { narration } from '../src/voice.js'
-import { update } from '../src/live.js'
+import { effects } from '../src/effects.js'
+import { update, watch } from '../src/live.js'
 import { fetchTrack, idleMusic, soundtrack } from '../src/music.js'
 import { playback } from '../src/playback.js'
 
@@ -36,6 +37,7 @@ function environment(t) {
     },
     createBufferSource() {
       return {
+        playbackRate: { setTargetAtTime() {} },
         connect(node) {
           this.node = node
           return node
@@ -339,3 +341,84 @@ for (const [genre, first] of [['Bossa Nova', 12], ['Impressionist', 15], ['Lo-Fi
     assert.ok(sources.every((s) => s.stopped))
   })
 }
+
+test('live levels combine with idle and speech gains without restarting any channel', async (t) => {
+  const { ctx, button, sources } = environment(t)
+  const output = playback(), levels = {}
+  document.getElementById = id => levels[id] = { ...button, style: { setProperty() {} }, nextElementSibling: {} }
+  function set(id, value) {
+    const slider = levels[id + 'Volume']
+    slider.value = String(value)
+    return slider.oninput()
+  }
+  const m = { ...button, id: 'music' }, s = { ...button, id: 'sound' }, v = { ...button, id: 'voice' }
+  const music = soundtrack(m, Array(3).fill({ title: 'Sample', gain: 1 }), async () => new ArrayBuffer(0), output)
+  const sound = effects(s, { audio: { motor: 'AAA=', wind: 'AAA=', rate: 22050 } }, output)
+  const voice = narration(v, null, on => { music.duck(on); sound.duck(on) }, output)
+  const line = id => voice.accept({ run: 'A', snapshot: { voice: { state: 'listening',
+    line: { id, first: 0, chunks: ['AAA='] } } } }, voice.header())
+  await set('music', 45)
+  await m.onclick()
+  await new Promise(resolve => setImmediate(resolve))
+  ctx.currentTime = 1
+  music.follow(0, false, 0.05)
+  await s.onclick()
+  await v.onclick()
+  line(1)
+  line(2)
+  const [track, motor, wind, speech] = sources
+  const mix = [track.node.output.output, motor.node.output.output, speech.node]
+  assert.equal(wind.node.output.output, mix[1])
+  for (const gain of mix) assert.equal(gain.output, ctx.destination)
+  assert.equal(track.node.gain.value, 0.05)
+  assert.equal(track.node.output.gain.value, 0.16)
+  assert.equal(motor.node.output.gain.value, 0.3)
+  assert.deepEqual(mix.map(g => g.gain.value), [0.45, 1, 1])
+  await set('voice', 85)
+  await set('sound', 30)
+  await set('music', 60)
+  assert.deepEqual(mix.map(g => g.gain.value), [0.6, 0.3, 0.85])
+  assert.equal(voice.header(), '2.1')
+  assert.equal(sources.length, 4)
+  assert.ok(sources.every(source => !source.stopped))
+  await set('voice', 0)
+  assert.equal(voice.header(), null)
+  assert.ok(speech.stopped)
+  assert.equal(track.node.output.gain.value, 0.64)
+  assert.equal(motor.node.output.gain.value, 1)
+  await set('voice', 70)
+  line(3)
+  assert.equal(sources.length, 4)
+  line(4)
+  assert.equal(sources[4].node.gain.value, 0.7)
+  await set('music', 0)
+  assert.ok(track.stopped)
+  assert.ok(!motor.stopped && !sources[4].stopped)
+})
+
+test('zero cancels the pending live speech read and restarts with a fresh cursor', async (t) => {
+  const { button } = environment(t)
+  const level = { ...button, style: { setProperty() {} }, nextElementSibling: {} }
+  document.getElementById = () => level
+  const reads = []
+  t.mock.method(globalThis, 'fetch', (_, request) => new Promise(resolve => {
+    reads.push(request)
+    request.signal.addEventListener('abort', () => resolve({ ok: true, json: async () => null }))
+  }))
+  const voice = narration(button, null, () => {})
+  await button.onclick()
+  watch(() => {}, voice)
+  try {
+    assert.equal(reads[0].headers['X-PeekPal-Voice'], '0.0')
+    level.value = '0'
+    await level.oninput()
+    assert.equal(reads[0].signal.aborted, true)
+    assert.deepEqual(reads[1].headers, {})
+    level.value = '40'
+    await level.oninput()
+    assert.equal(reads[2].headers['X-PeekPal-Voice'], '0.0')
+  } finally {
+    document.hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+})

@@ -344,6 +344,7 @@ function start() {
     }
     if (
       dialog.open ||
+      e.target.matches?.('.audio input') ||
       (e.key === ' ' && e.target.closest?.('.audio button, #audioToggle, #resumeAudio')) ||
       (!HOSTED && ($('destination').open || (e.target === $('watch') && e.key === ' '))) ||
       (HOSTED && ($('reading').open || (e.target === $('headline') && e.key === ' '))) ||

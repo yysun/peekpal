@@ -55,14 +55,14 @@ export function effects(button, { audio }, output = playback()) {
     }
   }
   document.addEventListener('visibilitychange', sync)
-  output.bind(button, (ctx, manual) => {
+  output.bind(button, (ctx, manual, destination) => {
     enabled = !!ctx
     if (enabled) {
       context = ctx
       if (!master) {
         master = context.createGain()
         master.gain.value = ducked ? 0.3 : 1
-        master.connect(output.destination)
+        master.connect(destination)
       }
     }
     sync()

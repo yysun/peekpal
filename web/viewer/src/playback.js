@@ -47,8 +47,12 @@ export function playback(note, unlock, scope = 'live') {
       previous = undefined
     }
   }
+  // A channel at zero keeps its switch, but requires no audio session or voice feed.
+  function audible() {
+    return [...selected.values()].some(channel => channel.level > 0)
+  }
   function running() {
-    return selected.size > 0 && !document.hidden && !paused
+    return audible() && !document.hidden && !paused
   }
   async function resume() {
     const routed = requestMedia()
@@ -71,7 +75,7 @@ export function playback(note, unlock, scope = 'live') {
   function close(button) {
     selected.delete(button)
     button.setAttribute('aria-pressed', 'false')
-    if (!selected.size) release()
+    if (!audible()) release()
   }
   async function recover() {
     if (!running()) return
@@ -87,11 +91,12 @@ export function playback(note, unlock, scope = 'live') {
     }
     if (current !== attempt || !running()) return
     prompt(false)
-    for (const [button, start] of selected) {
-      if (!start) continue
-      selected.set(button, null)
+    for (const [button, channel] of selected) {
+      if (!channel.start || !channel.level) continue
+      const start = channel.start
+      channel.start = null
       try {
-        start(ctx)
+        start()
       } catch {
         close(button)
         report('Audio unavailable · Tap to retry')
@@ -114,9 +119,52 @@ export function playback(note, unlock, scope = 'live') {
       button.hidden = !Context
       if (!Context) return
       const key = 'peekpal.audio.' + scope + '.' + button.id
+      const slider = scope === 'live' && document.getElementById?.(button.id + 'Volume')
+      const channel = { level: 100, start: null }
+      let gain
       function select(manual) {
         button.setAttribute('aria-pressed', 'true')
-        selected.set(button, (context) => change(context, manual))
+        selected.set(button, channel)
+        channel.start = () => {
+          if (slider && !gain) {
+            gain = ctx.createGain()
+            gain.gain.value = channel.level / 100
+            gain.connect(destination)
+          }
+          change(ctx, manual, gain ?? destination)
+        }
+      }
+      if (slider) {
+        const levelKey = key + '.volume'
+        function show() {
+          slider.value = String(channel.level)
+          slider.nextElementSibling.textContent = channel.level + '%'
+          slider.setAttribute('aria-valuetext', channel.level + '%')
+          slider.style.setProperty('--level', channel.level + '%')
+        }
+        try {
+          const saved = window.localStorage.getItem(levelKey)
+          if (/^(?:100|[1-9]?\d)$/.test(saved)) channel.level = Number(saved)
+        } catch {} // A private browser may deny storage.
+        show()
+        slider.oninput = () => {
+          const before = channel.level
+          channel.level = Number(slider.value)
+          show()
+          try { window.localStorage.setItem(levelKey, slider.value) } catch {}
+          if (gain) {
+            const value = channel.level / 100
+            if (selected.has(button) && before && running() && !channel.start)
+              gain.gain.setTargetAtTime(value, ctx.currentTime, 0.015)
+            else gain.gain.value = value
+          }
+          if (!selected.has(button) || before === channel.level) return
+          if (!channel.level) {
+            if (!channel.start) change(null)
+            select(false)
+            if (!audible()) release()
+          } else if (!before) return recover()
+        }
       }
       try {
         if (window.localStorage.getItem(key) === '1') select(false)
@@ -129,11 +177,11 @@ export function playback(note, unlock, scope = 'live') {
         } catch {} // The controls still work for this visit.
         if (on) select(true)
         else {
-          const started = selected.get(button) === null
+          const started = !channel.start
           close(button)
           if (started) change(null)
         }
-        if (on || [...selected.values()].some(Boolean)) return recover()
+        if (on || [...selected.values()].some(item => item.start && item.level)) return recover()
       }
     },
     restore: recover,

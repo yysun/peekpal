@@ -3,6 +3,7 @@ import { playback } from './playback.js'
 // sources. Losing the beginning of a line means waiting for the next one.
 export function narration(button, note, duck, output = playback(note)) {
   let ctx,
+    destination,
     enabled = false,
     paused = false,
     fresh = true,
@@ -49,7 +50,7 @@ export function narration(button, note, duck, output = playback(note)) {
       pcm[i] = (((bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8)) << 16) >> 16) / 32768
     const source = ctx.createBufferSource()
     source.buffer = buf
-    source.connect(output.destination)
+    source.connect(destination)
     source.onended = () => {
       sources.delete(source)
       if (!sources.size) speaking(false)
@@ -61,7 +62,8 @@ export function narration(button, note, duck, output = playback(note)) {
     end += buf.duration
   }
   document.addEventListener('visibilitychange', reset)
-  output.bind(button, (context) => {
+  output.bind(button, (context, _manual, target) => {
+    destination = target
     enabled = !!context
     ctx = context
     reset()
