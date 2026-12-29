@@ -17,9 +17,14 @@
 Rebuild the app in Xcode to get these changes. The desktop update does not install it.
 
 - **Background playback is on by default**, including after an upgrade. With a live connection and **Music** above zero, music and spoken headlines continue when you switch apps or lock your phone. Private headlines can appear on the Lock Screen even with **Voice** muted. Tap the sky and use the lock beside the gear to turn background playback off. **Stop** ends only the current session.
+- When a connection drops, the Lock Screen shows **Reconnecting…**. Local music continues for up to five minutes while the phone retries and can switch to your authorized Relay. Voice resumes with new headlines. **Stop** cancels retries.
 - Choose Kokoro or Qwen on the Mac to stream live speech over a compatible private relay. This can use mobile data while locked. Set **Voice** to zero to stop speech requests. If you host your own Node relay, update and restart it.
 - Swipe left or right to roll, up to loop nose-down or down to loop nose-up. Keep steering through one stunt per swipe.
 - The plane cruises around 3,000 ft. The camera looks 8° farther down, and you can fly from about 800 to 5,000 ft. Terrain checks now cover both wings as well as the fuselage.
+
+### Relay
+
+- Updated Mac and Relay builds pause activity uploads while nobody is watching. A small heartbeat continues every five seconds. Opening a remote viewer wakes live updates even when muted. Update both sides for this behavior.
 
 ### Quick start
 

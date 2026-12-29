@@ -74,6 +74,8 @@ To hear live headlines on iPhone, select **Kokoro** or **Qwen** on your Mac and 
 
 **Background playback is on by default.** With a live connection and **Music** above zero, music and spoken updates continue when you switch apps or lock your phone. Relay can use mobile data. Even with **Voice** muted, private headlines can appear on the Lock Screen. Tap the sky, then the lock beside the gear to turn [background playback](docs/iphone.md#listen-with-the-screen-locked-device-trial) off. **Stop** ends only the current session.
 
+If the connection drops, the music on your phone keeps playing for up to five minutes while PeekPal reconnects. It can switch to your authorized Relay over mobile data. Voice resumes with new headlines and skips missed ones.
+
 ## Deploy a relay server to ChatGPT Sites
 
 Use ChatGPT Sites as a relay server so you can watch your agents work over the internet from your iPhone or a browser.
@@ -87,6 +89,8 @@ Use ChatGPT Sites as a relay server so you can watch your agents work over the i
 2. **Watch in a browser.** Open the Site link from Codex and sign in with your ChatGPT account. You’ll see live updates from the desktop app. You can also [install Plane from your browser](web/README.md#install-plane).
 
 3. **Watch on iPhone away from Wi-Fi.** After setup, connect your paired iPhone to your Mac once over Wi-Fi. When you leave that network, the app automatically switches to the relay.
+
+With both the Mac and Relay updated, the Mac pauses activity uploads when nobody watches remotely. It sends an empty heartbeat every five seconds. The first viewer may wait for the next heartbeat. Muted viewers still receive updates.
 
 ## Guides
 

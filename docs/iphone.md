@@ -235,7 +235,9 @@ sequenceDiagram
 1. Check for **LIVE · Wi-Fi** or **LIVE · Relay** and keep **Music** above zero. Switch apps or lock the screen. No setup is needed for each session.
 2. PeekPal loops *Open Sky* and plays new spoken headlines if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off. There is no voice-only mode.
 3. Look for **PeekPal** and its icon on the Lock Screen or in Control Center. The second line shows the current headline, or **Live agent updates** when there is none. It updates over Wi-Fi and Relay even when **Voice** is muted. Long headlines may be shortened. Anyone who can see the Lock Screen or connected media displays may see private details in the headline. Turn off **Background playback** to keep it off those displays.
-4. Tap **Stop** on the card to end this session. If you see **Pause**, it also ends the session. Neither turns off Background playback. Reopen PeekPal to reconnect and restore foreground mixing. Leaving again starts a new session if eligible. Losing the link, an interruption or removing headphones ends background audio. The app stays on its current route while locked and never reconnects in the background.
+4. If the connection drops, **Reconnecting…** replaces the headline. Music is stored on the phone and continues while PeekPal retries for up to five minutes. It tries the same paired Mac address first. If that fails, it can use your previously authorized Relay over mobile data. A session that started on Relay retries that relay. Reopen the app to find a new Mac address or return to Wi-Fi.
+5. With the latest Mac and Relay, the first remote request wakes an idle publisher. Allow time for its five-second heartbeat and the next live update. Once the feed is live, the current headline returns. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal, an audio interruption or removing headphones ends playback.
+6. **Stop** (or **Pause**) ends playback and cancels retries. Your saved switch stays on. Reopen PeekPal to restore foreground mixing. Leaving again starts a new session if eligible.
 
 ## What the code protects
 
@@ -282,7 +284,7 @@ sequenceDiagram
 
 - **After a Mac restart**, run the same command in any project. No login item runs. Either device can open first. There is no 30-minute session limit.
 - **When the viewer restarts or moves to another project**, the Mac accepts the phone while it reads session history. You may see **Connected · Waiting for activity** first. The open phone app retries the last connected address while Bonjour looks for changes. It checks the saved certificate every time and never saves the address to disk.
-- **After locking**, return to the foreground to view updates. [Background playback](#listen-with-the-screen-locked-device-trial) keeps the active connection for audio until you return or the session ends. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
+- **After locking**, return to the foreground to view updates. [Background playback](#listen-with-the-screen-locked-device-trial) keeps music playing during brief outages and retries the paired connection or authorized Relay. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
 
 ### Force a fresh connection
 

@@ -1,5 +1,7 @@
 # iPhone background listening
 
+[Background reconnect](test-iphone-background-reconnect.md) supersedes the disconnect and locked route expectations below.
+
 The one-session default and direct-only scope were superseded by iphone-relay-voice. The card is covered by iphone-lock-headline. See the [current phone guide](../../docs/iphone.md#listen-with-the-screen-locked-device-trial).
 
 Use a separately signed test install on an unlocked iPhone, paired with an isolated Mac fixture on Wi-Fi. Use headphones at an audible level, local voice enabled, recognizable fixture lines and nonzero phone levels. Keep real workspaces and credentials out of the test. Do not attach a debugger during the lock interval.

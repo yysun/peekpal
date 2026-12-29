@@ -1,5 +1,7 @@
 # Relay voice on a paired iPhone
 
+[Background reconnect](test-iphone-background-reconnect.md) supersedes the disconnect and locked route expectations below.
+
 The Settings location was superseded by the tap-to-show control in 7a475e6. The metadata rule was superseded by iphone-lock-headline. See the [current phone guide](../../docs/iphone.md#listen-with-the-screen-locked-device-trial).
 
 1. With fixture Node and Sites relays, pair on direct Wi-Fi. Remove direct reachability and wait for Relay. Start a new line for each agent. Check exact PCM once in the phone player, no old line on connect, mute and unmute, new run and direct takeover. Confirm no redirect, no line for an invalid grant, no stored speech and safe fallback when voice is absent.
