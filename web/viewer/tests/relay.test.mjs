@@ -523,7 +523,7 @@ test(
     assert.equal(finished.codex.events.ends, 1)
     assert.equal(finished.claude.events.ends, 1)
     chat(user('secret instant') + event('task_complete'))
-    const quick = await until((s) => s.codex.events.ends === 2)
+    const quick = await until((s) => s.ready && s.codex.events.ends === 2)
     assert.equal(quick.raw.codex.active, 0)
     assert.ok(quick.raw.codex.events.starts > finished.codex.events.starts)
     assert.deepEqual(
