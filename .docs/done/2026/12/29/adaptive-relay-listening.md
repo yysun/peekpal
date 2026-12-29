@@ -19,6 +19,12 @@ All plan tasks and CR complete. Final selection passed 126/126 with no skips. Ph
 
 VR passed: all acceptance criteria complete
 
+## Live playback follow-up
+
+**Web viewer confirmed by the owner on 2026-12-29.** The private Site showed headlines with Voice off. With Voice on at 100% and Music and Effects off, the owner confirmed audible speech. Browser diagnostics showed two consecutive speech notices (lines 8 and 9), successful HTTPS audio downloads across a WebSocket renewal and active Web Audio playback.
+
+**iPhone follow-up.** The owner reported hearing one spoken headline on build 1.0.3. Consecutive playback passed automated tests. Continued playback on the physical iPhone and battery savings remain unverified.
+
 ## Notes
 
 A silent Mac and a disconnected Mac look alike until a new event arrives. The rolling audio window cannot replay missed lines. The relay still checks storage to refresh voice demand and expire activity. The Site also needs shared state across Worker instances.
@@ -27,4 +33,4 @@ Milestones 7580971, a205fba, dc7f55d, a76c87b and 0f8d391. Only the final socket
 
 A local Node process running the SQLite relay and two synthetic listening clients used 74.75 ms of CPU over 30.00 seconds after the feed went quiet, about 0.25% of one core. Both sockets stayed open. This single sample includes client overhead and says nothing about hosted D1 charges or phone battery use.
 
-The owner reported hearing voice once on the phone. Continued physical playback is unconfirmed. The in-app browser opened the live viewer and received successive activity notices with Voice off. A saved 100% slider alone does not enable speech.
+WebSocket notifications replaced the proposed adaptive HTTP polling on both clients. The iPhone checks its socket less often while quiet. The private Site adapts its internal D1 checks to speech activity.
