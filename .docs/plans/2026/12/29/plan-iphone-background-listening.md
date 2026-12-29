@@ -43,3 +43,13 @@ VR incomplete: signed-device verification is blocked.
 Local evidence covers requirements 1 and 4, including touch cancellation, music mute, no automatic rearming, unchanged pairing, offline and relay tests, and legacy protocol fixtures. Requirements 2 and 3 remain open. Xcode lists the physical iPhone as unavailable. The next step is the signed trial in .docs/tests/test-iphone-background-listening.md. No install, promotion, DD or GC yet.
 
 TT passed. npm test selected seven test files. The first run passed 43 of 44 while the desktop relay retry fixture timed out after two requests. That test passed unchanged in isolation, then the combined rerun passed 44 of 44 with no skips in 101 seconds.
+
+## Owner acceptance
+
+The owner accepted all iPhone stories on December 29 and requested documentation, commits and a local merge into main. This closes delivery. Unchecked items above indicate limits of the recorded device evidence.
+
+The owner confirmed music continued on the locked phone. The direct Wi-Fi fixture covered a nine-second quiet interval, both agent sources, exact speech bytes, independent mutes, message and commit cues, 150 receipts and reconnect. The native simulator stopped playback on an injected output route change.
+
+VR risk: non-low — private audio during iOS suspension.
+VR review round: 2; reviewer: reused
+VR incomplete: lock music confirmed. The 15-minute interval, five-minute gap without frames and physical headphone removal were not separately reported. Route loss was simulated.

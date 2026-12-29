@@ -1,5 +1,7 @@
 # Hear live headlines away from Wi-Fi
 
+Accepted by the owner. The Settings location was superseded by the tap-to-show control in 7a475e6. The metadata rule was superseded by iphone-lock-headline. See the [delivery record](../../../../done/2026/12/29/iphone-relay-voice.md) for verification limits.
+
 A paired iPhone can see the live story via Relay, but speech stops when the phone leaves the Mac network. Use the existing relay's Mac-generated speech for the same paired viewer, including automatic background playback.
 
 - [x] Both authenticated Sites and self-hosted Node relay reads can request new Kokoro or Qwen lines when phone Voice is above zero, using the existing volume. Voice zero stops speech and requests. Preserve ordinary silent viewing, including older relays and unsupported voices.

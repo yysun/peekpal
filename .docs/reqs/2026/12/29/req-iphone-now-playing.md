@@ -1,6 +1,6 @@
 # Identify and stop PeekPal on a locked phone
 
-The fixed Open Sky subtitle and exclusion of headline text are superseded by [iphone-lock-headline](req-iphone-lock-headline.md).
+Accepted by the owner. The one-session selector was superseded by [iphone-relay-voice](req-iphone-relay-voice.md). [iphone-lock-headline](req-iphone-lock-headline.md) supersedes the fixed subtitle and exclusion of headline text. See the [delivery record](../../../../done/2026/12/29/iphone-now-playing.md) for verification limits.
 
 A listener who puts the iPhone away hears music and speech but cannot tell which app is responsible or silence it directly. Show the source and let the listener end the current session from iOS.
 

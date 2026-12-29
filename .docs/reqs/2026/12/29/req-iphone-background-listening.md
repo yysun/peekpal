@@ -1,5 +1,7 @@
 # Hear PeekPal with the screen locked
 
+Accepted by the owner. The one-session default and direct-only scope were superseded by iphone-relay-voice. The card is covered by iphone-lock-headline. See the [delivery record](../../../../done/2026/12/29/iphone-background-listening.md) for verification limits.
+
 Today, someone following a Mac task has to keep Plane open on the iPhone. Locking it drops the feed. Let a person deliberately start one background listening session, put the phone away and hear new work through the existing paired Wi-Fi connection.
 
 - [x] Off by default. A visible one-session choice in phone settings requires an authenticated direct connection and audible Music. Cancel before leaving, or return to end the session. No automatic rearming after disconnect, mute of Music, interruption or relaunch.

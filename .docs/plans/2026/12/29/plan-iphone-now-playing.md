@@ -43,3 +43,13 @@ On 1.0.3 the owner confirmed automatic playback and the PeekPal card, a visible 
 VR risk: non-low — system controls and audio-session ownership.
 VR review round: 3; reviewer: reused
 VR incomplete: Stop cleared the card. A fresh session followed by foreground return still needs confirmation of card cleanup and restored mixing.
+
+## Owner acceptance
+
+The owner accepted all iPhone stories on December 29 and requested documentation, commits and a local merge into main. This closes delivery. Unchecked items above indicate limits of the recorded device evidence.
+
+The owner confirmed the in-place upgrade, saved settings, media card and Stop behavior. The simulator exercised repeated sessions, delayed callbacks, interruption, removal of metadata and restoration of the audio mixing option.
+
+VR risk: non-low — system controls and audio-session ownership.
+VR review round: 4; reviewer: reused
+VR incomplete: the owner confirmed card updates and Stop removal. Foreground mixing after a second session was verified in the simulator only.

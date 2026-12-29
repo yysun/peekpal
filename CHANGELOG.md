@@ -4,6 +4,9 @@
 
 ### Added
 
+- The native iPhone app can keep playing music and live spoken headlines when you switch apps or lock the phone. Background playback is on by default and requires a connection and Music above zero. Tap the sky and use the lock beside the gear to turn it off. The Lock Screen shows the current headline even with Voice muted. **Stop** ends the current session.
+- The iPhone can now receive live speech over a compatible private relay. This can use mobile data while locked. Set **Voice** to zero to stop requesting speech. For self-hosted relays, update and restart the Node server.
+
 - In **Settings → Headlines**, choose a local OpenAI-compatible server for summaries. Ollama is the default. Change the port to `10100` for Magnitude. The viewer remembers the URL and model together and keeps the optional API key only until the window closes. The server now controls context size.
 
 - On iPhone, swipe left or right to roll, up to loop nose-down or down to loop nose-up. Keep your finger down to steer through the move. Each swipe triggers one stunt.

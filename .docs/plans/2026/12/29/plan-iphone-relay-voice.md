@@ -59,3 +59,21 @@ The post-review combined npm test -- --since HEAD passed all four updated tests 
 VR risk: non-low — automatic private playback over authenticated relays.
 VR review round: 2; reviewer: reused
 VR incomplete: criteria 3 and 6 remain open. The owner confirmed automatic playback, Stop, card removal and persistent Off. Real Relay playback and foreground mixing remain unverified.
+
+## Owner acceptance
+
+The owner accepted all iPhone stories on December 29 and requested documentation, commits and a local merge into main. This closes delivery. Unchecked items above indicate limits of the recorded device evidence.
+
+The owner confirmed voice streaming with Wi-Fi off and silent locking after restarting with Off saved. Paired Node and simulated Sites tests covered foreground speech, background audio, mute, access loss, legacy viewing and direct Wi-Fi recovery. The control update passed the 60 selected tests and the extended storage-failure touch test. Xcode installed it over the original app with version 1.0.0 and build 1.0.3 unchanged.
+
+VR risk: non-low — automatic playback of private relay speech.
+VR review round: 3; reviewer: reused
+VR incomplete: the owner confirmed Relay speech with Wi-Fi off and silent restart with Off saved. Locked cellular speech was not separately reported. Background relay audio passed in fixtures.
+
+### Saved control follow-up
+
+The owner moved background playback out of Settings. Commit 7a475e6 uses the same saved choice in the tap-to-show row. The control works while disconnected and reports failed saves. The original iPhone app was updated in place after Wi-Fi returned.
+
+CR risk: non-low — quick access to the saved opt-out for private background playback.
+CR review round: 3; reviewer: reused
+CR passed: no major findings
