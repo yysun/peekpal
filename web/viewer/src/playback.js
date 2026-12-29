@@ -158,7 +158,12 @@ export function playback(note, unlock, scope = 'live') {
               gain.gain.setTargetAtTime(value, ctx.currentTime, 0.015)
             else gain.gain.value = value
           }
-          if (!selected.has(button) || before === channel.level) return
+          if (before === channel.level) return
+          // Moving a live slider opts in. Restoring its saved value never does.
+          if (!selected.has(button)) {
+            if (channel.level > 0) return setEnabled(true)
+            return
+          }
           if (!channel.level) {
             if (!channel.start) change(null)
             select(false)
@@ -169,8 +174,7 @@ export function playback(note, unlock, scope = 'live') {
       try {
         if (window.localStorage.getItem(key) === '1') select(false)
       } catch {} // Storage may be blocked or unavailable for a local file.
-      button.onclick = () => {
-        const on = !selected.has(button)
+      function setEnabled(on) {
         try {
           if (on) window.localStorage.setItem(key, '1')
           else window.localStorage.removeItem(key)
@@ -183,6 +187,7 @@ export function playback(note, unlock, scope = 'live') {
         }
         if (on || [...selected.values()].some(item => item.start && item.level)) return recover()
       }
+      button.onclick = () => setEnabled(!selected.has(button))
     },
     restore: recover,
     pause(on) {

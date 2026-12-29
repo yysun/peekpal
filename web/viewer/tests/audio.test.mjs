@@ -365,12 +365,14 @@ test('live levels combine with idle and speech gains without restarting any chan
   const line = id => voice.accept({ run: 'A', snapshot: { voice: { state: 'listening',
     line: { id, first: 0, chunks: ['AAA='] } } } }, voice.header())
   await set('music', 45)
-  await m.onclick()
+  assert.equal(m['aria-pressed'], 'true')
+  assert.equal(voice.header(), null)
   await new Promise(resolve => setImmediate(resolve))
   ctx.currentTime = 1
   music.follow(0, false, 0.05)
-  await s.onclick()
-  await v.onclick()
+  await set('sound', 90)
+  assert.equal(voice.header(), null)
+  await set('voice', 80)
   line(1)
   line(2)
   const [track, motor, wind, speech] = sources
@@ -380,7 +382,7 @@ test('live levels combine with idle and speech gains without restarting any chan
   assert.equal(track.node.gain.value, 0.05)
   assert.equal(track.node.output.gain.value, 0.16)
   assert.equal(motor.node.output.gain.value, 0.3)
-  assert.deepEqual(mix.map(g => g.gain.value), [0.45, 1, 1])
+  assert.deepEqual(mix.map(g => g.gain.value), [0.45, 0.9, 0.8])
   await set('voice', 85)
   await set('sound', 30)
   await set('music', 60)

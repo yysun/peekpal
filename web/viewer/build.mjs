@@ -102,7 +102,7 @@ if (!hosted) {
     .replace('>DEMO<', '>LINKING<')
     .replace(
       'All activity is simulated offline.',
-      'The Mac shares activity, elapsed time, token counts, estimated cost, headlines and topic names here. Headlines may include agent replies. Tap a headline to read the full update. Tap the speaker to adjust Effects, Music and Voice. Tap each icon to turn that channel on or off. Its slider sets the volume. This browser remembers the switches and levels. The waveform turns green during speech. At 0%, Voice stops requesting speech.',
+      'The Mac shares activity, elapsed time, token counts, estimated cost, headlines and topic names here. Headlines may include agent replies. Tap a headline to read the full update. Tap the speaker to adjust Effects, Music and Voice. Moving a slider to any level above 0% turns that channel on. Tap its icon to mute or restore it at the same level. This browser remembers the switches and levels. The waveform turns green during speech. At 0%, Voice stops requesting speech.',
     )
     .replace(
       'Tap a plane to give it the lead and watch it roll.',

@@ -236,8 +236,45 @@ test('a saved zero waits through restore, blocked autoplay and pauses until expl
   assert.equal(started, 0.2)
 })
 
-test('invalid or blocked storage leaves a usable level that never enables an off channel', async (t) => {
-  environment(t)
+test('muted levels stay off on restore until the listener moves that slider above zero', async (t) => {
+  const { ctx } = environment(t)
+  ctx.createGain = () => ({ gain: {}, connect() {} })
+  const data = storage()
+  for (const id of ['music', 'sound', 'voice']) {
+    const key = 'peekpal.audio.live.' + id
+    data.set(key + '.volume', '75')
+    const button = control(id), level = slider(id + 'Volume')
+    document.getElementById = () => level
+    const output = playback()
+    const starts = []
+    output.bind(button, (context, manual, target) => {
+      if (context) starts.push([manual, target.gain.value])
+    })
+    await output.restore()
+    assert.equal(level.value, '75')
+    await level.oninput()
+    level.value = '0'
+    await level.oninput()
+    assert.deepEqual(starts, [])
+    assert.equal(data.has(key), false)
+    level.value = '1'
+    await level.oninput()
+    assert.equal(button['aria-pressed'], 'true')
+    assert.equal(data.get(key), '1')
+    assert.deepEqual(starts, [[true, 0.01]])
+    await button.onclick()
+    assert.equal(data.has(key), false)
+    assert.equal(data.get(key + '.volume'), '1')
+    level.value = '100'
+    await level.oninput()
+    assert.deepEqual(starts, [[true, 0.01], [true, 1]])
+    await button.onclick()
+  }
+})
+
+test('invalid or blocked storage keeps defaults silent and allows slider activation', async (t) => {
+  const { ctx } = environment(t)
+  ctx.createGain = () => ({ gain: {}, connect() {} })
   const data = storage()
   for (const bad of ['101', '-1', '20x', '', null]) {
     if (bad === null) delete window.localStorage
@@ -246,14 +283,18 @@ test('invalid or blocked storage leaves a usable level that never enables an off
     document.getElementById = () => level
     const output = playback()
     let starts = 0
-    output.bind(button, () => starts++)
+    output.bind(button, context => { if (context) starts++ })
     assert.equal(level.value, '100')
+    await output.restore()
+    assert.equal(starts, 0)
     level.value = '37'
     await level.oninput()
     assert.equal(level['aria-valuetext'], '37%')
     assert.equal(level.nextElementSibling.textContent, '37%')
     await output.restore()
-    assert.equal(starts, 0)
+    assert.equal(starts, 1)
+    assert.equal(button['aria-pressed'], 'true')
+    await button.onclick()
     assert.equal(data.has('peekpal.audio.live.music'), false)
   }
 })
