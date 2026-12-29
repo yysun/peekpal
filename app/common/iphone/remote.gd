@@ -209,6 +209,7 @@ func apply_snapshot(packet) -> bool:
 		sequence = int(packet.seq)
 		active = true
 		quiet = true
+		phone.idle_music.quiet_relay(Time.get_ticks_msec())
 		message = "Relay · Waiting for updates"
 		return true
 	if not sample is Dictionary or not sample.get("ready") is bool: return false

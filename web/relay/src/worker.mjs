@@ -50,7 +50,9 @@ async function readFlight(request, db, now, viewer, cursor, waitFor) {
         "UPDATE flight SET snapshot=json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')",
       ).bind(row.run, row.seq).run()
     }
-    const waiting = cursor && waitFor === row.run + ':' + row.seq && snapshot.listenUntil > now &&
+    // Crossing into Waiting changes the display without changing the Mac sequence.
+    const position = row.run + ':' + row.seq + (quiet ? ':quiet' : '')
+    const waiting = cursor && waitFor === position && snapshot.listenUntil > now &&
       (quiet || (snapshot.ready && snapshot.voice && !snapshot.voice.line))
     if (deadline === undefined && viewer) {
       const expiry = await renew(db, row, snapshot, now, cursor, waiting)

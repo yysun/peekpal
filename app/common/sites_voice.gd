@@ -9,6 +9,7 @@ var events_only := false
 var offer := ""
 var expires := 0
 var offered_id := 0
+var checked_until := 0
 var serial := 0
 var title := ""
 var pending := PackedByteArray()
@@ -40,6 +41,18 @@ func requested(text: String) -> void:
 	offer = text
 	offered_id += 1
 	expires = Time.get_ticks_msec() + 4500
+
+# A cold voice engine can take longer than the remaining listener grant.
+# Recheck only while preparing this live line, once per expiring grant.
+func needs_check(now: int, story: Dictionary) -> bool:
+	if not events_only or not listening() or until - now > 2000 or until <= checked_until: return false
+	var speech = host.speech
+	if not speech.live or speech.last == "" or speech.last != story.get("text",""): return false
+	if speech.engine() not in ["kokoro","qwen"] or not line.is_empty(): return false
+	var engine = speech.served()
+	if not engine.saying or engine.complete or engine.spent >= 12.0: return false
+	checked_until = now + 2500
+	return true
 
 func pending_id(story: Dictionary) -> int:
 	if offer == "" or story.get("text","") != offer or Time.get_ticks_msec() >= expires: return 0

@@ -5,6 +5,7 @@ const Voice := preload("res://common/iphone/relay_voice.gd")
 const Address := preload("res://common/relay_address.gd")
 var adaptive := false
 var waiting := false
+var quiet := false
 var client := HTTPClient.new()
 var origin: String
 var authorization: String
@@ -68,7 +69,7 @@ func step(now: int) -> bool:
 				# Older Sites ignore this hint and keep the ordinary fast cadence.
 				waiting = adaptive and not rejoining and not decoder.initial and not decoder.playing and run.is_valid_hex_number()
 				if waiting:
-					headers.append("X-PeekPal-Wait: %s:%d" % [run, seq])
+					headers.append("X-PeekPal-Wait: %s:%d%s" % [run, seq, ":quiet" if quiet else ""])
 					deadline += 5000
 				requested = true
 				return client.request(HTTPClient.METHOD_GET, "/api/flight?events=5" if enabled else "/api/flight?events=4", headers) == OK or outage()
@@ -105,6 +106,8 @@ func accept(packet, now: int) -> bool:
 		if not rejoining and run != "" and run != packet.run: return outage()
 		run = packet.run
 		seq = int(packet.seq)
+		quiet = true
+		idle_music.quiet_relay(now)
 		rejoining = false
 		fresh_until = now + 15000
 		live = true
@@ -128,6 +131,7 @@ func accept(packet, now: int) -> bool:
 		return not enabled or decoder.accept(sample)
 	if packet.run != run: return outage()
 	if packet.seq == seq: return not enabled or not decoder.initial or decoder.accept(sample)
+	quiet = false
 	seq = int(packet.seq)
 	fresh_until = now + 15000
 	live = true

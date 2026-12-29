@@ -36,7 +36,7 @@ export async function fetchTrack({ hash }, index) {
 // As in plane/music_fade.gd, use elapsed milliseconds even when the tab
 // draws fewer frames or the audio clock is suspended.
 export function idleMusic() {
-  let idleSince = null, risingSince = 0, risingFrom = 1
+  let idleSince = null, risingSince = 0, risingFrom = 1, known = false
   function ramp(from, to, ms) {
     return from + (to - from) * Math.min(1, Math.max(0, ms / 5000))
   }
@@ -52,7 +52,9 @@ export function idleMusic() {
     factor,
     update(event, now) {
       // A question can keep a plane visible after its task has finished.
+      if (!known && event.badge === 'WAITING') idleSince ??= now
       if (event.badge !== 'LIVE') return
+      known = true
       if (!event.active) idleSince ??= now
       else if (idleSince !== null) {
         risingFrom = factor(now)

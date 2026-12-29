@@ -3,6 +3,7 @@
 extends "res://plane/music_fade.gd"
 const QUIET_MS := 900000 # Same live-turn lifetime as the Mac mirror.
 var turns := {}
+var known := false
 var expires_at := 0
 
 func factor(now: int) -> float:
@@ -13,6 +14,7 @@ func factor(now: int) -> float:
 # A new connection assigns new handles. Preserve the fade until the Mac
 # sends its live turns, followed by the reply to our first ping.
 func begin_mirror() -> void:
+	known = true
 	turns.clear()
 	expires_at = 0
 
@@ -34,6 +36,10 @@ func direct(event: String, data: Dictionary, now: int) -> void:
 			work(now)
 			expires_at = now + QUIET_MS
 			turns[data.turn] = expires_at
+
+func quiet_relay(now: int) -> void:
+	# A viewer opening on a quiet feed has no work yet. Preserve known live turns.
+	if not known: rest(now)
 
 func relay(sample: Dictionary, now: int) -> void:
 	# The visible crew is capped and may include a question from a finished turn.

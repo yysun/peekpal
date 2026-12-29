@@ -101,6 +101,29 @@ func run():
 		host.speech.cancel()
 		sites.voice.until = 0
 		assert(not sites.voice.listening())
+	# The stand-in leaves Codex lines pending to simulate a cold engine.
+	for renewed in [true, false]:
+		var text = "Codex warmup " + str(renewed)
+		host.speech.cancel()
+		sites.voice.until = 0
+		host.present_headline(text, [], "codex")
+		host.speech.speak(text, true)
+		sites.sent_offer = sites.voice.pending_id(sites.snapshot().story)
+		sites.posted_at = Time.get_ticks_msec()
+		sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"6000".to_utf8_buffer())
+		var check = sites.posted_at + 4100
+		assert(sites.voice.needs_check(check, sites.snapshot().story))
+		assert(not sites.voice.needs_check(check + 250, sites.snapshot().story))
+		sites.sent_offer = 0
+		sites.posted_at = check
+		sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,("11000" if renewed else "null").to_utf8_buffer())
+		assert((sites.voice.until > check + 5000) == renewed)
+		host.speech.line_started.emit(24000)
+		host.speech.line_sound.emit(PackedByteArray([1,2]))
+		host.speech.line_ended.emit()
+		assert(sites.snapshot().voice.has("line") == renewed)
+		host.speech.cancel()
+		sites.voice.checked_until = 0
 	# Without an affirmative reply even a matching displayed line stays silent.
 	host.present_headline("Unheard", [], "codex")
 	host.speech.speak("Unheard", true)

@@ -202,6 +202,13 @@ test('live music follows active turns independently of questions, speech, shows 
   const { button, sources, ctx } = environment(t)
   const score = ['Idle', 'Working', 'Airshow'].map(title => ({ title, gain: 1 }))
   const music = soundtrack(button, score, async () => new ArrayBuffer(0))
+  const fresh = idleMusic(), waiting = update({ run: 'a'.repeat(32), snapshot: null })
+  fresh.update(waiting, 0)
+  assert.equal(fresh.factor(125000), 0.5)
+  assert.ok(Math.abs(fresh.factor(305000) - 0.05) < 1e-6)
+  fresh.update({ badge: 'LIVE', active: 1 }, 306000)
+  fresh.update(waiting, 307000)
+  assert.equal(fresh.factor(620000), 1)
   const idle = idleMusic()
   let count
   function send(now, codex, claude, questions = 0, ready = true) {

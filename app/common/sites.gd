@@ -352,7 +352,8 @@ func _process(_delta: float) -> void:
 	var read_key: String = "" if clear or destination != "Relay" else phone_access().get("read","")
 	var grant := read_key.sha256_text() if read_key != "" else ""
 	sent_offer = voice.pending_id(sample.get("story",{})) if not clear and sample.has("voice") else 0
-	if body == last and grant == phone_id and (voice.events_only or now < heartbeat) and not clear and not sent_offer: return
+	if body == last and grant == phone_id and (voice.events_only or now < heartbeat) and not clear and not sent_offer:
+		if not sample.has("voice") or not voice.needs_check(now, sample.get("story",{})): return
 	phone_id = grant
 	last = body
 	if ticking: sample.activity.elapsed = elapsed

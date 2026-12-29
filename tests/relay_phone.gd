@@ -509,6 +509,11 @@ func check_recovery() -> void:
 		start += 320000
 	var quiet = {"run":packet.run,"seq":packet.seq,"snapshot":null}
 	assert(resume.accept(quiet, start) and resume.live and output.headlines[-1] == "Waiting for updates")
+	assert(resume.idle_music.idle_since == -1)
+	var cold = preload("res://common/iphone/relay_listener.gd").new("https://relay.example.org", "", "", -1, false, Callable(), func(_text): return true)
+	assert(cold.accept(quiet, start))
+	assert(is_equal_approx(cold.idle_music.factor(start+125000), 0.5))
+	assert(is_equal_approx(cold.idle_music.factor(start+305000), 0.05))
 	assert(resume.accept(quiet, start+12000) and resume.fresh_until == start+27000)
 	assert(not resume.accept({"run":packet.run,"seq":packet.seq}, start+12010))
 	packet.seq += 1.0

@@ -1124,9 +1124,10 @@ test('event-only sharing stays quiet, forgets private content and delivers the f
   assert.deepEqual(row(), { onChange: 1, listenUntil: null })
   assert.equal((await flight(write(data), db)).status, 409)
   assert.deepEqual(await site.get(null), quiet)
+  const waitAt = data.run + ':' + data.seq + ':quiet'
   const start = Date.now()
   while (Date.now() < start + 30000) {
-    assert.deepEqual(await site.get(), quiet)
+    assert.deepEqual(await site.get(waitAt), quiet)
     await site.advance(420)
   }
   assert.ok(site.requests <= 8)
@@ -1137,7 +1138,7 @@ test('event-only sharing stays quiet, forgets private content and delivers the f
     s.story.text = 'First after silence'
     assert.ok((await site.publish())[1] > 0)
   }
-  assert.equal((await site.get()).snapshot.story.text, s.story.text)
+  assert.equal((await site.get(waitAt)).snapshot.story.text, s.story.text)
   assert.equal(Date.now(), onset)
   s.voice.line = { id: 1, first: 0, chunks: ['AQI='], end: true }
   await site.publish()
@@ -1150,4 +1151,19 @@ test('event-only sharing stays quiet, forgets private content and delivers the f
   data.snapshot = null
   await site.publish()
   assert.equal(await site.get(), null)
+})
+
+test('a live cursor crossing the quiet threshold between reads returns immediately', async t => {
+  const site = quietSite(t)
+  site.events = true
+  await site.publish()
+  await site.get(null)
+  await site.advance(9800)
+  await site.get(null)
+  await site.advance(420)
+  const start = Date.now()
+  assert.equal((await site.get()).snapshot, null)
+  assert.equal(Date.now(), start)
+  await site.get(site.data.run + ':' + site.data.seq + ':quiet')
+  assert.equal(Date.now() - start, 5000)
 })
