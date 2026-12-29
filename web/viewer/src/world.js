@@ -65,6 +65,7 @@ function terrain(root) {
   const p = globe.attributes.position
   const trees = [],
     heights = [],
+    colorHeights = [],
     tones = []
   const v = new T.Vector3(),
     object = new T.Object3D()
@@ -74,6 +75,7 @@ function terrain(root) {
       lon = Math.atan2(v.x, v.z) / rad
     const land = coast(lat, lon)
     let h = (land - 0.45) * 3
+    let surface = h
     let tone = 'beach'
     if (land > 0.45) {
       const noise = 0.45 * sin(v.x * 91) * cos(v.y * 109) + 0.28 * sin(v.z * 45) + random() * 0.51
@@ -82,7 +84,11 @@ function terrain(root) {
         const dot = axis.dot(v)
         if (dot > edge) peak = max(peak, size * T.MathUtils.smoothstep(dot, edge, 1))
       }
-      h *= 0.74 + noise * 0.44 + peak * (0.75 + noise * 0.34)
+      // Keep full relief for snow, rock and tree placement, as in earth.gd.
+      const relief = h * peak * (0.75 + noise * 0.34)
+      h *= 0.74 + noise * 0.44
+      surface = h + relief * 0.75
+      h += relief
       const ground = GROUND.find(([x, y, w, r]) => ((lon - x) / w) ** 2 + ((lat - y) / r) ** 2 < 1 + noise * 0.12)
       tone =
         h > 4.4 || abs(lat) > 69
@@ -95,14 +101,15 @@ function terrain(root) {
       if (lat > 13 && lat < 68 && abs(lon - 9) < 48 && h > 0.98 && h < 2.65 && tone !== 'sand' && random() < 0.33) {
         object.quaternion.setFromUnitVectors(up, v)
         object.scale.setScalar(0.5 + random() * 0.74)
-        object.position.copy(v).multiplyScalar(R + h + 0.52 * object.scale.x)
+        object.position.copy(v).multiplyScalar(R + surface + 0.52 * object.scale.x)
         object.updateMatrix()
         trees.push(object.matrix.clone())
       }
     }
-    heights.push(h)
+    heights.push(surface)
+    colorHeights.push(h)
     tones.push(tone)
-    v.multiplyScalar(R + h)
+    v.multiplyScalar(R + surface)
     p.setXYZ(i, v.x, v.y, v.z)
   }
   const faces = [],
@@ -115,7 +122,7 @@ function terrain(root) {
       c = idx[i + 2]
     const hi = max(heights[a], heights[b], heights[c])
     if (hi < 0) continue
-    const mid = (heights[a] + heights[b] + heights[c]) / 3
+    const mid = (colorHeights[a] + colorHeights[b] + colorHeights[c]) / 3
     const kind = mid < 0.74 ? 'beach' : mid > 4.1 ? 'snow' : tones[a]
     color.setHex(palette[kind]).multiplyScalar(0.91 + random() * 0.17)
     for (const k of [a, b, c]) {

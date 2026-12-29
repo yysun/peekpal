@@ -136,14 +136,19 @@ func shore(lat: float, lon: float) -> float:
 	return lerpf(lerpf(map[j * WIDE + i], map[j * WIDE + k], x - i), lerpf(map[(j + 1) * WIDE + i], map[(j + 1) * WIDE + k], x - i), y - j)
 
 func height(dir: Vector3) -> float:
+	return terrain(dir).x
+
+# X is the surface. Y keeps the full relief for snow, rock and tree placement.
+func terrain(dir: Vector3) -> Vector2:
 	var lat := rad_to_deg(asin(clampf(dir.y, -1.0, 1.0))); var lon := rad_to_deg(atan2(dir.x, dir.z)); var m := shore(lat, lon)
-	if m < 0.02: return -3.0
-	var h := minf((m - 0.42) * 5.0, 1.0); if h <= 0.0: return h
+	if m < 0.02: return Vector2(-3.0, -3.0)
+	var h := minf((m - 0.42) * 5.0, 1.0); if h <= 0.0: return Vector2(h, h)
 	var bump := rough.get_noise_3dv(dir * R); h += maxf(bump + 0.2, 0.0) * 1.5 * h
 	var peak := 0.0; var coast := minf(h, 1.0)
 	for p in peaks: # The highest one counts, so neighbours form a range instead of a tower.
 		var near: float = dir.dot(p[0]); if near > p[2]: peak = maxf(peak, p[1] * smoothstep(p[2], 1.0, near))
-	return h + peak * maxf(0.8 + bump * 1.4, 0.3) * coast
+	var relief := peak * maxf(0.8 + bump * 1.4, 0.3) * coast
+	return Vector2(h + relief * 0.75, h + relief)
 var peaks: Array = load("res://plane/land.gd").PEAKS.map(func(p): return [spot(p[1], p[0]), p[2], cos(deg_to_rad(p[3] * 1.3))])
 
 func ground(dir: Vector3, h: float) -> String:
@@ -163,14 +168,14 @@ func build_land() -> void:
 		var a: Vector3 = c[sides[side]]; var b: Vector3 = c[sides[side + 1]]; var e: Vector3 = c[sides[side + 2]]; var dirs := []; var tall := []
 		for i in N + 1:
 			var row := []; var up := []
-			for j in N + 1 - i: var dir := (a + (b - a) * i / N + (e - a) * j / N).normalized(); row.append(dir); up.append(height(dir))
+			for j in N + 1 - i: var dir := (a + (b - a) * i / N + (e - a) * j / N).normalized(); row.append(dir); up.append(terrain(dir))
 			dirs.append(row); tall.append(up)
 		for i in N: for j in N - i:
 			for half in ([[i, j, i + 1, j, i, j + 1], [i + 1, j, i + 1, j + 1, i, j + 1]] if j < N - i - 1 else [[i, j, i + 1, j, i, j + 1]]):
-				var h := [tall[half[0]][half[1]], tall[half[2]][half[3]], tall[half[4]][half[5]]]; if h.max() <= -0.3: continue
-				var d := [dirs[half[0]][half[1]], dirs[half[2]][half[3]], dirs[half[4]][half[5]]]; var p := [d[0] * (R + h[0]), d[1] * (R + h[1]), d[2] * (R + h[2])]
+				var h := [tall[half[0]][half[1]], tall[half[2]][half[3]], tall[half[4]][half[5]]]; if maxf(h[0].x, maxf(h[1].x, h[2].x)) <= -0.3: continue
+				var d := [dirs[half[0]][half[1]], dirs[half[2]][half[3]], dirs[half[4]][half[5]]]; var p := [d[0] * (R + h[0].x), d[1] * (R + h[1].x), d[2] * (R + h[2].x)]
 				var n: Vector3 = (p[1] - p[0]).cross(p[2] - p[0]).normalized(); var mid: Vector3 = (d[0] + d[1] + d[2]).normalized(); if n.dot(mid) < 0.0: n = -n; p = [p[0], p[2], p[1]]
-				var tone: Color = COLORS[ground(mid, (h[0] + h[1] + h[2]) / 3.0)]; tone = tone.lightened(randf() * 0.07)
+				var tone: Color = COLORS[ground(mid, (h[0].y + h[1].y + h[2].y) / 3.0)]; tone = tone.lightened(randf() * 0.07)
 				for v in [p[0], p[2], p[1]]: verts.append(v); normals.append(n); colors.append(tone) # Godot's front faces run clockwise.
 	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = verts; arrays[Mesh.ARRAY_NORMAL] = normals; arrays[Mesh.ARRAY_COLOR] = colors
 	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); var m := paint(Color.WHITE); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; put(mesh, m, Vector3.ZERO, self).layers = 3 # The second layer is for the names.
@@ -183,9 +188,9 @@ func build_sea(pic: Image) -> void:
 func plant() -> void:
 	var tree := cone(0.75, 2.4, 6); tree.material = paint(Color(0.15, 0.44, 0.24)); var spots: Array[Transform3D] = []; var dice := RandomNumberGenerator.new(); dice.seed = 3
 	for i in 9000:
-		var dir := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized(); var h := height(dir); if h < 0.8 or h > 2.6: continue
-		var kind := ground(dir, h); if kind in ["sand", "snow", "rock", "beach"] or (kind != "jungle" and dice.randf() < 0.35): continue
-		var size := dice.randf_range(0.6, 1.25); spots.append(Transform3D(Basis(Quaternion(Vector3.UP, dir)).scaled(Vector3.ONE * size), dir * (R + h + 0.9 * size)))
+		var dir := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized(); var h := terrain(dir); if h.y < 0.8 or h.y > 2.6: continue
+		var kind := ground(dir, h.y); if kind in ["sand", "snow", "rock", "beach"] or (kind != "jungle" and dice.randf() < 0.35): continue
+		var size := dice.randf_range(0.6, 1.25); spots.append(Transform3D(Basis(Quaternion(Vector3.UP, dir)).scaled(Vector3.ONE * size), dir * (R + h.x + 0.9 * size)))
 	scatter(tree, spots, self)
 
 # Sample low banks three times as often over water as inland. The map blends the odds at the shore.
