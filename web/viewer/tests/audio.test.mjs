@@ -460,3 +460,31 @@ test('binary speech survives planned renewal and zero drops late frames until fr
     document.dispatchEvent(new Event('visibilitychange'))
   }
 })
+
+test('a completed or oversized line cannot queue more PCM, and a fresh line still plays', async t => {
+  const { button, sources } = environment(t)
+  const voice = narration(button, null, () => {})
+  const pcm = Buffer.alloc(24000)
+  const send = (id, first, chunks, end) => voice.accept({
+    run: 'A', snapshot: { voice: { state: 'listening', line: { id, first, chunks, end } } },
+  })
+  await button.onclick()
+  voice.accept({ run: 'A', snapshot: { voice: { state: 'ready' } } })
+  send(1, 0, [pcm], true)
+  send(1, 1, [pcm], true)
+  assert.equal(sources.length, 1)
+  for (let i = 0; i < 349; i++) {
+    send(2, i, [pcm], false)
+    send(2, i, [pcm], false)
+  }
+  assert.equal(sources.length, 350)
+  assert.ok(!sources.at(-1).stopped)
+  send(2, 349, [pcm], false)
+  assert.ok(sources.every(s => s.stopped))
+  send(2, 350, [pcm], true)
+  assert.equal(sources.length, 350)
+  send(3, 0, [pcm], true)
+  assert.equal(sources.length, 351)
+  assert.ok(!sources.at(-1).stopped)
+  await button.onclick()
+})

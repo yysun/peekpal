@@ -10,6 +10,8 @@ export function narration(button, note, duck, output = playback(note)) {
     run,
     id = 0,
     title,
+    finished = false,
+    size = 0,
     next = 0,
     end = 0,
     skipped = false,
@@ -119,15 +121,22 @@ export function narration(button, note, duck, output = playback(note)) {
         stop()
         id = line.id
         title = data.snapshot.story?.text
+        finished = false
+        size = 0
         next = 0
         skipped = initial
       }
       if (line.first > next || data.snapshot.story?.text !== title) stop()
+      if (finished) return
       for (let i = 0; i < line.chunks.length; i++) {
         if (line.first + i < next) continue
+        // Count only new PCM, including after a planned socket renewal.
+        size += line.chunks[i].byteLength
+        if (size > 8 * 1024 * 1024) return stop()
         if (!skipped) schedule(line.chunks[i])
         next = line.first + i + 1
       }
+      finished = line.end
     },
   }
 }
