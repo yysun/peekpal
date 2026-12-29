@@ -10,6 +10,7 @@
 
 ### Changed
 
+- Nemotron 3.5 Bolt E4B now gets a reminder to preserve plans, timing and conditions in headlines. Chinese headlines also get three technical translation examples.
 - Local headline models now get a more conversational prompt for reading updates aloud. It asks for a calm tone during routine work and reserves emphasis for clear successes.
 - In the web demo and live viewer, a quarter of the low clouds now sit near cruise altitude. Clouds have softer shading and fade around headline letters and topic names. Lower light catches the planes and glints on the dark blue cockpit glass.
 - In Plane, clouds and mist fade around the headline letters and topic names. The rest of the sky stays visible.

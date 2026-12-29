@@ -77,6 +77,25 @@ func languages(stub) -> bool:
 	stub.story.headline = "Build works"
 	stub.story.streams = four.duplicate(true)
 	if sent.call("Fix the login") != automatic: return bad.call(64)
+	# Nemotron changes only the final reminder. A language pick overrides the latest user message.
+	var update := {"kind":"progress","text":"I'm checking the build.","appended":true}
+	var user := {"kind":"user","text":"检查 Godot 构建"}
+	var messages := [user,update]
+	var evidence := {"sessions":[{"messages":messages}]}
+	var prompt := func(lang: String) -> String:
+		stub.language = lang
+		return stub.story.request(stub.story.NEMOTRON,evidence).messages[1].content
+	var zh: String = prompt.call("auto")
+	for example in ["备份校验失败了，我会查看日志", "我正在对比两组设置改动", "镜头跟着卡丁车过弯"]:
+		if not zh.contains(example): return bad.call(81)
+	var en: String = prompt.call("en")
+	if not en.contains("Pick one complete fact") or en.contains("翻译示例"): return bad.call(82)
+	user.text = "Check the build"
+	update.text = "正在检查构建。"
+	if not prompt.call("zh").contains("翻译示例") or not prompt.call("auto").contains("Pick one complete fact"): return bad.call(83)
+	messages.erase(user)
+	if not prompt.call("auto").contains("翻译示例"): return bad.call(84)
+	if not stub.story.request("gemma4:e4b",evidence).messages[1].content.ends_with("Never take the headline from On screen now."): return bad.call(85)
 	return true
 
 func run() -> void:
