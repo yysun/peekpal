@@ -195,8 +195,9 @@ func reconnect() -> WebSocketPeer:
 				var line := peer.get_packet().get_string_from_utf8()
 				if not peer.was_string_packet() or line not in ["ready watching","ready waiting","ready mixed","ready unavailable"]: break
 				if peer.send_text("mirror1") != OK: break
-				idle_music.clear_turns(Time.get_ticks_msec())
 				watching = line == "ready watching"
+				if watching: idle_music.begin_mirror()
+				else: idle_music.clear_turns(Time.get_ticks_msec())
 				return peer
 		OS.delay_msec(40)
 	peer.close()
@@ -256,6 +257,7 @@ func flush_pcm() -> bool:
 
 func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 	if packet == "pong":
+		idle_music.confirm_mirror(now)
 		var recovering := expires != 0
 		expires = 0
 		return not recovering or subtitle != "Reconnecting…" or headline("")

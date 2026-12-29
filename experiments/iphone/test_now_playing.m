@@ -35,7 +35,7 @@ static void verifyCalls(NSData *music) {
         AVAudioPlayer *player = [p valueForKey:@"music"];
         player.currentTime = 2;
         float gain = player.volume;
-        assert([p command:@"music.gain" value:gain * 0.2f data:nil]);
+        assert([p command:@"music.gain" value:gain * 0.05f data:nil]);
         assert(player.playing && player.volume < gain && player.volume > 0);
         gain = player.volume;
         for (int cycle = 0; cycle < 2; ++cycle) {

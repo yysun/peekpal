@@ -855,21 +855,24 @@ func check_idle_music() -> void:
 	fade.clear_turns(0)
 	assert(fade.factor(119999) == 1.0 and fade.factor(120000) == 1.0)
 	assert(fade.factor(122500) == 0.75 and fade.factor(125000) == 0.5)
-	assert(fade.factor(300000) == 0.5 and is_equal_approx(fade.factor(302500), 0.35))
+	assert(fade.factor(300000) == 0.5 and is_equal_approx(fade.factor(302500), 0.275))
 	var one := {"turn":"1", "app":"codex"}
 	var two := {"turn":"2", "app":"claude"}
 	fade.direct("turn.started", one, 302500)
-	assert(is_equal_approx(fade.factor(302500), 0.35))
-	assert(is_equal_approx(fade.factor(305000), 0.675) and fade.factor(307500) == 1.0)
+	assert(is_equal_approx(fade.factor(302500), 0.275))
+	assert(is_equal_approx(fade.factor(305000), 0.6375) and fade.factor(307500) == 1.0)
 	fade.direct("turn.started", two, 308000)
 	fade.direct("turn.finished", one, 309000)
 	assert(fade.factor(700000) == 1.0)
 	fade.direct("turn.finished", two, 700000)
 	fade.direct("question.asked", two, 800000)
-	assert(fade.factor(819999) == 1.0 and is_equal_approx(fade.factor(1005000), 0.2))
+	assert(fade.factor(819999) == 1.0 and is_equal_approx(fade.factor(1005000), 0.05))
 	fade.direct("turn.started", two, 1005000)
-	assert(fade.factor(1010000) == 1.0 and fade.factor(1905000) == 1.0)
-	assert(fade.factor(2030000) == 0.5) # An abandoned turn expired.
+	fade.begin_mirror() # Foreground reconnect two seconds into the rise.
+	fade.direct("turn.started", {"turn":"3", "app":"claude"}, 1007000)
+	fade.confirm_mirror(1007100)
+	assert(fade.factor(1010000) == 1.0 and fade.factor(1907000) == 1.0)
+	assert(fade.factor(2032000) == 0.5) # An abandoned turn expired.
 	print("Idle thresholds, overlapping agents, reversal and live-turn expiry passed")
 
 func background() -> void:
@@ -1090,9 +1093,16 @@ func background() -> void:
 	for ms in [0, 120000, 122500, 125000, 300000, 302500, 305000, 400000]:
 		assert(locked.running(ms))
 	assert(out.gains.size() == 5)
-	var expected_gains := [0.4, 0.3, 0.2, 0.14, 0.08]
+	var expected_gains := [0.4, 0.3, 0.2, 0.11, 0.02]
 	for i in out.gains.size(): assert(is_equal_approx(out.gains[i], expected_gains[i]))
 	assert(locked.expires == 0 and not locked.stopped)
+	locked.idle_music.direct("turn.started", {"turn":"5"}, 401000)
+	locked.idle_music.begin_mirror() # Drop again before sync finishes.
+	assert(locked.gap(410000) and locked.running(560000))
+	assert(is_equal_approx(locked.gain, 0.4))
+	locked.idle_music.begin_mirror()
+	assert(locked.handle(null, "pong", 560000))
+	assert(locked.running(685000) and is_equal_approx(locked.gain, 0.2))
 	var timed := preload("res://common/iphone/listening.gd").new()
 	timed.audio = out.play
 	timed.origin = "https://relay.example.org"

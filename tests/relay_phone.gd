@@ -489,13 +489,13 @@ func check_recovery() -> void:
 		packet.seq += 1.0
 		packet.snapshot[app] = {"active":0.0}
 		assert(resume.accept(packet, start))
-		assert(is_equal_approx(resume.idle_music.factor(start + 305000), 0.2))
+		assert(is_equal_approx(resume.idle_music.factor(start + 305000), 0.05))
 		packet.snapshot[app].active = 1.0
 		assert(resume.accept(packet, start + 305000)) # Duplicate cannot wake music.
-		assert(is_equal_approx(resume.idle_music.factor(start + 310000), 0.2))
+		assert(is_equal_approx(resume.idle_music.factor(start + 310000), 0.05))
 		packet.seq += 1.0
 		assert(resume.accept(packet, start + 310000))
-		assert(is_equal_approx(resume.idle_music.factor(start + 312500), 0.6))
+		assert(is_equal_approx(resume.idle_music.factor(start + 312500), 0.525))
 		assert(resume.idle_music.factor(start + 315000) == 1.0)
 		packet.snapshot[app].active = 0.0
 		start += 320000

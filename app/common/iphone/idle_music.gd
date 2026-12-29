@@ -14,7 +14,7 @@ func factor(now: int) -> float:
 	if expires_at and now >= expires_at: clear_turns(expires_at)
 	if idle_since != -1:
 		var elapsed := now - idle_since
-		if elapsed >= 300000: return lerpf(0.5, 0.2, minf(1.0, (elapsed - 300000) / FADE_MS))
+		if elapsed >= 300000: return lerpf(0.5, 0.05, minf(1.0, (elapsed - 300000) / FADE_MS))
 		if elapsed >= 120000: return lerpf(1.0, 0.5, minf(1.0, (elapsed - 120000) / FADE_MS))
 	return lerpf(rising_from, 1.0, clampf((now - rising_since) / FADE_MS, 0.0, 1.0))
 
@@ -24,10 +24,18 @@ func work(now: int) -> void:
 	rising_since = now
 	idle_since = -1
 
-func clear_turns(now: int) -> void:
+# A new connection assigns new handles. Preserve the fade until the Mac
+# sends its live turns, followed by the reply to our first ping.
+func begin_mirror() -> void:
 	turns.clear()
 	expires_at = 0
-	if idle_since == -1: idle_since = now
+
+func confirm_mirror(now: int) -> void:
+	if turns.is_empty() and idle_since == -1: idle_since = now
+
+func clear_turns(now: int) -> void:
+	begin_mirror()
+	confirm_mirror(now)
 
 func direct(event: String, data: Dictionary, now: int) -> void:
 	if not data.get("turn") is String: return
@@ -43,11 +51,10 @@ func direct(event: String, data: Dictionary, now: int) -> void:
 
 func relay(sample: Dictionary, now: int) -> void:
 	# The visible crew is capped and may include a question from a finished turn.
-	turns.clear()
-	expires_at = 0
+	begin_mirror()
 	for app in ["codex", "claude"]:
 		var counts = sample.get(app)
 		if counts is Dictionary and typeof(counts.get("active")) in [TYPE_FLOAT, TYPE_INT] and counts.active > 0:
 			work(now)
 			return
-	clear_turns(now)
+	confirm_mirror(now)

@@ -790,7 +790,9 @@ func _process(dt: float) -> void:
 			confirm.show()
 			deadline = now + 120000
 			continue
-		if packet == "pong": continue
+		if packet == "pong":
+			idle_music.confirm_mirror(now)
+			continue
 		if state != "" and packet.begins_with("relay "):
 			if not remote.configure(JSON.parse_string(packet.substr(6))):
 				panel.note = "Could not save relay. Reconnect to retry."
@@ -855,7 +857,8 @@ func _process(dt: float) -> void:
 				socket.send_text("mirror1")
 				check_mix_at = now + 2200
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
-			if state == "" or packet != "watching": idle_music.clear_turns(now)
+				idle_music.begin_mirror()
+			if packet != "watching": idle_music.clear_turns(now)
 			state = packet
 			if state != "watching":
 				clear_activity()
