@@ -234,7 +234,7 @@ sequenceDiagram
 1. Check for **LIVE · Wi-Fi** or **LIVE · Relay** and keep **Music** above zero. Switch apps or lock the screen. No setup is needed for each session.
 2. PeekPal loops *Open Sky* and plays new spoken headlines if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off. There is no voice-only mode.
 3. Look for **PeekPal**, its icon and **Open Sky · Live agent updates** on the Lock Screen or in Control Center. Headline text and project names stay off the card.
-4. **Pause** ends the current session. Reopen PeekPal to reconnect and restore foreground mixing. Leaving again starts a new session if eligible. Losing the link, an interruption or removing headphones ends background audio. The app stays on its current route while locked and never reconnects in the background.
+4. Tap **Stop** on the card to end this session. If you see **Pause**, it also ends the session. Neither turns off Background playback. Reopen PeekPal to reconnect and restore foreground mixing. Leaving again starts a new session if eligible. Losing the link, an interruption or removing headphones ends background audio. The app stays on its current route while locked and never reconnects in the background.
 
 ## What the code protects
 

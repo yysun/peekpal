@@ -842,6 +842,14 @@ func background() -> void:
 	phone.open_settings()
 	await process_frame
 	assert(not phone.eligible() and button.button_pressed and not button.disabled)
+	button.button_pressed = false
+	phone.panel.set_background(true)
+	phone.restore_sound()
+	assert(not button.button_pressed)
+	button.button_pressed = true
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(not phone.listener and out.calls.is_empty())
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	await connect_phone()
 	await until(func(): return mac.listening and phone.eligible())
 	assert(button.is_visible_in_tree())

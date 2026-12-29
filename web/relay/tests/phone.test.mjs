@@ -47,6 +47,7 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   t.after(() => siteDb.close())
   let claims = 0
   let verifier
+  env.TEST_SITE_MODE = join(home, 'gateway-mode')
   const site = gateway(async (req, res) => {
     if (req.url === '/api/publisher/claim') {
       if (++claims === 1) return res.writeHead(503).end('Restarting')
@@ -57,6 +58,11 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
     const read = req.method === 'GET'
     if (req.headers['oai-sites-authorization'] !== 'Bearer test-site-access-token' ||
         req.headers.authorization || (read && req.headers['x-peekpal-publisher'])) return res.writeHead(403).end()
+    if (read && existsSync(env.TEST_SITE_MODE)) {
+      const mode = readFileSync(env.TEST_SITE_MODE, 'utf8')
+      if (mode === 'revoked') return res.writeHead(403).end()
+      if (mode === 'old' && req.url.endsWith('events=5')) return res.end(JSON.stringify({ snapshot: { ready: true } }))
+    }
     const request = new Request('https://fixture.owner.chatgpt.site' + req.url, {
       method: req.method, headers: req.headers, body: read ? undefined : req, duplex: 'half',
     })
@@ -119,6 +125,7 @@ esac`)
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
   assert.match(result.stdout,/Sites fallback restored and direct Wi-Fi resumed/)
   for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))
+  assert.match(result.stdout, /Revoked listener stopped and legacy viewing resumed/)
   assert.ok(claims >= 2)
   assert.match(result.stdout,/Browser paired from Settings/)
   assert.match(result.stdout,/Node approved and remembered/)

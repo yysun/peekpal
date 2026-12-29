@@ -322,11 +322,26 @@ func relay_audio(phone, host, app: String) -> void:
 	pcm.fill(28)
 	emit_line(host, app, "Background " + app, pcm)
 	await wait_for(func(): return out.received.try_wait())
-	out.stop.post()
+	var mode := OS.get_environment("TEST_SITE_MODE")
+	if app == "claude":
+		var file := FileAccess.open(mode, FileAccess.WRITE)
+		file.store_string("revoked")
+		file.close()
+	else: out.stop.post()
 	await wait_for(func(): return not phone.listener.thread.is_alive())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(out.ended and out.pcm == pcm and phone.listener == null)
 	phone.audio_output = Callable()
+	if app == "claude":
+		var file := FileAccess.open(mode, FileAccess.WRITE)
+		file.store_string("old")
+		file.close()
+		phone.remote.due = 1
+		await wait_for(func(): return phone.remote.active and phone.remote.legacy)
+		assert(phone.remote.decoder == null and not phone.voice.opened)
+		assert(DirAccess.remove_absolute(mode) == OK)
+		phone.remote.stop()
+		print("Revoked listener stopped and legacy viewing resumed")
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active and phone.remote.http == null)
 	assert(not phone.voice.opened)
