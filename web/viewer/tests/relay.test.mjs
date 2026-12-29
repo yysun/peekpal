@@ -851,6 +851,13 @@ test('opting in moves from push to a private cursor and restores push on mute', 
   assert.equal(sockets.length, 2)
   sockets[1].onmessage({ data: JSON.stringify({ ...message(), seq: 2 }) })
   assert.equal(seen.length, 2)
+  const silent = { ...message(), seq: 2, snapshot: null }
+  for (const packet of [silent, silent, { ...message(), seq: 2 }])
+    sockets[1].onmessage({ data: JSON.stringify(packet) })
+  assert.equal(seen.length, 3)
+  assert.equal(seen.at(-1).badge, 'WAITING')
+  sockets[1].onmessage({ data: JSON.stringify({ ...message(), seq: 3 }) })
+  assert.equal(seen.at(-1).badge, 'LIVE')
   assert.equal(played.length, 1)
 })
 
@@ -955,13 +962,14 @@ function quietSite(t) {
   s.voice = { state: 'listening' }
   let now = 100000
   const clock = {
-    data, requests: 0,
+    data, db, requests: 0,
     async muted() {
       return (await worker.fetch(new Request(url + '?events=4'), { DB: db })).json()
     },
     async publish() {
       data.seq++
-      const r = await flight(write(data), db)
+      const r = await flight(write(data, clock.events ? { 'X-PeekPal-Events': '1' } : {}), db)
+      if (clock.events) assert.equal(r.headers.get('X-PeekPal-Events'), '1')
       assert.equal(r.status, 200)
       return [Number(r.headers.get('X-PeekPal-Watch')), (await r.json()) ?? 0]
     },
@@ -1098,4 +1106,48 @@ test('a cold publisher wakes for muted viewers, shares voice only on demand and 
   site.data.snapshot = idle
   assert.deepEqual(await site.publish(), [0, 0])
   assert.deepEqual((await site.muted()).snapshot, idle)
+})
+
+test('event-only sharing stays quiet, forgets private content and delivers the first new voice line', async t => {
+  const site = quietSite(t)
+  site.events = true
+  const { data, db } = site
+  const s = data.snapshot
+  assert.deepEqual(await site.publish(), [0, 0])
+  const first = await site.muted()
+  assert.equal(first.snapshot.onChange, undefined)
+  await site.advance(30000)
+  const quiet = { ...data, snapshot: null }
+  assert.deepEqual(await site.muted(), quiet)
+  assert.equal(update(quiet, first).title, 'Waiting for updates')
+  const row = () => JSON.parse(db.prepare('SELECT snapshot FROM flight').bind().first().snapshot)
+  assert.deepEqual(row(), { onChange: 1, listenUntil: null })
+  assert.equal((await flight(write(data), db)).status, 409)
+  assert.deepEqual(await site.get(null), quiet)
+  const start = Date.now()
+  while (Date.now() < start + 30000) {
+    assert.deepEqual(await site.get(), quiet)
+    await site.advance(420)
+  }
+  assert.ok(site.requests <= 8)
+  let onset
+  site.tick = async now => {
+    site.tick = null
+    onset = now
+    s.story.text = 'First after silence'
+    assert.ok((await site.publish())[1] > 0)
+  }
+  assert.equal((await site.get()).snapshot.story.text, s.story.text)
+  assert.equal(Date.now(), onset)
+  s.voice.line = { id: 1, first: 0, chunks: ['AQI='], end: true }
+  await site.publish()
+  assert.deepEqual((await site.get()).snapshot.voice.line, s.voice.line)
+  await site.advance(30000)
+  assert.equal((await site.muted()).snapshot, null)
+  assert.equal(row().voice, undefined)
+  delete s.voice.line
+  assert.deepEqual(await site.publish(), [0, 0])
+  data.snapshot = null
+  await site.publish()
+  assert.equal(await site.get(), null)
 })

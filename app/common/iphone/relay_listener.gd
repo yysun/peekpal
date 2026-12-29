@@ -66,7 +66,7 @@ func step(now: int) -> bool:
 				var headers := PackedStringArray([authorization, "Accept-Encoding: identity"])
 				if enabled: headers.append("X-PeekPal-Voice: " + decoder.cursor())
 				# Older Sites ignore this hint and keep the ordinary fast cadence.
-				waiting = adaptive and live and not decoder.initial and not decoder.playing and run.is_valid_hex_number()
+				waiting = adaptive and not rejoining and not decoder.initial and not decoder.playing and run.is_valid_hex_number()
 				if waiting:
 					headers.append("X-PeekPal-Wait: %s:%d" % [run, seq])
 					deadline += 5000
@@ -99,6 +99,17 @@ func accept(packet, now: int) -> bool:
 	if not packet is Dictionary or not packet.get("run") is String or packet.run.length() != 32: return false
 	if not packet.get("seq") is float or packet.seq != floor(packet.seq) or packet.seq < 0 or packet.seq > 1e12: return false
 	var sample = packet.get("snapshot")
+	# An authenticated quiet cursor is different from JSON null (Stop or outage).
+	if packet.has("snapshot") and sample == null:
+		if run == packet.run and packet.seq < seq: return true
+		if not rejoining and run != "" and run != packet.run: return outage()
+		run = packet.run
+		seq = int(packet.seq)
+		rejoining = false
+		fresh_until = now + 15000
+		live = true
+		if not headline.call("Waiting for updates"): return false
+		return not enabled or decoder.accept({"voice":{"state":"ready"}})
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
 	if not sample.ready:
 		# An idle publisher wakes on the next heartbeat after our first read.

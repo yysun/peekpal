@@ -554,6 +554,7 @@ func _notification(what: int) -> void:
 				var current := ""
 				if (remote.active or state == "watching") and not view.live.heads.is_empty():
 					current = view.live.heads[-1].name
+				if remote.quiet: current = "Waiting for updates"
 				if session.arm(audio_output, current): listener = session
 			if listener:
 				voice.finish()
@@ -675,7 +676,7 @@ func show_status(live: bool) -> void:
 	var flight: String = view.flight_note(live)
 	if view.home_warning > 0.0: flight = "cannot find your city"
 	elif go_home.visible and go_home.disabled: flight = "Pick a home city on the Mac"
-	var message: String = STATUS.get(state, "")
+	var message: String = remote.message if remote.quiet else STATUS.get(state, "")
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
 func _process(dt: float) -> void:

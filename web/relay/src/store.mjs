@@ -138,7 +138,8 @@ export function openStore(file) {
       const now = Date.now()
       db.prepare('DELETE FROM access WHERE expires<=?').run(now)
       db.prepare('DELETE FROM viewers WHERE expires<=?').run(now)
-      db.prepare('DELETE FROM flight WHERE received<=?').run(now - lifetime)
+      db.prepare("UPDATE flight SET snapshot=json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')) WHERE received<=? AND json_extract(snapshot,'$.onChange') AND json_extract(snapshot,'$.ready')").run(now - lifetime)
+      db.prepare("DELETE FROM flight WHERE received<=? AND json_extract(snapshot,'$.onChange') IS NULL").run(now - lifetime)
     },
     close() {
       db.close()

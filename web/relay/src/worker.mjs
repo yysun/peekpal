@@ -20,19 +20,19 @@ const reply = (status, data = null) => Response.json(data, { status, headers })
 async function renew(db, row, snapshot, now, voice, waiting) {
   const renewBefore = now + (waiting ? 7500 : 6000)
   let watch = snapshot.watchUntil ?? 0, listen = snapshot.listenUntil ?? 0
-  if (watch < renewBefore) {
+  if (!snapshot.onChange && watch < renewBefore) {
     watch = now + 12000
     await db.prepare(
       "UPDATE flight SET snapshot=json_set(snapshot,'$.watchUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND received>? AND coalesce(json_extract(snapshot,'$.watchUntil'),0)<?",
     ).bind(watch, row.run, now - lifetime, renewBefore).run()
   }
-  if (voice && snapshot.voice && listen < renewBefore) {
+  if (voice && (snapshot.voice || snapshot.onChange) && listen < renewBefore) {
     listen = now + 12000
     await db.prepare(
-      "UPDATE flight SET snapshot=json_set(CASE WHEN json_extract(snapshot,'$.listenUntil')>? THEN snapshot ELSE json_remove(snapshot,'$.voice.line') END,'$.listenUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND received>?",
+      "UPDATE flight SET snapshot=json_set(CASE WHEN json_extract(snapshot,'$.listenUntil')>? THEN snapshot ELSE json_remove(snapshot,'$.voice.line') END,'$.listenUntil',?) WHERE id=1 AND run=? AND snapshot!='null' AND (received>? OR json_extract(snapshot,'$.onChange'))",
     ).bind(now, listen, row.run, now - lifetime).run()
   }
-  return Math.min(watch, listen)
+  return snapshot.onChange ? listen : Math.min(watch, listen)
 }
 
 // Compare with the last snapshot the phone actually accepted. A new line
@@ -40,18 +40,25 @@ async function renew(db, row, snapshot, now, voice, waiting) {
 async function readFlight(request, db, now, viewer, cursor, waitFor) {
   let deadline
   for (;;) {
-    const row = await db.prepare('SELECT * FROM flight WHERE id=1 AND received>?').bind(now - lifetime).first()
+    const row = await db.prepare("SELECT * FROM flight WHERE id=1 AND (received>? OR json_extract(snapshot,'$.onChange'))").bind(now - lifetime).first()
     if (!row || row.snapshot === 'null' || request.signal?.aborted) return null
     const snapshot = JSON.parse(row.snapshot)
-    const waiting = cursor && waitFor === row.run + ':' + row.seq && snapshot.ready &&
-      snapshot.voice && !snapshot.voice.line && snapshot.listenUntil > now
+    const quiet = snapshot.onChange && (now >= row.received + 10000 || !snapshot.ready)
+    if (quiet && snapshot.ready) {
+      // Retain only the cursor and live demand. Never erase a concurrent update or Stop.
+      await db.prepare(
+        "UPDATE flight SET snapshot=json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')",
+      ).bind(row.run, row.seq).run()
+    }
+    const waiting = cursor && waitFor === row.run + ':' + row.seq && snapshot.listenUntil > now &&
+      (quiet || (snapshot.ready && snapshot.voice && !snapshot.voice.line))
     if (deadline === undefined && viewer) {
       const expiry = await renew(db, row, snapshot, now, cursor, waiting)
-      const busy = snapshot.codex.active > 0 || snapshot.claude.active > 0
-      // Leave a five-second publisher heartbeat plus margin.
+      const busy = !quiet && (snapshot.codex.active > 0 || snapshot.claude.active > 0)
       deadline = Math.min(now + (busy ? 1000 : 5000), expiry - 6000)
+      if (snapshot.onChange && !quiet) deadline = Math.min(deadline, row.received + 10000)
     }
-    if (!viewer || !waiting || now >= deadline) return { row, snapshot, now }
+    if (!viewer || !waiting || now >= deadline) return { row, snapshot: quiet ? null : snapshot, now }
     await new Promise(resolve => setTimeout(resolve, Math.min(320, deadline - now)))
     if (request.signal?.aborted) return null
     now = Date.now()
@@ -69,6 +76,8 @@ export async function flight(request, db, now = Date.now(), viewer = true, waitF
     if (!result) return reply(200)
     const { row } = result
     let { snapshot } = result
+    if (!snapshot) return reply(200, { run: row.run, seq: row.seq, snapshot: null })
+    delete snapshot.onChange
     now = result.now
     // A snapshot from the previous deployment can survive for one heartbeat.
     delete snapshot.voice?.volume
@@ -124,6 +133,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, waitF
   // Clear the payload but retain its sequence for the lease. An old request
   // cannot resurrect the flight. A different run can claim a cleared slot.
   // Old clients can clear at their last sequence without incrementing it.
+  if (snapshot?.ready && request.headers.get('X-PeekPal-Events') === '1') snapshot.onChange = 1
   const raw = JSON.stringify(snapshot)
   const result = await db
     .prepare(
@@ -138,7 +148,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, waitF
         'listenUntil',CASE WHEN json_extract(flight.snapshot,'$.listenUntil')>excluded.received
           THEN json_extract(flight.snapshot,'$.listenUntil') END))
       ELSE excluded.snapshot END
-    WHERE flight.received<=?
+    WHERE (flight.received<=? AND flight.run!=excluded.run AND excluded.snapshot!='null')
        OR (flight.run=excluded.run AND (flight.seq<excluded.seq OR
           (flight.seq=excluded.seq AND excluded.snapshot='null' AND flight.snapshot!='null')))
        OR (flight.run!=excluded.run AND flight.snapshot='null' AND excluded.snapshot!='null')
@@ -151,6 +161,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, waitF
   response.headers.set('X-PeekPal-Watch', String(Math.max(0, (result.watch_ms ?? 0) - now)))
   response.headers.set('X-PeekPal-Activity', '1')
   response.headers.set('X-PeekPal-Status', '2')
+  response.headers.set('X-PeekPal-Events', '1')
   return response
 }
 

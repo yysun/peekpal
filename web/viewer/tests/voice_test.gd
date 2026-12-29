@@ -51,15 +51,28 @@ func run():
 	assert(sites.snapshot().voice == {"state":"ready"})
 	assert(not sites.voice.listening())
 	relay_upgrade(sites, host)
+	var events = ["X-PeekPal-Events: 1"]
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"null".to_utf8_buffer())
+	assert(sites.voice.events_only)
 	for source in ["codex","claude"]:
-		sites.completed(HTTPRequest.RESULT_SUCCESS,200,[], "12000".to_utf8_buffer())
-		assert(sites.voice.listening())
+		host.settings.write("events",false)
+		sites.receive("turn.started",{"turn":source,"app":source})
+		sites.receive("tool.started",{"turn":source,"app":source,"kind":"command","tool":"private","label":"secret"})
+		assert(sites.counts[source].events.launches == 1 and host.view.act.words.is_empty())
+		assert(not JSON.stringify(sites.snapshot()).contains("secret"))
+		host.settings.write("events",true)
+		assert(not sites.voice.listening())
 		var title = "First line." if source == "codex" else "第二条消息。"
 		# No Ollama. Actual progress from either reader should reach the listening viewer.
 		host.clear_delivery()
 		host.client.dispatch({"state":"watching", "count":1, "events":[
 			{"event":"progress", "data":{"app":source, "turn":"one", "text":title}}
 		]})
+		sites.sent_offer = sites.voice.pending_id(sites.snapshot().story)
+		assert(sites.sent_offer > 0 and not sites.voice.listening() and host.speech.last == "")
+		sites.posted_at = Time.get_ticks_msec()
+		sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"12000".to_utf8_buffer())
+		assert(sites.voice.listening())
 		var deadline = Time.get_ticks_msec()+4500
 		while sites.voice.total < 96000 and Time.get_ticks_msec()<deadline:
 			await process_frame
@@ -88,7 +101,30 @@ func run():
 		host.speech.cancel()
 		sites.voice.until = 0
 		assert(not sites.voice.listening())
+	# Without an affirmative reply even a matching displayed line stays silent.
+	host.present_headline("Unheard", [], "codex")
+	host.speech.speak("Unheard", true)
+	sites.sent_offer = sites.voice.pending_id(sites.snapshot().story)
+	assert(sites.sent_offer > 0)
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"null".to_utf8_buffer())
+	assert(host.speech.last == "" and sites.voice.offer == "")
+	host.settings.write("voice",60)
+	host.settings.write("play_voice",true)
+	host.present_headline("Local", [], "codex")
+	host.speech.speak("Local",true)
+	sites.sent_offer = sites.voice.pending_id(sites.snapshot().story)
+	assert(sites.sent_offer > 0)
+	var deadline = Time.get_ticks_msec()+3500
+	while sites.voice.total < 96000 and Time.get_ticks_msec()<deadline: await process_frame
+	assert(sites.voice.total == 96000 and not sites.snapshot().voice.has("line"))
+	sites.posted_at = Time.get_ticks_msec()
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"12000".to_utf8_buffer())
+	assert(sites.snapshot().voice.line.first == 0)
+	host.speech.cancel()
+	host.settings.write("play_voice",false)
+	host.settings.write("voice",0)
 	sites.completed(HTTPRequest.RESULT_SUCCESS,200,[], "12000".to_utf8_buffer())
+	assert(not sites.voice.events_only)
 	host.present_headline("Long until expiry.", [], "codex")
 	host.speech.speak("Long until expiry.", true)
 	assert(host.speech.kokoro.saying > 0)

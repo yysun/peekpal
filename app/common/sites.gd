@@ -24,6 +24,7 @@ var seq := 0
 var sending := false
 var sent_clear := false
 var sent_voice := false
+var sent_offer := 0
 var voice_retry_at := 0
 var stopping := false
 var due := 0
@@ -134,7 +135,9 @@ func cached() -> bool:
 
 func attach(window: Node) -> void:
 	voice.reset()
+	var events_only := voice.events_only
 	voice = preload("res://common/sites_voice.gd").new()
+	voice.events_only = events_only
 	host = window
 	if host.iphone != null: host.iphone.share.relay_info = phone_access
 	reset()
@@ -278,6 +281,9 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 					if row[0] == handle and sample.story.get("app",row[1]) == row[1]: sample.story.turn = handle
 	if ready and voice.host != null and now >= voice_retry_at:
 		sample.voice = voice.sample(sample.get("story",{}))
+		# An expiring lease alone is not a new event.
+		if voice.events_only and sample.voice.state == "listening" and not sample.voice.has("line"):
+			sample.voice.state = "ready"
 	return sample
 
 # The pairing verifier scopes the read key. Neither the publisher nor the
@@ -335,7 +341,7 @@ func _process(_delta: float) -> void:
 		return
 	if now >= check_cache: check_cache = now + 5000
 	var clear := stopping
-	var idle := watch_until >= 0 and now >= watch_until
+	var idle := not voice.events_only and watch_until >= 0 and now >= watch_until
 	var sample = null if clear else (IDLE if idle else snapshot(now))
 	# The viewer ticks locally. Elapsed time alone should not trigger a write.
 	var ticking: bool = not clear and sample.has("activity") and not sample.activity.has("tools")
@@ -345,13 +351,14 @@ func _process(_delta: float) -> void:
 	due = now + 250
 	var read_key: String = "" if clear or destination != "Relay" else phone_access().get("read","")
 	var grant := read_key.sha256_text() if read_key != "" else ""
-	if body == last and grant == phone_id and now < heartbeat and not clear: return
+	sent_offer = voice.pending_id(sample.get("story",{})) if not clear and sample.has("voice") else 0
+	if body == last and grant == phone_id and (voice.events_only or now < heartbeat) and not clear and not sent_offer: return
 	phone_id = grant
 	last = body
 	if ticking: sample.activity.elapsed = elapsed
 	heartbeat = now + 5000
 	seq += 1
-	var headers := ["Content-Type: application/json",auth_header + ": Bearer " + token]
+	var headers := ["Content-Type: application/json","X-PeekPal-Events: 1",auth_header + ": Bearer " + token]
 	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
 	if grant != "": headers.append("X-PeekPal-Phone: " + grant)
 	var packet := JSON.stringify({"run":run,"seq":seq,"snapshot":sample})
@@ -382,12 +389,14 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 			status("stopped" if access != null and access.stopped() else "")
 		return
 	if stopping: return
+	if sent_offer and sent_offer == voice.offered_id and (result != HTTPRequest.RESULT_SUCCESS or code != 200): voice.cancel()
 	var reply := body.get_string_from_utf8().strip_edges()
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and (reply == "null" or reply.is_valid_int()):
 		answered = true
 		protected_site = false
 		supports_activity = false
 		supports_status = false
+		voice.events_only = false
 		watch_until = -1 # Older relays have no demand signal.
 		for header in _headers:
 			var name := "x-peekpal-watch:"
@@ -396,10 +405,12 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 				watch_until = posted_at + clampi(field.trim_prefix(name).strip_edges().to_int(),0,12000)
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
+			if field == "x-peekpal-events: 1": voice.events_only = true
 			if field == "x-peekpal-status: 2": supports_status = true
 		if sent_voice:
 			voice_retry_at = 0
-			voice.until = Time.get_ticks_msec() + clampi(reply.to_int(),0,12000) if reply != "null" else 0
+			voice.until = posted_at + clampi(reply.to_int(),0,12000) if reply != "null" else 0
+			voice.confirm(sent_offer)
 		else:
 			voice.reset()
 		if note != destination + " live": status("live")

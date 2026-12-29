@@ -152,8 +152,13 @@ func run() -> void:
 	assert(phone.view.act.live_turns().is_empty())
 	phone.lost()
 	assert(phone.status_bar.live.visible)
-	host.sites.heartbeat = 0
+	host.sites.commits += 1
 	await wait_for(func(): return phone.view.act.live_turns().size() == 2)
+	var current = phone.remote.sequence
+	assert(phone.remote.apply_snapshot({"run":phone.remote.run,"seq":float(current),"snapshot":null}))
+	assert(phone.remote.active and phone.remote.quiet and phone.remote.headline.is_empty())
+	host.sites.commits += 1
+	await wait_for(func(): return not phone.remote.quiet and phone.remote.sequence > current)
 	await relay_audio(phone, host, "codex")
 	phone._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	assert(not phone.remote.active and not phone.remote.available() and phone.remote.http == null)
@@ -336,9 +341,9 @@ func fallback(phone, host, mac) -> void:
 	mac.drop()
 	await wait_for(func(): return out.gap.try_wait(), 8, "Detect outage")
 	host.iphone.share.headline("Via Relay", [], "codex")
-	# Idle publishing and speech can each take a five-second heartbeat.
-	await wait_for(func(): return host.sites.voice.listening(), 15, "Wake idle publisher and request speech")
-	host.sites.heartbeat = 0
+	# Give the phone a chance to connect before the next event.
+	await create_timer(2.0).timeout
+	host.sites.commits += 1
 	await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
 	# Bring Wi-Fi back, then drop the Relay. Recovery stays on Relay.
 	mac.address = ""
@@ -351,7 +356,7 @@ func fallback(phone, host, mac) -> void:
 	await wait_for(func(): return out.gap.try_wait(), 8, "Detect outage")
 	assert(DirAccess.remove_absolute(mode) == OK)
 	await create_timer(1.0).timeout
-	host.sites.heartbeat = 0
+	host.sites.commits += 1
 	await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
 	assert(not mac.paired)
 	var pcm := PackedByteArray()
@@ -371,7 +376,7 @@ func fallback(phone, host, mac) -> void:
 func relay_audio(phone, host, app: String) -> void:
 	host.speech.kokoro.available = true
 	host.speech.wanted = "kokoro"
-	host.sites.heartbeat = 0
+	host.sites.commits += 1
 	await wait_for(func(): return host.sites.voice.listening() and phone.remote.decoder and not phone.remote.decoder.initial)
 	var pcm := PackedByteArray()
 	pcm.resize(48000)
@@ -401,7 +406,7 @@ func relay_audio(phone, host, app: String) -> void:
 		await create_timer(0.5).timeout
 		assert(DirAccess.remove_absolute(mode) == OK)
 		await create_timer(1.5).timeout
-		host.sites.heartbeat = 0
+		host.sites.commits += 1
 		await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
 	else:
 		out.call_started.post()
@@ -411,7 +416,7 @@ func relay_audio(phone, host, app: String) -> void:
 		out.call_finished.post()
 		await wait_for(func(): return out.gap.try_wait())
 		await create_timer(1.1).timeout
-		host.sites.heartbeat = 0
+		host.sites.commits += 1
 		await wait_for(func(): return out.recovered.try_wait(), 12, "Post-call Relay reconnect")
 	pcm.fill(28)
 	emit_line(host, app, "Background " + app, pcm)
@@ -502,6 +507,12 @@ func check_recovery() -> void:
 		assert(resume.idle_music.factor(start + 315000) == 1.0)
 		packet.snapshot[app].active = 0.0
 		start += 320000
+	var quiet = {"run":packet.run,"seq":packet.seq,"snapshot":null}
+	assert(resume.accept(quiet, start) and resume.live and output.headlines[-1] == "Waiting for updates")
+	assert(resume.accept(quiet, start+12000) and resume.fresh_until == start+27000)
+	assert(not resume.accept({"run":packet.run,"seq":packet.seq}, start+12010))
+	packet.seq += 1.0
+	assert(resume.accept(packet, start+12020) and output.headlines[-1] == "fresh")
 	for code in [301, 302, 401, 403, 404]:
 		assert(not read.failure(code) and not read.retry)
 	for code in [408, 429, 503]:
@@ -564,6 +575,7 @@ func quiet_listening() -> void:
 		chunk.resize(24000)
 		chunk.fill(n + 1)
 		expected.append_array(chunk)
+	assert(out.headlines[0] == "Waiting for updates")
 	assert(out.pcm == expected and reader.decoder.cursor() == "2.9")
 	assert(wakes[0] > 0 and wakes[0] < 120)
 	print("Quiet loop checks in 5 seconds: ", wakes[0])

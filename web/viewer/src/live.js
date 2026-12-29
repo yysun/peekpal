@@ -14,6 +14,8 @@ const activities = {
 // The last 32 cues repeat across snapshots. Only consume the suffix after
 // the previous cursor. Opening a tab starts from the current roster.
 export function update(now, previous) {
+  if (now?.snapshot === null)
+    return { title: 'Waiting for updates', detail: 'Waiting for updates', badge: 'WAITING', pilot: 0 }
   if (!now?.snapshot)
     return { title: 'Waiting for Mac', detail: 'Start sharing on your Mac', badge: 'OFFLINE', pilot: 0 }
   const s = now.snapshot
@@ -79,12 +81,19 @@ export function update(now, previous) {
 
 export function watch(receive, voice) {
   let last = null,
+    quiet = false,
     timer,
     controller
   function show(data) {
-    if (last && data?.run === last.run && data.seq <= last.seq) return
+    const same = last && data?.run === last.run
+    if (same && (data.seq < last.seq || (data.seq === last.seq && (quiet || data.snapshot)))) return
     receive(update(data, last))
-    last = data
+    quiet = data?.snapshot === null
+    // Keep only counters across a quiet transition so the first fresh cue still plays.
+    if (quiet && same && last.seq === data.seq && last.snapshot?.flight) {
+      const { ready, commits, flight } = last.snapshot
+      last = { ...data, snapshot: { ready, commits, flight: { cursor: flight.cursor } } }
+    } else last = data
   }
   // Sites can still use the HTTP feed when its gateway cannot upgrade.
   // A new socket always sends the current snapshot before incremental updates.

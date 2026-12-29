@@ -10,6 +10,7 @@ var read_key := ""
 var due := 0
 var http: HTTPRequest
 var active := false
+var quiet := false
 var run := ""
 var sequence := -1
 var roster := []
@@ -109,6 +110,7 @@ func clear() -> void:
 		phone.clear_activity()
 		phone.status_bar.live.hide()
 	active = false
+	quiet = false
 	run = ""
 	sequence = -1
 	roster = []
@@ -177,6 +179,7 @@ func complete(result: int, code: int, _headers, body: PackedByteArray, source: H
 			if apply_snapshot(reply.data):
 				if wants and active:
 					if not decoder: decoder = Voice.new(play)
+					if sample == null: sample = {"voice":{"state":"ready"}}
 					if sample.has("voice"): due = Time.get_ticks_msec() + Voice.POLL_MS
 					if previous_run != run or sequence > previous or (decoder.initial and reply.data.seq == sequence): decoder.accept(sample)
 				return
@@ -199,6 +202,15 @@ func apply_snapshot(packet) -> bool:
 	if not packet is Dictionary or not packet.get("run") is String or packet.run.length() != 32: return false
 	if not packet.get("seq") is float or packet.seq != floor(packet.seq) or packet.seq < 0 or packet.seq > 1e12: return false
 	var sample = packet.get("snapshot")
+	if packet.has("snapshot") and sample == null:
+		if run == packet.run and packet.seq < sequence: return true
+		if not quiet or run != packet.run: clear()
+		run = packet.run
+		sequence = int(packet.seq)
+		active = true
+		quiet = true
+		message = "Relay · Waiting for updates"
+		return true
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
 	if not sample.ready:
 		clear()
@@ -225,6 +237,7 @@ func apply_snapshot(packet) -> bool:
 	sequence = int(packet.seq)
 	if not active: print("PeekPal remote connected via ", "Sites" if Address.sites(origin) else "Node")
 	active = true
+	quiet = false
 	phone.idle_music.relay(sample, Time.get_ticks_msec())
 	message = "Relay · Watching Mac"
 	phone.status_bar.live.show()

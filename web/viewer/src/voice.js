@@ -84,7 +84,7 @@ export function narration(button, note, duck, output = playback(note)) {
     },
     accept(data, request) {
       if (!active() || (data && !request)) return
-      const voice = data?.snapshot?.voice
+      const voice = data?.snapshot === null ? { state: 'listening' } : data?.snapshot?.voice
       if (!voice) {
         stop()
         fresh = true

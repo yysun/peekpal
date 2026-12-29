@@ -188,6 +188,7 @@ export async function start(options = {}) {
       res.setHeader('X-PeekPal-Watch', watching ? '12000' : response.headers.get('X-PeekPal-Watch'))
       res.setHeader('X-PeekPal-Activity', '1')
       res.setHeader('X-PeekPal-Status', '2')
+      res.setHeader('X-PeekPal-Events', '1')
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
       phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest)
@@ -254,7 +255,7 @@ export async function start(options = {}) {
         else if (ping) {
           client.alive = false
           client.ping()
-          if (previous === 'null') send(client)
+          if (!JSON.parse(previous ?? 'null')?.snapshot) send(client)
         }
       }
     } catch {

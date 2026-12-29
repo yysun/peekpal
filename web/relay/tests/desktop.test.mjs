@@ -82,11 +82,13 @@ test(
       assert.fail(JSON.stringify({ log, seen }))
     }
     const stored = () => JSON.parse(db.prepare('SELECT snapshot FROM flight').bind().first()?.snapshot ?? 'null')
-    await until(() => stored())
-    assert.equal(stored().ready, false)
-    assert.equal(stored().flight, undefined)
-    assert.equal(stored().story, undefined)
-    assert.equal(stored().voice, undefined)
+    await until(() => stored()?.flight?.crew.length === 2)
+    assert.equal(stored().onChange, 1)
+    assert.doesNotMatch(JSON.stringify(stored()), /DO_NOT_FORWARD/)
+    const sequence = () => db.prepare('SELECT seq FROM flight').bind().first().seq
+    const before = sequence()
+    await new Promise(resolve => setTimeout(resolve, 5500))
+    assert.equal(sequence(), before)
     watch((e) => seen.push(e))
     await until((view) => view?.crew?.length === 2 && view.activity)
     const { activity, crew } = seen.at(-1)
@@ -104,8 +106,7 @@ test(
     await until((view) => view?.title === 'Standing by' || view?.detail === 'Standing by')
     page.hidden = true
     page.dispatchEvent(new Event('visibilitychange'))
-    await until(() => stored()?.ready === false)
-    assert.equal(stored().flight, undefined)
+    await until(() => stored()?.ready && stored().codex.active === 0 && stored().claude.active === 0)
     assert.doesNotMatch(JSON.stringify(seen), /DO_NOT_FORWARD/)
   },
 )

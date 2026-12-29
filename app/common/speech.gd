@@ -1,6 +1,7 @@
 # Reads headlines with an optional local Kokoro or Qwen installation, or with the voice of the system.
 extends Node
 # A live line, as Kokoro or Qwen makes it, for the iPhone. It stops with every cancel, as the phone runs behind.
+signal live_requested(text: String)
 signal line_started(rate: int)
 signal line_sound(bytes: PackedByteArray)
 signal line_ended
@@ -121,7 +122,9 @@ func hush() -> void:
 func speak(text: String, now := false) -> void:
 	if engine() == "" or text.is_empty() or text == last: return
 	cancel()
-	if not heard(now, text): return
+	if not heard(now, text):
+		if now: live_requested.emit(text)
+		return
 	var language := "zh" if han.search(text) else "en"
 	live = now
 	if engine() == "system":
@@ -129,6 +132,7 @@ func speak(text: String, now := false) -> void:
 		return
 	last = text
 	served().speak(text, language, picked[key(language)])
+	if now: live_requested.emit(text)
 
 func served() -> Served:
 	return kokoro if engine() == "kokoro" else qwen

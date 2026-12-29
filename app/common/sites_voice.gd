@@ -5,6 +5,10 @@ const MAX_BYTES := preload("res://common/iphone/link.gd").MAX_VOICE
 const WINDOW := 5
 var host: Node
 var until := 0
+var events_only := false
+var offer := ""
+var expires := 0
+var offered_id := 0
 var serial := 0
 var title := ""
 var pending := PackedByteArray()
@@ -19,6 +23,7 @@ func bind(window: Node) -> void:
 	var speech = host.speech
 	var phone: Callable = speech.elsewhere
 	speech.elsewhere = func(text): return phone.call(text) or (listening() and host.iphone.share.snapshot.get("text","") == text)
+	speech.live_requested.connect(requested)
 	speech.line_started.connect(begin)
 	speech.line_sound.connect(append)
 	speech.line_ended.connect(finish)
@@ -27,7 +32,33 @@ func bind(window: Node) -> void:
 func listening() -> bool:
 	return Time.get_ticks_msec() < until and host.client.up and host.iphone != null and host.iphone.share.state == "watching"
 
+# The first eligible headline after silence doubles as a demand check.
+# Never synthesize just for Relay until its own POST confirms a listener.
+func requested(text: String) -> void:
+	if not events_only or (listening() and until - Time.get_ticks_msec() > 1500) or host.speech.engine() not in ["kokoro","qwen"]: return
+	if host.iphone == null or host.iphone.share.snapshot.get("text","") != text: return
+	offer = text
+	offered_id += 1
+	expires = Time.get_ticks_msec() + 4500
+
+func pending_id(story: Dictionary) -> int:
+	if offer == "" or story.get("text","") != offer or Time.get_ticks_msec() >= expires: return 0
+	return offered_id
+
+func confirm(id: int) -> void:
+	if id == 0 or offered_id != id or offer == "": return
+	if not listening() or host.replay.playing or pending_id(host.iphone.share.snapshot) != id:
+		cancel()
+		return
+	var text := offer
+	offer = ""
+	if host.speech.last == "" and not host.speech.listening(): host.speech.speak(text, true)
+
 func cancel() -> void:
+	offer = ""
+	clear_line()
+
+func clear_line() -> void:
 	title = ""
 	pending.clear()
 	line = {}
@@ -40,8 +71,9 @@ func reset() -> void:
 	cancel()
 
 func begin(rate: int) -> void:
-	cancel()
-	if not listening() or rate != 24000 or not host.speech.live: return
+	clear_line()
+	if rate != 24000 or not host.speech.live: return
+	if not listening() and (offer == "" or host.speech.last != offer): return
 	title = host.iphone.share.snapshot.get("text","")
 	if title == "" or title != host.speech.last: return
 	serial += 1
@@ -51,7 +83,7 @@ func begin(rate: int) -> void:
 func append(bytes: PackedByteArray) -> void:
 	if line.is_empty() or complete: return
 	total += bytes.size()
-	if total > MAX_BYTES or bytes.size() % 2 != 0 or not listening():
+	if total > MAX_BYTES or bytes.size() % 2 != 0 or (not listening() and (title != offer or Time.get_ticks_msec() >= expires)):
 		cancel()
 		return
 	pending.append_array(bytes)
@@ -66,6 +98,9 @@ func state() -> String:
 
 func sample(story: Dictionary) -> Dictionary:
 	var out := {"state":state()}
+	if offer != "":
+		if pending_id(story) == 0: cancel()
+		else: return {"state":"ready"}
 	if line.is_empty(): return out
 	var now := Time.get_ticks_msec()
 	if out.state != "listening" or story.get("text","") != title or not host.speech.live or (retire > 0 and now >= retire):

@@ -100,6 +100,12 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
     if (existsSync(env.TEST_SITE_MODE) && readFileSync(env.TEST_SITE_MODE, 'utf8') === 'down') return res.writeHead(503).end()
     if (req.headers['oai-sites-authorization'] === 'Bearer fixture-quiet') {
       reads.push({ at: Date.now(), wait: req.headers['x-peekpal-wait'], voice: req.headers['x-peekpal-voice'] })
+      // Start the synthetic publisher with the first read. Godot startup
+      // under load must not consume the idle hold's renewal margin.
+      if (reads.length === 1) {
+        postLine()
+        quiet.prepare("UPDATE flight SET received=?,snapshot=json_set(snapshot,'$.onChange',1)").bind(Date.now() - 30000).run()
+      }
       if (reads.length === 3) setTimeout(() => postLine(1, 0, ['AQI='], true), 100)
       if (reads.length >= 4 && reads.length <= 12) {
         const n = reads.length - 3, first = Math.max(0, n - 5)
@@ -108,6 +114,7 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
       }
       const request = new Request('https://example.owner.chatgpt.site' + req.url, { headers: req.headers })
       const result = await worker.fetch(request, { DB: quiet })
+      if (reads.length === 2) t.diagnostic('Idle hold in ms: ' + (Date.now() - reads[1].at))
       return res.end(await result.text())
     }
     const target = req.headers['oai-sites-authorization'] ? env.TEST_SITES : env.TEST_HTTP
@@ -165,7 +172,6 @@ esac`)
   claudeChat(claudeUser('test'),project.replace(/[^a-zA-Z0-9]/g,'-'))
   const args = ['--headless','--path',app]
   await run(godot,[...args,'--import'],{env,timeout:26000})
-  postLine()
   const trial = await run(godot, [...args, '--script', join(root, 'tests/relay_phone.gd'), '--', '--adaptive'], { env, timeout: 20000 })
   assert.doesNotMatch(trial.stderr, /SCRIPT ERROR|ERROR:/)
   assert.match(trial.stdout, /Quiet loop checks/)
