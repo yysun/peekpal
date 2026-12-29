@@ -257,9 +257,20 @@ func run() -> void:
 		await until(func(): return bar.track.is_visible_in_tree() and bar.track.text == music.track_caption(music.current))
 		assert(bar.live.get_child(0).text == "LIVE" and phone.view.foot.text == phone.view.flight_note())
 		assert(bar.track.get_theme_font_size("font_size") == 32)
-		var was: int = music.current
-		music.remaining[music.IDLE] = 0.0
-		if i == 0: await until(func(): return music.current != was)
+		if i == 0:
+			var was: int = music.current
+			music.remaining[music.IDLE] = 0.0
+			await until(func(): return music.current != was)
+
+	# A touch and its emulated click skip just one genre without steering or showing the sky controls.
+	var next: int = music.SETS[music.get_script().queue.back()][music.IDLE]
+	var genre: Vector2 = bar.track.get_global_rect().get_center()
+	finger(0, genre, true)
+	assert(phone.flight_controls.fingers.is_empty())
+	click(genre)
+	finger(0, genre, false)
+	await until(func(): return music.current == next and bar.track.text == music.track_caption(next))
+	assert(not phone.go_home.visible)
 
 	# The same cost as on the Mac, for both agents. A model without a price has none.
 	for app in ["codex", "claude"]:
@@ -377,7 +388,7 @@ func run() -> void:
 
 	# Fly home is there after a tap. It goes to the city picked on the Mac, or that of its time zone, and on again.
 	assert(not phone.go_home.visible)
-	assert(bar.offset_right == -160 and bar.track.get_line_count() == 1)
+	assert(bar.offset_right == -160 and bar.track.autowrap_mode == TextServer.AUTOWRAP_OFF)
 	settings.write("city", "Montreal, Canada")
 	settings.write("home", "city")
 	phone.peek = Time.get_ticks_msec() + 5000

@@ -7,7 +7,7 @@ const MINT := Color("#85efce")
 const QUIET := Color("#bbcce0")
 
 var live := HBoxContainer.new()
-var track := Label.new()
+var track := Button.new()
 const Music := preload("res://plane/music.gd")
 var music: Music
 
@@ -32,6 +32,14 @@ func _init(note: Label, player: Music, project_lock: Button = null) -> void:
 	badge.add_theme_stylebox_override("normal", badge_box(ratio))
 	live.add_child(badge)
 	style(track, face, pixels, Color.WHITE)
+	track.focus_mode = Control.FOCUS_NONE
+	track.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	track.tooltip_text = "Next genre in shuffle"
+	track.size_flags_vertical = Control.SIZE_FILL
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		track.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	track.add_theme_color_override("font_hover_color", MINT)
+	track.pressed.connect(music.next_genre)
 	live.add_child(track)
 	note.reparent(self, false)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -39,7 +47,7 @@ func _init(note: Label, player: Music, project_lock: Button = null) -> void:
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_color", QUIET)
 
-func style(label: Label, face: Font, pixels: int, tint: Color) -> void:
+func style(label: Control, face: Font, pixels: int, tint: Color) -> void:
 	label.add_theme_font_override("font", face)
 	label.add_theme_font_size_override("font_size", pixels)
 	label.add_theme_color_override("font_color", tint)

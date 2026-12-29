@@ -202,7 +202,7 @@ The updated phone requests the display stream on each authenticated connection. 
 
 In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice** each start at 40% unless you saved a different level. The phone keeps your choices across updates, including zero. With Voice above zero, a paired iPhone on Wi-Fi requests new spoken headlines even when the Mac is muted. Set Voice to zero to stop requesting speech. Music and effects also work offline.
 
-The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Muting the music hides the track while the connection stays visible. The [track table](guide.md#switch-views) lists all twelve names.
+The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
 Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over the paired, encrypted Wi-Fi connection. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. The native app cannot play speech over the relay. The system voice and replays stay on the Mac. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control.
 

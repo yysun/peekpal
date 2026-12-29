@@ -263,6 +263,10 @@ func run() -> void:
 	press(KEY_Q)
 	view._process(0.1)
 	if music.target != music.AIRSHOW or music.current != music.selected[music.AIRSHOW]: quit(16); return
+	var next_show: int = music.SETS[score_script.queue.back()][music.AIRSHOW]
+	host.status_bar.track.pressed.emit()
+	view._process(music.BAR * 0.5)
+	if not view.airshow or music.current != next_show or not level_matched(music, next_show, 0.5): quit(58); return
 	press(KEY_Q)
 	view._process(0.1)
 	if music.target != music.IDLE: quit(17); return

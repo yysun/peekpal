@@ -20,10 +20,26 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	var initial = scene.status_bar
-	if not shows_track(scene) or scene.view.foot.text != scene.view.flight_note() or initial.find_children("*", "Label", true, false).size() != 3:
+	if not shows_track(scene) or scene.view.foot.text != scene.view.flight_note() or initial.find_children("*", "Label", true, false).size() != 2:
 		return quit(33)
-	if initial.track.get_line_count() != 1 or initial.track.get_global_rect().end.x > panel.title.get_global_rect().position.x:
+	if initial.track.autowrap_mode != TextServer.AUTOWRAP_OFF or initial.track.get_global_rect().end.x > panel.title.get_global_rect().position.x:
 		return quit(34)
+	# Click through the shuffle faster than the fades finish. Each click skips exactly one set.
+	var music = scene.music
+	var order = music.get_script().queue.duplicate()
+	order.reverse()
+	order.append(music.get_script().score)
+	for genre in order:
+		var at: Vector2 = initial.track.get_global_rect().position + Vector2(30, 20)
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.position = at
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			root.push_input(e, true)
+		await process_frame
+		await process_frame
+		if not shows_track(scene) or music.current != music.SETS[genre][music.IDLE]: return quit(40)
 	# Cross the 49th parallel, briefly double back, then fly over the Pacific.
 	var plane = scene.view
 	var saved = plane.star.position

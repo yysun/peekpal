@@ -41,6 +41,8 @@ In free flight the airshow accelerates to 1.5 times working speed over 1.5 secon
 
 The live engine follows the plane in focus. It revs as the plane speeds up or starts a stunt and fades as you zoom out. Music plays in every live view and continues when you switch views. Each window shuffles seven sets once. Each set has an equal chance of playing first. When a track nears its end, the next set fades in. All seven play before the order repeats.
 
+Click the genre or track name beside **LIVE** to skip ahead in the shuffle. The new genre keeps the same activity. For example, if you skip from Jazz to Ambient while working, Night Express fades into Sunward.
+
 | Set | Idle | Working | Airshow |
 |---|---|---|---|
 | Orchestral | Reverie | Momentum | Crescendo |
@@ -55,7 +57,7 @@ Activity changes stay within the same row. Each activity counts down only while 
 
 In every live view, you hear **Idle** with no active turns, **Working** with one, and **Airshow** with two or more. A turn stops counting when it ends or goes quiet for 15 minutes. Multiple tools in one turn still count as one turn. The music keeps rotating across sets, and the planes keep flying normally.
 
-In Plane, flying home also plays Working when no turn is active. **Q** takes priority over the turn count and holds the current set’s Airshow track for the full show. When you stop the show or it ends, rotation resumes using the current turn count. Clicking a plane or pressing **Space** keeps the current score.
+In Plane, flying home also plays Working when no turn is active. **Q** takes priority over the turn count and pauses automatic rotation. You can still skip to another genre’s Airshow track during the show. When you stop the show or it ends, rotation resumes using the current turn count. Clicking a plane or pressing **Space** keeps the current score.
 
 Click a plane or press **Space** for a cartoon slide whistle when the stunt starts. A formation gets one whistle. Automatic stunts and the **Q** airshow use engine and wind effects without a whistle.
 

@@ -96,6 +96,11 @@ func select_score() -> void:
 	for mood in [IDLE, WORKING, AIRSHOW]:
 		remaining[mood] = tracks.get_sync_stream(selected[mood]).get_length()
 
+func next_genre() -> void:
+	queue.push_front(score)
+	score = queue.pop_back()
+	select_score()
+
 func fade_time(outgoing: int, incoming: int) -> float:
 	# Side Street runs at 102 BPM. Only the sustained Idle strings can
 	# overlap it for a full bar without a competing pulse.
@@ -129,9 +134,7 @@ func follow(mood: int, gain: float, delta: float, manual_show := false) -> void:
 			# Carry the overlap into the next countdown so each set gets its full duration.
 			var tail: float = remaining[target]
 			step = overlap - tail
-			queue.push_front(score)
-			score = queue.pop_back()
-			select_score()
+			next_genre()
 			remaining[target] += tail
 	if current != selected[target]:
 		previous = weights.duplicate()

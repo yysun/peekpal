@@ -4,6 +4,7 @@
 
 ### Added
 
+- On desktop and iPhone, tap the genre or track name beside **LIVE** to skip to the next shuffled genre. The music stays in Idle, Working or Airshow.
 - Impressionist and Lo-Fi Hip-Hop join the live soundtrack. Each has an Idle, Working and Airshow track. In the Impressionist set, Swifts turns the theme from Waterlines into a faster Airshow finale. The private web viewer needs an updated relay to play the new sets.
 - Bossa Nova joins the music rotation. Café Brasileiro plays at idle, Copacabana accompanies one active turn and Voo Livre plays for two or more turns or a manual airshow.
 - In Plane on desktop and iPhone, each aircraft can brush a cloud with one wing or fly through it. Look for curls of vapor, a brief wing rock and a gap that closes behind each plane. Only the plane you follow adds moving mist and muffles the propeller. Sunlight breaks through as you emerge from dense clouds. The iPhone also gives a firm bump.
