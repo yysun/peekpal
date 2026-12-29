@@ -1,5 +1,7 @@
 # Identify and stop PeekPal on a locked phone
 
+The fixed Open Sky subtitle and exclusion of headline text are superseded by [iphone-lock-headline](req-iphone-lock-headline.md).
+
 A listener who puts the iPhone away hears music and speech but cannot tell which app is responsible or silence it directly. Show the source and let the listener end the current session from iOS.
 
 - [x] The signed update replaces the installed PeekPal (com.yysun.peekpal.demo) in place. Keep its pairing and local levels. No second app.
