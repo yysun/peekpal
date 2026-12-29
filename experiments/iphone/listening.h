@@ -2,6 +2,7 @@
 // The foreground prepares one session. Only the socket worker sends live PCM.
 // Notifications may arrive on other threads, so invalidate the whole mix together.
 #import <AVFoundation/AVFoundation.h>
+#import <MediaPlayer/MediaPlayer.h>
 
 @interface PPListening : NSObject
 @end
@@ -11,7 +12,8 @@
     AVAudioEngine *_engine;
     AVAudioPlayerNode *_voice;
     AVAudioFormat *_format;
-    BOOL _ended;
+    BOOL _ended, _exclusive, _published;
+    MPMediaItemArtwork *_artwork;
 }
 
 - (instancetype)init {
@@ -32,14 +34,48 @@
     _format = nil;
 }
 
+// The remote cannot start private speech. Pause ends this single-use session.
+// An old callback must never stop a newer listener or clear its card.
+- (MPRemoteCommandHandlerStatus)stopFromControl:(MPRemoteCommandEvent *)event {
+    [self end];
+    return MPRemoteCommandHandlerStatusSuccess;
+}
+
+- (void)publish {
+    MPRemoteCommandCenter *remote = MPRemoteCommandCenter.sharedCommandCenter;
+    for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand])
+        [command addTarget:self action:@selector(stopFromControl:)];
+    _published = YES;
+    // Never expose text from the paired project to system surfaces.
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
+        MPMediaItemPropertyTitle: @"PeekPal",
+        MPMediaItemPropertyArtist: @"Open Sky · Live agent updates",
+        MPMediaItemPropertyArtwork: _artwork,
+        MPNowPlayingInfoPropertyIsLiveStream: @YES,
+        MPNowPlayingInfoPropertyPlaybackRate: @1.0
+    };
+}
+
 - (void)end {
     @synchronized(self) {
+        if (_ended) return;
         _ended = YES;
+        if (_published) {
+            MPRemoteCommandCenter *remote = MPRemoteCommandCenter.sharedCommandCenter;
+            for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand])
+                [command removeTarget:self];
+            MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = nil;
+        }
         [self stopVoice];
         [_music stop];
         [_message stop];
         [_commit stop];
         _music = _message = _commit = nil;
+        if (_exclusive) {
+            // Godot may already be playing again. Do not deactivate its session.
+            [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback
+                withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil];
+        }
     }
 }
 
@@ -71,17 +107,31 @@
         if (data.length && [key hasPrefix:@"load."]) {
             AVAudioPlayer *player = [[AVAudioPlayer alloc] initWithData:data error:nil];
             if (![player prepareToPlay]) return NO;
-            if ([key isEqual:@"load.music"]) _music = player;
+            if ([key isEqual:@"load.music"]) {
+                UIImage *icon = [UIImage imageNamed:@"NowPlaying"];
+                if (!icon) return NO;
+                _artwork = [[MPMediaItemArtwork alloc] initWithBoundsSize:icon.size
+                    requestHandler:^UIImage *(CGSize size) { return icon; }];
+                _music = player;
+            }
             else if ([key isEqual:@"load.message"]) _message = player;
             else if ([key isEqual:@"load.commit"]) _commit = player;
             else return NO;
             return YES;
         }
         if ([key isEqual:@"play"]) {
-            if (value <= 0 || ![AVAudioSession.sharedInstance setActive:YES error:nil]) return NO;
+            AVAudioSession *audio = AVAudioSession.sharedInstance;
+            if (value <= 0 || !_artwork || _exclusive) return NO;
+            if (![audio setCategory:AVAudioSessionCategoryPlayback withOptions:0 error:nil]) return NO;
+            _exclusive = YES;
             _music.numberOfLoops = -1;
             _music.volume = value;
-            return [_music play];
+            if (![audio setActive:YES error:nil] || ![_music play]) {
+                [self end];
+                return NO;
+            }
+            [self publish];
+            return YES;
         }
         if (!_music.playing) return NO;
         if ([key isEqual:@"playing"]) return YES;

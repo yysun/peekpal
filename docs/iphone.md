@@ -210,7 +210,7 @@ In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice**
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
-Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over the paired, encrypted Wi-Fi connection. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. The native app cannot play speech over the relay. The system voice and replays stay on the Mac. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control.
+Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over the paired, encrypted Wi-Fi connection. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. The native app cannot play speech over the relay. The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Foreground audio mixes with other apps. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
@@ -228,12 +228,13 @@ sequenceDiagram
 
 ### Listen with the screen locked (device trial)
 
-This branch has a separate iPhone build for testing. Locked-screen playback still needs verification on a physical phone.
+Background listening lasts for one session. It takes priority over other media and may pause another app.
 
 1. Connect directly to the Mac. Check for **LIVE · Wi-Fi**. Set **Music** above zero and choose the **Voice** and **Sound effects** levels you want. Anyone within earshot may hear private headlines even in Silent Mode.
 2. Tap **Listen in background once** under **Sound on this iPhone**, then switch apps or lock. To change your mind before leaving, tap **Cancel background listening**.
 3. The trial loops *Open Sky* and plays new message and commit cues and new spoken headlines. Flight and haptics pause. A sentence in progress can be cut off. There is no voice-only mode.
-4. Reopen PeekPal to end listening and reconnect to the latest view. Each new session needs another tap. Losing the connection, an audio interruption or removing headphones ends the background session. Open PeekPal again to reconnect.
+4. Look for the PeekPal icon and **PeekPal** in Now Playing on the Lock Screen or in Control Center. The track line reads **Open Sky · Live agent updates**. No project names or headline text go to Now Playing.
+5. Press **Pause** there to end all PeekPal audio without opening the app. Reopening PeekPal also ends background listening and restores foreground mixing. To listen again, start another session in Settings. Losing the connection, an audio interruption or removing headphones ends the background session. Open PeekPal again to reconnect.
 
 The usual foreground-only behavior applies by default. Background listening needs a current Mac viewer with phone voice support. It cannot use the relay.
 
@@ -331,7 +332,7 @@ The trial uses private IPv4 on Mac interface `en0`. macOS `dns-sd` advertises `p
 
 ## Developer setup
 
-Use a Mac with FFmpeg on the PATH, Godot 4.8 and its iOS export templates, Godot installed in Applications, and Xcode with a personal development team provisioned for the demo. Pair the phone with Xcode, enable Developer Mode and unlock it. This trial installs separately as `com.yysun.peekpal.listening`. Use a disposable Mac profile and pair it separately so the existing pairing stays intact. Keep matching builds for rollback. Phase 2 temporary tickets are ignored.
+Use a Mac with FFmpeg on the PATH, Godot 4.8 and its iOS export templates, Godot installed in Applications, and Xcode with a personal development team provisioned for the demo. Pair the phone with Xcode, enable Developer Mode and unlock it. The build updates the original `com.yysun.peekpal.demo` app in place. Use the same signing team to keep the pairing and sound settings. Keep matching builds for rollback. Phase 2 temporary tickets are ignored.
 
 From the repository root, with the trial viewer closed, substitute your own values.
 
