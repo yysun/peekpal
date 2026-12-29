@@ -151,25 +151,59 @@ function stream(request, db) {
   return new Response(null, { status: 101, webSocket: client })
 }
 
-// Sockets carry the filtered flight and a pickup number. PCM stays behind the
-// authenticated HTTPS cursor so each listener downloads just its missing bytes.
+// Socket reads use the existing filtered snapshot and short voice grant.
 export async function notification(read, db) {
   const event = await (await flight(read, db)).json()
   const voice = event?.snapshot?.voice
-  const audio = voice?.line?.id ?? 0
+  const line = voice?.line
   if (voice) delete voice.line
-  return { event, audio }
+  return { event, line }
+}
+
+// One atomic frame ties the exact headline to its audio. The first four
+// bytes give the UTF-8 header length, followed by up to five raw PCM chunks.
+// Keep only offsets per listener. A new socket can overlap the previous one.
+export function sendUpdate(socket, state, { event, line }) {
+  const audio = line?.id ?? 0
+  const value = JSON.stringify(state.notify ? { event, audio } : event)
+  if (value === state.previous && Date.now() - state.sent < 8000) return
+  if (socket.bufferedAmount > 128 * 1024) {
+    if (socket.terminate) socket.terminate()
+    else socket.close(1011, 'Slow listener')
+    return
+  }
+  if (line && state.binary) {
+    const same = state.run === event.run && state.id === audio
+    const skip = same ? Math.max(0, Math.min(line.chunks.length, state.next - line.first)) : 0
+    const first = line.first + skip
+    const header = new TextEncoder().encode(JSON.stringify({ event, audio, first, end: line.end }))
+    const chunks = line.chunks.slice(skip).map(chunk => atob(chunk))
+    const frame = new Uint8Array(4 + header.length + chunks.reduce((n, chunk) => n + chunk.length, 0))
+    new DataView(frame.buffer).setUint32(0, header.length, true)
+    frame.set(header, 4)
+    let at = 4 + header.length
+    for (const chunk of chunks)
+      for (let i = 0; i < chunk.length; i++) frame[at++] = chunk.charCodeAt(i)
+    socket.send(frame.buffer)
+    state.run = event.run
+    state.id = audio
+    state.next = Math.max(same ? state.next : 0, line.first + line.chunks.length)
+  } else socket.send(value)
+  state.previous = value
+  state.sent = Date.now()
 }
 
 export function subscribe(server, url, db) {
   const wants = url.searchParams.get('activity')
   const notify = url.searchParams.get('notify') === '1'
-  const sound = notify && url.searchParams.get('voice') === '1'
+  const binary = notify && url.searchParams.get('voice') === '2'
+  const sound = binary || (notify && url.searchParams.get('voice') === '1')
+  const state = { notify, binary }
   const read = new Request(url.origin + '/api/flight?events=' + (sound ? '5' : '4') +
     (['1', '2', '3'].includes(wants) ? '&activity=' + wants : ''), {
       headers: sound ? { 'X-PeekPal-Voice': '0.0' } : {},
     })
-  let timer, last, reads = 0, sent = 0
+  let timer, reads = 0
   const stop = () => clearTimeout(timer)
   server.addEventListener('close', stop)
   server.addEventListener('error', stop)
@@ -177,16 +211,11 @@ export function subscribe(server, url, db) {
   async function next() {
     try {
       if (server.readyState !== 1) return
-      const { event, audio } = await notification(read, db)
+      const update = await notification(read, db)
       if (server.readyState !== 1) return
-      const value = JSON.stringify(notify ? { event, audio } : event)
-      if (value !== last || Date.now() - sent >= 8000) {
-        server.send(value)
-        sent = Date.now()
-        last = value
-      }
+      sendUpdate(server, state, update)
       if (++reads >= 40) return server.close(1000, 'Renew')
-      timer = setTimeout(next, audio ? 320 : sound ? 500 : event ? 750 : 2000)
+      timer = setTimeout(next, update.line ? 320 : sound ? 500 : update.event ? 750 : 2000)
     } catch {
       server.close(1011, 'Reconnect')
     }

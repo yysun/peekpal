@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, sessionSeconds } from './store.mjs'
 import { forPage } from './schema.mjs'
-import { flight, notification, installTypes, maxUpload, trackPath } from './worker.mjs'
+import { flight, notification, sendUpdate, installTypes, maxUpload, trackPath } from './worker.mjs'
 
 const read = (name) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
 const local = '127.0.0.1'
@@ -85,12 +85,7 @@ export async function start(options = {}) {
     if (!authorized(client)) return client.close(1008)
     if (client.grant && data.event &&
         (data.event.run !== phoneGrant.run || data.event.seq !== phoneGrant.seq)) return
-    const value = JSON.stringify(data)
-    if (client.previous === value && Date.now() - client.sent < 8000) return
-    if (client.bufferedAmount > 128 * 1024) return client.terminate()
-    client.send(value)
-    client.previous = value
-    client.sent = Date.now()
+    sendUpdate(client, client.delivery, data)
   }
   function send(client) {
     if (client.readyState !== WebSocket.OPEN) return
@@ -234,7 +229,8 @@ export async function start(options = {}) {
     })
   })
   server.on('upgrade', (req, socket, head) => {
-    const sound = req.url === notices + '&voice=1'
+    const binary = req.url === notices + '&voice=2'
+    const sound = binary || req.url === notices + '&voice=1'
     const modern = sound || req.url === notices
     const grant = modern && nativeGrant(req)
     if (
@@ -249,6 +245,7 @@ export async function start(options = {}) {
       client.notify = modern
       client.grant = grant
       client.sound = sound
+      client.delivery = { notify: modern, binary }
       client.session = session(req)
       client.wants = streams[req.url]
       client.alive = true

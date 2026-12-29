@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -10,6 +10,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
 import WebSocket from 'ws'
 import { start } from '../server.mjs'
+import { openStore } from '../src/store.mjs'
+import { flight, subscribe } from '../src/worker.mjs'
 import { lifetime } from '../src/schema.mjs'
 
 const totals = { active: 0, failed: 0, tools: 0, questions: 0 }
@@ -235,3 +237,80 @@ test(
     assert.equal((await post(sample)).status, 401)
   },
 )
+
+// Use real Node upgrades and the Worker subscription with its own isolated DB.
+for (const site of [false, true]) test((site ? 'Site' : 'Node') + ' streams raw voice independently to two listeners', { timeout: 12000 }, async t => {
+  const root = mkdtempSync(join(tmpdir(), 'peekpal-binary-'))
+  const file = join(root, 'relay.sqlite'), db = openStore(file)
+  const server = site ? null : await start({ file, host: '127.0.0.1', port: 0, origin: undefined })
+  const origin = server?.origin ?? 'https://fixture.invalid'
+  const token = db.publisher(), phone = 'b'.repeat(64), cookie = 'peekpal=' + db.accept(db.pair())
+  const clients = []
+  t.after(async () => {
+    for (const socket of clients) socket.close()
+    await server?.close()
+    db.close()
+    rmSync(root, { recursive: true, force: true })
+  })
+  class LocalSocket extends EventEmitter {
+    readyState = 1
+    addEventListener(...args) { this.on(...args) }
+    send(data) { this.emit('frame', Buffer.from(data), typeof data !== 'string') }
+    close() { this.readyState = 3; this.emit('close') }
+  }
+  function connect(native, voice) {
+    const url = new URL('/api/stream?activity=3&notify=1' + (voice ? '&voice=2' : ''), origin)
+    url.protocol = 'ws:'
+    const socket = site ? new LocalSocket() : new WebSocket(url, native ?
+      { headers: { authorization: 'PeekPalRead ' + phone } } : { origin, headers: { cookie } })
+    clients.push(socket)
+    if (site) subscribe(socket, url, db)
+    return socket
+  }
+  const next = socket => once(socket, site ? 'frame' : 'message')
+  const voice = { state: 'ready' }
+  let seq = 0
+  async function publish(grant = true) {
+    const body = JSON.stringify({ ...sample, seq: ++seq, snapshot: { ...snapshot, voice } })
+    const request = new Request(origin + '/api/flight', { method: 'POST', body, headers: {
+      authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Content-Length': String(body.length),
+      'X-PeekPal-Phone': grant ? createHash('sha256').update(phone).digest('hex') : '',
+    } })
+    const response = site ? await flight(request, db) : await fetch(request)
+    assert.equal(response.status, 200)
+  }
+  await publish()
+  const a = connect(true, true), b = connect(false, true), quiet = connect(false, false)
+  for (const [data, binary] of await Promise.all([a,b,quiet].map(next))) {
+    assert.equal(binary, false)
+    assert.equal(JSON.parse(data).audio, 0)
+  }
+  async function send(listeners, id, first, chunks, end, expectedFirst, expected) {
+    const frames = Promise.all([...listeners, quiet].map(next))
+    voice.state = 'listening'
+    voice.line = { id, first, chunks: chunks.map(c => c.toString('base64')), end }
+    await publish()
+    const received = await frames
+    const [activity, binary] = received.pop()
+    assert.equal(binary, false)
+    assert.equal(JSON.parse(activity).event.snapshot.voice, undefined)
+    for (const [data, raw] of received) {
+      assert.equal(raw, true)
+      const offset = 4 + data.readUInt32LE()
+      const meta = JSON.parse(data.subarray(4, offset))
+      assert.equal(meta.event.snapshot.voice.line, undefined)
+      assert.deepEqual([meta.event.seq, meta.audio, meta.first, meta.end], [seq, id, expectedFirst, end])
+      assert.deepEqual(data.subarray(offset), Buffer.concat(expected))
+    }
+  }
+  const short = Buffer.from([1, 2]), full = Buffer.alloc(24000, 4)
+  await send([a,b], 1, 0, [short], true, 0, [short])
+  await send([a,b], 2, 0, [full], false, 0, [full])
+  b.close()
+  await send([a], 2, 0, [full, short], true, 1, [short])
+  if (!site) {
+    const closed = once(a, 'close')
+    await publish(false)
+    assert.equal((await closed)[0], 1008)
+  }
+})
