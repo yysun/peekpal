@@ -1,5 +1,7 @@
 # Live web volume controls
 
+The off-channel preset rule is superseded by [live slider activation](req-live-slider-auto-on.md).
+
 Listeners want spoken updates clear above music and engine noise. Device volume changes all three together.
 
 - [x] In the live viewer's existing speaker panel, adjust Music, Voice and Effects independently from 0% to 100%. Show readable labels, percentages and one-tap on/off controls. Support touch, keyboard, narrow and desktop layouts. Keep Escape and outside dismissal.

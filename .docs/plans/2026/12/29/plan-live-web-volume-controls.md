@@ -1,5 +1,7 @@
 # Live web volume controls
 
+The off-channel preset rule is superseded by [live slider activation](plan-live-slider-auto-on.md).
+
 Base 0c72d943ed77be4d0eb8d2674805d9c09ba150b7. Non-low risk because live Voice selection controls private data requests and shares browser audio recovery with two other channels. Keep the existing button choices and output route. Apply independent gain before the shared destination, downstream of fades and ducking. Use additive scoped browser level keys. Old builds ignore these preferences. No migrations, one-way changes, protocol or service dependencies. Reverting the viewer restores prior behavior. Existing gain and range APIs need no feasibility probe.
 
 ## Phased Tasks
