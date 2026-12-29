@@ -20,7 +20,7 @@ In the project you want to watch, ask Codex or Claude Code on your computer.
 
 The agent can read the PeekPal skill directly. It checks your computer, starts the viewer, then offers summaries, voice and remote viewing. If it can’t find the skill, paste `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` into the chat.
 
-Prefer the terminal? Run the latest release in the same folder on macOS or [Windows x64 (preview)](docs/guide.md#windows-x64).
+Prefer the terminal? Install Node.js 18 or later and Git, then run the latest release in the same folder on macOS or [Windows x64 (preview)](docs/guide.md#windows-x64).
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
@@ -28,7 +28,13 @@ npx "github:yysun/peekpal#semver:*"
 
 ## Follow multiple projects
 
-PeekPal switches projects automatically when you start a new task. Click the **padlock** at the bottom left to stay on one project. Chats in all Git worktrees of a project show together.
+PeekPal follows new tasks across projects. Click the **padlock** at the bottom left to stay on one project. **The lock includes all linked Git worktrees.** Messages from any of them can appear on screen, on a paired iPhone and in a connected browser.
+
+## Plane controls and wing trails
+
+In Plane, a solid trail in the plane’s color means work is underway. Dashes mean the agent is waiting for a helper. Yellow means it has a question for you. Red marks an error or usage limit for five seconds.
+
+Press **Q** for an airshow or **H** to fly home. Click the genre or track beside **LIVE** to skip to the next of seven shuffled music sets.
 
 ## Voice and summaries
 
@@ -48,7 +54,7 @@ Choose the model under **Settings → Headlines → Headline source**.
 
 ## Watch on iPhone
 
-Connect your iPhone to your Mac and ask Codex to install the app.
+The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex to build and install it.
 
 > Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 

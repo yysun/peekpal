@@ -7,7 +7,7 @@
 在同一个 Wi-Fi 网络下，iPhone 可以直连 Mac，无需设置中继。
 
 1. [用 Xcode 构建并安装 iPhone 应用](iphone.md#developer-setup)。让两台设备连上同一个可信的 Wi-Fi 网络。
-2. 在 Mac 上点击 **Pair iPhone**。横握 iPhone，打开 PeekPal，轻点 **Connect**。如果系统询问是否允许访问本地网络，请允许。
+2. 在 Mac 上点击 **Pair iPhone**。在 iPhone 上打开 PeekPal，轻点 **Connect**。竖屏和横屏都可以，旋转屏幕后请拿稳手机约半秒，重新校准倾斜操控。如果系统询问是否允许访问本地网络，请允许。
 3. 核对两台设备上的配对码。12 个字符完全一致才轻点 **Codes match**。只要有一个不同，就在 Mac 上点击 **Cancel**，检查设备和网络后[重新配对](iphone.md#first-flight)。
 4. 确认 Mac 显示 **Connected**，iPhone 显示 **LIVE**。新版应用还会显示 **Wi-Fi**。如果只有 Mac 显示已连接，请立即点击 **Forget iPhone**，可能有其他设备抢先配对。
 

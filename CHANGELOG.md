@@ -1,56 +1,51 @@
 # Changelog
 
-## Unreleased
+## 5.2.0 - 2026-12-28
+
+**Check what you share after upgrading.** A window now shows working chats from the main checkout and every linked Git worktree together. The padlock keeps other projects out, but messages from any linked worktree can still appear on your screen, paired iPhone or connected browser. Stop sharing before opening sensitive chats.
+
+Update your private relay and reload the browser viewer for the new status messages, flight effects and music. The iPhone app ships separately. Rebuild it in Xcode for the phone changes below.
 
 ### Added
 
-- On desktop and iPhone, tap the genre or track name beside **LIVE** to skip to the next shuffled genre. The music stays in Idle, Working or Airshow.
-- Impressionist and Lo-Fi Hip-Hop join the live soundtrack. Each has an Idle, Working and Airshow track. In the Impressionist set, Swifts turns the theme from Waterlines into a faster Airshow finale. The private web viewer needs an updated relay to play the new sets.
-- Bossa Nova joins the music rotation. Café Brasileiro plays at idle, Copacabana accompanies one active turn and Voo Livre plays for two or more turns or a manual airshow.
-- In Plane on desktop and iPhone, each aircraft can brush a cloud with one wing or fly through it. Look for curls of vapor, a brief wing rock and a gap that closes behind each plane. Only the plane you follow adds moving mist and muffles the propeller. Sunlight breaks through as you emerge from dense clouds. The iPhone also gives a firm bump.
-- The iPhone vibrates briefly for a new headline, a question, and a turn that finishes or stops on an error. In flight you feel when tilt is ready and when you reach the greatest height.
-- In Plane on desktop and iPhone, streaks sweep past the screen edges on selected stunt descents. On iPhone, a fast manual dive also brings them into view until you level out.
+- **Three new music sets.** Bossa Nova, Impressionist and Lo-Fi Hip-Hop bring the total to seven. Each has an Idle, Working and Airshow track. Click the genre or track beside **LIVE** on desktop, or tap it on iPhone, to skip to the next shuffled set without changing the activity.
+- **Clouds react to each plane** on desktop and iPhone. A wingtip leaves a curl of vapor. Flying through a cloud rocks the wings and opens a gap that closes behind the plane. Follow a plane through dense cloud to see mist and sunlight and hear the propeller soften.
+- **Portrait flight on iPhone.** Tilt steering follows the screen in portrait and either landscape orientation. Tokens and cost appear only in landscape. The phone vibrates for headlines, questions, turn endings, tilt calibration, cloud entry and reaching the flight ceiling.
 
 ### Changed
 
-- In Plane on desktop, iPhone and the web, working trails stay bright even in steady cruise. Stunts leave longer arcs that trace a full roll. Idle cruise clears both trails immediately. Short dashes mark a wait for a helper.
-- One window now shows the working chats of the whole repository. A chat in a linked worktree gets its own plane beside the others, and its messages join the headlines, topics, usage and replay, also on your phone and in the browser. Before, the window showed one folder and jumped to another worktree with each new turn there. It still follows turns into other projects unless locked. Two Codex accounts used within a day in any of the worktrees now pause Codex for the repository.
-- Headlines and speech start sooner after a pause. Ollama keeps its model loaded for 10 minutes after a headline instead of 1. With **Play on this Mac** on, Qwen loads when PeekPal opens and stays loaded when it follows a turn to another project.
-- With an Ollama model on, headlines now say what the agent did, such as “I ran the tests and they all pass”, instead of summarizing the result. They are full sentences that sound natural when read aloud, so they are a little longer.
-- A spoken headline now stays until it has been read, instead of being cut off by the next one. Every headline still shows. When several wait, only the newest is read aloud. Questions are always read and don’t wait for the line before them.
-- When PeekPal follows a turn to another project, headlines that are still waiting show first, for up to 30 seconds. Before, they were lost.
-- In Plane on desktop, iPhone and the web, wing trails now show how a turn stands instead of the last event. They have the plane’s own color while it works, dashes while it waits for a helper, yellow while a question is open and red for 5 seconds after an error or usage limit. An idle plane leaves none. Each plane uses all 12 bright stunt colors once per shuffle, with the same color on both wings. Helper dashes, questions and errors still take priority.
-- In Plane, every successful tool shows its name above the plane you follow, such as “read” or “command ×4”. The other planes name only commands and helpers. Before, only edits had a name. **Event messages** turns them off. A plane with an open question now stays in view when they are off.
-- In Plane, a loop now means a turn is done. It flies when a turn of a minute or more finishes, and a plane beside the main one stays until its loop is over. Before, the third successful command looped. Tapping a plane or pressing **Space** no longer picks the loop or the barrel roll. The airshow still flies all 32 stunts. The browser viewer needs an updated relay for it.
-- While Codex waits for a helper, the status says “working with a helper”. Each helper that completes counts as one finished tool.
-- Claude no longer shows as finished while a helper it started still works. The status says “working with a helper” until the last one has reported and Claude has answered.
-- The status says “waiting for you” while Claude waits for an answer to its question form, and after a turn that left a question open. A turn that ran into a usage limit says “hit its usage limit”. The browser viewer needs an updated relay for the new words. Until then it keeps the old ones.
-- Reverie’s low swells and Momentum’s high wind replies are softer. Night Express leaves more space after one keyboard chord, and Fly By shortens an early horn reply.
-- Retro Synth changes activity without the usual volume swell where shared parts overlap. On desktop and iPhone, the message sound stays clearer during spoken headlines.
-- Plane on desktop and iPhone has an atlas look. Country names are cream capitals, and large cities have bold names and ringed dots. Italy’s name sits on the sea beside it, away from the mountains.
-- In Plane on desktop and iPhone, only cities with a name on screen get a dot. Large cities are named first. City names fade in and out and stay clear of country names and planes.
-- Minimizing the desktop window now stops its drawing and frees the GPU for Ollama. Headlines, voice and sharing keep running.
-- Plane on desktop and the iPhone app open on a new picture. On iPhone it fits both portrait and landscape. The old one was cut off in portrait.
-- On iPhone, tokens and cost show only in landscape. In portrait they would take a second line.
-- On iPhone, Plane carries speed out of a dive. Pull up to trade that speed for a higher climb. Tilting back takes less effort than tilting into a dive. The nose rises more visibly in a climb. The nose stays up in a held climb, and turns widen at high speed. Tilt and drag use the same flight controls.
-- On iPhone, tilting no longer cancels **Fly home**. Before, a lean of a few degrees could end the trip as soon as you tapped the house. Turn it on and off with the button. Dragging left or right also ends it. Stunts and the airshow still play on the way.
-- In Plane on desktop and iPhone, 30 quiet seconds no longer pull the camera back to the whole Earth or move the planes to your home city. They stay in free flight. Zoom out to see the whole Earth, and press **H** or tap the house to fly home.
-- On iPhone, **Fly home** stays for 30 seconds instead of one lap.
-- On iPhone, the footer shows the flight home while the relay is unreachable. Offline without a home city, it says to pick one on the Mac.
-- On iPhone, set the phone down face up for two seconds to stop tilt steering. Pick it up and hold it steady for about half a second to recenter automatically. Tilt steering also starts sooner after launch and screen rotation. The small wings at the top are amber until the angle is set, then turn mint and fade. Tapping the sky still recenters immediately.
-- Plane on desktop, iPhone and the web cruises quietly at idle, shows brief wind streaks when work starts and on selected stunt descents and accelerates to 1.5 times working speed during airshows. The camera widens, wingtip trails widen and the engine and wind rise. Stunt timing and frame rate limits stay the same.
-- The Plane browser viewer and native iPhone app now target 60 FPS during activity and 30 FPS after 30 quiet seconds. The desktop viewer stays at 30 FPS.
-- The Plane browser viewer shows country names on the terrain and marks nearby cities. City labels stay upright as you turn the camera. It has the same atlas look and names large cities first.
-- In the Plane browser viewer, clouds and aircraft cast shadows across land and water. Sunlight glints on the sea, and the edges of the wings and fuselage catch the light as planes bank.
+#### Projects, headlines and voice
+
+- Each working chat gets its own plane, up to eight at once. Headlines, topics, usage and replay cover linked worktrees. An unlocked window still follows new turns into other projects. Activity from two Codex accounts within a day across the worktrees pauses Codex for the repository. Claude Code continues.
+- Both agents show “working with a helper” while waiting. Each finished Codex helper counts as a completed tool. Claude Code stays active until its last helper reports and Claude answers. The status distinguishes “waiting for you” and “hit its usage limit”.
+- Ollama headlines describe what the agent did in full sentences. Ollama keeps the model loaded for 10 minutes after a headline. With Qwen selected and **Play on this Mac** on, the voice model loads at launch and stays loaded across project switches.
+- On the Mac, a spoken headline stays until it finishes. Every queued headline appears, but only the newest is read aloud. Questions take priority and are always read. Before switching projects, PeekPal gives pending headlines up to 30 seconds to appear.
+- Minimizing the desktop window stops drawing to free GPU capacity. Headlines, voice and sharing continue.
+- Four tracks have a softer mix, Retro Synth changes activity without a volume swell, and message sounds stay clearer during speech on desktop and iPhone.
+
+#### Plane
+
+- **Wing trails show turn status** on desktop, iPhone and the web. A bright solid trail in the plane’s color means work, dashes mean a helper, yellow means an open question and red marks an error or usage limit for five seconds. Idle cruise clears the trails. Stunts trace longer arcs in 12 shuffled colors, with matching wings. Helper dashes, questions and errors take priority.
+- The plane you follow names every successful tool, such as “read” or “command ×4”. Other planes name only commands and helpers. Turning off **Event messages** hides the labels and keeps planes with open questions in view.
+- A loop marks the end of a turn lasting at least a minute, unless a question stays open. The plane stays in view through the loop. Taps and **Space** draw from 30 stunts, leaving the barrel roll and loop for events. Airshows still use all 32.
+- On desktop and iPhone, planes stay in free flight after 30 quiet seconds. Zoom out to see the whole Earth. Press **H** or tap the house to fly home. Both apps share a new launch picture that fits either phone orientation.
+- On all three viewers, idle cruise is quieter. Work and selected stunt descents bring brief wind streaks. Airshows reach 1.5 times working speed with a wider view, broader trails and louder engine and wind. Fast stunt descents also bring screen-edge streaks on desktop and iPhone.
+- The map uses cream country names and gives large cities priority. City labels fade in and out with their dots. The browser viewer adds terrain labels, cloud and aircraft shadows, reflections on the sea and highlights on banking planes.
+- The browser and iPhone target 60 FPS during activity and 30 FPS after 30 quiet seconds. Desktop stays at 30 FPS.
+
+#### iPhone controls
+
+- Carry dive speed into higher climbs. Fast dives bring screen-edge streaks, fast turns widen and climbs need less tilt. The nose stays up in a held climb. Tilt and drag use the same flight controls.
+- Set the phone face up for two seconds to pause tilt. Hold it steady for about half a second after pickup, launch or rotation to recenter. The small wings turn from amber to mint when ready. Tap the sky to recenter immediately.
+- **Fly home** ignores tilt and circles the city for 30 seconds. Use the button or drag sideways to cancel. Stunts and airshows still work en route. If the relay is unreachable, the footer shows the trip or tells you to pick a city on the Mac.
 
 ### Fixed
 
-- Qwen no longer goes on for many seconds, or minutes, when it misses the end of a headline. Each line now has a time limit that follows the length of its text.
-- Kokoro no longer leaves out numbers and words its dictionary lacks, such as “18”, “labels” or “GitHub”. It works out regular forms and compounds, and spells out words it can’t work out. In Chinese headlines it reads numbers in Chinese, and English words it lacks in their basic form or letter by letter.
-- A Codex chat with a very large log now shows up in seconds instead of minutes after PeekPal opens. Codex can write gigabytes for one chat, for example when it listens to recordings.
-- The iPhone reaches the relay sooner after it leaves Wi-Fi. Its search for the Mac could hold up the relay request until it timed out, several times in a row. Rebuild the iPhone app to get this.
-- The iPhone keeps its saved key for a private Site when the Mac viewer restarts. Leaving Wi-Fi in that moment could stop remote viewing until the next direct connection.
-- When the relay fails, the iPhone now says why: **No internet**, **Cannot reach relay**, **Relay timed out**, **Relay refused access**, **Relay sent a bad reply** or **Relay error** with its code. These replace **Relay unavailable**. Rebuild the iPhone app to see them.
+- Very large Codex logs load in seconds instead of minutes.
+- Old token and cost figures clear when a question outlasts its turn or the feed disconnects.
+- The browser viewer restores activity after missing events in the background and keeps a red plane visible when a new task starts and space allows.
+- Qwen limits each spoken line based on text length so a missed ending can’t keep it talking for minutes. Kokoro reads numbers and unfamiliar words instead of dropping them, including numbers in Chinese headlines.
+- The iPhone reaches the relay sooner after leaving Wi-Fi, keeps its private Site key through a Mac viewer restart and reports specific connection errors instead of “Relay unavailable”.
 
 ## 5.1.0 - 2026-12-27
 

@@ -20,7 +20,7 @@
 
 助手可以直接读取 PeekPal 技能，检查运行环境并启动窗口，再询问你是否需要摘要、语音或远程观看。如果助手找不到技能，把 `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` 发给它即可。
 
-也可以在 macOS 或 [Windows x64（预览版）](docs/guide.md#windows-x64) 上进入同一项目文件夹，在终端运行最新发布版。
+也可以在 macOS 或 [Windows x64（预览版）](docs/guide.md#windows-x64) 上安装 Node.js 18 或更高版本和 Git，进入同一项目文件夹，在终端运行最新发布版。
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
@@ -28,7 +28,13 @@ npx "github:yysun/peekpal#semver:*"
 
 ## 跟进多个项目
 
-开始新任务时，PeekPal 会自动切换到对应的项目。点击左下角的**锁形图标**，就能锁定当前项目。同一项目的所有 Git 工作树中的聊天会一起显示。
+开始新任务时，PeekPal 会自动切换到对应的项目。点击左下角的**锁形图标**，就能锁定当前项目。**锁定范围包括所有关联的 Git 工作树。** 其中任何一个工作树的聊天消息都可能出现在桌面、已配对的 iPhone 和已连接的浏览器上。
+
+## 飞行操作与翼尖尾迹
+
+在 Plane 视图中，与机身同色的实线表示正在工作，虚线表示正在等待其他助手。黄色表示有问题等你回答。出错或达到用量上限时，尾迹会变红五秒。
+
+按 **Q** 开始飞行表演，按 **H** 飞回家。七种音乐风格随机轮播，点击 **LIVE** 旁的风格或曲名就能切换到下一种。
 
 ## 语音和摘要
 
@@ -48,7 +54,7 @@ npx "github:yysun/peekpal#semver:*"
 
 ## 用 iPhone 观看
 
-将 iPhone 连接到 Mac，请 Codex 帮你安装应用。
+iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 帮你构建并安装应用。
 
 > 请用 Xcode 构建 PeekPal 并安装到我的 iPhone 上。按 GitHub 仓库 `yysun/peekpal` 中 `docs/iphone.md` 的 Developer setup 一节操作。
 
