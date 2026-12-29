@@ -2,6 +2,7 @@
 # Begin the next set during the outgoing track’s last bar. Only manual shows pause rotation.
 extends AudioStreamPlayer
 
+var idle_scale := 1.0 # The Mac host follows live work even when the track is chosen manually.
 const BAR := 4.0 * 60.0 / 128.0
 enum { IDLE, WORKING, AIRSHOW }
 const NAMES := [
@@ -152,4 +153,4 @@ func follow(mood: int, gain: float, delta: float, manual_show := false) -> void:
 			var recording: String = NAMES[i]
 			var trim_db: float = TARGET_LUFS - LOUDNESS[recording] + GAIN_DB.get(recording, 0.0)
 			tracks.set_sync_stream_volume(i, maxf(-80.0, linear_to_db(sqrt(weights[i] / power)) + trim_db))
-	volume_linear = gain
+	volume_linear = gain if manual_show else gain * idle_scale

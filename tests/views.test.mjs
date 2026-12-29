@@ -9,6 +9,8 @@ test('the views', { concurrency: 4, timeout: 120000 }, async t => {
   await Promise.all([
     ...['plane', 'voyage', 'kart', 'live-type'].map(view => t.test(view + ' opens', async t =>
       assert.match(await run(t, ['--quit-after', '5'], '--view=' + view), new RegExp(`^view ${view}$`, 'm')))),
+    t.test('Mac music follows idle work across all views', { skip: process.platform !== 'darwin' }, async t =>
+      assert.match(await run(t, ['--script', join(import.meta.dirname, 'idle_music_test.gd')], '--view=plane'), /Mac idle music passed/)),
     t.test('headlines keep their order', async t =>
       assert.match(await run(t, ['--script', join(import.meta.dirname, 'headline_test.gd')]), /ordered headlines passed/)),
   ])

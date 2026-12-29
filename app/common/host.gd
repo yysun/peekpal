@@ -10,6 +10,7 @@ var worked := "" # The agent that started a turn or spoke last.
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
 var music := preload("res://plane/music.gd").new()
+var music_fade := preload("res://plane/music_fade.gd").new() if OS.get_name() == "macOS" else null
 var speech := preload("res://common/speech.gd").new()
 var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
@@ -356,7 +357,10 @@ func receive(event: String, data: Dictionary) -> void:
 	view.act.receive(event,data)
 	if iphone != null: iphone.share.forward(event,data)
 	if sites != null: sites.receive(event,data)
-	if event == "turn.started": note_agent(data.app)
+	if event == "turn.started":
+		# A short task can finish in the same reader batch, before the next frame.
+		if music_fade: music_fade.work(Time.get_ticks_msec())
+		note_agent(data.app)
 	if event == "user.words": ask(data.text)
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
@@ -498,6 +502,18 @@ func rest_when_minimized() -> void:
 	window.set_meta("resting", rest) # On the window, as another host can take it over.
 	RenderingServer.viewport_set_active(window.get_viewport_rid(), not rest)
 
+func update_music(now: int, d: float) -> void:
+	if view == null: return
+	var count: int = view.act.live_turns().size()
+	if music_fade:
+		if client.up:
+			if count > 0: music_fade.work(now)
+			else: music_fade.rest(now)
+		music.idle_scale = music_fade.factor(now)
+	# Plane drives this same player after updating its formation and Airshow.
+	if selected != "plane":
+		music.follow(music.for_turns(count), 0.0 if view.past.visible else settings.gain("music"), d)
+
 func _process(d: float) -> void:
 	rest_when_minimized()
 	settings.step(d)
@@ -506,10 +522,7 @@ func _process(d: float) -> void:
 		check_site_setup()
 	if pending_project.is_empty(): switch_by = 0
 	else: follow_turn.call_deferred()
-	# Plane drives the same player after its formation and Airshow update.
-	if selected != "plane" and view != null:
-		var mood := music.for_turns(view.act.live_turns().size())
-		music.follow(mood, 0.0 if view.past.visible else settings.gain("music"), d)
+	update_music(Time.get_ticks_msec(), d)
 	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
 	interval -= d
 	if interval > 0 or request.is_empty(): return
