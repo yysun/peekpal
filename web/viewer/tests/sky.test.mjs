@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { solid, clear } from '../src/lettering.js'
-import { speaker } from '../src/sky.js'
+import { headlines, speaker } from '../src/sky.js'
 import { effects } from '../src/effects.js'
 import { maneuver } from '../src/motion.js'
 
-test('a closed letter has real front and side geometry and an open counter', (t) => {
+function mockLetters(t) {
   const ctx = {
     canvas: { width: 2048, height: 112 },
     clearRect() {},
@@ -23,8 +23,12 @@ test('a closed letter has real front and side geometry and an open counter', (t)
       return { data }
     },
   }
-  globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }), fonts: { load: async () => {} } }
   t.after(() => delete globalThis.document)
+}
+
+test('a closed letter has real front and side geometry and an open counter', (t) => {
+  mockLetters(t)
   const letter = solid('O')
   const group = new T.Group()
   group.add(letter)
@@ -37,6 +41,54 @@ test('a closed letter has real front and side geometry and an open counter', (t)
   letter.geometry.addEventListener('dispose', () => (freed = true))
   clear(group)
   assert.ok(freed)
+})
+
+test('cloud mask follows visible words, topics and departures through a resize', async (t) => {
+  mockLetters(t)
+  globalThis.innerWidth = 1280
+  globalThis.innerHeight = 720
+  t.after(() => {
+    delete globalThis.innerWidth
+    delete globalThis.innerHeight
+  })
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera()
+  camera.position.z = 10
+  const words = headlines(scene, camera, { classList: { add() {} } })
+  const home = layout(1280, 720, 64, 660)
+  await Promise.resolve()
+  let target, drawn
+  const renderer = {
+    domElement: { width: 1280, height: 720 },
+    setRenderTarget(value) { target = value },
+    render(group, eye) {
+      assert.equal(eye, camera)
+      assert.equal(target.texture, words.mask)
+      assert.ok(group.visible)
+      drawn = group
+    },
+  }
+  words.set('Ready to fly', ['Clouds'], true)
+  words.step(2, 0, false, home)
+  words.drawMask(renderer)
+  const first = drawn
+  assert.equal(first.children.length, 5) // Three words, one dot and one topic.
+  assert.equal(target, null)
+  assert.equal(words.mask.image.height, 192)
+  words.set('Done', [], true)
+  words.step(0.1, 0, false, home)
+  words.drawMask(renderer)
+  assert.equal(drawn, first)
+  renderer.domElement = { width: 720, height: 1280 }
+  words.step(1, 1, true, layout(720, 1280, 64, 1220))
+  words.drawMask(renderer)
+  assert.equal(words.mask.image.width, 192)
+  assert.equal(drawn.children.length, 1)
+  assert.equal(first.children.length, 0)
+  words.set('', [], false)
+  words.step(1, 2, false, home)
+  words.drawMask(renderer)
+  assert.equal(drawn.children.length, 0)
 })
 
 test('four cockpit dashes give way to a label and move to the next speaker', () => {

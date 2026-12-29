@@ -82,7 +82,7 @@ function start() {
   // still share a depth buffer, so a plane can cross in front of a word.
   const backdrop = new T.Group()
   scene.add(backdrop)
-  const travel = world(backdrop)
+  const travel = world(backdrop, words.mask)
   const wind = airflow(AIRFLOW_BURSTS)
   const profile = flightMode(FLIGHT_MODES)
   backdrop.traverse((part) => part.layers.set(groundLayer))
@@ -561,6 +561,7 @@ function start() {
     commit.group.scale.setScalar(1.43 * Math.max(0.53, width))
     commit.update(dt)
     words.step(delta, t, resized, framing)
+    words.drawMask(renderer)
     const speaking = HOSTED ? state.story?.turn : state.pilot
     const multiple = HOSTED ? state.crew?.length > 1 : state.slots.length > 1
     const show = multiple && words.age < 6 && range < 1.5 && speaking != null

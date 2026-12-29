@@ -4,6 +4,7 @@ import { mapLabels } from './map-labels.js'
 const { LAND, LAKES, PEAKS, GROUND, cities } = MAP_DATA
 const rad = Math.PI / 180
 const R = 154
+const cruise = 13
 const up = new T.Vector3(0, 1, 0)
 const random = () => T.MathUtils.seededRandom()
 const { sin, cos, abs, max } = Math
@@ -185,13 +186,19 @@ function terrain(root) {
   return { time, ground: globe, ocean, heights }
 }
 
-function clouds(root) {
+function clouds(root, headlineMask) {
   const banks = []
+  const profiles = []
   const puff = new T.Object3D()
+  let low = 0
   for (let i = 0; i < 86; i++) {
     const dir = spot(10 + random() * 61, -38 + random() * 94)
-    const height = i % 7 ? 4.6 + random() * 1.9 : 32 + random() * 9
-    const scale = (1.05 + random() * 1.25) * (height > 20 ? 1.45 : 1)
+    // Scale the desktop's 13–21 band to this globe's cruise height. Keep the seeded layout.
+    const high = i % 7 === 0
+    const level = random()
+    let height = high ? 32 + level * 9 : 4.6 + level * 1.9
+    if (!high && ++low % 4 === 0) height = cruise * (13 + level * 8) / 19
+    const scale = (1.05 + random() * 1.25) * (high ? 1.45 : 1)
     puff.quaternion.setFromUnitVectors(up, dir)
     for (const [x, y, r] of [
       [-1.6, 0, 0.54],
@@ -209,34 +216,54 @@ function clouds(root) {
       puff.scale.set(1, 0.71, 1).multiplyScalar(r * scale)
       puff.updateMatrix()
       banks.push(puff.matrix.clone())
+      profiles.push(y, 0.71 * r)
     }
   }
-  const material = new T.MeshLambertMaterial({ color: 0xf5faff, emissive: 0x586c94 })
-  // Keep the light faces of Plane's letters legible over high cloud banks.
+  const geometry = new T.SphereGeometry(1, 12, 8)
+  geometry.setAttribute('profile', new T.InstancedBufferAttribute(new Float32Array(profiles), 2))
+  const material = new T.MeshLambertMaterial({ color: 0xf5faff, emissive: 0x586c94, transparent: true })
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.headlineMask = { value: headlineMask }
+    const varyings = 'varying float bankHeight; varying vec4 cloudClip;\n'
     shader.vertexShader =
-      'varying float skyHeight;\n' +
+      varyings + 'attribute vec2 profile;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nskyHeight=gl_Position.y/max(0.01,gl_Position.w);',
+        `#include <project_vertex>
+        cloudClip = gl_Position;
+        bankHeight = profile.x + position.y * profile.y;`,
       )
     shader.fragmentShader =
-      'varying float skyHeight;\n' +
+      varyings + 'uniform sampler2D headlineMask;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
-        'outgoingLight=mix(outgoingLight,vec3(.046,.16,.46),.88*smoothstep(.16,.47,skyHeight));\n#include <opaque_fragment>',
+        `// Half direct light, half continuous shading across the bank, as in Plane.
+        #if NUM_DIR_LIGHTS > 0
+          float facing = dot(normal, directionalLights[0].direction);
+          float soft = .69 * mix(smoothstep(-.65, 1.23, bankHeight), smoothstep(-.55, 1., facing), .25);
+          outgoingLight += .5 * (soft - max(facing, 0.)) * directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb);
+        #endif
+        vec2 uv = .5 + .5 * cloudClip.xy / cloudClip.w;
+        vec2 pixel = 1. / vec2(textureSize(headlineMask, 0));
+        float ink = texture(headlineMask, uv).a;
+        ink += texture(headlineMask, uv + vec2(pixel.x, 0.)).a;
+        ink += texture(headlineMask, uv - vec2(pixel.x, 0.)).a;
+        ink += texture(headlineMask, uv + vec2(0., pixel.y)).a;
+        ink += texture(headlineMask, uv - vec2(0., pixel.y)).a;
+        diffuseColor.a *= 1. - smoothstep(0., .9, ink);
+        #include <opaque_fragment>`,
       )
   }
-  instance(root, new T.SphereGeometry(1, 12, 8), material, banks).castShadow = true
+  instance(root, geometry, material, banks).castShadow = true
 }
 
-export function world(scene) {
+export function world(scene, headlineMask) {
   T.MathUtils.seededRandom(113)
   const globe = new T.Group()
-  globe.position.y = -R - 13
+  globe.position.y = -R - cruise
   scene.add(globe)
   const surface = terrain(globe)
-  clouds(globe)
+  clouds(globe, headlineMask)
   // Orient a clockwise small circle around the Mediterranean under a fixed chase camera.
   const center = spot(39, 9),
     start = spot(40, -1.3)

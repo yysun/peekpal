@@ -69,6 +69,7 @@ export function composition(text, topics, width, height) {
 }
 
 export function headlines(scene, camera, button) {
+  const mask = new T.WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: false })
   let root = new T.Group(),
     departing,
     passed = 0
@@ -148,6 +149,16 @@ export function headlines(scene, camera, button) {
     departing = null
   }
   return {
+    mask: mask.texture,
+    drawMask(renderer) {
+      // Render just the current letters and topic dots, including the wall flying past.
+      const { width, height } = renderer.domElement
+      const scale = 192 / Math.min(width, height)
+      mask.setSize(Math.round(width * scale), Math.round(height * scale))
+      renderer.setRenderTarget(mask)
+      renderer.render(departing ?? root, camera)
+      renderer.setRenderTarget(null)
+    },
     set(text, names, isStory, turn) {
       const same = title === text && story === isStory
       if (same && JSON.stringify(names) === JSON.stringify(topics)) {
@@ -170,6 +181,7 @@ export function headlines(scene, camera, button) {
       speakerTurn = turn
       previous = topics
       title = text
+      if (!title) clear(root)
       topics = names
       story = isStory
       dirty = true

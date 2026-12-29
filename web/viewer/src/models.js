@@ -6,9 +6,22 @@ const cream = 0xfff1cc,
   gold = 0xffb428
 const paint = (color) => new T.MeshPhongMaterial({ color, shininess: 42, specular: 0x494459 })
 
+// Lower the light to 38° on the aircraft alone. The world sun still casts every shadow.
+function aircraftLight(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <lights_fragment_begin>',
+    T.ShaderChunk.lights_fragment_begin.replace(
+      'getDirectionalLightInfo( directionalLight, directLight );',
+      `getDirectionalLightInfo( directionalLight, directLight );
+      directLight.direction = mat3(viewMatrix) * normalize(vec3(-.74, .61, -.27));`,
+    ),
+  )
+}
+
 // Sky reflected at grazing angles gives the enamel a light edge even
 // when a roll turns the shaded side of a wing toward the camera.
 function enamelFinish(shader) {
+  aircraftLight(shader)
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <opaque_fragment>',
     `float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);
@@ -129,7 +142,9 @@ export function aircraft(scene, color, eye = new T.Vector3(0, 2.5, 9.8)) {
   const enamel = enamelPaint(color),
     ivory = enamelPaint(cream),
     black = paint(ink),
-    yellow = paint(gold)
+    yellow = paint(gold),
+    glass = new T.MeshPhongMaterial({ color: 0x19335c, specular: 0xdcf3ff, shininess: 100 })
+  black.onBeforeCompile = yellow.onBeforeCompile = glass.onBeforeCompile = aircraftLight
   // Wide elliptical wings, double bands and matching tailplanes.
   function wing(y, z, w, h, d) {
     const g = new T.SphereGeometry(1, 72, 32)
@@ -190,17 +205,7 @@ export function aircraft(scene, color, eye = new T.Vector3(0, 2.5, 9.8)) {
   fin.castShadow = true
   oval(plane, enamel, 0, 0.49, 1.51, 0.079, 0.43, 0.276).rotation.x = 0.39
   oval(plane, ivory, 0, 0.445, -0.29, 0.35, 0.19, 0.64)
-  oval(
-    plane,
-    new T.MeshPhongMaterial({ color: 0x123766, specular: 0xc5efff, shininess: 14 }),
-    0,
-    0.465,
-    -0.29,
-    0.315,
-    0.33,
-    0.565,
-  )
-  oval(plane, paint(0x8cdfff), -0.179, 0.692, -0.32, 0.039, 0.038, 0.245).rotation.z = 0.76
+  oval(plane, glass, 0, 0.465, -0.29, 0.315, 0.33, 0.565)
   const prop = new T.Group()
   plane.add(prop)
   prop.position.z = -1.64
