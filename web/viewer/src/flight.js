@@ -11,7 +11,7 @@ import { aircraft, balloon } from './models.js'
 import { maneuver, shuffle } from './motion.js'
 import { playback } from './playback.js'
 import { narration } from './voice.js'
-import { fetchTrack, soundtrack } from './music.js'
+import { fetchTrack, idleMusic, soundtrack } from './music.js'
 import { watch } from './live.js'
 import { activityStrip } from './status.js'
 import { agents, formation } from './demo.js'
@@ -60,6 +60,7 @@ function start() {
   const talking = speaker(sky, camera)
   const output = playback($('audioNote'), $('resumeAudio'), HOSTED ? 'live' : 'demo')
   const sound = effects($('sound'), STUNTS, output)
+  const idle = HOSTED ? idleMusic() : null
   const music = soundtrack(
     $('music'),
     SCORE,
@@ -220,6 +221,7 @@ function start() {
       badge.textContent = event.badge
       badge.dataset.live = event.badge === 'LIVE'
       busy = !!event.busy
+      idle.update(event, performance.now())
       if (event.badge !== 'LIVE') commit.group.visible = false
       const crew = event.crew ?? []
       const cues = event.cues ?? []
@@ -441,6 +443,8 @@ function start() {
     last = now
     const dt = paused || dialog.open ? 0 : delta
     strip.frame(HOSTED ? now : t * 1000, HOSTED ? delta : dt)
+    // Keep live sound following work while the help dialog holds the scene.
+    if (HOSTED) music.follow(busy ? (state.crew?.length ?? 0) : 0, showing, idle.factor(now))
     if (
       !dt &&
       !resized &&
@@ -471,8 +475,7 @@ function start() {
     }
     const inShow = HOSTED ? showing : airshow > 0
     const mode = profile(dt, busy, inShow)
-    if (HOSTED) music.follow(busy ? (state.crew?.length ?? 0) : 0, showing)
-    else {
+    if (!HOSTED) {
       music.follow(1, airshow > 0)
       sound.fly(mode, airshow > 0 ? 1 - airshow / 3.4 : 0)
     }

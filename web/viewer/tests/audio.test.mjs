@@ -1,9 +1,11 @@
+// Observe playback through the Web Audio nodes without speakers or network access.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { narration } from '../src/voice.js'
-import { fetchTrack, soundtrack } from '../src/music.js'
+import { update } from '../src/live.js'
+import { fetchTrack, idleMusic, soundtrack } from '../src/music.js'
 import { playback } from '../src/playback.js'
 
 function environment(t) {
@@ -27,7 +29,10 @@ function environment(t) {
       return { duration: size / rate, getChannelData: () => pcm }
     },
     createGain() {
-      return { gain: { value: 0, setTargetAtTime() {} }, connect() {} }
+      return {
+        gain: { value: 0, setTargetAtTime(value) { this.value = value } },
+        connect(output) { this.output = output },
+      }
     },
     createBufferSource() {
       return {
@@ -189,6 +194,78 @@ test('updating music preserves the live Voice choice and the current speech curs
   assert.equal(next.header(), '7.1')
   assert.equal(saved.get('peekpal.audio.live.voice'), '1')
   assert.equal(voice.header(), '0.0')
+})
+
+test('live music follows active turns independently of questions, speech, shows and tab visibility', async t => {
+  const { button, sources, ctx } = environment(t)
+  const score = ['Idle', 'Working', 'Airshow'].map(title => ({ title, gain: 1 }))
+  const music = soundtrack(button, score, async () => new ArrayBuffer(0))
+  const idle = idleMusic()
+  let count
+  function send(now, codex, claude, questions = 0, ready = true) {
+    const stats = (active, questions = 0) => ({ active, questions, tools: 0 })
+    const event = update(codex === null ? null : { run: 'a'.repeat(32), snapshot: {
+      ready, lead: 'codex', codex: stats(codex, questions), claude: stats(claude),
+    } })
+    idle.update(event, now)
+    count = event.busy ? event.crew.length : 0
+  }
+  async function check(now, expected, show = false, master = 0.64) {
+    const follow = () => music.follow(count, show, idle.factor(now))
+    follow()
+    await new Promise(resolve => setImmediate(resolve))
+    ctx.currentTime += 2 // Settle the track crossfade independently of idle time.
+    follow()
+    const live = sources.filter(source => !source.stopped)
+    assert.equal(live.length, 1)
+    assert.ok(Math.abs(live[0].node.gain.value - expected) < 1e-6, 'music at ' + now)
+    assert.equal(live[0].node.output.gain.value, master)
+  }
+
+  send(0, 1, 1)
+  await button.onclick()
+  await check(0, 1)
+  send(1000, 0, 1)
+  send(2000, 0, 0, 0, false) // A paused reader cannot finish a task.
+  await check(350000, 1)
+  send(400000, 0, 0)
+  send(500000, 0, 0, 1) // A question can keep a plane in the air.
+  await check(520000, 1)
+  await check(522500, 0.75)
+  await check(525000, 0.5)
+  send(540000, null)
+  send(600000, 0, 0)
+  await check(700000, 0.5)
+  await check(702500, 0.275)
+  await check(705000, 0.05)
+  music.duck(true)
+  await check(706000, 0.05, false, 0.16)
+  music.duck(false)
+  await check(707000, 1, true)
+  await check(708000, 0.05)
+  music.pause(true)
+  assert.ok(sources.every(source => source.stopped))
+  music.pause(false)
+  await check(709000, 0.05)
+  document.hidden = true
+  document.dispatchEvent(new Event('visibilitychange'))
+  assert.ok(sources.every(source => source.stopped))
+  document.hidden = false
+  document.dispatchEvent(new Event('visibilitychange'))
+  await check(710000, 0.05)
+  send(720000, 1, 0)
+  send(721000, null)
+  send(722000, 1, 0)
+  await check(722500, 0.525)
+  await check(725000, 1)
+  send(730000, 0, 0)
+  send(852500, 0, 1)
+  await check(852500, 0.75)
+  send(852501, 0, 0)
+  await check(855000, 0.875)
+  await check(857500, 1)
+  await button.onclick()
+  assert.ok(sources.every(source => source.stopped))
 })
 
 test('synth fades compensate for shared parts and stay continuous on interruption', async (t) => {

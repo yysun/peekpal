@@ -1,3 +1,4 @@
+// Keep live idle gain separate from narration ducking and the crossfade between recordings.
 import { playback } from './playback.js'
 
 async function fingerprint(bytes) {
@@ -30,6 +31,36 @@ export async function fetchTrack({ hash }, index) {
     } catch {} // Quota failures must not interrupt playback.
   }
   return bytes
+}
+
+// As in plane/music_fade.gd, use elapsed milliseconds even when the tab
+// draws fewer frames or the audio clock is suspended.
+export function idleMusic() {
+  let idleSince = null, risingSince = 0, risingFrom = 1
+  function ramp(from, to, ms) {
+    return from + (to - from) * Math.min(1, Math.max(0, ms / 5000))
+  }
+  function factor(now) {
+    if (idleSince !== null) {
+      const elapsed = now - idleSince
+      if (elapsed >= 300000) return ramp(0.5, 0.05, elapsed - 300000)
+      if (elapsed >= 120000) return ramp(1, 0.5, elapsed - 120000)
+    }
+    return ramp(risingFrom, 1, now - risingSince)
+  }
+  return {
+    factor,
+    update(event, now) {
+      // A question can keep a plane visible after its task has finished.
+      if (event.badge !== 'LIVE') return
+      if (!event.active) idleSince ??= now
+      else if (idleSince !== null) {
+        risingFrom = factor(now)
+        risingSince = now
+        idleSince = null
+      }
+    },
+  }
 }
 
 // Match Plane's rotating sets. Fetch recordings only on demand.
@@ -149,7 +180,7 @@ export function soundtrack(button, score, read, output = playback()) {
       ducked = on
       level()
     },
-    follow(count, show) {
+    follow(count, show, idleScale = 1) {
       mood = Math.min(count, 2)
       manual = show
       if (!active()) return
@@ -181,7 +212,8 @@ export function soundtrack(button, score, read, output = playback()) {
       const orbit = playing.get(7)?.power ?? 0
       const nova = playing.get(8)?.power ?? 0
       const power = 1 + 2 * (0.55 * Math.sqrt(moon * orbit) + 0.44 * Math.sqrt(moon * nova) + 0.84 * Math.sqrt(orbit * nova))
-      for (const [key, p] of playing) p.gain.gain.value = score[key].gain * Math.sqrt(p.power / power)
+      const scale = manual ? 1 : idleScale
+      for (const [key, p] of playing) p.gain.gain.value = scale * score[key].gain * Math.sqrt(p.power / power)
     },
   }
 }
