@@ -278,6 +278,9 @@ func run() -> void:
 class Sink extends RefCounted:
 	var pcm := PackedByteArray()
 	var stop := Semaphore.new()
+	var call_started := Semaphore.new()
+	var call_held := Semaphore.new()
+	var call_finished := Semaphore.new()
 	var received := Semaphore.new()
 	var changed := Semaphore.new()
 	var headlines := []
@@ -288,6 +291,10 @@ class Sink extends RefCounted:
 	var offline := false
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
 		if kind == "playing" and stop.try_wait(): return ""
+		if kind == "playing" and call_started.try_wait():
+			call_held.post()
+			return "paused"
+		if kind == "rejoin": return "ok" if call_finished.try_wait() else "paused"
 		if kind == "play": plays += 1
 		if kind == "headline":
 			if value == "Reconnecting…":
@@ -392,6 +399,16 @@ func relay_audio(phone, host, app: String) -> void:
 		await create_timer(1.5).timeout
 		host.sites.heartbeat = 0
 		await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
+	else:
+		out.call_started.post()
+		await wait_for(func(): return out.call_held.try_wait())
+		emit_line(host, app, "While talking", pcm)
+		await create_timer(0.6).timeout
+		out.call_finished.post()
+		await wait_for(func(): return out.gap.try_wait())
+		await create_timer(1.1).timeout
+		host.sites.heartbeat = 0
+		await wait_for(func(): return out.recovered.try_wait(), 12, "Post-call Relay reconnect")
 	pcm.fill(28)
 	emit_line(host, app, "Background " + app, pcm)
 	await wait_for(func(): return out.received.try_wait(), 8, "New voice after recovery")
@@ -407,7 +424,9 @@ func relay_audio(phone, host, app: String) -> void:
 	if app == "claude":
 		assert(out.headlines == ["Foreground claude", "Reconnecting…", "Missed", "Background claude"])
 		print("Temporary Relay outage recovered")
-	else: assert(out.headlines == ["Foreground codex", "Background codex"])
+	else:
+		assert(out.headlines == ["Foreground codex", "Reconnecting…", "While talking", "Background codex"])
+		print("Call resumed Relay speech without missed audio")
 	phone.audio_output = Callable()
 	if app == "claude":
 		var file := FileAccess.open(mode, FileAccess.WRITE)

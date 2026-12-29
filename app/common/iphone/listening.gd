@@ -1,4 +1,4 @@
-# Keep one local player through transient gaps. Only the foreground reads Nodes.
+# Keep one local player through calls and network gaps. Only the foreground reads Nodes.
 # The worker owns one transport at a time and can reuse only existing credentials.
 extends RefCounted
 const Link := preload("res://common/iphone/link.gd")
@@ -8,6 +8,7 @@ var audio: Callable
 var thread := Thread.new()
 var cancel := Semaphore.new()
 var stopped := false
+var interrupted := false
 var ack_failed := false
 var watching := false
 var effects := 0.0
@@ -94,9 +95,32 @@ func stop() -> void:
 	elif audio.is_valid(): audio.call("end")
 
 func running(now: int) -> bool:
-	if not stopped:
-		stopped = (expires != 0 and now >= expires) or cancel.try_wait() or audio.call("playing") != "ok"
-	return not stopped
+	if stopped or interrupted: return false
+	if cancel.try_wait():
+		stopped = true
+		return false
+	var state: String = audio.call("playing")
+	# A suspended phone can return long after the previous network deadline.
+	interrupted = state == "paused"
+	stopped = not interrupted and (state != "ok" or (expires != 0 and now >= expires))
+	return not stopped and not interrupted
+
+# Both transports have closed. Acknowledge only after dropping all partial speech.
+func resume_after_call() -> bool:
+	pending.clear()
+	rate = 0
+	received = 0
+	watching = false
+	subtitle = ""
+	while not cancel.try_wait():
+		match audio.call("rejoin"):
+			"paused": OS.delay_msec(100)
+			"ok":
+				interrupted = false
+				expires = 0
+				return true
+			_: return false
+	return false
 
 func gap(now: int) -> bool:
 	if expires == 0: expires = now + GAP_MS
@@ -112,22 +136,24 @@ func wait_before_retry(delay: int) -> bool:
 
 func run(peer: WebSocketPeer, read: Relay) -> void:
 	var delay := 500
-	while running(Time.get_ticks_msec()):
+	while not stopped:
+		var retry := true
 		if peer:
-			var retry := poll(peer)
+			retry = poll(peer)
 			peer.close()
 			peer = null
-			if not retry: break
 		elif read:
-			var retry := poll_relay(read)
+			retry = poll_relay(read)
 			read.client.close()
 			last_run = read.run
 			last_seq = read.seq
 			read = null
-			if not retry: break
+		if interrupted:
+			if not resume_after_call(): break
+		elif not retry or stopped: break
 		if expires == 0: delay = 500
 		if not gap(Time.get_ticks_msec()): break
-		if not wait_before_retry(delay): break
+		if not wait_before_retry(delay): continue # Call, expiry or cancellation.
 		delay = mini(10000, delay * 2)
 		if ip != "":
 			peer = reconnect()
@@ -176,6 +202,7 @@ func poll_relay(read: Relay) -> bool:
 	return false
 
 func poll(peer: WebSocketPeer) -> bool:
+	if not running(Time.get_ticks_msec()): return false
 	ack_failed = false
 	var ping := 0
 	var deadline := Time.get_ticks_msec() + 8000

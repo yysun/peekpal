@@ -809,11 +809,19 @@ class Output extends RefCounted:
 	var calls := []
 	var headlines := []
 	var interrupted := Semaphore.new()
+	var incoming := Semaphore.new()
+	var held := Semaphore.new()
+	var allowed := Semaphore.new()
 	var reconnecting := Semaphore.new()
 	var pcm := PackedByteArray()
 	var lines := 0
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
-		if kind == "playing": return "" if interrupted.try_wait() else "ok"
+		if kind == "playing":
+			if incoming.try_wait():
+				held.post()
+				return "paused"
+			return "" if interrupted.try_wait() else "ok"
+		if kind == "rejoin": return "ok" if allowed.try_wait() else "paused"
 		calls.append(kind)
 		if kind == "headline":
 			headlines.append(value)
@@ -926,6 +934,32 @@ func background() -> void:
 	assert(out.calls[-2] == "voice.stop" and not phone.voice.opened)
 	mac.status("watching", 1)
 	await until(func(): return mac.listening and phone.state == "watching")
+	# Silence partial audio, close the old TLS stream and reauthenticate after a call.
+	out.calls.clear()
+	out.headlines.clear()
+	out.pcm.clear()
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	await until(func(): return mac.listening)
+	mac.socket.send_text("voice.start 24000")
+	mac.socket.send(PackedByteArray([3,4]))
+	await create_timer(0.15).timeout
+	out.incoming.post()
+	await until(func(): return out.held.try_wait())
+	await until(func(): return not mac.paired)
+	mac.headline("During the call", [], "claude")
+	await create_timer(0.35).timeout
+	assert(not mac.paired and phone.listener.thread.is_alive())
+	out.allowed.post()
+	await until(func(): return out.reconnecting.try_wait())
+	await until(func(): return mac.mirror and mac.listening)
+	say("Only after hanging up.")
+	await until(func(): return speech.kokoro.complete and heard.size() == 96000)
+	await create_timer(0.8).timeout
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(out.pcm == heard and out.calls.count("play") == 1 and out.calls.count("end") == 1)
+	assert(out.headlines[-1] == "Only after hanging up.")
+	await until(func(): return mac.listening and phone.state == "watching")
+	print("Call resumed direct speech after discarding partial audio")
 	# A network break interrupts a partial line but not the music.
 	out.calls.clear()
 	out.headlines.clear()
@@ -965,6 +999,10 @@ func background() -> void:
 		if failure == "disconnect":
 			mac.drop()
 			await until(func(): return out.reconnecting.try_wait())
+			out.incoming.post()
+			await until(func(): return out.held.try_wait())
+			out.allowed.post()
+			await until(func(): return out.reconnecting.try_wait())
 			await until(func(): return mac.mirror and not mac.listening)
 			await create_timer(0.2).timeout
 			mac.drop()
@@ -973,7 +1011,7 @@ func background() -> void:
 		await until(func(): return not phone.listener.thread.is_alive())
 		phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 		var shown := ["界".repeat(255) + "…", ""]
-		if failure == "disconnect": shown.append_array(["Reconnecting…", "", "Reconnecting…"])
+		if failure == "disconnect": shown.append_array(["Reconnecting…", "Reconnecting…", "", "Reconnecting…"])
 		assert(out.headlines == shown and out.calls.count("play") == 1)
 		assert(out.calls[-1] == "end" and not out.calls.has("pcm") and not out.calls.has("commit"))
 		assert(not phone.listener and button.button_pressed)
@@ -986,6 +1024,20 @@ func background() -> void:
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(not active.thread.is_started() and out.calls[-1] == "end")
 	await until(func(): return phone.state == "watching")
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	out.incoming.post()
+	await until(func(): return out.held.try_wait())
+	var held = phone.listener
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(not held.thread.is_started() and out.calls[-1] == "end")
+	var long_call := preload("res://common/iphone/listening.gd").new()
+	long_call.audio = out.play
+	assert(long_call.gap(1000))
+	out.incoming.post()
+	assert(not long_call.running(601000) and long_call.interrupted and not long_call.stopped)
+	out.allowed.post()
+	assert(long_call.resume_after_call() and long_call.running(601000))
+	assert(long_call.gap(601000) and long_call.expires == 901000)
 	var timed := preload("res://common/iphone/listening.gd").new()
 	timed.audio = out.play
 	timed.origin = "https://relay.example.org"

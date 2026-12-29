@@ -1,6 +1,7 @@
 // Native playback while Godot's rendering and Core Audio driver are stopped.
 // The foreground prepares one session. Its worker sends live PCM and headline changes.
-// Notifications may arrive on other threads, so invalidate the whole mix together.
+// A system interruption holds the player, but old voice must stay blocked until
+// the worker discards its transport. Stop and route loss always win over resume.
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 
@@ -12,7 +13,8 @@
     AVAudioEngine *_engine;
     AVAudioPlayerNode *_voice;
     AVAudioFormat *_format;
-    BOOL _ended, _exclusive, _published;
+    BOOL _ended, _exclusive, _published, _interrupted, _rejoin;
+    NSTimeInterval _silentSince;
     MPMediaItemArtwork *_artwork;
     NSString *_headline;
 }
@@ -20,7 +22,15 @@
 - (instancetype)init {
     if ((self = [super init])) {
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-        [center addObserver:self selector:@selector(interrupted:) name:AVAudioSessionInterruptionNotification object:nil];
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+        if (@available(iOS 27.0, *)) {
+            [center addObserver:self selector:@selector(inactive:) name:AVAudioSessionDidBecomeInactiveNotification object:nil];
+            [center addObserver:self selector:@selector(recommendation:) name:AVAudioSessionResumptionRecommendationNotification object:nil];
+        } else
+#endif
+        {
+            [center addObserver:self selector:@selector(interrupted:) name:AVAudioSessionInterruptionNotification object:nil];
+        }
         [center addObserver:self selector:@selector(route:) name:AVAudioSessionRouteChangeNotification object:nil];
         [center addObserver:self selector:@selector(interrupted:) name:AVAudioSessionMediaServicesWereLostNotification object:nil];
     }
@@ -54,6 +64,7 @@
 - (BOOL)updateHeadline:(NSString *)line {
     @synchronized(self) {
         if (_ended) return NO;
+        if (_interrupted || _rejoin) return YES;
         _headline = line.length ? [line copy] : nil;
         if (_published) [self updateCard];
         return YES;
@@ -66,7 +77,7 @@
         MPMediaItemPropertyArtist: _headline ?: @"Live agent updates",
         MPMediaItemPropertyArtwork: _artwork,
         MPNowPlayingInfoPropertyIsLiveStream: @YES,
-        MPNowPlayingInfoPropertyPlaybackRate: @1.0
+        MPNowPlayingInfoPropertyPlaybackRate: _interrupted ? @0.0 : @1.0
     };
 }
 
@@ -94,9 +105,86 @@
     }
 }
 
+- (void)pauseForSystem {
+    @synchronized(self) {
+        if (_ended || !_published || _interrupted) return;
+        _interrupted = YES;
+        _rejoin = YES;
+        [_music pause];
+        [self stopVoice];
+        [_message stop];
+        [_commit stop];
+        _headline = @"Paused";
+        [self updateCard];
+    }
+}
+
+- (void)resumeIfAllowed:(BOOL)allowed {
+    @synchronized(self) {
+        if (_ended || !_interrupted) return;
+        if (!allowed || ![AVAudioSession.sharedInstance setActive:YES error:nil] || ![_music play]) {
+            [self end];
+            return;
+        }
+        _silentSince = 0;
+        _interrupted = NO;
+        _headline = @"Reconnecting…";
+        [self updateCard];
+    }
+}
+
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+- (void)inactive:(NSNotification *)note API_AVAILABLE(ios(27.0)) {
+    AVAudioSessionDeactivationContext *context = note.userInfo[AVAudioSessionDeactivationContextKey];
+    if (context.source != AVAudioSessionDeactivationSourceSystem) return;
+    if (context.interruptionContext.reason == AVAudioSessionInterruptionReasonRouteDisconnected) [self end];
+    else [self pauseForSystem];
+}
+
+- (void)recommendation:(NSNotification *)note API_AVAILABLE(ios(27.0)) {
+    AVAudioSessionResumptionContext *context = note.userInfo[AVAudioSessionResumptionContextKey];
+    [self resumeIfAllowed:context.recommendation == AVAudioSessionResumptionRecommendationShouldResume];
+}
+#endif
+
 - (void)interrupted:(NSNotification *)note {
-    if (![note.name isEqual:AVAudioSessionInterruptionNotification] ||
-        [note.userInfo[AVAudioSessionInterruptionTypeKey] integerValue] == AVAudioSessionInterruptionTypeBegan) [self end];
+    if (![note.name isEqual:AVAudioSessionInterruptionNotification]) {
+        [self end]; // Media services lost.
+        return;
+    }
+    NSNumber *type = note.userInfo[AVAudioSessionInterruptionTypeKey];
+    if (!type) return;
+    if (type.integerValue == AVAudioSessionInterruptionTypeBegan) {
+        if (@available(iOS 17.0, *)) {
+            if ([note.userInfo[AVAudioSessionInterruptionReasonKey] integerValue] == AVAudioSessionInterruptionReasonRouteDisconnected) {
+                [self end];
+                return;
+            }
+        }
+        [self pauseForSystem];
+    } else if (type.integerValue == AVAudioSessionInterruptionTypeEnded) {
+        NSUInteger options = [note.userInfo[AVAudioSessionInterruptionOptionKey] unsignedIntegerValue];
+        [self resumeIfAllowed:(options & AVAudioSessionInterruptionOptionShouldResume) != 0];
+    }
+}
+
+// Only a worker that has closed the old connection can acknowledge the handoff.
+// Even a whole call between two polls therefore forces a fresh subscription.
+- (NSString *)workerState:(BOOL)acknowledge {
+    @synchronized(self) {
+        if (_ended || !_published) return @"";
+        if (_interrupted) return @"paused";
+        if (!_music.playing) {
+            // AVAudioPlayer can go quiet just before the main queue delivers the notification.
+            NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+            if (!_silentSince) _silentSince = now;
+            return now - _silentSince < 2 ? @"paused" : @"";
+        }
+        _silentSince = 0;
+        if (_rejoin && !acknowledge) return @"paused";
+        _rejoin = NO;
+        return @"ok";
+    }
 }
 
 - (void)route:(NSNotification *)note {
@@ -148,8 +236,10 @@
             [self publish];
             return YES;
         }
+        if ([key isEqual:@"playing"]) return !_interrupted && _music.playing;
+        // Commands racing deactivation belong to the abandoned feed.
+        if (_interrupted || _rejoin || (_published && !_music.playing)) return YES;
         if (!_music.playing) return NO;
-        if ([key isEqual:@"playing"]) return YES;
         if ([key isEqual:@"voice.stop"]) {
             [self stopVoice];
             return YES;
@@ -202,7 +292,10 @@ static void listenAudio(void *unused, const void *const *args, GDExtensionInt co
     @autoreleasepool {
         NSString *key = count > 0 ? argument(args[0]) : @"";
         BOOL ok = YES;
-        if ([key isEqual:@"arm"] || [key isEqual:@"end"]) {
+        NSString *state = nil;
+        if ([key isEqual:@"playing"] || [key isEqual:@"rejoin"]) {
+            state = [session workerState:[key isEqual:@"rejoin"]] ?: @"";
+        } else if ([key isEqual:@"arm"] || [key isEqual:@"end"]) {
             [session end];
             session = [key isEqual:@"arm"] ? [PPListening new] : nil;
         } else if ([key isEqual:@"headline"]) {
@@ -212,7 +305,7 @@ static void listenAudio(void *unused, const void *const *args, GDExtensionInt co
                              data:count > 2 ? audioBytes(args[2]) : nil];
         }
         FN(VariantDestroy, variant_destroy)(out);
-        string_variant(out, ok ? "ok" : "");
+        string_variant(out, state ? state.UTF8String : (ok ? "ok" : ""));
         error->error = GDEXTENSION_CALL_OK;
     }
 }
