@@ -15,6 +15,9 @@ var pem := ""
 var socket: WebSocketPeer
 var retry := 0
 var suspended := false
+const Listening := preload("res://common/iphone/listening.gd")
+var listener: Listening
+var audio_output: Callable
 var offline := false # The user disconnected. Until Reconnect or the next launch.
 var sent := false
 var pairing := Label.new()
@@ -175,6 +178,8 @@ func _ready() -> void:
 		show_buttons())
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
+	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
+	panel.listen.toggled.connect(choose_listening)
 	panel.settings = settings
 	set_voice_level()
 	panel.changed.connect(set_voice_level)
@@ -298,7 +303,23 @@ func save_sound() -> void:
 	var file := FileAccess.open(cache + ".sound", FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(settings.own))
 
+func eligible() -> bool:
+	return audio_output.is_valid() and can_request_voice and socket != null and state != "" and settings.gain("music") > 0
+
+func end_listening() -> void:
+	if listener: listener.stop()
+	listener = null
+	panel.listen.set_pressed_no_signal(false)
+
+func choose_listening(on: bool) -> void:
+	if on and eligible():
+		listener = Listening.new()
+		if listener.arm(audio_output): return
+		panel.note = "Could not prepare background audio."
+	end_listening()
+
 func set_voice_level() -> void:
+	if settings.gain("music") == 0: end_listening()
 	voice.set_level(settings.gain("voice"))
 	if voice.level == 0.0 and voice.opened: voice.silence()
 	check_mix_at = Time.get_ticks_msec() + 2200
@@ -485,25 +506,34 @@ func forget_mac() -> void:
 	lost()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_APPLICATION_PAUSED and not suspended:
 		suspended = true
 		alert = ""
 		flight_controls.cancel()
 		if is_node_ready():
 			save_sound()
 			remote.stop()
+			if listener and eligible():
+				voice.finish()
+				listener.start(socket, state, settings, acks)
+				socket = null
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		end_listening()
 		suspended = false
 		quiet_time = 0.0
 		if is_node_ready(): arrange()
 		retry = 0
+
+func _exit_tree() -> void:
+	end_listening()
 
 func cancel_lookup() -> void:
 	if query >= 0: IP.erase_resolve_item(query)
 	query = -1
 
 func lost() -> void:
+	if not suspended: end_listening()
 	can_count = false
 	can_request_voice = false
 	requested_voice = false
@@ -611,6 +641,12 @@ func show_status(live: bool) -> void:
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
 func _process(dt: float) -> void:
+	if suspended: return
+	if listener and audio_output.call("armed") != "ok": end_listening()
+	if panel.visible:
+		panel.listen.visible = audio_output.is_valid()
+		panel.listen.disabled = not eligible()
+		panel.listen.text = "Cancel background listening" if listener else ("Listen in background once" if eligible() else "Listening needs Wi-Fi and Music")
 	flight_controls.step(self, dt)
 	if flight_controls.felt: vibrate("flight")
 	view.clouds.enabled = not suspended and not panel.visible and candidate == ""

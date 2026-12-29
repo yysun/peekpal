@@ -154,7 +154,14 @@ static void vibrate(void *unused, const void *const *args, GDExtensionInt count,
     error->error = GDEXTENSION_CALL_OK;
 }
 
+#if TARGET_OS_IOS
+#include "listening.h"
+#endif
+
 static void register_callbacks(bool add) {
+#if TARGET_OS_IOS
+    metadata(add, "peekpal_listen", listenAudio);
+#endif
     metadata(add, "peekpal_sites_keychain", call);
     metadata(add, "peekpal_gravity_frame", gravity_frame);
     metadata(add, "peekpal_vibrate", vibrate);

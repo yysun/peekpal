@@ -14,6 +14,11 @@ for role in mac phone; do
     cp -R ../../app/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
     cp -R fonts "$dir/"
     cp phone.gd "$dir/"
+    # AVAudioPlayer cannot read the Ogg assets used by Godot.
+    mkdir "$dir/listening"
+    for pair in OpenSky:music Message:message Commit:commit; do
+      ffmpeg -nostdin -loglevel error -i "$dir/plane/${pair%:*}.ogg" -c:a aac -b:a 160k "$dir/listening/${pair#*:}.m4a"
+    done
     sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
     # Expand from the short edge in either grip. SCREEN_SENSOR allows iOS rotation.
     sed -i '' 's|viewport_width=1920|viewport_width=1200|

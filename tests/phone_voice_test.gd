@@ -216,7 +216,10 @@ func run() -> void:
 	var marks = phone.view.cities
 	assert(marks.SIZE * marks.scale.y >= phone.view.foot.get_theme_font_size("font_size"))
 	await until(func(): return phone.is_processing() and mac.address != "")
-	if OS.get_environment("OLD_PHONE") == "":
+	if OS.get_environment("PHONE_MODE") == "background":
+		await background()
+		return
+	if OS.get_environment("PHONE_MODE") == "current":
 		click(Vector2(400, 350))
 		await until(func(): return phone.go_home.visible and phone.view.music.volume_linear > 0 and phone.view.music.playing)
 		assert(phone.go_home.disabled and phone.gauges.visible and not bar.live.visible)
@@ -241,7 +244,7 @@ func run() -> void:
 		await gestures()
 		phone.peek = 0
 	await connect_phone()
-	if OS.get_environment("OLD_PHONE") != "":
+	if OS.get_environment("PHONE_MODE") == "legacy":
 		say("Nothing for an old phone.")
 		await until(func(): return speech.kokoro.complete)
 		assert(not mac.local_controls and mac.waiting.is_empty() and not mac.line_sent)
@@ -794,3 +797,113 @@ func offline_flight() -> void:
 	assert(phone.token == "" and phone.view.city.given.is_empty() and not FileAccess.file_exists(path + ".flight"))
 	assert(phone.settings.gain("music") > 0)
 	print("Offline flight passed")
+
+# The device replaces this sink with the native extension. Read its log only after joining.
+class Output extends RefCounted:
+	var calls := []
+	var interrupted := Semaphore.new()
+	var pcm := PackedByteArray()
+	var lines := 0
+	func play(kind, value := "", bytes := PackedByteArray()) -> String:
+		if kind == "playing": return "" if interrupted.try_wait() else "ok"
+		calls.append(kind)
+		if kind == "pcm":
+			assert(is_equal_approx(float(value), 0.4))
+			pcm.append_array(bytes)
+		if kind == "voice.start":
+			assert(value == "24000")
+			lines += 1
+		if kind == "play": assert(is_equal_approx(float(value), 0.4))
+		return "ok"
+
+func tap_listen(at: Vector2) -> void:
+	for down in [true, false]:
+		finger(0, at, down)
+		var e := InputEventMouseButton.new()
+		e.device = InputEvent.DEVICE_ID_EMULATION
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		root.push_input(e, true)
+		await process_frame
+
+func background() -> void:
+	var out := Output.new()
+	phone.audio_output = out.play
+	var button: Button = phone.panel.listen
+	phone.open_settings()
+	await process_frame
+	assert(not phone.eligible() and not button.button_pressed)
+	await connect_phone()
+	await until(func(): return mac.listening and not button.disabled)
+	assert(button.visible and button.is_visible_in_tree())
+	await process_frame
+	await process_frame
+	await tap_listen(button.get_global_rect().get_center())
+	await process_frame
+	assert(phone.listener and button.button_pressed)
+	await tap_listen(button.get_global_rect().get_center())
+	await process_frame
+	assert(not phone.listener and not button.button_pressed)
+	button.button_pressed = true
+	phone.panel.sliders.music.value = 0
+	assert(not phone.listener and not phone.eligible())
+	phone.panel.sliders.music.value = 40
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	await until(func(): return not mac.paired)
+	assert(out.calls.count("play") == 0)
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	await until(func(): return mac.listening)
+	await process_frame
+	button.button_pressed = true
+	phone.panel.close()
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(phone.socket == null and phone.listener.thread.is_started() and not phone.voice.opened)
+	await create_timer(9.0).timeout
+	assert(mac.paired and mac.listening)
+	var expected := PackedByteArray()
+	for app in ["codex", "claude"]:
+		mac.forward("turn.started", {"turn":app, "app":app})
+		say("News from " + app + ".")
+		await until(func(): return speech.kokoro.complete and heard.size() == 96000)
+		expected.append_array(heard)
+		await create_timer(0.8).timeout
+		mac.forward("turn.finished", {"turn":app, "app":app, "outcome":"completed"})
+	mac.forward("git.changed", {"commits":1})
+	for batch in 3:
+		for i in 50: mac.send_event("progress", {"text":"test", "points":[]})
+		await until(func(): return mac.pending.is_empty())
+	mac.reset()
+	mac.status("waiting", 0)
+	await create_timer(0.2).timeout
+	assert(mac.paired)
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(not phone.listener and not button.button_pressed)
+	assert(out.calls.count("play") == 1 and out.calls.count("message") == 2 and out.calls.count("commit") == 1)
+	assert(out.lines == 2 and out.pcm == expected and out.calls[-1] == "end")
+	assert(out.calls[-2] == "voice.stop" and not phone.voice.opened)
+	mac.status("watching", 1)
+	await until(func(): return mac.listening and phone.state == "watching")
+	for failure in ["disconnect", "interruption"]:
+		out.calls.clear()
+		phone.panel.sliders.voice.value = 0
+		phone.panel.sliders.effects.value = 0
+		button.button_pressed = true
+		phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+		await until(func(): return not mac.listening)
+		mac.forward("git.changed", {"commits":1})
+		mac.socket.send_text("voice.start 24000")
+		mac.socket.send(PackedByteArray([1, 2]))
+		mac.socket.send_text("voice.end")
+		await until(func(): return mac.pending.is_empty())
+		if failure == "disconnect": mac.drop()
+		else: out.interrupted.post()
+		await until(func(): return not phone.listener.thread.is_alive())
+		phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+		assert(out.calls[-1] == "end" and not out.calls.has("pcm") and not out.calls.has("commit"))
+		assert(not phone.listener and not button.button_pressed)
+		await until(func(): return phone.state == "watching")
+		assert(not phone.voice.opened)
+	print("Background handoff passed after 9s, two agents and 150 receipts")
+	quit()

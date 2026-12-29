@@ -226,6 +226,17 @@ sequenceDiagram
     P->>P: Apply local voice, music and effects levels
 ```
 
+### Listen with the screen locked (device trial)
+
+This branch has a separate iPhone build for testing. Locked-screen playback still needs verification on a physical phone.
+
+1. Connect directly to the Mac. Check for **LIVE · Wi-Fi**. Set **Music** above zero and choose the **Voice** and **Sound effects** levels you want. Anyone within earshot may hear private headlines even in Silent Mode.
+2. Tap **Listen in background once** under **Sound on this iPhone**, then switch apps or lock. To change your mind before leaving, tap **Cancel background listening**.
+3. The trial loops *Open Sky* and plays new message and commit cues and new spoken headlines. Flight and haptics pause. A sentence in progress can be cut off. There is no voice-only mode.
+4. Reopen PeekPal to end listening and reconnect to the latest view. Each new session needs another tap. Losing the connection, an audio interruption or removing headphones ends the background session. Open PeekPal again to reconnect.
+
+The usual foreground-only behavior applies by default. Background listening needs a current Mac viewer with phone voice support. It cannot use the relay.
+
 ## What the code protects
 
 ```mermaid
@@ -258,7 +269,7 @@ sequenceDiagram
   participant M as Mac
   participant P as iPhone
   M->>P: New events
-  Note over P: Lock or leave the app
+  Note over P: Lock or leave with listening off
   P--xM: Connection closes or times out
   Note over M: Quit or restart the Mac
   Note over M: Reopen PeekPal in any project
@@ -271,7 +282,7 @@ sequenceDiagram
 
 - **After a Mac restart**, run the same command in any project. No login item runs. Either device can open first. There is no 30-minute session limit.
 - **When the viewer restarts or moves to another project**, the Mac accepts the phone while it reads session history. You may see **Connected · Waiting for activity** first. The open phone app retries the last connected address while Bonjour looks for changes. It checks the saved certificate every time and never saves the address to disk.
-- **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
+- **After locking**, return to the foreground to view updates. [Listening once](#listen-with-the-screen-locked-device-trial) keeps the direct connection for audio until you return or the session ends. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
 
 ### Force a fresh connection
 
@@ -320,7 +331,7 @@ The trial uses private IPv4 on Mac interface `en0`. macOS `dns-sd` advertises `p
 
 ## Developer setup
 
-Use a Mac with Godot 4.8 and its iOS export templates, Godot installed in Applications, and Xcode with a personal development team provisioned for the demo. Pair the phone with Xcode, enable Developer Mode and unlock it. The build installs over the same demo bundle ID. Keep matching builds for rollback. Phase 2 temporary tickets are ignored.
+Use a Mac with FFmpeg on the PATH, Godot 4.8 and its iOS export templates, Godot installed in Applications, and Xcode with a personal development team provisioned for the demo. Pair the phone with Xcode, enable Developer Mode and unlock it. This trial installs separately as `com.yysun.peekpal.listening`. Use a disposable Mac profile and pair it separately so the existing pairing stays intact. Keep matching builds for rollback. Phase 2 temporary tickets are ignored.
 
 From the repository root, with the trial viewer closed, substitute your own values.
 
@@ -340,7 +351,7 @@ godot --headless --path .run/mac --script "$PWD/test_projection.gd"
 python3 trial.py
 ```
 
-A Mac **Drawn** line measures from accepting an event at the sharing code through the phone's post-draw acknowledgement and back. It excludes the delay before the session reader sees an event. The Mac controls headline timing. The phone draws each headline when the Mac presents it, with no second queue. The phone's Documents/live-fps.json records frame count and elapsed milliseconds for the first complete connected minute. Check the timestamp to avoid reading a prior run.
+While listening in the background, **Drawn** acknowledges receipt of an event without rendering it. In the foreground, a Mac **Drawn** line measures from accepting an event at the sharing code through the phone's post-draw acknowledgement and back. It excludes the delay before the session reader sees an event. The Mac controls headline timing. The phone draws each headline when the Mac presents it, with no second queue. The phone's Documents/live-fps.json records frame count and elapsed milliseconds for the first complete connected minute. Check the timestamp to avoid reading a prior run.
 
 
 ### Check audio in a signed build
