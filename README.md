@@ -92,7 +92,7 @@ Use ChatGPT Sites as a relay server so you can watch your agents work over the i
 
    Check that **Settings → Relay** shows **Sites live**. Keep your Mac awake and PeekPal running. To save GPU, minimize the window.
 
-2. **Watch in a browser.** Open the Site link from Codex and sign in with your ChatGPT account. You’ll see live updates from the desktop app. You can also [install Plane from your browser](web/README.md#install-plane).
+2. **Watch in a browser.** Open the Site link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust [Music, Voice and Effects](web/README.md#audio) independently. This browser remembers each switch and volume for the site. You can also [install Plane from your browser](web/README.md#install-plane).
 
 3. **Watch on iPhone away from Wi-Fi.** After setup, connect your paired iPhone to your Mac once over Wi-Fi. When you leave that network, the app automatically switches to the relay.
 

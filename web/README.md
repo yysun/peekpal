@@ -93,9 +93,11 @@ Tap the speaker in the bottom bar to open the audio controls. Tap it again, tap 
 
 - **Propeller** plays Godot’s engine, wind and event sounds.
 - **Music note** plays Plane’s soundtrack. The private viewer loads tracks on demand and rotates through seven sets. One active task selects Working, two or more select Airshow. The Pages demo includes a Working track and an Airshow track for formation rolls.
-- **Waveform** plays new spoken headlines in the private viewer. On the Mac, choose Kokoro or Qwen in **Settings → Voice**. Tap the waveform and wait for the next headline. Use your device’s media volume to adjust playback. The relay sends no volume setting. The browser lowers music and effects while a line plays.
+- **Waveform** plays new spoken headlines in the private viewer. On the Mac, choose Kokoro or Qwen in **Settings → Voice**. Tap the waveform and wait for the next headline. The browser lowers music and effects while a line plays.
 
-In the private live viewer, music fades to 50% of normal after two minutes with no active tasks and to 5% after five minutes. When a task starts, music returns to normal. Each fade takes five seconds. An unanswered question alone leaves the music quiet. Speech still lowers it further. A manual airshow uses normal music volume until the show ends. The public demo always uses its usual volume.
+In the private live viewer, drag **Music**, **Voice** or **Effects** from 0% to 100%. Each starts at its previous loudness (100%). You can set a level while the channel is off. Turning it back on restores that level. The browser saves these levels locally for this site. At 0%, the switch keeps its setting and the channel is silent. Voice also stops requesting speech. Raise it with the switch on to hear the next new headline.
+
+Live music fades to 50% of your Music setting after two minutes with no active tasks and to 5% after five minutes. When a task starts, music returns to normal. Each fade takes five seconds. An unanswered question alone leaves the music quiet. Speech still lowers it further. A manual airshow uses your chosen music volume until the show ends. The public demo always uses its usual volume.
 
 The live viewer keeps MP3s in the browser’s Cache Storage as it needs them, up to about 16 MB for all 21. Each new build includes a hash of each recording. Unchanged tracks play from storage without a relay request. If the browser clears a file or the recording changes, the viewer downloads it when needed. Playback still works when storage is blocked. Music updates preserve your saved Voice choice.
 

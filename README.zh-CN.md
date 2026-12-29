@@ -92,7 +92,7 @@ iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 帮你构
 
    确认 **Settings → Relay** 显示 **Sites live**。观看期间，让 Mac 保持唤醒，别关闭 PeekPal。想节省 GPU，可以将窗口最小化。
 
-2. **用浏览器观看。** 打开 Codex 提供的站点链接，用你的 ChatGPT 账号登录，即可实时查看桌面应用发来的动态。你也可以[从浏览器安装 Plane](docs/remote.zh-CN.md#从浏览器安装-plane)。
+2. **用浏览器观看。** 打开 Codex 提供的站点链接，用你的 ChatGPT 账号登录，即可实时查看桌面应用发来的动态。轻点扬声器，分别调节音乐、语音和音效。浏览器会为这个站点记住每项开关和音量。你也可以[从浏览器安装 Plane](docs/remote.zh-CN.md#从浏览器安装-plane)。
 
 3. **离开当前 Wi-Fi 后用 iPhone 继续观看。** 设置完成后，让已配对的 iPhone 通过 Wi-Fi 再连接一次 Mac。离开这个网络时，应用会自动切换到中继服务器。
 
