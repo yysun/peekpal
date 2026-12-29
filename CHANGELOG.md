@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- On iPhone, swipe left or right to roll, up to loop nose-down or down to loop nose-up. Keep your finger down to steer through the move. Each swipe triggers one stunt.
+
 ### Changed
 
 - On iPhone, a quarter of the low clouds now drift near cruise altitude, between 2,400 and 3,200 ft.

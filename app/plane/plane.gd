@@ -175,19 +175,22 @@ func hit_distance(origin: Vector3, ray: Vector3) -> float:
 		if hit != null: nearest = minf(nearest, origin.distance_to(body.to_global(hit)))
 	return nearest
 
-# A turn that is done stays for its loop.
-func finishing() -> bool: return pending == "loop" or stunt == "loop"
+# A pilot can fly the same move as a work milestone without consuming it.
+var drag_stunt := Vector2.ZERO
+
+func finishing() -> bool: return pending == "loop" or (stunt == "loop" and drag_stunt == Vector2.ZERO)
 
 # A burst can reserve one follow-up. Always give the loop priority.
 func perform(move: String) -> void:
-	if move == stunt or pending == "loop": return
+	if (move == stunt and drag_stunt == Vector2.ZERO) or pending == "loop": return
 	if move == "loop" or pending == "": pending = move
 
 var home_roll := false
 
-func start_stunt(move: String, for_home := false) -> void:
+func start_stunt(move: String, for_home := false, direction := Vector2.ZERO) -> void:
 	combo = 0
 	home_roll = for_home
+	drag_stunt = direction
 	stunt = move
 	if move in Stunts.DURATION:
 		# Draw without replacement. The last color stays in the next shuffle but can't go first.
@@ -223,9 +226,14 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 	var duration: float = Stunts.WAGGLE if stunt == "waggle" else Stunts.DURATION[stunt]
 	var t := minf(elapsed / duration, 1.0)
 	Stunts.pose(body, stunt, t, cruise, home_roll)
+	if drag_stunt == Vector2.LEFT:
+		# Mirror the barrel around the current bank, keeping the turn underneath it.
+		body.position.x *= -1.0
+		body.rotation.z = 2.0 * cruise - body.rotation.z
 	if t >= 1.0:
 		print("completed ", stunt)
 		stunt = ""
+		drag_stunt = Vector2.ZERO
 		if not requested: combo = 0
 		cooldown = Stunts.COOLDOWN
 

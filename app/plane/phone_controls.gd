@@ -7,6 +7,8 @@ extends RefCounted
 const TAP := 30.0 # A finger that stays this close only taps.
 const DEAD := 16.0
 const FULL := 200.0
+const SWIPE := 150.0 # One eighth of the short edge, before the steering origin can move.
+const SWIPE_MS := 180
 const TILT_DEAD := deg_to_rad(3.0)
 const TILT_FULL := deg_to_rad(22.0)
 const PULL_FULL := deg_to_rad(14.0) # Pulling back turns the screen away from the eyes, so a climb needs less.
@@ -38,6 +40,7 @@ var desk_time := 0.0
 var lift := 0.0
 var bank := 0.0
 var stick := Vector2.ZERO # The pilot's input, even when lift is limited.
+var swipe_until := 0
 var felt := false # This step set the neutral angle or reached the ceiling.
 var fingers := {}
 var origin := Vector2.ZERO
@@ -56,15 +59,19 @@ func cancel() -> void:
 	desk_time = 0.0
 	bank = 0.0
 	stick = Vector2.ZERO
+	swipe_until = 0
 
 func press(e: InputEventScreenTouch, view) -> void:
-	if fingers.is_empty(): origin = e.position
+	if fingers.is_empty():
+		origin = e.position
+		swipe_until = 0 if view.homing or view.airshow else Time.get_ticks_msec() + SWIPE_MS
 	fingers[e.index] = e.position
 	if fingers.size() > 2:
 		cancel()
 		return
 	if fingers.size() == 2:
 		multi = true
+		swipe_until = 0
 		cancel_tap(view)
 		center = (finger(0) + finger(1)) * 0.5
 		span = finger(0).distance_to(finger(1))
@@ -84,8 +91,26 @@ func drag(e: InputEventScreenDrag, view) -> void:
 	fingers[e.index] = e.position
 	if not multi and origin.distance_to(e.position) > TAP: flying = true
 	if multi or flying: cancel_tap(view)
+	swipe(e.position, view)
 	# The neutral point follows a finger that goes too far, so turning back works at once.
 	origin = origin.clamp(e.position - Vector2(FULL, FULL), e.position + Vector2(FULL, FULL))
+
+# Decide on the first fast stroke, even if the finger lifts between frames.
+# A diagonal or busy plane uses up the gesture too. Never queue a surprise stunt.
+func swipe(at: Vector2, view) -> void:
+	if swipe_until == 0 or Time.get_ticks_msec() > swipe_until: return
+	var offset := at - origin
+	if offset.length() < SWIPE: return
+	swipe_until = 0
+	cancel_tap(view)
+	if view.homing or view.airshow or view.queued_stunts > 0: return
+	var plane = view.star
+	if plane.stunt != "" or plane.pending != "" or plane.requested: return
+	if plane.spin > 0.0 or plane.gust.active or plane.here < 0.95: return
+	if absf(offset.x) >= 2.5 * absf(offset.y):
+		plane.start_stunt("barrel", false, Vector2(signf(offset.x), 0))
+	elif absf(offset.y) >= 2.5 * absf(offset.x):
+		plane.start_stunt("loop" if offset.y > 0.0 else "outside_loop", false, Vector2(0, signf(offset.y)))
 
 # Sample both fingers together so parallel drags don't briefly zoom the camera.
 func camera(view) -> void:
@@ -99,7 +124,9 @@ func camera(view) -> void:
 
 func release(e: InputEventScreenTouch, view) -> void:
 	if not fingers.has(e.index): return
-	if not e.canceled: camera(view)
+	if not e.canceled:
+		camera(view)
+		swipe(e.position, view) # The last few pixels may arrive only on lift.
 	fingers.erase(e.index)
 	if multi or e.canceled: cancel_tap(view)
 	if fingers.is_empty():

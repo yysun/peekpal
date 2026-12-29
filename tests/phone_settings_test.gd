@@ -41,6 +41,10 @@ func press(button: Control) -> void:
 func drag(from: Vector2, to: Vector2) -> void:
 	finger(from, true)
 	await frames(1)
+	stroke(from, to)
+	await frames(2)
+
+func stroke(from: Vector2, to: Vector2) -> void:
 	var touch := InputEventScreenDrag.new()
 	touch.position = to; touch.relative = to - from
 	root.push_input(touch, true)
@@ -48,7 +52,6 @@ func drag(from: Vector2, to: Vector2) -> void:
 	e.device = InputEvent.DEVICE_ID_EMULATION
 	e.position = to; e.global_position = to; e.relative = to - from; e.button_mask = MOUSE_BUTTON_MASK_LEFT
 	root.push_input(e, true)
-	await frames(2)
 
 func along(part: String, share: float) -> Vector2:
 	var box: Rect2 = panel.sliders[part].get_global_rect()
@@ -461,8 +464,9 @@ func rotate() -> void:
 	var wide := Vector2i(2596, 1200)
 	var tall := Vector2i(1200, 2596)
 	var sky := Vector2(320, 320)
-	await drag(sky, sky + Vector2.RIGHT * 200)
-	assert(controls.flying)
+	var end := sky + Vector2.RIGHT * 120 # Rotate while steering, before a swipe.
+	await drag(sky, end)
+	assert(controls.flying and view.star.stunt == "")
 	for sample in [[tall, "", Vector3.DOWN, Vector3.RIGHT],
 			[tall, "inverted", Vector3.UP, Vector3.LEFT],
 			[wide, "right", Vector3.LEFT, Vector3.DOWN],
@@ -489,7 +493,7 @@ func rotate() -> void:
 		assert(controls.stick == Vector2.DOWN)
 	Input.set_gravity(Vector3.ZERO)
 	Engine.remove_meta("peekpal_gravity_frame")
-	finger(sky + Vector2.RIGHT * 200, false)
+	finger(end, false)
 	await frames()
 	phone.show_buttons()
 	root.content_scale_size = tall
@@ -751,6 +755,76 @@ func quiet_flight() -> void:
 	view.city.reset()
 	await frames()
 
+func swipes() -> void:
+	var view = phone.view
+	var star = view.star
+	var controls = phone.flight_controls
+	var sky := Vector2(650, 500)
+	# Short strokes, diagonals and slow full drags steer without a stunt, even when held.
+	for offset in [Vector2(120, 0), Vector2(200, 200), Vector2(200, 0)]:
+		finger(sky, true)
+		if offset == Vector2(200, 0):
+			stroke(sky, sky + Vector2(70, 0))
+			await create_timer(0.25).timeout
+		stroke(sky, sky + offset)
+		fly(2.0)
+		assert(star.stunt == "" and star.stick.x > 0.5)
+		finger(sky + offset, false)
+	fly(10.0)
+	# A flick can cross the threshold on lift, all before the next flight frame.
+	finger(sky, true)
+	stroke(sky, sky + Vector2(110, 8))
+	finger(sky + Vector2(165, 12), false)
+	assert(star.stunt == "barrel" and star.drag_stunt == Vector2.RIGHT)
+	fly(0.5)
+	assert(star.stick == Vector2.ZERO and star.stunt == "barrel")
+	fly(4.0)
+	for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var end: Vector2 = sky + direction * 200.0
+		finger(sky, true)
+		stroke(sky, end)
+		assert(star.stunt != "" and star.drag_stunt == direction)
+		var move: String = star.stunt
+		var duration: float = star.Stunts.DURATION[move]
+		var s: float = star.s
+		var right: Vector3 = view.earth.frame(s).x
+		var up: Vector3 = view.earth.at(s).normalized()
+		var height: float = controls.lift
+		fly(duration, func(): return star.elapsed >= 0.28 * duration)
+		assert(star.s > s and controls.stick == direction)
+		if direction.x != 0.0:
+			var turn := rad_to_deg(right.signed_angle_to(view.earth.frame(s).x, up))
+			assert(turn * direction.x < -20.0 and star.body.basis.x.y * direction.x < -0.5)
+		else:
+			assert((controls.lift - height) * direction.y > 1.0)
+			assert(-star.body.basis.z.y * direction.y > 0.8)
+		# A banked plane passes through inverted before the halfway point.
+		fly(0.35 * duration, func(): return star.body.basis.y.y < -0.9)
+		assert(star.body.basis.y.y < -0.9)
+		if direction == Vector2.LEFT:
+			fly(duration, func(): return star.stunt == "")
+			# Hold through the cooldown and turn back without lifting. Neither starts a second roll.
+			fly(2.0)
+			assert(star.stunt == "" and star.stick == Vector2.LEFT)
+			end = sky + Vector2.RIGHT * 200
+			stroke(sky - Vector2.RIGHT * 200, end)
+			fly(2.0)
+			assert(star.stunt == "" and star.stick == Vector2.RIGHT and star.bank > 0.5)
+		if direction == Vector2.DOWN:
+			# A turn finishing mid-loop still gets its own loop.
+			assert(not star.finishing())
+			star.perform("loop")
+			assert(star.pending == "loop" and star.finishing())
+		finger(end, false)
+		fly(0.1)
+		assert(star.stick == Vector2.ZERO)
+		if direction != Vector2.LEFT: assert(star.stunt == move)
+		fly(duration + 2.0)
+		if direction == Vector2.DOWN:
+			assert(star.stunt == "loop" and star.finishing())
+			fly(duration)
+		assert(star.stunt == "" and star.body.basis.y.y > 0.9)
+
 # A narrow ridge can reach either wing while the centerline is clear.
 class Ridge:
 	const R := 220.0
@@ -878,6 +952,7 @@ func run() -> void:
 	await live()
 	await home_flight()
 	await quiet_flight()
+	await swipes()
 	phone.offline = false
 
 	# Disconnect stays offline, also after a pause of the app. Reconnect goes back to automatic.

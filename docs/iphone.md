@@ -19,12 +19,16 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. A climb needs less tilt: 14° is a full pull, and 22° a full dive. |
 | Drag up and hold | Dive up to 2,200 ft below the route at up to twice normal speed. High ground can stop the dive sooner. |
 | Drag down and hold | Climb up to 2,000 ft above the route. The nose stays up as the plane slows down. |
-| Drag left or right and hold | Roll into a turn. A faster plane turns in a wider arc. |
+| Drag left or right and hold | Bank into a turn. A faster plane turns in a wider arc. |
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
+
+**Swipe for one stunt.** In free flight, flick one finger about an eighth of the screen’s short edge in under a fifth of a second. Swipe left or right to roll that way, down for a nose-up loop, or up for a nose-down loop. The camera stays on course.
+
+Lift immediately and the plane finishes the move. Keep your finger down to steer through it or change direction. To do another stunt, lift and swipe again once the plane finishes. Slow drags, steady holds, diagonal drags and tilt steer without starting a stunt.
 
 Small wings at the top of the screen are amber while tilt waits for a steady angle. When it is set they turn mint and fade. While you steer they stay mint and bank with the phone. Set the phone face up on a nearly flat surface for two seconds and the plane starts to level out. Pick it up and hold it steady for about half a second to set the new neutral angle. You can still tap the sky to recenter immediately. Resuming the app also resets the neutral angle. Motion readings stay on the phone.
 
