@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
-    "test": "npm run build && npm run build:pages && node --test tests/*.test.mjs",
+    "test": "npm run build:pages && node --test tests/*.test.mjs",
     "build:pages": "node build.mjs --pages",
     "build:live": "node build.mjs --hosted"
   },

@@ -111,7 +111,7 @@ function main() {
     console.error(`These changes need the web tests. Run npm ci --prefix ${dir} first.`)
     process.exit(1)
   }
-  if (chosen.some(name => name.startsWith('web/viewer/'))) for (const args of [[], ['--pages']]) run(process.execPath, ['web/viewer/build.mjs', ...args])
+  if (chosen.some(name => name.startsWith('web/viewer/'))) run(process.execPath, ['web/viewer/build.mjs', '--pages'])
   run(process.execPath, ['--test', ...chosen])
 }
 

@@ -39,7 +39,7 @@ test('place markers on both triangles of the terrain and wrap the 90° W seam', 
   assert.equal(elevation(surface, 0, -90), elevation(surface, 0, 270))
 })
 
-for (const file of ['dist/offline/PeekPal.html', 'dist/pages/index.html', 'relay/public/plane.html']) {
+for (const file of ['dist/pages/index.html', 'relay/public/plane.html']) {
   test(file + ' includes the native country anchors and city names', () => {
     const html = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
     for (const name of ['United Kingdom', 'Morocco', 'New Zealand', 'Valencia', 'Tripoli', 'Andorra'])

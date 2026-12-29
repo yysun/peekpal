@@ -1,13 +1,13 @@
-// Bundle the flight with local assets for offline, Pages and relay viewers.
+// Bundle the flight with local assets for the Pages demo and private relay.
 import { dirname, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { bursts, modes } from './modes.mjs'
 import { score } from './score.mjs'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
-const hosted = process.argv.includes('--hosted')
-const pages = process.argv.includes('--pages')
-if (hosted && pages) throw Error('Build Pages and the private viewer separately')
+const [target, ...extra] = process.argv.slice(2)
+if (extra.length || !['--pages', '--hosted'].includes(target)) throw Error('Choose --pages or --hosted')
+const hosted = target === '--hosted'
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const font = 'node_modules/@fontsource-variable/nunito'
 const map = read('../../app/plane/land.gd').replace(/#.*/g, '')
@@ -25,7 +25,7 @@ data.cities = Object.entries(JSON.parse(cities.replace(/,\s*}/g, '}'))).map(([na
   major.has(name),
 ])
 const poses = hosted ? (await import('./capture.mjs')).capture() : { audio: JSON.parse(read('cues.json')) }
-// Static builds use the captured Godot sounds without needing a local Godot install.
+// The Pages demo uses the captured Godot sounds without needing a local Godot install.
 if (hosted) writeFileSync(new URL('cues.json', import.meta.url), JSON.stringify(poses.audio))
 
 const {
@@ -39,7 +39,6 @@ const {
   target: 'es2020',
   legalComments: 'none',
   define: {
-    PAGES: JSON.stringify(pages),
     SCORE: JSON.stringify(score(hosted)),
     STUNTS: JSON.stringify(poses),
     HOSTED: JSON.stringify(hosted),
@@ -57,7 +56,6 @@ const licenses = [
   .map(read)
   .join('\n')
 const face = readFileSync(resolve(import.meta.dirname, font, 'files/nunito-latin-wght-normal.woff2')).toString('base64')
-let template = read('src/page.html')
 function installable(html, privateViewer) {
   const credentials = privateViewer ? ' crossorigin="use-credentials"' : ''
   return html
@@ -69,8 +67,9 @@ function installable(html, privateViewer) {
 <title>`)
 }
 
-if (pages) {
-  template = installable(template, false) + '<!-- peekpal-demo -->'
+let template = installable(read('src/page.html'), hosted)
+if (!hosted) {
+  template += '<!-- peekpal-demo -->'
   template = template
     .replace('<title>', '<meta name="referrer" content="no-referrer"><title>')
     .replace('</style>', () => read('src/pages.css') + '</style>')
@@ -80,9 +79,8 @@ if (pages) {
       <button id="watch"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16"/></svg>Watch live</button>`,
     )
     .replace('</dialog>', () => '</dialog>' + read('src/destination.html'))
-}
-if (hosted) {
-  template = installable(template, true)
+} else {
+  template = template
     .replace("default-src 'none';", "default-src 'none'; connect-src 'self'; media-src 'self' blob:;")
     .replace('Plane demo', 'Plane live')
     .replace('</style>', () => read('src/story.css') + '</style>')
@@ -127,28 +125,23 @@ const html = template
   .replace('FONT_DATA', face)
   .replace('/* FLIGHT */', () => bundle.text)
   .replace('LICENSES', () => licenses)
-const output = resolve(
-  import.meta.dirname,
-  pages ? '../dist/pages/index.html' : hosted ? '../relay/public/plane.html' : '../dist/offline/PeekPal.html',
-)
+const output = resolve(import.meta.dirname, hosted ? '../relay/public/plane.html' : '../dist/pages/index.html')
 mkdirSync(dirname(output), { recursive: true })
-if (pages) {
+if (!hosted) {
   for (const size of [180, 192, 512]) {
     const icon = 'plane-' + size + '.png'
     copyFileSync(resolve(import.meta.dirname, '../relay/public', icon), resolve(dirname(output), icon))
   }
   copyFileSync(resolve(import.meta.dirname, 'src/sw.js'), resolve(dirname(output), 'sw.js'))
 }
-if (pages || hosted) {
-  const name = pages ? 'PeekPal Demo' : 'PeekPal Live'
-  const manifest = {
-    name, short_name: name, start_url: './', scope: './', display: 'standalone',
-    background_color: '#3180cf', theme_color: '#0b4dac',
-    icons: [192, 512].map(size => ({
-      src: './plane-' + size + '.png', sizes: size + 'x' + size, type: 'image/png',
-    })),
-  }
-  writeFileSync(resolve(dirname(output), 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n')
+const name = hosted ? 'PeekPal Live' : 'PeekPal Demo'
+const manifest = {
+  name, short_name: name, start_url: './', scope: './', display: 'standalone',
+  background_color: '#3180cf', theme_color: '#0b4dac',
+  icons: [192, 512].map(size => ({
+    src: './plane-' + size + '.png', sizes: size + 'x' + size, type: 'image/png',
+  })),
 }
+writeFileSync(resolve(dirname(output), 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n')
 writeFileSync(output, html)
 console.log(output, Buffer.byteLength(html), 'bytes')

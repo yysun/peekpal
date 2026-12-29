@@ -5,6 +5,10 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { runInNewContext, Script } from 'node:vm'
 import { relayOrigin, watchLive } from '../src/pages.js'
 
+const dir = new URL('../../dist/pages/', import.meta.url)
+const home = 'https://example.org/peekpal/'
+const html = readFileSync(new URL('index.html', dir), 'utf8')
+
 test('Watch live accepts only an explicit HTTPS origin', () => {
   assert.equal(relayOrigin(' https://My.Relay.example:9443/ '), 'https://my.relay.example:9443')
   for (const input of [
@@ -24,11 +28,9 @@ test('Watch live accepts only an explicit HTTPS origin', () => {
     assert.equal(relayOrigin(input), null, input)
 })
 test('only an inert sample feed and the Watch live handoff ship to Pages', () => {
-  const dir = new URL('../../dist/pages/', import.meta.url)
   assert.deepEqual(readdirSync(dir).sort(), [
     'index.html', 'manifest.webmanifest', 'plane-180.png', 'plane-192.png', 'plane-512.png', 'sw.js',
   ])
-  const html = readFileSync(new URL('index.html', dir), 'utf8')
   assert.match(html, />DEMO</)
   assert.match(html, />Watch live<\/button>/)
   assert.match(html, /default-src 'none'/)
@@ -37,7 +39,23 @@ test('only an inert sample feed and the Watch live handoff ship to Pages', () =>
     html,
     /connect-src|chatgpt\.site|appgprj_|OAI-Sites-Authorization|\/api\/(flight|stream)|data-relay-stream|type="password"/,
   )
-  new Script(html.split('<script>')[1].split('</script>')[0])
+})
+
+test('the cached Pages document includes the flight, map, audio, font and licenses', () => {
+  assert.ok(Buffer.byteLength(html) < 2_000_000)
+  assert.ok(html.includes('id="music"') && html.includes('id="sound"'))
+  assert.ok(!html.includes('id="voice"') && !html.includes('/music/'))
+  assert.match(html, /data:font\/woff2;base64,[a-z0-9+/]{5000}/i)
+  assert.match(html, /three\.js authors/)
+  assert.match(html, /The Nunito Project Authors/)
+  assert.doesNotMatch(html, /\bMAP_DATA\b|FONT_DATA|\/\* FLIGHT \*\//)
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)]
+  assert.equal(scripts.length, 1)
+  new Script(scripts[0][1])
+  assert.deepEqual([...html.matchAll(/<link rel="([^"]+)"/g)].map(match => match[1]), [
+    'manifest', 'apple-touch-icon', 'icon',
+  ])
+  assert.doesNotMatch(html.replace(scripts[0][0], ''), /<(?:script|img|iframe|source)\b/i)
 })
 
 test('Watch live saves only an origin, requires explicit navigation and tolerates blocked storage', (t) => {
@@ -88,10 +106,6 @@ test('Watch live saves only an origin, requires explicit navigation and tolerate
   submit()
   assert.equal(visits.at(-1),'https://three.example')
 })
-
-const dir = new URL('../../dist/pages/', import.meta.url)
-const home = 'https://example.org/peekpal/'
-const html = readFileSync(new URL('index.html', dir), 'utf8')
 
 test('installed sample launches inside its Pages project with local icons', () => {
   assert.match(html, /rel="manifest" href="\.\/manifest.webmanifest"/)

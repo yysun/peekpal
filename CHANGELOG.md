@@ -8,11 +8,15 @@
 
 ### Changed
 
-- In the offline, demo and live web viewers, a quarter of the low clouds now sit near cruise altitude. Clouds have softer shading and fade around headline letters and topic names. Lower light catches the planes and glints on the dark blue cockpit glass.
+- In the web demo and live viewer, a quarter of the low clouds now sit near cruise altitude. Clouds have softer shading and fade around headline letters and topic names. Lower light catches the planes and glints on the dark blue cockpit glass.
 - In Plane, clouds and mist fade around the headline letters and topic names. The rest of the sky stays visible.
 - A quarter of the low clouds now drift near cruise altitude, between 1,300 and 2,100 ft on desktop and 2,400 and 3,200 ft on iPhone.
 - On desktop and iPhone, planes catch lower light from the left and a glint moves across the dark blue cockpit glass. Clouds have softer shading inside their crisp outlines. The terrain keeps its original lighting.
 - On iPhone, the plane cruises around 3,000 ft and the camera looks 8° farther down. You can climb 2,000 ft above the route or dive 2,200 ft below it, for a typical range of 800 to 5,000 ft. The plane checks for terrain under both wings as well as the fuselage.
+
+### Removed
+
+- Retired the standalone `PeekPal.html` demo. Open the [GitHub Pages demo](https://yysun.github.io/peekpal/) online once. It can reopen offline if your browser keeps the cached copy.
 
 ## 5.2.0 - 2026-12-28
 

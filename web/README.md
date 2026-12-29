@@ -1,11 +1,10 @@
 # PeekPal Plane for the browser
 
-One Three.js viewer produces three HTML builds. Use a WebGL 2 browser. [Build commands and output paths](#development) are below.
+One Three.js viewer powers the GitHub Pages demo and the private live viewer. Use a WebGL 2 browser. [Build commands and output paths](#development) are below.
 
 | To do this | Open | What happens |
 |---|---|---|
-| Try Plane offline | `web/dist/offline/PeekPal.html` | One file contains the renderer, map, font and sample flight. No Mac connection is needed. |
-| Share a demo | `web/dist/pages/index.html` on a static host | The same sample flight offers **Watch live**. Each visitor chooses a private destination. |
+| Try or share Plane | [GitHub Pages demo](https://yysun.github.io/peekpal/) | A sample flight runs without a Mac. **Watch live** opens a private relay you choose. |
 | Watch a workspace | Your private relay’s HTTPS address | The relay authenticates viewers and serves `public/plane.html` with current activity, 3D headlines and optional audio. |
 
 A six-step demo loops every 48 seconds over the Mediterranean. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it.
@@ -14,7 +13,7 @@ Country names follow the terrain. Up to seven cities show a name and a white dot
 
 Plane draws up to 60 frames per second during work, questions, airshows and manual controls. After 30 quiet seconds it drops to 30 FPS. A new headline or a tap brings it back up. An unattended demo also settles to 30 FPS while the sample flight keeps playing.
 
-Both the offline and live viewers reframe the planes when the window changes size or the phone rotates. Short landscape screens place the activity beside the status badge. The map coordinates and mouse hint appear when there is room beside the flight controls.
+Both the demo and live viewers reframe the planes when the window changes size or the phone rotates. Short landscape screens place the activity beside the status badge. The map coordinates and mouse hint appear when there is room beside the flight controls.
 
 | Control | Action |
 | --- | --- |
@@ -40,7 +39,6 @@ Each app gets updates from its own address on a fresh launch. If tapping the ico
 
 - **Demo** checks for a fresh sample on launch and when you return to the app. It leaves the current flight running. After a successful online visit, the last complete sample can open offline if the browser retained it. If it looks outdated, reconnect and reload. As a last resort, clear the demo site’s data, which also removes saved preferences and can affect other projects on that host.
 - **Live** needs a connection and your own relay deployment. Its owner must deploy updated viewer files to the same address. A public release alone cannot upgrade it. The app never caches private activity or voice clips for offline use. Sign in or pair again if the installed app requests it.
-- The standalone **PeekPal.html** file stays a portable sample. Download it again for a newer copy.
 
 ## Public Pages demo
 
@@ -94,7 +92,7 @@ The lettering uses solid WebGL meshes made from fonts available on the viewer. T
 Tap the speaker in the bottom bar to open the audio controls. Tap it again, tap outside or press Escape to close them. Each starts off on your first visit and turns yellow when selected. The viewer remembers those switches in localStorage for this browser and site. Demo and live choices are separate. If storage is blocked, your choices last for this visit. If the browser blocks autoplay, tap **Tap to resume audio** once for all selected channels. The waveform turns green while a headline plays. Pause the flight or leave the tab to silence playback.
 
 - **Propeller** plays Godot’s engine, wind and event sounds.
-- **Music note** plays Plane’s soundtrack. The private viewer loads tracks on demand and rotates through seven sets. One active task selects Working, two or more select Airshow. The offline and Pages demos include a Working track and an Airshow track for formation rolls.
+- **Music note** plays Plane’s soundtrack. The private viewer loads tracks on demand and rotates through seven sets. One active task selects Working, two or more select Airshow. The Pages demo includes a Working track and an Airshow track for formation rolls.
 - **Waveform** plays new spoken headlines in the private viewer. On the Mac, choose Kokoro or Qwen in **Settings → Voice**. Tap the waveform and wait for the next headline. Use your device’s media volume to adjust playback. The relay sends no volume setting. The browser lowers music and effects while a line plays.
 
 The live viewer keeps MP3s in the browser’s Cache Storage as it needs them, up to about 16 MB for all 21. Each new build includes a hash of each recording. Unchanged tracks play from storage without a relay request. If the browser clears a file or the recording changes, the viewer downloads it when needed. Playback still works when storage is blocked. Music updates preserve your saved Voice choice.
@@ -151,12 +149,11 @@ The publishing key stays on your Mac. If you also use the native iPhone app, [co
 
 The [viewer](viewer/src/) and [relay](relay/src/) each have their own package, lockfile and tests. Edit the HTML template in `viewer/src/page.html` and the rendering entry point in `viewer/src/flight.js`. The browser and server use the same packet validation in `relay/src/schema.mjs`. [Technical notes for self-hosting](relay/README.md) cover the Node CLI, SQLite, owner approval and browser pairing. Only authenticated requests can retrieve the live page through the relay. Keep its `public/` directory behind the relay.
 
-From the repository root, run `npm ci --prefix web/viewer` once. Choose a build below. The offline HTML and Pages builds use the checked-in assets.
+From the repository root, run `npm ci --prefix web/viewer` once. Choose a build below. The Pages demo uses the checked-in assets.
 
 | Build | Command | Generated file |
 | --- | --- | --- |
-| Offline demo | `npm --prefix web/viewer run build` | `web/dist/offline/PeekPal.html` |
 | Public demo | `npm run build:pages` | `web/dist/pages/` including HTML, icons, manifest and worker |
 | Private viewer | `npm --prefix web/viewer run build:live` | `web/relay/public/plane.html` |
 
-For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. Run `npm ci --prefix web/viewer`, `npm ci --prefix web/relay`, `npm --prefix web/viewer run build:live` and `npm run test:web`. Only the live build needs Godot and FFmpeg. The live build also refreshes `web/viewer/cues.json` and the 21 MP3s in `web/relay/public/music/` from the Godot project. Commit these assets with the live HTML and manifest. Both builds use the PNGs in `web/relay/public/` exported from `web/viewer/src/peekpal-icon.png` at 180, 192 and 512 pixels. Keep all of these files together so static builds and relay hosts can run without the capture tools.
+For the complete suite use Node 22.13 or newer, Godot 4.8 and FFmpeg on macOS. Run `npm ci --prefix web/viewer`, `npm ci --prefix web/relay`, `npm --prefix web/viewer run build:live` and `npm run test:web`. Only the live build needs Godot and FFmpeg. The live build also refreshes `web/viewer/cues.json` and the 21 MP3s in `web/relay/public/music/` from the Godot project. Commit these assets with the live HTML and manifest. Both builds use the PNGs in `web/relay/public/` exported from `web/viewer/src/peekpal-icon.png` at 180, 192 and 512 pixels. Keep all of these files together so the Pages build and relay hosts can run without the capture tools.

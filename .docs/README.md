@@ -32,7 +32,7 @@ The HTML viewer and private relay share a flight format. The public demo uses sa
 
 | Area | Covers | Guide | Status |
 |---|---|---|---|
-| Plane in the browser | Three.js and WebGL 2, offline HTML, live installation, atlas labels, lighting, frame rate, wing trails, headlines, stunts and audio · `web/viewer/`, `web/relay/public/` | [Install Plane](../web/README.md#install-plane), [Viewer builds](../web/README.md#development), [audio](../web/README.md#audio) | current |
+| Plane in the browser | Three.js and WebGL 2, installable demo and live viewer, atlas labels, lighting, frame rate, wing trails, headlines, stunts and audio · `web/viewer/`, `web/relay/public/` | [Install Plane](../web/README.md#install-plane), [Viewer builds](../web/README.md#development), [audio](../web/README.md#audio) | current |
 | Public demo | Installable sample flight, offline fallback, stable release updates and **Watch live** · `web/viewer/src/sw.js`, `web/viewer/src/pages.js`, `.github/workflows/pages.yml` | [Static hosting](../web/README.md#public-pages-demo) | sample data, deploys on stable release |
 | Mac publishing | One live publisher per relay, automatic Sites setup, persistent Stop, Start, Advanced → Forget and filtered snapshots from both readers · `app/common/relay_approval.gd`, `app/common/relay_access.gd`, `app/common/sites.gd` | [Connection setup](../web/README.md#live-preview-on-a-phone), [Mac controls](../web/README.md#approve-the-mac-once), [privacy](../web/README.md#privacy-and-authorization) | current |
 | Self-hosted relay (technical notes) | Node.js, SQLite, browser pairing, phone grants and WebSocket delivery · `web/relay/server.mjs`, `web/relay/src/http.mjs` | [Self-hosting](../web/relay/README.md), [cloud setup](../web/relay/README.md#cloud-hosting), [browser pairing](../web/relay/README.md#pair-a-browser), [access and expiry](../web/relay/README.md#data-and-lifecycle) | current |
@@ -67,7 +67,8 @@ Tag `1.0.0` contains the retired desktop server, CLI and four viewers. The curre
 | `skills/peekpal/` | [app/](../app/) for the viewer. [SKILL.md](../skills/peekpal/SKILL.md) is now a setup guide for agents. |
 | `.docs/iphone-live-plane.md` | [iPhone guide](../docs/iphone.md) |
 | `experiments/plane-web/` | Removed. The [browser viewer and relay](../web/README.md) now live under `web/`. |
-| `web/PeekPal.html`, `web/relay/plane.html` | [Viewer builds](../web/README.md#development) now write `web/dist/offline/PeekPal.html` and `web/relay/public/plane.html` |
+| `web/PeekPal.html`, `web/dist/offline/PeekPal.html` | Standalone demo retired. The [Pages demo](../web/README.md#public-pages-demo) can reopen a cached flight offline. |
+| `web/relay/plane.html` | [Live viewer build](../web/README.md#development) writes `web/relay/public/plane.html` |
 | `app/plane/phone_wind.gd` | [Airflow](../app/plane/airflow.gd) and [screen-edge streaks](../app/plane/speed_lines.gd) on desktop and iPhone |
 | `experiments/iphone/splash.png` | Desktop and iPhone share [app/splash.png](../app/splash.png). See [developer setup](../docs/iphone.md#developer-setup) |
 | `experiments/iphone/finder.sh`, `host.sh`, `pair.sh` | Start the Mac viewer with `npx "github:yysun/peekpal#semver:*"` and [reuse a trial pairing](../docs/iphone.md#what-the-code-protects) if needed |
