@@ -11,7 +11,7 @@ import { standIn } from './stand-in-voice.js'
 
 const phone = join(import.meta.dirname, '../experiments/iphone')
 
-for (const mode of ['background', 'current', 'legacy']) test(mode === 'background' ? 'a paired phone can listen once without foreground frames' : mode === 'legacy' ? 'an older phone build gets headlines and no voice' : 'the iPhone reads what it shows, and stops with the Mac', { skip: process.platform !== 'darwin' }, async t => {
+for (const mode of ['background', 'current', 'legacy']) test(mode === 'background' ? 'a paired phone automatically listens across repeated exits unless disabled or muted' : mode === 'legacy' ? 'an older phone build gets headlines and no voice' : 'the iPhone reads what it shows, and stops with the Mac', { skip: process.platform !== 'darwin' }, async t => {
   const { home, env } = storyHome(t), app = join(home, 'app')
   install(app); standIn(home)
   copyFileSync(join(phone, 'phone.gd'), join(app, 'phone.gd'))

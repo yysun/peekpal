@@ -46,6 +46,8 @@ func _init() -> void:
 	var sound := column(halves, "Sound on this iPhone", 1000)
 	for part in TITLES: slider(sound, part)
 	listen.toggle_mode = true
+	set_background(true)
+	listen.toggled.connect(set_background)
 	listen.custom_minimum_size.y = 100
 	listen.hide()
 	sound.add_child(listen)
@@ -69,6 +71,10 @@ func _init() -> void:
 	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mac.add_child(rest)
 	show_link("", false, false)
+
+func set_background(on: bool) -> void:
+	listen.set_pressed_no_signal(on)
+	listen.text = "Background playback · On" if on else "Background playback · Off"
 
 func arrange(portrait: bool) -> void:
 	halves.vertical = portrait

@@ -1,7 +1,8 @@
-# Own the already paired socket while the scene sleeps. Never touch a Node,
-# reconnect or consult the relay here. Returning always takes a fresh snapshot.
+# Own one direct socket or one authorized relay while the scene sleeps.
+# Never touch a Node or switch routes. Returning always takes a fresh snapshot.
 extends RefCounted
 const Link := preload("res://common/iphone/link.gd")
+const Relay := preload("res://common/iphone/relay_listener.gd")
 const Cues := preload("res://plane/cues.gd")
 var audio: Callable
 var thread := Thread.new()
@@ -23,6 +24,24 @@ func arm(output: Callable) -> bool:
 			stop()
 			return false
 	return true
+
+func start_relay(remote, settings) -> void:
+	voice = settings.gain("voice")
+	var read := Relay.new(remote.origin, remote.authorization(), remote.run, remote.sequence, voice > 0 and not remote.legacy, relay_sound)
+	if audio.call("play", str(settings.gain("music"))) != "ok" or thread.start(poll_relay.bind(read)) != OK:
+		stop()
+
+func relay_sound(kind: String, bytes: PackedByteArray) -> bool:
+	if kind == "pcm": return feed(bytes)
+	return handle(null, kind, 0)
+
+func poll_relay(read: Relay) -> void:
+	watching = true
+	while not cancel.try_wait() and audio.call("playing") == "ok" and read.step(Time.get_ticks_msec()):
+		OS.delay_msec(20)
+	read.client.close()
+	audio.call("end")
+	pending.clear()
 
 func start(peer: WebSocketPeer, state: String, settings, acks: Array) -> void:
 	watching = state == "watching"
@@ -64,13 +83,16 @@ func poll(peer: WebSocketPeer) -> void:
 			deadline = now + 8000
 			if peer.was_string_packet():
 				if not handle(peer, bytes.get_string_from_utf8(), now): return
-			elif bytes.size() % 2 != 0 or received + bytes.size() > Link.MAX_VOICE: return
-			elif rate > 0:
-				received += bytes.size()
-				pending.append_array(bytes)
-				# Match the foreground player's initial cushion, then stream new chunks.
-				if received >= rate * 1.4 and not flush_pcm(): return
+			elif not feed(bytes): return
 		OS.delay_msec(40)
+
+func feed(bytes: PackedByteArray) -> bool:
+	if bytes.size() % 2 != 0 or received + bytes.size() > Link.MAX_VOICE: return false
+	if rate == 0: return true
+	received += bytes.size()
+	pending.append_array(bytes)
+	# Match the foreground player's initial cushion, then stream new chunks.
+	return received < rate * 1.4 or flush_pcm()
 
 func flush_pcm() -> bool:
 	if pending.is_empty(): return true

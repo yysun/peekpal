@@ -1,6 +1,9 @@
 # The direct Mac socket always wins. Remote reads never participate in pairing.
 extends Node
 const Address := preload("res://common/relay_address.gd")
+const Voice := preload("res://common/iphone/relay_voice.gd")
+var decoder: Voice
+var legacy := false
 var phone
 var origin := ""
 var read_key := ""
@@ -78,7 +81,30 @@ func configure(info, save := true) -> bool:
 	file.close()
 	return written and DirAccess.rename_absolute(path + ".new",path) == OK
 
+func authorization() -> String:
+	return ("OAI-Sites-Authorization: Bearer " if Address.sites(origin) else "Authorization: PeekPalRead ") + read_key
+
+func voice_changed() -> void:
+	if http:
+		http.cancel_request()
+		http.queue_free()
+		http = null
+	decoder = null
+	if not active: return
+	phone.voice.silence()
+	due = 1
+
+func play(kind: String, bytes: PackedByteArray) -> bool:
+	match kind:
+		"voice.start 24000": phone.voice.begin(24000)
+		"voice.stop": phone.voice.silence()
+		"voice.end": phone.voice.complete = true
+		"pcm":
+			if phone.voice.opened: phone.voice.sound.append_array(bytes)
+	return true
+
 func clear() -> void:
+	decoder = null
 	if active:
 		phone.clear_activity()
 		phone.status_bar.live.hide()
@@ -94,6 +120,7 @@ func stop() -> void:
 		http.queue_free()
 	http = null
 	clear()
+	legacy = false
 	message = ""
 	due = 0
 	phone.panel.open_relay.hide()
@@ -113,12 +140,15 @@ func tick(now: int) -> void:
 	http = HTTPRequest.new()
 	http.max_redirects = 0
 	http.timeout = 4.0
-	http.body_size_limit = 65536
+	var request_voice: bool = not legacy and phone.voice.level > 0
+	if request_voice and not decoder: decoder = Voice.new(play)
+	http.body_size_limit = Voice.LIMIT if request_voice else 65536
 	add_child(http)
 	http.request_completed.connect(complete.bind(http))
-	var auth := "OAI-Sites-Authorization: Bearer " if Address.sites(origin) else "Authorization: PeekPalRead "
-	var headers := [auth + read_key]
-	if http.request(origin + "/api/flight?events=4",headers) != OK:
+	var headers := [authorization()]
+	if request_voice: headers.append("X-PeekPal-Voice: " + decoder.cursor())
+	var path := "/api/flight?events=5" if request_voice else "/api/flight?events=4"
+	if http.request(origin + path,headers) != OK:
 		complete(-1,0,[],PackedByteArray(),http)
 
 func complete(result: int, code: int, _headers, body: PackedByteArray, source: HTTPRequest) -> void:
@@ -134,7 +164,22 @@ func complete(result: int, code: int, _headers, body: PackedByteArray, source: H
 				clear()
 				message = "Relay · Mac offline"
 				return
-			if apply_snapshot(reply.data): return
+			var wants: bool = not legacy and phone.voice.level > 0
+			var sample = reply.data.get("snapshot") if reply.data is Dictionary else null
+			if wants and sample is Dictionary and sample.get("ready") == true and not sample.has("flight"):
+				# Old workers strip the roster from query versions they do not know.
+				legacy = true
+				clear()
+				due = 1
+				return
+			var previous := sequence
+			var previous_run := run
+			if apply_snapshot(reply.data):
+				if wants and active:
+					if not decoder: decoder = Voice.new(play)
+					if sample.has("voice"): due = Time.get_ticks_msec() + Voice.POLL_MS
+					if previous_run != run or sequence > previous or (decoder.initial and reply.data.seq == sequence): decoder.accept(sample)
+				return
 	clear()
 	message = failure(result,code) + " · Looking for Mac"
 	if code in [401,403]: due += 5000
@@ -152,7 +197,7 @@ static func failure(result: int, code: int) -> String:
 # arbitrary Mac protocol commands or open URLs supplied by the remote server.
 func apply_snapshot(packet) -> bool:
 	if not packet is Dictionary or not packet.get("run") is String or packet.run.length() != 32: return false
-	if not packet.get("seq") is float or packet.seq < 0 or packet.seq > 1e12: return false
+	if not packet.get("seq") is float or packet.seq != floor(packet.seq) or packet.seq < 0 or packet.seq > 1e12: return false
 	var sample = packet.get("snapshot")
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
 	if not sample.ready:

@@ -12,7 +12,7 @@ godot --headless --path phone --export-release iOS "$PWD/$app.ipa" >pack.log 2>&
 sed -i '' 's/Apple Distribution/Apple Development/g' "$app.xcodeproj/project.pbxproj"
 plutil -replace NSLocalNetworkUsageDescription -string 'Connect to your paired Mac to animate Codex activity on this Wi-Fi network.' "$app/PeekPalDemo-Info.plist"
 plutil -replace UIBackgroundModes -json '["audio"]' "$app/PeekPalDemo-Info.plist"
-plutil -replace CFBundleVersion -string '1.0.2' "$app/PeekPalDemo-Info.plist"
+plutil -replace CFBundleVersion -string '1.0.3' "$app/PeekPalDemo-Info.plist"
 # The OS can thin the launcher icon. Give MediaPlayer its own named image.
 cover="$app/Images.xcassets/NowPlaying.imageset"
 mkdir -p "$cover"

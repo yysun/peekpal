@@ -12,7 +12,7 @@ class Phone extends "res://phone.gd":
 func _initialize() -> void:
 	root.content_scale_size = Vector2i(2596,1200)
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
-	create_timer(32.0).timeout.connect(quit.bind(1))
+	create_timer(46.0).timeout.connect(quit.bind(1))
 	run.call_deferred()
 
 func wait_for(condition: Callable) -> void:
@@ -25,6 +25,7 @@ func wait_for(condition: Callable) -> void:
 		await process_frame
 
 func run() -> void:
+	check_cursor()
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	await wait_for(func(): return host.client.up)
@@ -147,6 +148,7 @@ func run() -> void:
 	assert(phone.status_bar.live.visible)
 	host.sites.heartbeat = 0
 	await wait_for(func(): return phone.view.act.live_turns().size() == 2)
+	await relay_audio(phone, host, "codex")
 	phone._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	assert(not phone.remote.active and not phone.remote.available() and phone.remote.http == null)
 	phone._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
@@ -176,6 +178,7 @@ func run() -> void:
 	assert(not phone.panel.open_relay.visible and phone.remote.roster.size() == 2)
 	await wait_for(func(): return phone.route.text == "Relay" and not phone.gear.visible)
 	assert(phone.link_text() == "Relay · Watching Mac")
+	await relay_audio(phone, host, "claude")
 	for response in [[200,"null\n","Relay · Mac offline"],[200,"","Relay sent a bad reply"],[200,"{}","Relay sent a bad reply"],
 		[503,"null","Relay error 503"],[401,"null","Relay refused access"],[302,"","Relay refused access"],
 		[0,"","No internet",HTTPRequest.RESULT_CANT_RESOLVE],[0,"","Relay timed out",HTTPRequest.RESULT_TIMEOUT],
@@ -268,3 +271,97 @@ func run() -> void:
 	assert(preload("res://common/relay_access.gd").new(host.client).record == "")
 	print("Wi-Fi resumed, Safari offered, stop and forget passed")
 	quit()
+
+# Observe native commands after joining the real polling worker.
+class Sink extends RefCounted:
+	var pcm := PackedByteArray()
+	var stop := Semaphore.new()
+	var received := Semaphore.new()
+	var ended := false
+	func play(kind, value := "", bytes := PackedByteArray()) -> String:
+		if kind == "playing" and stop.try_wait(): return ""
+		if kind == "pcm":
+			assert(is_equal_approx(float(value), 0.4))
+			pcm.append_array(bytes)
+			received.post()
+		if kind == "end": ended = true
+		return "ok"
+
+func emit_line(host, app: String, text: String, pcm: PackedByteArray) -> void:
+	host.iphone.share.headline(text, [], app)
+	host.speech.live = true
+	host.speech.last = text
+	host.speech.line_started.emit(24000)
+	host.speech.line_sound.emit(pcm)
+	host.speech.line_ended.emit()
+	assert(not host.sites.voice.line.is_empty())
+
+func relay_audio(phone, host, app: String) -> void:
+	host.speech.kokoro.available = true
+	host.speech.wanted = "kokoro"
+	host.sites.heartbeat = 0
+	await wait_for(func(): return host.sites.voice.listening() and phone.remote.decoder and not phone.remote.decoder.initial)
+	var pcm := PackedByteArray()
+	pcm.resize(48000)
+	pcm.fill(17)
+	emit_line(host, app, "Foreground " + app, pcm)
+	await wait_for(func(): return phone.voice.complete and phone.voice.sound == pcm)
+	phone.open_settings()
+	phone.panel.sliders.voice.value = 0
+	assert(not phone.voice.opened and phone.remote.decoder == null)
+	phone.panel.sliders.voice.value = 40
+	phone.panel.close()
+	await wait_for(func(): return phone.remote.decoder and not phone.remote.decoder.initial)
+	assert(not phone.voice.opened)
+	var out := Sink.new()
+	phone.audio_output = out.play
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(phone.listener.thread.is_started() and phone.remote.http == null)
+	await create_timer(0.9).timeout
+	assert(phone.listener.thread.is_alive())
+	pcm.fill(28)
+	emit_line(host, app, "Background " + app, pcm)
+	await wait_for(func(): return out.received.try_wait())
+	out.stop.post()
+	await wait_for(func(): return not phone.listener.thread.is_alive())
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(out.ended and out.pcm == pcm and phone.listener == null)
+	phone.audio_output = Callable()
+	phone.remote.due = 1
+	await wait_for(func(): return phone.remote.active and phone.remote.http == null)
+	assert(not phone.voice.opened)
+	host.speech.live = false
+	host.sites.voice.cancel()
+	print("Foreground and background voice passed for ", app)
+
+func check_cursor() -> void:
+	var sent := []
+	var decoder = preload("res://common/iphone/relay_voice.gd").new(func(kind, data):
+		sent.append(data.size() if kind == "pcm" else kind)
+		return true)
+	var bytes := PackedByteArray()
+	bytes.resize(24000)
+	var chunk := Marshalls.raw_to_base64(bytes)
+	var line := {"id":1.0,"first":0.0,"chunks":[chunk],"end":false}
+	var sample := {"voice":{"state":"listening","line":line},"story":{"text":"sample"}}
+	assert(decoder.accept(sample) and decoder.cursor() == "1.1" and sent.is_empty())
+	line.id = 2.0
+	assert(decoder.accept(sample) and decoder.accept(sample))
+	assert(sent == ["voice.start 24000",24000])
+	line.first = 2.0
+	assert(decoder.accept(sample) and sent.pop_back() == "voice.stop")
+	sent.clear()
+	line.id = 3.0
+	line.first = 0.0
+	for chunks in [["!!!!"],["YQ=="],[chunk,chunk,chunk,chunk,chunk,chunk]]:
+		line.chunks = chunks
+		assert(decoder.accept(sample) and sent.is_empty())
+		line.id += 1.0
+	line.chunks = [chunk]
+	assert(decoder.accept(sample))
+	sample.story.text = "replacement"
+	assert(decoder.accept(sample) and sent.pop_back() == "voice.stop")
+	sent.clear()
+	line.id = 1.0
+	assert(decoder.accept(sample) and sent.is_empty())
+	assert(decoder.accept({}) and sent.is_empty())

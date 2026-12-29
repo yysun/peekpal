@@ -179,7 +179,7 @@ func _ready() -> void:
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
-	panel.listen.toggled.connect(choose_listening)
+	panel.listen.toggled.connect(func(_on): save_sound())
 	panel.settings = settings
 	set_voice_level()
 	panel.changed.connect(set_voice_level)
@@ -295,32 +295,37 @@ func restore_sound() -> void:
 	var saved = JSON.parse_string(file.get_as_text())
 	if saved is Dictionary:
 		for part in settings.LEVELS: if saved.has(part): settings.keep(part, saved[part])
+		panel.set_background(saved.get("background", true) == true)
 	set_voice_level()
 
 func save_sound() -> void:
-	if cache == "" or settings.own.is_empty(): return
-	if DirAccess.make_dir_recursive_absolute(cache.get_base_dir()) != OK: return
-	var file := FileAccess.open(cache + ".sound", FileAccess.WRITE)
-	if file: file.store_string(JSON.stringify(settings.own))
+	if cache == "": return
+	var saved: Dictionary = settings.own.duplicate()
+	if not panel.listen.button_pressed: saved.background = false
+	if not write_sound(saved): panel.note = "Sound settings not saved. Check storage."
+
+# Replace the complete file so an interrupted volume change cannot lose an opt-out.
+func write_sound(saved: Dictionary) -> bool:
+	var path := cache + ".sound"
+	if saved.is_empty(): return not FileAccess.file_exists(path) or DirAccess.remove_absolute(path) == OK
+	if DirAccess.make_dir_recursive_absolute(cache.get_base_dir()) != OK: return false
+	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if not file: return false
+	var ok := file.store_string(JSON.stringify(saved))
+	file.close()
+	return ok and DirAccess.rename_absolute(path + ".new", path) == OK
 
 func eligible() -> bool:
-	return audio_output.is_valid() and can_request_voice and socket != null and state != "" and settings.gain("music") > 0
+	return audio_output.is_valid() and settings.gain("music") > 0 and (remote.active or (can_request_voice and socket != null and state != ""))
 
 func end_listening() -> void:
 	if listener: listener.stop()
 	listener = null
-	panel.listen.set_pressed_no_signal(false)
-
-func choose_listening(on: bool) -> void:
-	if on and eligible():
-		listener = Listening.new()
-		if listener.arm(audio_output): return
-		panel.note = "Could not prepare background audio."
-	end_listening()
 
 func set_voice_level() -> void:
-	if settings.gain("music") == 0: end_listening()
+	var muted := voice.level == 0.0
 	voice.set_level(settings.gain("voice"))
+	if muted != (voice.level == 0.0): remote.voice_changed()
 	if voice.level == 0.0 and voice.opened: voice.silence()
 	check_mix_at = Time.get_ticks_msec() + 2200
 
@@ -491,7 +496,7 @@ func forget_mac() -> void:
 		return
 	# Keep the pairing available for another attempt if the city cannot be removed.
 	if cache != "":
-		for path in [cache + ".relay", cache + ".relay.new", cache + ".flight", cache + ".sound", cache]:
+		for path in [cache + ".relay", cache + ".relay.new", cache + ".flight", cache + ".sound.new", cache]:
 			if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
 				panel.note = "Cannot forget Mac. Check storage."
 				return
@@ -500,6 +505,7 @@ func forget_mac() -> void:
 	view.city.given = []
 	view.city.reset()
 	settings.own.clear()
+	save_sound()
 	set_voice_level()
 	token = ""
 	last_ip = ""
@@ -512,11 +518,16 @@ func _notification(what: int) -> void:
 		flight_controls.cancel()
 		if is_node_ready():
 			save_sound()
-			remote.stop()
-			if listener and eligible():
+			if panel.listen.button_pressed and eligible():
+				var session := Listening.new()
+				if session.arm(audio_output): listener = session
+			if listener:
 				voice.finish()
-				listener.start(socket, state, settings, acks)
-				socket = null
+				if remote.active: listener.start_relay(remote, settings)
+				else:
+					listener.start(socket, state, settings, acks)
+					socket = null
+			remote.stop()
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		end_listening()
@@ -533,7 +544,6 @@ func cancel_lookup() -> void:
 	query = -1
 
 func lost() -> void:
-	if not suspended: end_listening()
 	can_count = false
 	can_request_voice = false
 	requested_voice = false
@@ -642,11 +652,7 @@ func show_status(live: bool) -> void:
 
 func _process(dt: float) -> void:
 	if suspended: return
-	if listener and audio_output.call("armed") != "ok": end_listening()
-	if panel.visible:
-		panel.listen.visible = audio_output.is_valid()
-		panel.listen.disabled = not eligible()
-		panel.listen.text = "Cancel background listening" if listener else ("Listen in background once" if eligible() else "Listening needs Wi-Fi and Music")
+	if panel.visible: panel.listen.visible = audio_output.is_valid()
 	flight_controls.step(self, dt)
 	if flight_controls.felt: vibrate("flight")
 	view.clouds.enabled = not suspended and not panel.visible and candidate == ""

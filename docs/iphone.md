@@ -84,9 +84,10 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 | Section | What you can do |
 |---|---|
 | Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
+| Background playback | On by default, including after upgrading. Tap to switch it off for future locks and app switches. Your choice survives restarts. |
 | Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
 
-The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the defaults.
+The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the three volume defaults and keeps your background playback choice.
 
 The phone connects by itself whenever it can. After **Disconnect** it stays offline, also when you lock it, until you tap **Reconnect** or start the app again. You can fly on meanwhile, and the pairing stays.
 
@@ -100,7 +101,7 @@ The Mac supplies messages, headlines and the home city. It also selects the voic
 
 When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
 
-After four seconds without a direct connection, the foreground app requests the current roster, pending questions, headline and topics every two seconds. The app keeps trying Wi-Fi and switches back automatically. Remote viewing does not carry voice, detailed event playback or Mac controls.
+After four seconds without a direct connection, the foreground app requests the current roster, pending questions, headline and topics about every two seconds. With **Voice** above zero it polls more frequently for speech on compatible relays. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and Mac controls still require a direct connection.
 
 A private Site requires the separate Mac publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 
@@ -210,7 +211,7 @@ In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice**
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
-Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over the paired, encrypted Wi-Fi connection. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. The native app cannot play speech over the relay. The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Foreground audio mixes with other apps. iPhone media volume and output routing remain under your control.
+Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. On a self-hosted relay, update and restart the Node server to enable native voice. Older servers still support viewing. The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Foreground audio mixes with other apps. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
@@ -228,15 +229,12 @@ sequenceDiagram
 
 ### Listen with the screen locked (device trial)
 
-Background listening lasts for one session. It takes priority over other media and may pause another app.
+**Background playback is on by default**, including after an upgrade. Tap the sky → gear → **Background playback** to turn it off. The choice stays on this phone. Background audio can pause another app. Anyone nearby may hear private headlines even in Silent Mode.
 
-1. Connect directly to the Mac. Check for **LIVE · Wi-Fi**. Set **Music** above zero and choose the **Voice** and **Sound effects** levels you want. Anyone within earshot may hear private headlines even in Silent Mode.
-2. Tap **Listen in background once** under **Sound on this iPhone**, then switch apps or lock. To change your mind before leaving, tap **Cancel background listening**.
-3. The trial loops *Open Sky* and plays new message and commit cues and new spoken headlines. Flight and haptics pause. A sentence in progress can be cut off. There is no voice-only mode.
-4. Look for the PeekPal icon and **PeekPal** in Now Playing on the Lock Screen or in Control Center. The track line reads **Open Sky · Live agent updates**. No project names or headline text go to Now Playing.
-5. Press **Pause** there to end all PeekPal audio without opening the app. Reopening PeekPal also ends background listening and restores foreground mixing. To listen again, start another session in Settings. Losing the connection, an audio interruption or removing headphones ends the background session. Open PeekPal again to reconnect.
-
-The usual foreground-only behavior applies by default. Background listening needs a current Mac viewer with phone voice support. It cannot use the relay.
+1. Check for **LIVE · Wi-Fi** or **LIVE · Relay** and keep **Music** above zero. Switch apps or lock the screen. No setup is needed for each session.
+2. PeekPal loops *Open Sky* and plays new spoken headlines if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off. There is no voice-only mode.
+3. Look for **PeekPal**, its icon and **Open Sky · Live agent updates** on the Lock Screen or in Control Center. Headline text and project names stay off the card.
+4. **Pause** ends the current session. Reopen PeekPal to reconnect and restore foreground mixing. Leaving again starts a new session if eligible. Losing the link, an interruption or removing headphones ends background audio. The app stays on its current route while locked and never reconnects in the background.
 
 ## What the code protects
 
@@ -261,7 +259,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing and both files and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing, home city and volume overrides. The phone retains a saved background playback opt-out. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 
@@ -283,7 +281,7 @@ sequenceDiagram
 
 - **After a Mac restart**, run the same command in any project. No login item runs. Either device can open first. There is no 30-minute session limit.
 - **When the viewer restarts or moves to another project**, the Mac accepts the phone while it reads session history. You may see **Connected · Waiting for activity** first. The open phone app retries the last connected address while Bonjour looks for changes. It checks the saved certificate every time and never saves the address to disk.
-- **After locking**, return to the foreground to view updates. [Listening once](#listen-with-the-screen-locked-device-trial) keeps the direct connection for audio until you return or the session ends. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
+- **After locking**, return to the foreground to view updates. [Background playback](#listen-with-the-screen-locked-device-trial) keeps the active connection for audio until you return or the session ends. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
 
 ### Force a fresh connection
 

@@ -793,7 +793,13 @@ func offline_flight() -> void:
 	file.close()
 	phone.restore_flight()
 	assert(is_equal_approx(phone.settings.gain("effects"), 0.4) and phone.view.city.given[0] == "Montreal")
+	assert(phone.panel.listen.button_pressed) # Old levels file has no background key.
+	phone.panel.listen.button_pressed = false
 	phone.forget_mac()
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path + ".sound")) == {"background":false})
+	phone.panel.set_background(true)
+	phone.restore_sound()
+	assert(not phone.panel.listen.button_pressed)
 	assert(phone.token == "" and phone.view.city.given.is_empty() and not FileAccess.file_exists(path + ".flight"))
 	assert(phone.settings.gain("music") > 0)
 	print("Offline flight passed")
@@ -829,34 +835,40 @@ func tap_listen(at: Vector2) -> void:
 		await process_frame
 
 func background() -> void:
+	phone.cache = reader.store_home.path_join("phone.json")
 	var out := Output.new()
 	phone.audio_output = out.play
 	var button: Button = phone.panel.listen
 	phone.open_settings()
 	await process_frame
-	assert(not phone.eligible() and not button.button_pressed)
+	assert(not phone.eligible() and button.button_pressed and not button.disabled)
 	await connect_phone()
-	await until(func(): return mac.listening and not button.disabled)
-	assert(button.visible and button.is_visible_in_tree())
+	await until(func(): return mac.listening and phone.eligible())
+	assert(button.is_visible_in_tree())
 	await process_frame
 	await process_frame
 	await tap_listen(button.get_global_rect().get_center())
-	await process_frame
-	assert(phone.listener and button.button_pressed)
-	await tap_listen(button.get_global_rect().get_center())
-	await process_frame
-	assert(not phone.listener and not button.button_pressed)
-	button.button_pressed = true
-	phone.panel.sliders.music.value = 0
-	assert(not phone.listener and not phone.eligible())
-	phone.panel.sliders.music.value = 40
+	assert(not button.button_pressed and not phone.listener)
+	var path: String = phone.cache + ".sound"
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).background == false)
+	phone.panel.set_background(true)
+	phone.restore_sound()
+	assert(not button.button_pressed and button.text.ends_with("Off"))
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	await until(func(): return not mac.paired)
-	assert(out.calls.count("play") == 0)
+	assert(out.calls.is_empty())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	await until(func(): return mac.listening)
-	await process_frame
-	button.button_pressed = true
+	await tap_listen(button.get_global_rect().get_center())
+	assert(button.button_pressed and not phone.listener)
+	phone.panel.sliders.music.value = 0
+	assert(not phone.eligible())
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(out.calls.is_empty())
+	await until(func(): return not mac.paired)
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	phone.panel.sliders.music.value = 40
+	await until(func(): return mac.listening and phone.eligible())
 	phone.panel.close()
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	assert(phone.socket == null and phone.listener.thread.is_started() and not phone.voice.opened)
@@ -879,7 +891,7 @@ func background() -> void:
 	await create_timer(0.2).timeout
 	assert(mac.paired)
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
-	assert(not phone.listener and not button.button_pressed)
+	assert(not phone.listener and button.button_pressed)
 	assert(out.calls.count("play") == 1 and out.calls.count("message") == 2 and out.calls.count("commit") == 1)
 	assert(out.lines == 2 and out.pcm == expected and out.calls[-1] == "end")
 	assert(out.calls[-2] == "voice.stop" and not phone.voice.opened)
@@ -889,7 +901,6 @@ func background() -> void:
 		out.calls.clear()
 		phone.panel.sliders.voice.value = 0
 		phone.panel.sliders.effects.value = 0
-		button.button_pressed = true
 		phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 		await until(func(): return not mac.listening)
 		mac.forward("git.changed", {"commits":1})
@@ -902,7 +913,7 @@ func background() -> void:
 		await until(func(): return not phone.listener.thread.is_alive())
 		phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 		assert(out.calls[-1] == "end" and not out.calls.has("pcm") and not out.calls.has("commit"))
-		assert(not phone.listener and not button.button_pressed)
+		assert(not phone.listener and button.button_pressed)
 		await until(func(): return phone.state == "watching")
 		assert(not phone.voice.opened)
 	print("Background handoff passed after 9s, two agents and 150 receipts")

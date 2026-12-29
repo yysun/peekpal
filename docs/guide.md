@@ -118,7 +118,7 @@ Turn on **Settings → Voice → Play on this Mac** to hear the next headline. V
 
 Both headline sources support narration. With **Agent messages**, PeekPal reads the agents’ own updates. With a model selected, it reads the generated headlines.
 
-**Play on this Mac** and **Volume** affect only this computer. Even with the Mac muted, Kokoro and Qwen can send live speech to a [paired iPhone over Wi-Fi](iphone.md#listen-on-the-phone) or to a [browser requesting voice through the relay](../web/README.md#audio). Each viewer controls its own playback. The system voice and replay narration stay on the Mac.
+**Play on this Mac** and **Volume** affect only this computer. Even with the Mac muted, Kokoro and Qwen can send live speech to a [paired iPhone over Wi-Fi or Relay](iphone.md#listen-on-the-phone) or to a [browser requesting voice through the relay](../web/README.md#audio). Each viewer controls its own playback. The system voice and replay narration stay on the Mac.
 
 ![Voice settings with Play on this Mac off, Volume dimmed and voice choices available](voice-settings.png)
 
