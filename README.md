@@ -6,7 +6,7 @@
 
 Keep PeekPal beside your editor or on a second screen. Each plane represents one task and reacts in real time to what your agent does.
 
-[Try the browser demo with sample data](https://yysun.github.io/peekpal/)
+[Try the browser demo with sample data](https://yysun.github.io/peekpal/). Open it online first. Offline playback depends on the browser keeping a cached copy.
 
 ![An orange plane and two blue planes fly past a hot-air balloon over the Mediterranean.](docs/plane.jpg)
 
@@ -20,10 +20,18 @@ In the project you want to watch, ask Codex or Claude Code on your computer.
 
 The agent can read the PeekPal skill directly. It checks your computer, starts the viewer, then offers summaries, voice and remote viewing. If it can’t find the skill, paste `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` into the chat.
 
-Prefer the terminal? Install Node.js 18 or later and Git, then run the latest release in the same folder on macOS or [Windows x64 (preview)](docs/guide.md#windows-x64).
+Prefer the terminal? Install Node.js 18 or later and Git on macOS or [Windows x64 (preview)](docs/guide.md#windows-x64). Run one command in the project folder.
+
+**Latest release (recommended)** — [`#semver:*`](docs/guide.md#from-a-terminal) picks the version for you.
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
+```
+
+**Development version** — runs the latest code from `main`, including unreleased changes.
+
+```sh
+npx "github:yysun/peekpal"
 ```
 
 ## Follow multiple projects
@@ -61,6 +69,10 @@ The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex
 > Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 
 On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect** on your iPhone. Confirm the pairing only if both codes match.
+
+To hear live headlines on iPhone, select **Kokoro** or **Qwen** on your Mac and raise **Voice** on the phone. Over Relay, short speech clips pass through your private relay.
+
+**Background playback is on by default.** With a live connection and **Music** above zero, music and spoken updates continue when you switch apps or lock your phone. Relay can use mobile data. Even with **Voice** muted, private headlines can appear on the Lock Screen. Tap the sky, then the lock beside the gear to turn [background playback](docs/iphone.md#listen-with-the-screen-locked-device-trial) off. **Stop** ends only the current session.
 
 ## Deploy a relay server to ChatGPT Sites
 

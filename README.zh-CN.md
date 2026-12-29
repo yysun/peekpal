@@ -6,7 +6,7 @@
 
 把 PeekPal 放在编辑器旁边或副屏上。每架飞机代表一个任务，飞行动作会随助手的操作实时变化。
 
-[在浏览器中体验 Plane（示例数据）](https://yysun.github.io/peekpal/)
+[在浏览器中体验 Plane（示例数据）](https://yysun.github.io/peekpal/)。首次打开需要联网。只有浏览器保留了缓存，才能离线重开。
 
 ![一架橙色飞机和两架蓝色飞机飞过地中海，旁边飘着一个热气球。](docs/plane.jpg)
 
@@ -20,10 +20,18 @@
 
 助手可以直接读取 PeekPal 技能，检查运行环境并启动窗口，再询问你是否需要摘要、语音或远程观看。如果助手找不到技能，把 `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` 发给它即可。
 
-也可以在 macOS 或 [Windows x64（预览版）](docs/guide.md#windows-x64) 上安装 Node.js 18 或更高版本和 Git，进入同一项目文件夹，在终端运行最新发布版。
+也可以在 macOS 或 [Windows x64（预览版）](docs/guide.md#windows-x64) 上安装 Node.js 18 或更高版本和 Git，进入项目文件夹，在终端任选一条命令运行。
+
+**最新发布版（推荐）** [`#semver:*`](docs/guide.md#from-a-terminal) 会自动选择版本，无需手动填写版本号。
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
+```
+
+**开发版** 运行 `main` 分支的最新代码，包含尚未发布的改动。
+
+```sh
+npx "github:yysun/peekpal"
 ```
 
 ## 跟进多个项目
@@ -61,6 +69,10 @@ iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 帮你构
 > 请用 Xcode 构建 PeekPal 并安装到我的 iPhone 上。按 GitHub 仓库 `yysun/peekpal` 中 `docs/iphone.md` 的 Developer setup 一节操作。
 
 让两台设备连上同一个 Wi-Fi，在 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**。两个配对码完全一致时再确认配对。
+
+要在 iPhone 上收听实时标题，请在 Mac 上选择 **Kokoro** 或 **Qwen**，并将手机上的 **Voice** 调到零以上。使用中继时，短语音片段会经过你的私有中继服务器。
+
+**后台播放默认开启。** 保持实时连接且 **Music** 大于零时，切换应用或锁屏后，音乐和语音播报会继续播放。使用中继可能消耗移动数据。即使将 **Voice** 调到零，锁屏仍可能显示含有私密信息的标题。轻点天空，再轻点齿轮旁的锁形按钮，即可关闭[后台播放](docs/remote.zh-CN.md)。锁屏上的 **Stop** 只结束本次播放。
 
 ## 在 ChatGPT Sites 上部署中继服务器
 

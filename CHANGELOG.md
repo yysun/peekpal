@@ -1,29 +1,33 @@
 # Changelog
 
-## Unreleased
+## 5.3.0 - 2026-12-29
 
-### Added
+### Headlines
 
-- The native iPhone app can keep playing music and live spoken headlines when you switch apps or lock the phone. Background playback is on by default and requires a connection and Music above zero. Tap the sky and use the lock beside the gear to turn it off. The Lock Screen shows the current headline even with Voice muted. **Stop** ends the current session.
-- The iPhone can now receive live speech over a compatible private relay. This can use mobile data while locked. Set **Voice** to zero to stop requesting speech. For self-hosted relays, update and restart the Node server.
+- In **Settings → Headlines**, choose a local OpenAI-compatible server. Ollama remains the default. For Magnitude, change the port to `10100`. PeekPal remembers the URL and model together and keeps the optional API key only until the window closes. The server controls context size.
+- Spoken summaries use a more conversational tone. The Nemotron 3.5 Bolt E4B prompt asks the model to preserve plans, timing and conditions, and includes technical translation examples for Chinese.
 
-- In **Settings → Headlines**, choose a local OpenAI-compatible server for summaries. Ollama is the default. Change the port to `10100` for Magnitude. The viewer remembers the URL and model together and keeps the optional API key only until the window closes. The server now controls context size.
+### Plane
 
-- On iPhone, swipe left or right to roll, up to loop nose-down or down to loop nose-up. Keep your finger down to steer through the move. Each swipe triggers one stunt.
+- Across desktop, web and iPhone, mountains are 25% lower while snow and vegetation keep their coverage. Country names appear in light gold.
+- A quarter of the low clouds drift near cruise altitude, at 1,300–2,100 ft on desktop and 2,400–3,200 ft on iPhone. Clouds have softer shading and fade around headlines and topic names. Lower light catches the planes and glints on the dark blue cockpit glass.
 
-### Changed
+### iPhone companion
 
-- Nemotron 3.5 Bolt E4B now gets a reminder to preserve plans, timing and conditions in headlines. Chinese headlines also get three technical translation examples.
-- Local headline models now get a more conversational prompt for reading updates aloud. It asks for a calm tone during routine work and reserves emphasis for clear successes.
-- In the web demo and live viewer, a quarter of the low clouds now sit near cruise altitude. Clouds have softer shading and fade around headline letters and topic names. Lower light catches the planes and glints on the dark blue cockpit glass.
-- In Plane, clouds and mist fade around the headline letters and topic names. The rest of the sky stays visible.
-- A quarter of the low clouds now drift near cruise altitude, between 1,300 and 2,100 ft on desktop and 2,400 and 3,200 ft on iPhone.
-- On desktop and iPhone, planes catch lower light from the left and a glint moves across the dark blue cockpit glass. Clouds have softer shading inside their crisp outlines. The terrain keeps its original lighting.
-- On iPhone, the plane cruises around 3,000 ft and the camera looks 8° farther down. You can climb 2,000 ft above the route or dive 2,200 ft below it, for a typical range of 800 to 5,000 ft. The plane checks for terrain under both wings as well as the fuselage.
+Rebuild the app in Xcode to get these changes. The desktop update does not install it.
+
+- **Background playback is on by default**, including after an upgrade. With a live connection and **Music** above zero, music and spoken headlines continue when you switch apps or lock your phone. Private headlines can appear on the Lock Screen even with **Voice** muted. Tap the sky and use the lock beside the gear to turn background playback off. **Stop** ends only the current session.
+- Choose Kokoro or Qwen on the Mac to stream live speech over a compatible private relay. This can use mobile data while locked. Set **Voice** to zero to stop speech requests. If you host your own Node relay, update and restart it.
+- Swipe left or right to roll, up to loop nose-down or down to loop nose-up. Keep steering through one stunt per swipe.
+- The plane cruises around 3,000 ft. The camera looks 8° farther down, and you can fly from about 800 to 5,000 ft. Terrain checks now cover both wings as well as the fuselage.
+
+### Quick start
+
+Quick Start now shows both commands. Use `npx "github:yysun/peekpal#semver:*"` for the latest release or `npx "github:yysun/peekpal"` to try unreleased changes from `main`.
 
 ### Removed
 
-- Retired the standalone `PeekPal.html` demo. Open the [GitHub Pages demo](https://yysun.github.io/peekpal/) online once. It can reopen offline if your browser keeps the cached copy.
+The standalone `PeekPal.html` demo and its build command, `npm --prefix web/viewer run build`, have been retired. Open the [Pages demo](https://yysun.github.io/peekpal/) online first. It can reopen offline only while the browser keeps its cached copy. To host the demo yourself, run `npm ci --prefix web/viewer` and `npm run build:pages`, then serve `web/dist/pages/` over HTTPS.
 
 ## 5.2.0 - 2026-12-28
 
