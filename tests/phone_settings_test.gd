@@ -495,13 +495,16 @@ func rotate() -> void:
 	Engine.remove_meta("peekpal_gravity_frame")
 	finger(end, false)
 	await frames()
+	phone.audio_output = func(_kind): return "ok"
 	phone.show_buttons()
 	root.content_scale_size = tall
 	await frames()
 	assert(phone.portrait and phone.row.get_global_rect().end.y < phone.status_bar.get_global_rect().position.y)
-	for button in [phone.gear, phone.pair, phone.gauges, phone.go_home, phone.show_button]:
+	assert(phone.listen.visible and phone.listen.button_pressed)
+	for button in [phone.gear, phone.pair, phone.gauges, phone.go_home, phone.show_button, phone.listen]:
 		assert(root.get_visible_rect().encloses(button.get_global_rect()))
 	await press(phone.gear)
+	assert(not phone.listen.visible and not panel.is_ancestor_of(phone.listen))
 	assert(panel.visible and panel.link.get_global_rect().position.y > panel.sliders.voice.get_global_rect().end.y)
 	assert(root.get_visible_rect().encloses(panel.done.get_global_rect()))
 	await tap(along("effects", 0.7))
@@ -891,12 +894,31 @@ func run() -> void:
 	phone.pem = Crypto.new().generate_self_signed_certificate(Crypto.new().generate_rsa(2048)).save_to_string()
 	assert(phone.save_pair())
 	await live()
-	assert(not phone.gear.visible and not phone.pair.visible and not phone.show_button.visible)
+	assert(not phone.gear.visible and not phone.pair.visible and not phone.show_button.visible and not phone.listen.visible)
 	assert(phone.route.is_visible_in_tree() and phone.route.text == "Wi-Fi")
 	assert(near(phone.settings.gain("music"), 0.4) and near(phone.settings.gain("effects"), 0.4) and near(phone.voice.level, 0.4))
 	await tap(Vector2(1300, 300))
 	assert(phone.gauges.visible and phone.go_home.visible and phone.gear.visible)
 	assert(phone.status_bar.get_global_rect().end.x < phone.gauges.get_global_rect().position.x)
+	# The same sky tap reveals background playback. Toggling must not open Settings or steer.
+	assert(phone.listen.get_global_rect().end.x < phone.gear.get_global_rect().position.x)
+	await press(phone.listen)
+	assert(not phone.listen.button_pressed and not panel.visible and not phone.flight_controls.flying)
+	assert(JSON.parse_string(FileAccess.get_file_as_string(phone.cache + ".sound")).background == false)
+	await press(phone.listen)
+	assert(phone.listen.button_pressed and not panel.visible and phone.listen.visible)
+	# A blocked atomic write must not silently lose an opt-out on restart.
+	var blocked: String = phone.cache + ".sound.new"
+	assert(DirAccess.make_dir_recursive_absolute(blocked) == OK)
+	await press(phone.listen)
+	assert(panel.visible and panel.link.text.contains("not saved") and not phone.listen.button_pressed)
+	assert(DirAccess.remove_absolute(blocked) == OK)
+	await press(panel.done)
+	assert(JSON.parse_string(FileAccess.get_file_as_string(phone.cache + ".sound")).background == false)
+	phone.show_buttons()
+	await frames()
+	await press(phone.listen)
+	assert(phone.listen.button_pressed and not panel.visible)
 	# The show works without a home city. Reveal the row again to stop mid-move.
 	assert(phone.go_home.disabled and phone.show_button.tooltip_text == "Start airshow")
 	await press(phone.show_button)
@@ -906,7 +928,7 @@ func run() -> void:
 	assert(view.music.target == view.music.AIRSHOW and not view.homing)
 	phone.peek = 0
 	await frames()
-	assert(not phone.show_button.visible and view.airshow)
+	assert(not phone.show_button.visible and not phone.listen.visible and view.airshow)
 	phone.show_buttons()
 	await frames()
 	assert(phone.show_button.tooltip_text == "Stop airshow")

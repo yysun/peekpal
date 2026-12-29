@@ -7,7 +7,7 @@ import { createServer } from 'node:net'
 import { createServer as gateway } from 'node:http'
 import worker from '../src/worker.mjs'
 import { join } from 'node:path'
-import { existsSync, mkdtempSync, rmSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, existsSync, mkdtempSync, rmSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { godot, install } from '../../../tests/app.js'
 import { storyHome } from '../../../tests/story-home.js'
 import { start } from '../server.mjs'
@@ -17,7 +17,7 @@ const run = promisify(execFile)
 const root = join(import.meta.dirname, '../../..')
 
 test('Settings to direct iPhone, automatic Node and private Sites fallback', {
-  skip: process.platform !== 'darwin', timeout: 75000,
+  skip: process.platform !== 'darwin', timeout: 89000,
 }, async t => {
   const { home, env, project, chat, user, claudeChat, claudeUser } = storyHome(t)
   env.PEEKPAL_HOME = mkdtempSync('/tmp/pp-approve-')
@@ -47,6 +47,7 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   t.after(() => siteDb.close())
   let claims = 0
   let verifier
+  env.TEST_SITE_MODE = join(home, 'gateway-mode')
   const site = gateway(async (req, res) => {
     if (req.url === '/api/publisher/claim') {
       if (++claims === 1) return res.writeHead(503).end('Restarting')
@@ -57,6 +58,11 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
     const read = req.method === 'GET'
     if (req.headers['oai-sites-authorization'] !== 'Bearer test-site-access-token' ||
         req.headers.authorization || (read && req.headers['x-peekpal-publisher'])) return res.writeHead(403).end()
+    if (read && existsSync(env.TEST_SITE_MODE)) {
+      const mode = readFileSync(env.TEST_SITE_MODE, 'utf8')
+      if (mode === 'revoked') return res.writeHead(403).end()
+      if (mode === 'old' && req.url.endsWith('events=5')) return res.end(JSON.stringify({ snapshot: { ready: true } }))
+    }
     const request = new Request('https://fixture.owner.chatgpt.site' + req.url, {
       method: req.method, headers: req.headers, body: read ? undefined : req, duplex: 'half',
     })
@@ -68,6 +74,8 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   t.after(() => site.close())
   env.TEST_SITES = 'http://127.0.0.1:' + site.address().port
   install(app)
+  mkdirSync(join(app, 'listening'))
+  for (const item of ['music', 'message', 'commit']) writeFileSync(join(app, 'listening', item + '.m4a'), item)
   for (const file of ['phone.gd','fonts']) cpSync(join(root,'experiments/iphone',file),join(app,file),{recursive:true})
   const port = await new Promise(done => {
     const server = createServer().listen(0,'127.0.0.1',() => {
@@ -104,6 +112,8 @@ esac`)
   substitute('settings_screen.gd','pair_request.request(pair_owner.origin() +','pair_request.request(OS.get_environment("TEST_HTTP") +')
   substitute('sites.gd','http.request(endpoint,','http.request(OS.get_environment("TEST_SITES" if destination == "Sites" else "TEST_HTTP") + "/api/flight",')
   substitute('iphone/remote.gd','http.request(origin +','http.request(OS.get_environment("TEST_SITES" if Address.sites(origin) else "TEST_HTTP") +')
+  substitute('iphone/relay_listener.gd', 'client.connect_to_host(host.get_slice(":",0), port, TLSOptions.client())',
+    'client.connect_to_host("127.0.0.1", int(OS.get_environment("TEST_SITES" if origin.ends_with(".chatgpt.site") else "TEST_HTTP").get_slice(":",2)))')
   chat(user('test'))
   claudeChat(claudeUser('test'),project.replace(/[^a-zA-Z0-9]/g,'-'))
   const args = ['--headless','--path',app]
@@ -111,9 +121,11 @@ esac`)
   const setup = await run(godot,[...args,'--script',join(root,'web/relay/provision-sites.gd'),'--',
     project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare'],{env,timeout:9000})
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
-  const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--','--project='+project,'--view=plane'],{env,timeout:40000})
+  const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--','--project='+project,'--view=plane'],{env,timeout:54000})
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
   assert.match(result.stdout,/Sites fallback restored and direct Wi-Fi resumed/)
+  for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))
+  assert.match(result.stdout, /Revoked listener stopped and legacy viewing resumed/)
   assert.ok(claims >= 2)
   assert.match(result.stdout,/Browser paired from Settings/)
   assert.match(result.stdout,/Node approved and remembered/)

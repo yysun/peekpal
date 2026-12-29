@@ -155,7 +155,15 @@ export async function start(options = {}) {
         if (!phoneGrant || !readKey || req.headers.origin || req.headers['sec-fetch-site']) reject(401)
         if (createHash('sha256').update(readKey).digest('hex') !== phoneGrant.digest) reject(401)
         const grant = phoneGrant
-        const packet = await (await flight(latest, db)).json()
+        // A phone may renew the same short voice lease as a paired browser.
+        // Only forward its cursor. Never pass the grant or caller-supplied URLs.
+        const cursor = req.headers['x-peekpal-voice']
+        const wantsVoice = req.url === '/api/flight?events=5' && /^\d{1,9}\.\d{1,9}$/.test(cursor)
+        if (wantsVoice && !db.isPublisher(grant.publisher)) reject(401)
+        const read = wantsVoice
+          ? new Request('https://relay.invalid/api/flight?events=5', { headers: { 'X-PeekPal-Voice': cursor } })
+          : latest
+        const packet = await (await flight(read, db)).json()
         if (grant !== phoneGrant) reject(401)
         if (packet === null) {
           // An expired feed is empty, but replacing the publisher revokes the grant.

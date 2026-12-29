@@ -61,7 +61,7 @@ flowchart LR
     Relay -->|"HTTPS when direct Wi-Fi fails"| Phone
 ```
 
-Keep the Mac awake and PeekPal running. The [iPhone app](../docs/iphone.md#watch-away-from-wi-fi) tries the relay after four seconds without a direct connection. It reads a snapshot about every two seconds while in the foreground and returns to Wi-Fi automatically. **Wi-Fi** and **Relay** beside **LIVE** identify the active connection. Native voice requires the direct link.
+Keep the Mac awake and PeekPal running. The [iPhone app](../docs/iphone.md#watch-away-from-wi-fi) tries the relay after four seconds without a direct connection. It returns to Wi-Fi automatically in the foreground. **Wi-Fi** and **Relay** beside **LIVE** identify the active connection. With **Voice** above zero the phone requests live speech over either link. [Background playback](../docs/iphone.md#listen-with-the-screen-locked-device-trial) defaults to on with Music above zero. Relay playback can use mobile data while locked.
 
 ### Approve the Mac once
 
@@ -124,7 +124,7 @@ Tap a plane for a random stunt, never the barrel roll or loop that mark a comman
 
 Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. It switches to HTTPS reads when the socket is unavailable or spoken headlines are enabled.
 
-- **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser can also receive short clips of spoken replies. Treat the relay and its backups as private.
+- **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser or iPhone can also receive short clips of spoken replies. Treat the relay and its backups as private.
 - **Identifiers.** Original chat IDs, account IDs and project paths stay on the Mac. The feed uses a random run ID, a sequence number and up to eight temporary task numbers. Typed messages, tool arguments and topic evidence are excluded as separate fields. Displayed text can still disclose project details.
 - **Continuity.** The relay keeps one current snapshot with up to 32 recent animation cues. Reconnecting starts at the current flight. Older actions can be missed. The Mac refreshes an unchanged snapshot every five seconds. After 15 seconds of silence, the API hides it and a new publisher can take over. On Sites the stale D1 row may remain until cleared or overwritten.
 

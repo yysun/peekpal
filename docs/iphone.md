@@ -77,6 +77,8 @@ Dragging to steer hides the buttons. Tilting leaves them available.
 
 Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**, also offline once you tap the sky. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
 
+**Background playback.** Tap the sky, then tap the **lock with sound waves** just left of the gear. **On** or **Off** shows your saved choice. The button hides with the flight controls after five seconds. [Listening while locked](#listen-with-the-screen-locked-device-trial) can show private headlines.
+
 ## Phone settings
 
 Tap the sky, then tap the gear at the bottom right. While live, the gear hides with the other controls after five seconds. It stays visible offline. The label beside **LIVE** shows **Wi-Fi** for a direct connection to your Mac or **Relay** for remote viewing, even when the phone itself is on Wi-Fi.
@@ -86,7 +88,7 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 | Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
 | Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
 
-The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the defaults.
+The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the three volume defaults and keeps your background playback choice.
 
 The phone connects by itself whenever it can. After **Disconnect** it stays offline, also when you lock it, until you tap **Reconnect** or start the app again. You can fly on meanwhile, and the pairing stays.
 
@@ -100,7 +102,7 @@ The Mac supplies messages, headlines and the home city. It also selects the voic
 
 When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
 
-After four seconds without a direct connection, the foreground app requests the current roster, pending questions, headline and topics every two seconds. The app keeps trying Wi-Fi and switches back automatically. Remote viewing does not carry voice, detailed event playback or Mac controls.
+After four seconds without a direct connection, the foreground app requests the current roster, pending questions, headline and topics about every two seconds. With **Voice** above zero it polls more frequently for speech on compatible relays. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and Mac controls still require a direct connection.
 
 A private Site requires the separate Mac publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 
@@ -178,7 +180,7 @@ The phone shows the country under its own lead plane, for example **Over Japan �
 
 White dots mark the cities named on screen. Large cities have a ring around the dot and a bolder name. They fade in and out and stay clear of country names and planes. An amber ring and house mark home.
 
-Once the phone knows your city, tap the screen online or offline and then the house, next to the gear. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle for 30 seconds, then fly on by themselves. Tilting the phone does not disturb the trip. You can tap a plane for a stunt or start an airshow on the way. They begin after the Victory Roll. To cancel, tap the screen and then the plane button, or drag left or right. Tilt then starts from the angle you are holding. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
+Once the phone knows your city, tap the screen online or offline and then the house beside the airshow button. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle for 30 seconds, then fly on by themselves. Tilting the phone does not disturb the trip. You can tap a plane for a stunt or start an airshow on the way. They begin after the Victory Roll. To cancel, tap the screen and then the plane button, or drag left or right. Tilt then starts from the angle you are holding. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
 ## Mirror the Mac’s messages
 
@@ -210,7 +212,7 @@ In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice**
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
-Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over the paired, encrypted Wi-Fi connection. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. The native app cannot play speech over the relay. The system voice and replays stay on the Mac. PeekPal uses iOS Playback with mixing, so it can sound even in Silent Mode. iPhone media volume and output routing remain under your control.
+Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. On a self-hosted relay, update and restart the Node server to enable native voice. Older servers still support viewing. The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Foreground audio mixes with other apps. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
@@ -225,6 +227,15 @@ sequenceDiagram
     end
     P->>P: Apply local voice, music and effects levels
 ```
+
+### Listen with the screen locked (device trial)
+
+**Background playback is on by default**, including after an upgrade. Tap the sky, then tap the **lock with sound waves** beside the gear to switch between **On** and **Off**. The choice stays on this phone. Background audio can pause another app. Anyone nearby may hear private headlines even in Silent Mode.
+
+1. Check for **LIVE · Wi-Fi** or **LIVE · Relay** and keep **Music** above zero. Switch apps or lock the screen. No setup is needed for each session.
+2. PeekPal loops *Open Sky* and plays new spoken headlines if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off. There is no voice-only mode.
+3. Look for **PeekPal** and its icon on the Lock Screen or in Control Center. The second line shows the current headline, or **Live agent updates** when there is none. It updates over Wi-Fi and Relay even when **Voice** is muted. Long headlines may be shortened. Anyone who can see the Lock Screen or connected media displays may see private details in the headline. Turn off **Background playback** to keep it off those displays.
+4. Tap **Stop** on the card to end this session. If you see **Pause**, it also ends the session. Neither turns off Background playback. Reopen PeekPal to reconnect and restore foreground mixing. Leaving again starts a new session if eligible. Losing the link, an interruption or removing headphones ends background audio. The app stays on its current route while locked and never reconnects in the background.
 
 ## What the code protects
 
@@ -249,7 +260,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing and both files and restores the default sound. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file under the viewer's history folder in `skills/iphone-*.json`. The default history folder is `~/.peekpal`. If you previously paired through the Finder trial, set `PEEKPAL_HOME` to the absolute path of `experiments/iphone/.run/preferences` before running `npx` to reuse that pairing. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing, home city and volume overrides. The phone retains a saved background playback opt-out. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 
@@ -258,7 +269,7 @@ sequenceDiagram
   participant M as Mac
   participant P as iPhone
   M->>P: New events
-  Note over P: Lock or leave the app
+  Note over P: Lock or leave with listening off
   P--xM: Connection closes or times out
   Note over M: Quit or restart the Mac
   Note over M: Reopen PeekPal in any project
@@ -271,7 +282,7 @@ sequenceDiagram
 
 - **After a Mac restart**, run the same command in any project. No login item runs. Either device can open first. There is no 30-minute session limit.
 - **When the viewer restarts or moves to another project**, the Mac accepts the phone while it reads session history. You may see **Connected · Waiting for activity** first. The open phone app retries the last connected address while Bonjour looks for changes. It checks the saved certificate every time and never saves the address to disk.
-- **After locking**, return to the foreground. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
+- **After locking**, return to the foreground to view updates. [Background playback](#listen-with-the-screen-locked-device-trial) keeps the active connection for audio until you return or the session ends. The phone clears old activity and retries. It restores the current direct headline or story when one exists. Missed events do not replay.
 
 ### Force a fresh connection
 
@@ -320,7 +331,7 @@ The trial uses private IPv4 on Mac interface `en0`. macOS `dns-sd` advertises `p
 
 ## Developer setup
 
-Use a Mac with Godot 4.8 and its iOS export templates, Godot installed in Applications, and Xcode with a personal development team provisioned for the demo. Pair the phone with Xcode, enable Developer Mode and unlock it. The build installs over the same demo bundle ID. Keep matching builds for rollback. Phase 2 temporary tickets are ignored.
+Use a Mac with FFmpeg on the PATH, Godot 4.8 and its iOS export templates, Godot installed in Applications, and Xcode with a personal development team provisioned for the demo. Pair the phone with Xcode, enable Developer Mode and unlock it. The build updates the original `com.yysun.peekpal.demo` app in place. Use the same signing team to keep the pairing and sound settings. Keep matching builds for rollback. Phase 2 temporary tickets are ignored.
 
 From the repository root, with the trial viewer closed, substitute your own values.
 
@@ -340,7 +351,7 @@ godot --headless --path .run/mac --script "$PWD/test_projection.gd"
 python3 trial.py
 ```
 
-A Mac **Drawn** line measures from accepting an event at the sharing code through the phone's post-draw acknowledgement and back. It excludes the delay before the session reader sees an event. The Mac controls headline timing. The phone draws each headline when the Mac presents it, with no second queue. The phone's Documents/live-fps.json records frame count and elapsed milliseconds for the first complete connected minute. Check the timestamp to avoid reading a prior run.
+While listening in the background, **Drawn** acknowledges receipt of an event without rendering it. In the foreground, a Mac **Drawn** line measures from accepting an event at the sharing code through the phone's post-draw acknowledgement and back. It excludes the delay before the session reader sees an event. The Mac controls headline timing. The phone draws each headline when the Mac presents it, with no second queue. The phone's Documents/live-fps.json records frame count and elapsed milliseconds for the first complete connected minute. Check the timestamp to avoid reading a prior run.
 
 
 ### Check audio in a signed build

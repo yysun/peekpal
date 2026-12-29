@@ -179,15 +179,24 @@ test(
     const voice = { state: 'ready' }
     const spoken = (seq) => ({ ...sample, seq, snapshot: { ...snapshot, voice } })
     const ready = next(restored)
-    await post(spoken(5))
+    const phoneVoice = (cursor, extra = {}) => fetch(server.origin + '/api/flight?events=5', {
+      headers: { ...mobile, 'X-PeekPal-Voice': cursor, ...extra },
+    })
+    await post(spoken(5), grant)
     assert.equal((await ready).snapshot.voice, undefined)
+    assert.equal((await phoneVoice('0.0', { Origin: server.origin })).status, 401)
+    assert.equal((await phoneVoice('0.0', { Authorization: 'PeekPalRead ' + secret })).status, 401)
+    assert.equal((await (await phoneVoice('bad')).json()).snapshot.voice, undefined)
+    assert.deepEqual((await (await phoneVoice('0.0')).json()).snapshot.voice, voice)
     assert.deepEqual((await listen('0.0')).snapshot.voice, voice)
     const pcm = Buffer.alloc(24000).toString('base64')
     voice.state = 'listening'
     voice.line = { id: 7, first: 0, end: true, chunks: Array(5).fill(pcm) }
     const muted = next(restored)
-    assert.ok((await (await post(spoken(6))).json()) > 0)
+    assert.ok((await (await post(spoken(6), grant)).json()) > 0)
     assert.equal((await muted).snapshot.voice, undefined)
+    assert.equal((await (await phoneVoice('7.4')).json()).snapshot.voice.line.chunks.length, 1)
+    assert.equal((await (await get(mobile)).json()).snapshot.voice, undefined)
     assert.equal((await listen('7.4')).snapshot.voice.line.chunks.length, 1)
     assert.equal((await listen()).snapshot.voice.line, undefined)
     assert.equal((await (await get()).json()).snapshot.voice, undefined)
@@ -204,6 +213,7 @@ test(
     assert.equal(await offline.json(), null)
     assert.equal((await get({ Authorization: 'PeekPalRead ' + secret })).status, 401)
     admin('publisher')
+    assert.equal((await phoneVoice('7.4')).status, 401)
     assert.equal((await get(mobile)).status, 401)
     assert.equal((await post(sample)).status, 401)
   },
