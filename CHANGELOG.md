@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On iPhone, music fades to half your chosen level after two idle minutes and 5% after five. It fades back as work resumes, including while locked. Voice and effects stay at their own levels.
 - The separately built iPhone companion pauses background playback for incoming calls. When iOS recommends resuming, the same track continues and live voice reconnects without replaying missed speech. Stop or headphone removal ends the session.
 
 ## 5.3.0 - 2026-12-29

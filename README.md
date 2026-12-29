@@ -74,6 +74,8 @@ To hear live headlines on iPhone, select **Kokoro** or **Qwen** on your Mac and 
 
 **Background playback is on by default.** With a live connection and **Music** above zero, music and spoken updates continue when you switch apps or lock your phone. Relay can use mobile data. Even with **Voice** muted, private headlines can appear on the Lock Screen. Tap the sky, then the lock beside the gear to turn [background playback](docs/iphone.md#listen-with-the-screen-locked-device-trial) off. **Stop** ends only the current session.
 
+When the last Codex or Claude Code task ends, music fades to 50% of your **Music** setting after two minutes and 5% after five. When work resumes, the music returns to your chosen level. Each fade takes five seconds, even with the screen locked. **Voice** stays at its own level.
+
 If the connection drops, the music on your phone keeps playing for up to five minutes while PeekPal reconnects. It can switch to your authorized Relay over mobile data. Voice resumes with new headlines and skips missed ones.
 
 Calls pause playback. When iOS allows it, the same track resumes and PeekPal reconnects for new spoken headlines. **Stop** or unplugging headphones cancels automatic resumption.

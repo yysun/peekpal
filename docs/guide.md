@@ -310,6 +310,8 @@ Sharing is off by default. On macOS, [Pair iPhone](iphone.md) shares the current
 
 [Background playback](iphone.md#listen-with-the-screen-locked-device-trial) is on by default, including after an upgrade. With a live Wi-Fi or Relay connection and **Music** above zero, the phone keeps playing when you switch apps or lock it. Relay can use mobile data. Muting **Voice** stops speech requests but leaves headlines visible on the Lock Screen. To keep them private, tap the sky and turn off the lock beside the gear. **Stop** ends only the current session.
 
+When the last Codex or Claude Code task ends, music fades to 50% of your **Music** setting after two minutes and 5% after five. When work resumes, the music returns to your chosen level. Each fade takes five seconds, even with the screen locked. **Voice** stays at its own level.
+
 During a connection gap, the Lock Screen shows **Reconnecting…**. Local music continues for up to five minutes. The phone can switch from Wi-Fi to your authorized Relay, which may use cellular data. After reconnecting it reads new headlines and skips missed speech. **Stop** also cancels retries.
 
 Incoming calls pause playback. If iOS allows resumption, music continues from the same position and the phone reconnects for fresh speech. Missed lines stay silent. Stop and headphone removal still end the session.
