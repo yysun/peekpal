@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- On iPhone, the plane cruises around 3,000 ft and the camera looks 8° farther down. You can climb 2,000 ft above the route or dive 2,200 ft below it, for a typical range of 800 to 5,000 ft. The plane checks for terrain under both wings as well as the fuselage.
+
 ## 5.2.0 - 2026-12-28
 
 **Check what you share after upgrading.** A window now shows working chats from the main checkout and every linked Git worktree together. The padlock keeps other projects out, but messages from any linked worktree can still appear on your screen, paired iPhone or connected browser. Stop sharing before opening sensitive chats.

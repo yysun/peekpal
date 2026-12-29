@@ -20,7 +20,8 @@ const BANK := deg_to_rad(46.0) # Matches the wings at full stick.
 const ROLL_TIME := 0.16
 const CLIMB_RATE := 7.0
 const SINK_RATE := 1.5 # Back to the usual height, gently enough to look level.
-const FARTHEST := 12.0 # As far up as down.
+const MAX_LIFT := 20.0 # Above the route.
+const MIN_LIFT := -22.0 # Terrain can stop a dive sooner.
 const CLEAR := 5.0 # Always this far above the ground, also where a turn leads over other land.
 const DIVE := 2.0 # How much faster a full dive is. A full climb is as much slower.
 const GRAVITY := 0.06 # Change in squared cruise speed per unit of height.
@@ -167,12 +168,20 @@ func tilt(dt: float) -> Vector2:
 	return Vector2(axis(now.x - start.x, TILT_DEAD, TILT_FULL),
 		axis(pull, TILT_DEAD, PULL_FULL if pull > 0.0 else TILT_FULL))
 
-# The lift that still clears the ground below and for the next second or so.
-func lowest(plane, earth) -> float:
-	var ground := 0.0
+# Look across the wings as well as straight ahead. A ridge can miss the fuselage.
+func ground_under(earth, at: Vector3, wing: Vector3) -> float:
+	return maxf(earth.height(at.normalized()), maxf(earth.height((at + wing).normalized()), earth.height((at - wing).normalized())))
+
+func keep_clear(plane, earth) -> float:
 	var way: Vector3 = earth.ahead(plane.s) * maxf(plane.speed, 6.0)
-	for t in [0.0, 0.4, 0.8, 1.2, 1.6]: ground = maxf(ground, earth.height((plane.position + way * t).normalized()))
-	return earth.R + ground + CLEAR - earth.at(plane.s).length() - plane.place.y
+	var wing := way.cross(plane.position).normalized() * 2.35 # Half the wingspan.
+	var ground := maxf(0.0, ground_under(earth, plane.position, wing))
+	var base: float = earth.R - earth.at(plane.s).length()
+	# The spring can lag the target on a sharp turn. Keep the actual plane clear too.
+	plane.off.y = maxf(plane.off.y, base + ground + CLEAR)
+	for t in [0.4, 0.8, 1.2, 1.6]:
+		ground = maxf(ground, ground_under(earth, plane.position + way * t, wing))
+	return base + ground + CLEAR - plane.place.y
 
 # Cruise is 1 in every activity mode. Trade kinetic energy (speed squared)
 # against height above the route. Autopilot and terrain corrections are powered.
@@ -180,17 +189,17 @@ func fly(view, floor_height: float, dt: float) -> float:
 	var speed: float = view.flight_speed
 	var pitch := stick.y
 	if pitch > 0.0:
-		# As lift runs out, ease the nose level even with the stick held back.
-		pitch *= smoothstep(0.4, 0.7, speed)
+		# Keep the nose up through a sustained climb. Ease off near stall speed.
+		pitch *= smoothstep(0.4, 0.62, speed)
 	var climb := 0.0
 	if stick.y == 0.0:
 		lift = move_toward(lift, 0.0, SINK_RATE * dt)
 	else:
-		var bottom := clampf(floor_height, -FARTHEST, 0.0)
+		var bottom := clampf(floor_height, MIN_LIFT, 0.0)
 		lift = maxf(lift, bottom)
-		var height := clampf(lift + pitch * CLIMB_RATE * minf(speed, 1.5) * dt, bottom, FARTHEST)
+		var height := clampf(lift + pitch * CLIMB_RATE * minf(speed, 1.5) * dt, bottom, MAX_LIFT)
 		climb = height - lift
-		if climb > 0.0 and height == FARTHEST: felt = true
+		if climb > 0.0 and height == MAX_LIFT: felt = true
 		lift = height
 	# Engine assist sustains a low pass. Pulling hard or banking costs speed.
 	var up := maxf(stick.y, 0.0)
@@ -223,11 +232,12 @@ func step(phone, dt: float) -> void:
 	# Roll into the turn. Releasing the controls still holds the chosen course.
 	if bank * stick.x <= 0.0: bank = 0.0
 	bank = lerpf(bank, stick.x * BANK, 1.0 - exp(-dt / ROLL_TIME))
-	var floor_height := lowest(view.star, view.earth)
+	var floor_height := keep_clear(view.star, view.earth)
 	var pitch := fly(view, floor_height, dt)
 	for plane in view.planes:
+		if not plane.visible: continue
 		plane.stick = Vector2(stick.x, pitch)
-		plane.lift = maxf(lift, floor_height if plane == view.star else lowest(plane, view.earth))
+		plane.lift = maxf(lift, floor_height if plane == view.star else keep_clear(plane, view.earth))
 	if stick == Vector2.ZERO: return
 	if flying:
 		phone.peek = 0

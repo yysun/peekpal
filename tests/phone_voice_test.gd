@@ -147,7 +147,7 @@ func gestures() -> void:
 	drag(0, start + Vector2(-300, 500))
 	hold(270)
 	var crest: float = controls.lift
-	assert(crest == controls.FARTHEST and phone.view.flight_speed > 0.7 and phone.view.flight_speed < 0.9)
+	assert(crest == 20.0 and phone.view.flight_speed > 0.7 and phone.view.flight_speed < 0.9)
 	assert(controls.stick.y == 1.0 and star.stick.y == 1.0)
 	finger(0, start + Vector2(-300, 500), false)
 	var held: float = heading.call()
@@ -156,11 +156,11 @@ func gestures() -> void:
 	finger(0, start, true)
 	drag(0, start + Vector2.UP * 200)
 	hold(270)
-	var bottom := clampf(controls.lowest(star, earth), -controls.FARTHEST, 0.0)
+	var bottom := clampf(controls.keep_clear(star, earth), -22.0, 0.0)
 	assert(is_equal_approx(controls.lift, bottom) and phone.view.flight_speed == 2.0)
 	finger(0, start + Vector2.UP * 200, false, true)
-	hold(270)
-	assert(star.stick == Vector2.ZERO and star.lift > -controls.FARTHEST and phone.view.flight_speed == 1.0) # Level again.
+	hold(15 * 30)
+	assert(star.stick == Vector2.ZERO and is_zero_approx(star.lift) and phone.view.flight_speed == 1.0) # Level again.
 	# A hard level turn costs a little speed.
 	finger(0, start, true)
 	drag(0, start + Vector2(200, 0))
@@ -227,6 +227,8 @@ func run() -> void:
 		await until(func(): return phone.view.flight_speed == 2.0 and phone.view.star.speed > 7.0)
 		assert(phone.view.music.pitch_scale == 1.0)
 		await until(func(): return phone.view.wind.visible and phone.view.wind.multimesh.visible_instance_count == 20 and phone.view.star.tips[0][-1][1].a > 0.7)
+		# Pull up from the full dive, even when the plane reaches top speed first.
+		await create_timer(1.5).timeout
 		drag(0, middle + Vector2.DOWN * 200)
 		await until(func(): return phone.view.flight_speed < 0.95 and phone.view.star.speed < 3.9)
 		assert(wings_seen() < 40.0) # Not its whole back.

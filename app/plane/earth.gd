@@ -2,9 +2,9 @@
 # Everything that flies is placed on the way by how far along it is. The way is made up while flying, and events turn it.
 extends Node3D
 const R := 220.0
-const HIGH := 19.0 # The usual height of the route.
 const WIDE := 360 # The height map has one point per degree.
 const COLORS := {"green": Color(0.42, 0.70, 0.30), "jungle": Color(0.16, 0.52, 0.27), "sand": Color(0.93, 0.78, 0.48), "dry": Color(0.70, 0.72, 0.34), "cold": Color(0.45, 0.58, 0.42), "snow": Color(0.95, 0.97, 1.0), "rock": Color(0.56, 0.49, 0.44), "beach": Color(0.95, 0.86, 0.62)}
+var cruise_height := 19.0 # Above sea level, before the route follows terrain.
 var map := PackedFloat32Array() # 0 is sea and 1 is land, softened at the coast.
 var way: Array[Dictionary] = [] # One point per unit, with all that is needed to go on from there.
 var first := -60 # The position of the first one. What is far behind is forgotten.
@@ -33,7 +33,7 @@ func _ready() -> void:
 
 func begin() -> void:
 	var dir: Vector3 = goals.pick_random(); var side := dir.cross(Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1))).normalized()
-	way = [{"dir": dir, "head": side, "curve": 0.0, "far": R + HIGH + 4.0, "climb": 0.0}]; aim = dir
+	way = [{"dir": dir, "head": side, "curve": 0.0, "far": R + cruise_height + 4.0, "climb": 0.0}]; aim = dir
 
 # `clear` is how far along the way stays as it is, for the planes and clouds ahead.
 func set_city(point: Vector3, distance: float, clear: float) -> void:
@@ -45,16 +45,16 @@ func set_city(point: Vector3, distance: float, clear: float) -> void:
 func pace(want: float, s: float) -> float:
 	if city == Vector3.ZERO: return want
 	var dir := at(s).normalized()
-	var distance := dir.angle_to(city) * (R + HIGH)
+	var distance := dir.angle_to(city) * (R + cruise_height)
 	if distance < ORBIT + 25.0: return minf(want, NEAR)
 	var facing := ahead(s).dot((city - dir * city.dot(dir)).normalized())
 	return maxf(want, minf((distance - ORBIT - 10.0) * 0.2, lerpf(8.0, 28.0, smoothstep(0.75, 0.98, facing))))
 
-func circling(s: float) -> bool: return city != Vector3.ZERO and absf(at(s).normalized().angle_to(city) * (R + HIGH) - ORBIT) < 4.0
+func circling(s: float) -> bool: return city != Vector3.ZERO and absf(at(s).normalized().angle_to(city) * (R + cruise_height) - ORBIT) < 4.0
 
 # Far away, steer towards the city. Near it, turn onto a clockwise tangent.
 func home_curve(dir: Vector3, head: Vector3, right: Vector3) -> float:
-	var distance := dir.angle_to(city) * (R + HIGH)
+	var distance := dir.angle_to(city) * (R + cruise_height)
 	var bearing := atan2(city.dot(right), city.dot(head))
 	var tangent := atan2(16.0, distance - ORBIT)
 	var circle := smoothstep(ORBIT + 30.0, ORBIT + 5.0, distance) / ORBIT
@@ -73,7 +73,7 @@ func grow() -> void:
 		curve = lerpf(p.curve, clampf(atan2(aim.dot(right), aim.dot(head)) * 0.03, -0.012, 0.012) + turn, 0.12)
 	var low := 0.0
 	for k in [[0, 0], [10, 0], [20, 0], [30, 0], [10, 10], [10, -10], [20, 10], [20, -10]]: low = maxf(low, height((dir * R + head * k[0] + right * k[1]).normalized()))
-	var want := maxf(HIGH + 3.0 * sin((first + way.size()) * 0.026), low + 13.0)
+	var want := maxf(cruise_height + 3.0 * sin((first + way.size()) * 0.026), low + 13.0)
 	for b in stops: want += 9.0 * smoothstep(50.0, 14.0, (dir * R + head * 12.0).distance_to(b.normalized() * R)) # Over a balloon from an earlier visit.
 	var climb := lerpf(p.climb, clampf((R + want - p.far) * 0.08, -0.25, 0.3), 0.12); var a: float = 1.0 / p.far
 	head = head * cos(curve) + right * sin(curve)

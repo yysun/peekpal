@@ -36,7 +36,7 @@ func burst(where: Vector3, a: Color, b: Color, count: int, power: float, mesh: M
 # Over the city once the camera faces it. Otherwise it is usually offscreen on the tangent. Then
 # keep the bursts on its side of the approach and leave them in world space as the camera moves on.
 func homecoming(city: Vector3, eye: Camera3D, facing := false) -> void:
-	var center: Vector3 = city * (earth.R + (9.0 if facing else earth.HIGH + 3.0))
+	var center: Vector3 = city * (earth.R + (9.0 if facing else earth.cruise_height + 3.0))
 	var side := eye.global_basis.x
 	if not eye.is_position_in_frustum(center):
 		var toward := signf(side.dot(center - eye.global_position))

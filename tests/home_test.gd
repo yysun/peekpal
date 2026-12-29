@@ -18,6 +18,7 @@ func run() -> void:
 	root.add_child(host)
 	var scene = host.view
 	var earth = scene.earth
+	assert(earth.cruise_height == 19.0 and scene.chase_pitch == 0.0)
 	# A polygon hole, a mainland, an island and open water.
 	for point in [[-29.5,28.3,"Lesotho"], [-25,135,"Australia"], [36,139,"Japan"], [0,-145,""]]:
 		var found = scene.Countries.at(earth.spot(point[0],point[1]), earth)
@@ -126,7 +127,7 @@ func run() -> void:
 			elif earth.city != Vector3.ZERO and roll_frames == 0: return quit(43)
 			top = maxf(top, plane.speed)
 			for i in before.size(): if scene.planes[i].visible: most = maxf(most, scene.planes[i].position.distance_to(before[i]))
-			if plane.stunt == "" and earth.city == point and absf(earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH) - earth.ORBIT) < 4.0 and plane.speed < 8.0: break
+			if plane.stunt == "" and earth.city == point and absf(earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.cruise_height) - earth.ORBIT) < 4.0 and plane.speed < 8.0: break
 		print("home from ", toward, " in ", snappedf(seconds, 0.1), " s, top speed ", snappedf(top, 0.1), ", largest step ", snappedf(most, 0.01))
 		# Steering starts at the crest, halfway through the roll.
 		if not is_equal_approx(turning_at, 1.8): return quit(46)
@@ -155,7 +156,7 @@ func run() -> void:
 		if turn > 9.0: print("camera turn ", turn); return quit(62)
 		if fired != [true]: print("fireworks ", fired); return quit(59)
 		fired.clear()
-		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.HIGH)
+		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.cruise_height)
 		if absf(plane.bank) > 0.6: print("bank ", plane.bank); quit(8); return
 		if not scene.homing or absf(radius - earth.ORBIT) > 4.0 or not scene.foot.text.contains("Flying home"): print("radius ", radius, " ", scene.foot.text); quit(5); return
 		# Without work it still flies and sounds like it.

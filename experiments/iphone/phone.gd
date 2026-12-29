@@ -74,6 +74,8 @@ func _ready() -> void:
 	add_child(replay)
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
+	view.earth.cruise_height = 30.0
+	view.chase_pitch = deg_to_rad(-8.0)
 	view.can_pop_balloons = true
 	view.home_stay = STAY
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""

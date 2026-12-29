@@ -22,7 +22,7 @@ var places := PLACES
 var spread := 1.0
 var flight_speed := 1.0 # Scale travel only. The formation follows the lead at its actual speed.
 var piloted := 0.0 # Seconds left in which the phone counts as flying the plane.
-var earth: Node3D
+var earth: Node3D = preload("res://plane/earth.gd").new()
 var planes: Array[Node3D] = []
 var star: Node3D # The plane the camera follows.
 var pops: Node3D # What is in the air now: the live one, or that of a replay.
@@ -33,6 +33,7 @@ var bold := SystemFont.new()
 var thin := SystemFont.new()
 var wind := preload("res://plane/airflow.gd").new()
 var eye: Camera3D = load("res://plane/view.gd").new()
+var chase_pitch := 0.0 # Rotate the default close view around the plane.
 var home := Transform3D.IDENTITY # Where the camera would be if nobody had turned it.
 var from := Vector3.ZERO # The camera near the plane, before resting moves it away.
 var look := Vector3.ZERO
@@ -52,7 +53,7 @@ func arg(k: String, d: String) -> String:
 
 func _ready() -> void:
 	bold.font_names = ["Avenir Next", "Helvetica Neue"]; bold.font_weight = 800; thin.font_names = bold.font_names; thin.font_weight = 600; randomize()
-	earth = load("res://plane/earth.gd").new(); add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
+	add_child(earth); earth.write_names(bold); light(); live = air(); pops = live
 	star = hire(first if TINT.has(first) else "codex"); star.join(null, star, true); star.speed = star.now.speed
 	cities.prepare(earth, thin, bold)
 	add_child(cities)
@@ -585,15 +586,20 @@ func film(d: float) -> void:
 	var up := way.y
 	var ahead := -way.z
 	from = earth.beside(follow.z, follow.x * (0.72 if spread == 1.0 else 1.0), follow.y * 0.72 + star.rise * 0.2) # A climb keeps the plane below the headline.
-	var want: Vector3 = up * (3.3 - 0.6 * star.soar) - ahead * 9.2 + way.x * follow.x * -0.05 * spread; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y # Lower behind a climb.
+	var want: Vector3 = up * (3.3 - star.soar) - ahead * 9.2 + way.x * follow.x * -0.05 * spread; var gaze: Vector3 = up * 0.9 + ahead * 14.0 + way.x * (star.pull.x * 0.25 + star.stick.x * 3.0) + up * star.stick.y # Lower behind a climb.
 	look = look.lerp(gaze, 1.0 - exp(-d * 5.0)) if d > 0.0 else gaze
 	tilt = lerpf(tilt, -star.bank * 0.16, 1.0 - exp(-d * 2.5)); away = eye.out(d); var r := away
 	var near := Transform3D(Basis.looking_at(look - want, up).rotated((look - want).normalized(), -tilt), from + want)
+	var pivot := from + up * 0.9
+	if chase_pitch != 0.0:
+		# Follow the nose up during a pull-up so we still see past the wings.
+		var pitch: float = chase_pitch * (1.0 - star.soar)
+		near = near.translated(-pivot).rotated(near.basis.x, pitch).translated(pivot)
 	if facing or arrival > 0.0: near = toward_city(near, ahead, d)
 	var side: Vector3 = (up * 0.72 - ahead * 0.62 + way.x * 0.30).normalized(); var there: Vector3 = side * earth.R * 3.6; var above: Vector3 = (up - side * up.dot(side)).normalized()
 	var distant := Transform3D(Basis.looking_at(above * earth.R * 0.5 - there, above), there)
 	home = Transform3D(Basis(near.basis.get_rotation_quaternion().slerp(distant.basis.get_rotation_quaternion(), r)), near.origin.lerp(distant.origin, r * r))
-	eye.transform = eye.around(home, (from + up * 0.9).lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
+	eye.transform = eye.around(home, pivot.lerp(Vector3.ZERO, r * r), up.lerp(distant.basis.y, r).normalized()); eye.position = eye.position.normalized() * maxf(eye.position.length(), earth.R + earth.height(eye.position.normalized()) + 2.0) # Never into the ground.
 	eye.fov = lerpf(64.0 + star.now.fov + 8.0 * (flight_speed - 1.0), 52.0, r) # Wider in a dive on the phone.
 	if spread < 1.0:
 		eye.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(eye.fov) / 2.0) / sqrt(spread)))

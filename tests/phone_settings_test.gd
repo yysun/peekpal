@@ -264,9 +264,12 @@ func vibrations() -> void:
 	var top := 0
 	for i in 360:
 		hold_angle(grip.rotated(Vector3.RIGHT, deg_to_rad(-25.0)), 1, 60)
-		top += int(controls.felt)
-	assert(top == 1 and controls.lift == controls.FARTHEST)
-	hold_angle(grip, 540, 60)
+		if controls.felt:
+			assert(controls.lift == 20.0)
+			top += 1
+	assert(top == 1 and controls.lift == 20.0)
+	hold_angle(grip, 14 * 60, 60)
+	assert(is_zero_approx(controls.lift))
 	Input.set_gravity(Vector3.ZERO)
 	controls.cancel()
 	phone.set_process(true)
@@ -290,7 +293,7 @@ func momentum() -> void:
 	controls.gravity_frame = ""
 	for fps in [30, 60]:
 		controls.cancel()
-		hold_angle(grip, 9 * fps, fps)
+		hold_angle(grip, 14 * fps, fps)
 		assert(view.flight_speed == 1.0 and controls.lift == 0.0)
 		hold_angle(climb, fps, fps)
 		var usual: float = controls.lift
@@ -299,10 +302,11 @@ func momentum() -> void:
 		for i in 5 * fps:
 			hold_angle(climb, 1, fps)
 			assert(view.star.stick.y > 0.8, "The nose dropped in a held climb")
-		assert(controls.lift == controls.FARTHEST and view.flight_speed < 0.9)
-		hold_angle(grip, 9 * fps, fps)
+		assert(controls.lift == 20.0 and view.flight_speed < 0.9)
+		hold_angle(grip, 14 * fps, fps)
+		assert(is_zero_approx(controls.lift))
 		hold_angle(dive, 4 * fps, fps)
-		assert(view.flight_speed == 2.0 and view.star.lift >= controls.lowest(view.star, earth))
+		assert(view.flight_speed == 2.0 and view.star.lift >= -22.0)
 		for i in fps / 2: view._process(1.0 / fps)
 		assert(view.streaks.visible and view.streaks.speed > 0.9)
 		# The camera can look sideways independently of the plane's dive angle.
@@ -319,10 +323,10 @@ func momentum() -> void:
 		# In the same second a dive buys more height, with speed left over.
 		hold_angle(climb, fps, fps)
 		assert(controls.lift - low > 1.4 * usual and view.flight_speed > 1.1)
-		hold_angle(climb, 5 * fps, fps)
-		assert(controls.lift == controls.FARTHEST and view.star.stick.y > 0.8)
+		hold_angle(climb, 7 * fps, fps)
+		assert(controls.lift == 20.0 and view.star.stick.y > 0.8)
 		# Compare the same one-second bank from cruise and from a dive.
-		hold_angle(grip, 9 * fps, fps)
+		hold_angle(grip, 14 * fps, fps)
 		var before: Vector3 = earth.frame(s).x
 		hold_angle(right, fps, fps)
 		var after: Vector3 = earth.frame(s).x
@@ -332,7 +336,7 @@ func momentum() -> void:
 		hold_angle(right, fps, fps)
 		var fast := -rad_to_deg(after.signed_angle_to(earth.frame(s).x, up))
 		assert(fast > 18 and fast < turn * 0.7)
-		hold_angle(grip, 9 * fps, fps)
+		hold_angle(grip, 14 * fps, fps)
 		assert(view.flight_speed == 1.0 and controls.lift == 0.0)
 	Input.set_gravity(Vector3.ZERO)
 	controls.cancel()
@@ -358,14 +362,15 @@ func streak_fade() -> void:
 			wind.previous = mode # Already under way, so no burst.
 			wind.duration = 0.0
 			var last := 0.0
-			for frame in 12 * fps:
-				controls.stick = Vector2.UP if frame < 2 * fps else Vector2.ZERO
-				controls.fly(view, -controls.FARTHEST, 1.0 / fps)
+			for frame in 18 * fps:
+				controls.stick = Vector2.UP if frame < 3 * fps else Vector2.ZERO
+				controls.fly(view, -24.0, 1.0 / fps)
+				if frame == 3 * fps - 1: assert(controls.lift == -22.0)
 				wind.update_wind(star, false, clampf(view.flight_speed - 1.0, 0.0, 1.0), 1.0, 1.0 / fps)
 				var ink: float = wind.ink.albedo_color.a if wind.visible else 0.0
 				assert(absf(ink - last) < 0.05, "Streaks appeared or vanished at once")
-				if frame == 2 * fps - 1: assert(ink > 0.5 and wind.multimesh.visible_instance_count == 20)
-				if frame >= 2 * fps: assert(ink <= last)
+				if frame == 3 * fps - 1: assert(ink > 0.5 and wind.multimesh.visible_instance_count == 20)
+				if frame >= 3 * fps: assert(ink <= last)
 				last = ink
 			assert(not wind.visible)
 	# A shallow dive must not hide the burst when an airshow starts.
@@ -430,7 +435,7 @@ func put_down_and_pick_up() -> void:
 		assert(star.stick == Vector2.UP)
 		hold_angle(desk, fps + 3, fps)
 		assert(star.stick == Vector2.ZERO, "A phone at rest kept diving")
-		hold_angle(desk, 9 * fps, fps)
+		hold_angle(desk, 15 * fps, fps)
 		assert(phone.view.flight_speed == 1.0 and controls.lift == 0.0)
 		# A tap on the table should still allow an immediate pickup.
 		if fps == 30: await tap(Vector2(440, 280))
@@ -739,9 +744,48 @@ func quiet_flight() -> void:
 	view.city.reset()
 	await frames()
 
+# A narrow ridge can reach either wing while the centerline is clear.
+class Ridge:
+	const R := 220.0
+	var side := 1.0
+	func at(_s): return Vector3.UP * (R + 30.0)
+	func ahead(_s): return Vector3.FORWARD
+	func height(dir: Vector3): return 10.0 if dir.x * side > 0.008 else 0.0
+
+func ridge_pass() -> void:
+	var controls = phone.flight_controls
+	var ridge := Ridge.new()
+	var plane := {"s":0.0, "position":Vector3.UP * 228.0, "place":Vector3.ZERO, "speed":12.4}
+	for side in [-1.0, 1.0]:
+		ridge.side = side
+		plane.off = Vector2(0, -22)
+		var floor_height: float = controls.keep_clear(plane, ridge)
+		assert(floor_height == -15.0 and plane.off.y == -15.0)
+
+func cruise_view() -> void:
+	var view = phone.view
+	var eye = view.eye
+	assert(view.earth.cruise_height == 30.0)
+	view.instruments.read(view.star, view.earth.R)
+	assert(absf(view.instruments.feet - 3000.0) < 400.0)
+	# The default view matches looking 8 degrees down by hand, without claiming the camera.
+	view.film(0.0)
+	var original: Transform3D = eye.transform
+	assert(not eye.moved)
+	var pitch: float = view.chase_pitch
+	view.chase_pitch = 0.0
+	eye.view.y += deg_to_rad(8.0)
+	view.film(0.0)
+	assert(eye.position.distance_to(original.origin) < 0.001 and eye.basis.is_equal_approx(original.basis))
+	eye.view = eye.HOME
+	view.chase_pitch = pitch
+	view.film(0.0)
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
+	ridge_pass()
+	cruise_view()
 	cloud_pass()
 	await frame_rate()
 	assert(phone.gear.visible and phone.pair.visible and not phone.gauges.visible)

@@ -10,13 +10,15 @@ With both apps updated, the same light sweeps across the top left on both screen
 
 Open PeekPal to fly and hear music even before pairing. These controls work online and offline. Hold the phone upright or sideways with either edge down. At launch and after each screen rotation, hold it steady for about half a second to set the neutral angle. Lower the screen’s right edge to bank right in any orientation.
 
+The plane cruises around 3,000 ft. At cruise the camera looks 8° farther down than on desktop. It follows the nose up as you climb. A full climb reaches about 5,000 ft and a full dive about 800 ft. Both heights vary with the route.
+
 In portrait, the camera widens to fit the formation. The buttons sit above the status line, and the Mac controls appear below Sound in Settings. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
 
 | Gesture | What happens |
 |---|---|
 | Tilt the phone without touching the screen | Lower the left or right edge to turn that way. Tilt the top edge away to dive or toward you to climb. A climb needs less tilt: 14° is a full pull, and 22° a full dive. |
-| Drag up and hold | Lower the nose and dive at up to twice normal speed. |
-| Drag down and hold | Pull up to trade speed for height. The nose stays up in a held climb, and the plane slows down. |
+| Drag up and hold | Dive up to 2,200 ft below the route at up to twice normal speed. High ground can stop the dive sooner. |
+| Drag down and hold | Climb up to 2,000 ft above the route. The nose stays up as the plane slows down. |
 | Drag left or right and hold | Roll into a turn. A faster plane turns in a wider arc. |
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
