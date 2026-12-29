@@ -9,10 +9,35 @@ func run() -> void:
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	if not formation(host.view): quit(1); return
+	if not headline_mask(host.view): quit(3); return
 	host.view.free()
 	if AudioServer.bus_count != count: quit(2); return
 	print("Clouds passed")
 	quit()
+
+func headline_mask(scene) -> bool:
+	var clouds = scene.clouds
+	scene.display_headline("Ready to fly", [{"name":"Controls"}])
+	clouds.follow_headline()
+	assert(clouds.mask.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	assert(clouds.letters.global_transform.is_equal_approx(scene.eye.global_transform))
+	assert(is_equal_approx(clouds.letters.fov, scene.eye.fov))
+	var headline: Dictionary = scene.pops.heads[-1]
+	for group in [headline.words, headline.parts]:
+		assert(group.get_child_count() > 0)
+		for mesh in group.get_children():
+			assert(mesh.layers == clouds.letters.cull_mask)
+			assert(mesh.layers & scene.eye.cull_mask)
+	assert(not (clouds.bank.get_child(0).layers & clouds.letters.cull_mask))
+	for material in [clouds.low.cloud, clouds.cruise.cloud, clouds.veil.material]:
+		assert(material.get_shader_parameter("has_headline"))
+		assert(material.get_shader_parameter("headline_mask") == clouds.mask.get_texture())
+	scene.display_headline("")
+	clouds.follow_headline()
+	assert(clouds.mask.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	for material in [clouds.low.cloud, clouds.cruise.cloud, clouds.veil.material]:
+		assert(not material.get_shader_parameter("has_headline"))
+	return true
 
 func formation(scene) -> bool:
 	var clouds = scene.clouds
@@ -22,8 +47,10 @@ func formation(scene) -> bool:
 		assert(field.multimesh.use_custom_data)
 		assert(field.material_override.shader == preload("res://plane/cloud.gdshader"))
 	assert(clouds.low.centers.size() == 210)
-	for center in clouds.low.centers:
-		assert(center.length() < scene.earth.R + 8.52)
+	for i in clouds.low.centers.size():
+		var altitude: float = clouds.low.centers[i].length() - scene.earth.R
+		if i % 4 == 0: assert(altitude >= 13.0 and altitude < 21.02)
+		else: assert(altitude >= 5.5 and altitude < 8.52)
 	var dt := 1.0 / 30
 	var engine := AudioServer.get_bus_index(scene.engine.bus)
 	assert(engine > 0 and scene.music.bus != scene.engine.bus)

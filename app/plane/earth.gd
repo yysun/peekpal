@@ -195,7 +195,6 @@ func low_bank(dir: Vector3, wind: RandomNumberGenerator) -> Vector3:
 	return dir
 
 const PUFFS := 7 # Five across the base and two on top. The same shapes drive contact and rendering.
-var middle_clouds := false # The phone raises one in four drifting banks to cruise height.
 var low_puffs: Array[Transform3D] = [] # Keep the source poses. Headless MultiMesh reads return identity.
 
 func build_clouds() -> void:
@@ -212,8 +211,9 @@ func build_clouds() -> void:
 		if not high: dir = low_bank(dir, wind)
 		# One height draw per bank preserves its location, shape and the rest of the sky.
 		var height_range := Vector2(58, 70) if high else Vector2(5.5, 8.5)
-		if middle_clouds and not high and low_puffs.size() % (4 * PUFFS) == 0:
-			height_range = Vector2(24, 32)
+		# One in four low banks drifts from 600 ft below cruise to 200 ft above it.
+		if not high and low_puffs.size() % (4 * PUFFS) == 0:
+			height_range = Vector2(cruise_height - 6.0, cruise_height + 2.0)
 		var far := R + dice.randf_range(height_range.x, height_range.y)
 		var b := Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, dice.randf() * TAU)
 		var size := dice.randf_range(2.2, 5.4 if high else 4.5)

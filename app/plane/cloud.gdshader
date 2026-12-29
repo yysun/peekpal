@@ -3,7 +3,7 @@ render_mode depth_prepass_alpha;
 
 uniform vec3 plane;
 uniform float opacity = 1.0;
-uniform float headline = 0.0;
+#include "res://plane/headline.gdshaderinc"
 uniform int wake_count = 0;
 uniform vec4 starts[16]; // World position and opening fraction.
 uniform vec4 ends[16];   // Last contact and speed-dependent strength.
@@ -34,16 +34,18 @@ void fragment() {
 		rim = max(rim, starts[i].w * (1.0 - smoothstep(0.0, 1.1, abs(edge - 0.55))));
 	}
 	ALBEDO = vec3(1.0);
-	EMISSION = vec3(0.26, 0.32, 0.42) + rim * vec3(0.32, 0.42, 0.50);
+	EMISSION = vec3(0.31, 0.36, 0.45) + rim * vec3(0.32, 0.42, 0.50);
 	ROUGHNESS = 0.9;
-	float text_area = (1.0 - smoothstep(0.38, 0.58, SCREEN_UV.y))
-		* (1.0 - smoothstep(0.28, 0.50, abs(SCREEN_UV.x - 0.5)));
-	ALPHA = opacity * clearance * (1.0 - opening) * (1.0 - headline * text_area);
+	float words = IN_SHADOW_PASS ? 0.0 : headline_cover(SCREEN_UV);
+	ALPHA = opacity * clearance * (1.0 - opening) * (1.0 - words);
 }
 
 void light() {
-	// Shade the bank from base to crown. Keep just enough local shading to see the folds.
+	// Blend the soft bank gradient with direct sunlight so overlapping puffs stay distinct.
+	float facing = dot(NORMAL, LIGHT);
 	float bank = smoothstep(-0.65, 1.23, height);
-	float puff = smoothstep(-0.55, 1.0, dot(NORMAL, LIGHT));
-	DIFFUSE_LIGHT += LIGHT_COLOR * (0.69 / PI) * mix(bank, puff, 0.25) * mix(0.90, 1.0, ATTENUATION);
+	float puff = smoothstep(-0.55, 1.0, facing);
+	float soft = 0.69 * mix(bank, puff, 0.25) * mix(0.90, 1.0, ATTENUATION);
+	float direct = max(facing, 0.0) * ATTENUATION;
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(soft, direct, 0.5) / PI;
 }

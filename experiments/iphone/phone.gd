@@ -75,7 +75,6 @@ func _ready() -> void:
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
 	view.earth.cruise_height = 30.0
-	view.earth.middle_clouds = true
 	view.chase_pitch = deg_to_rad(-8.0)
 	view.can_pop_balloons = true
 	view.home_stay = STAY

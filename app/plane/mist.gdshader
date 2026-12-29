@@ -6,7 +6,7 @@ uniform float mist;
 uniform float flow;
 uniform float sunlight;
 uniform vec2 sun;
-uniform float headline;
+#include "res://plane/headline.gdshaderinc"
 
 // Crossfade expanding layers before their coordinates wrap. The denser wisps
 // travel past the edges of the screen while the plane stays in sight.
@@ -39,8 +39,7 @@ void fragment() {
 		float pulse = smoothstep(0.0, 0.70, sunlight) * (1.0 - smoothstep(0.78, 1.0, sunlight));
 		glow = pulse * facing * (0.13 + 0.43 * smoothstep(0.24, 0.74, shafts));
 	}
-	float words = (1.0 - smoothstep(0.36, 0.55, UV.y)) * (1.0 - smoothstep(0.26, 0.49, abs(uv.x)));
 	float alpha = haze + glow * (1.0 - haze);
 	vec3 tint = mix(vec3(0.73, 0.88, 1.0), vec3(1.28, 0.91, 0.41), glow / max(alpha, 0.001));
-	COLOR = vec4(tint, alpha * (1.0 - 0.85 * headline * words));
+	COLOR = vec4(tint, alpha * (1.0 - 0.85 * headline_cover(UV)));
 }

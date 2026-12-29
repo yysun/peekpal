@@ -76,7 +76,8 @@ var mist := 0.0
 var deep := false
 var sunlight := 0.0
 var flow := 0.0
-var headline := 0.0
+var mask := SubViewport.new()
+var letters := Camera3D.new()
 
 func _ready() -> void:
 	view = get_parent()
@@ -108,6 +109,16 @@ func _ready() -> void:
 	billows.noise = noise
 	haze.set_shader_parameter("billows", billows)
 	veil.material = haze
+	# Share the flight's 3D scene so the mask follows the actual letters, including their entrance and exit.
+	mask.transparent_bg = true
+	mask.gui_disable_input = true
+	mask.msaa_3d = Viewport.MSAA_4X
+	mask.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(mask)
+	letters.cull_mask = preload("res://plane/pops.gd").HEADLINE_LAYER
+	mask.add_child(letters)
+	for material in [low.cloud, cruise.cloud, haze]:
+		material.set_shader_parameter("headline_mask", mask.get_texture())
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.hide()
 	view.layer.add_child(veil)
@@ -203,13 +214,12 @@ func _process(dt: float) -> void:
 			starts[count] = Vector4(a.x, a.y, a.z, crossing.wake)
 			ends[count] = Vector4(b.x, b.y, b.z, crossing.strength)
 			count += 1
-	headline = move_toward(headline, 0.0 if view.pops.heads.is_empty() else 1.0, dt * 5.0)
+	follow_headline()
 	for field in [low, cruise]:
 		if not field.layer.visible: continue
 		var cloud: ShaderMaterial = field.cloud
 		cloud.set_shader_parameter("plane", view.star.body.global_position)
 		cloud.set_shader_parameter("opacity", view.earth.cloud_opacity * (opacity if field == cruise else 1.0))
-		cloud.set_shader_parameter("headline", headline)
 		cloud.set_shader_parameter("wake_count", count)
 		if count > 0:
 			cloud.set_shader_parameter("starts", starts)
@@ -220,6 +230,19 @@ func _process(dt: float) -> void:
 		deep = false
 		sunlight = 0.0
 	haze_step(smoothstep(ENTRY, 0.55, depth), dt)
+
+func follow_headline() -> void:
+	var active: bool = not view.pops.heads.is_empty() and view.earth.cloud_opacity > 0.0
+	if active != (mask.render_target_update_mode == SubViewport.UPDATE_ALWAYS):
+		mask.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+		for material in [low.cloud, cruise.cloud, veil.material]:
+			material.set_shader_parameter("has_headline", active)
+	if not active: return
+	var eye: Camera3D = view.eye
+	var size := eye.get_viewport().get_visible_rect().size
+	mask.size = Vector2i((size * (192.0 / minf(size.x, size.y))).round())
+	letters.global_transform = eye.global_transform
+	letters.set_perspective(eye.fov, eye.near, eye.far)
 
 func react(plane: Node3D, c: Crossing, hit: Vector3, active: bool, dt: float) -> void:
 	var body: Node3D = plane.body
@@ -294,4 +317,3 @@ func haze_step(target: float, dt: float) -> void:
 	veil.material.set_shader_parameter("flow", flow)
 	veil.material.set_shader_parameter("mist", mist)
 	veil.material.set_shader_parameter("sunlight", sunlight)
-	veil.material.set_shader_parameter("headline", headline)

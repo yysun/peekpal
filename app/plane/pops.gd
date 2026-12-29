@@ -2,6 +2,7 @@
 # As in Voyage, a headline is a thing in the world: it flies in from far away and floats ahead of the planes. When a newer one comes it is let go and passed.
 extends Node3D
 const Solid := preload("res://common/solid_text.gd")
+const HEADLINE_LAYER := 1 << 4 # The cloud mask sees only the headline and its topic names.
 const HOLD := 40.0 # How far ahead the newest headline floats.
 const HIGH := 11.8 # And how far above the route.
 const FAR := 150.0 # Where it comes from.
@@ -106,7 +107,10 @@ func trick(plane: Node3D, move: String) -> void:
 func solid(text: String, f: Font, tall: float, face: Color, to: Node3D, where: Vector3, late: float) -> MeshInstance3D:
 	var m := TextMesh.new(); m.font = f; m.text = text; m.font_size = 64; m.pixel_size = tall / 64.0; m.depth = tall * 0.3; m.curve_step = 2.0; m.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; m.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var s := ShaderMaterial.new(); s.shader = load("res://plane/letters.gdshader"); s.set_shader_parameter("face", Vector3(face.r, face.g, face.b))
-	var n: MeshInstance3D = earth.put(m, s, where, to); pop(n, late); return n
+	var n: MeshInstance3D = earth.put(m, s, where, to)
+	n.layers = HEADLINE_LAYER
+	pop(n, late)
+	return n
 
 func fold(text: String, tall: float, wide: float) -> PackedStringArray:
 	var p := TextParagraph.new(); p.width = wide / tall * 64.0; p.add_string(text, bold, 64); var out := PackedStringArray()
@@ -155,7 +159,9 @@ func names(h: Dictionary, p: Dictionary, late: float) -> void:
 		while text.length() > 4 and thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0 > 24.0: text = text.trim_suffix("…").left(-1).rstrip(" ") + "…"
 		if told and news == "": c = c.darkened(0.25)
 		var long := thin.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-		pop(earth.put(earth.ball(0.9 if news == "new" else 0.5), earth.glow(c.lerp(Color.WHITE, 0.0 if told and news == "" else 0.3)), Vector3(DOT_X, y, 0), g), late + i * 0.3)
+		var dot: MeshInstance3D = earth.put(earth.ball(0.9 if news == "new" else 0.5), earth.glow(c.lerp(Color.WHITE, 0.0 if told and news == "" else 0.3)), Vector3(DOT_X, y, 0), g)
+		dot.layers = HEADLINE_LAYER
+		pop(dot, late + i * 0.3)
 		var label := solid(text, thin, tall, c, g, Vector3(LABEL_X, y - tall * 0.42, 0), late + i * 0.3)
 		if news != "": label.create_tween().tween_method(func(x): label.material_override.set_shader_parameter("beam", x), -8.0, long + 8.0, SWEEP).set_delay(late + i * 0.3 + 0.5)
 		side = maxf(side, LABEL_X + long)
