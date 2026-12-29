@@ -1,5 +1,7 @@
 # Keep music playing through a network gap
 
+The blanket end-on-interruption rule is superseded by iphone-call-resume. Stop and headphone removal still end the session.
+
 A listener walking away from Wi-Fi loses the entire session on a single connection failure. Reopening the app is currently the only recovery. The owner wants the locked session to survive the gap without repeating private speech.
 
 - [x] During eligible background playback, a transient direct or Relay outage keeps one uninterrupted local music player and replaces the headline with Reconnecting… while retrying. Five continuous minutes without recovery ends the session. No new preference.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The separately built iPhone companion pauses background playback for incoming calls. When iOS recommends resuming, the same track continues and live voice reconnects without replaying missed speech. Stop or headphone removal ends the session.
+
 ## 5.3.0 - 2026-12-29
 
 ### Headlines

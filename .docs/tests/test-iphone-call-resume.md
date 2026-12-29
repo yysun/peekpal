@@ -1,0 +1,5 @@
+# Resume locked playback
+
+1. On a disposable simulator play bundled music and PCM, inject interruption begin and allowed end. Verify silence and cleared speech during the call, preserved position and one resumed player. Repeat while reconnecting. Exercise negative recommendations, Stop, route change, media service loss, stale callbacks and foreground cleanup.
+2. With the headless paired Mac and phone, signal a call during active speech. Advance a headline during the gap and return permission. Verify a fresh authenticated connection, a single music start and only post-call voice. Exercise cancellation, mute and an interruption while retrying. With the TLS Relay fixture verify a new subscription without replay. Simulate a call longer than the recovery deadline using controlled time.
+3. Verify package, identity and signed in-place installation. Optional owner check on iOS 27: lock during LIVE playback with Music and Voice up, take a call, then hang up without reopening. Listen for the same music and the next fresh spoken headline. Record whether the real call was observed. No outgoing calls by the agent.

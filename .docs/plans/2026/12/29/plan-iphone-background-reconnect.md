@@ -1,5 +1,7 @@
 # Recover audio sessions on the existing listening thread
 
+The blanket end-on-interruption rule is superseded by iphone-call-resume. Stop and headphone removal still end the session.
+
 Base d978955bcf58c3ce818384f3d8bc364e4fb6b853. The existing worker ends the native player for every socket or HTTP error. Keep one player and one worker, with live, recovering and ended states. No one-way changes. Roll back by rebuilding the base with the same team. The tag is local only. Recheck origin before replacing the local candidate.
 
 ## Phased Tasks

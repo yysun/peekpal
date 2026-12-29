@@ -1,5 +1,7 @@
 # Background listening on a paired iPhone
 
+The blanket end-on-interruption rule is superseded by iphone-call-resume. Stop and headphone removal still end the session.
+
 Base 48d413114cbcb1626ec09c3dc534745c3645d42d. Isolated worktree and branch codex/iphone-background-listening. Main deliberately deleted experiments in 537bc93. Recover only experiments/iphone from its parent here, where current tests and docs still target it. No merge, deployment over an existing install, or push. No one-way changes. Discarding the branch rolls back the trial.
 
 Godot 4.8 stops rendering and Core Audio on focus loss (drivers/apple_embedded/os_apple_embedded.mm). A plist edit alone cannot help. Hand off only the existing authenticated socket to one worker at pause, never access the scene there. Stop and join before resuming normal discovery. iOS plays a real bundled track and cues with AVFoundation, and plays bounded live PCM. No silent keepalive. The Mac retires the connection after eight seconds without traffic or over 128 unacknowledged events. Acknowledge valid event IDs as consumed, without retaining payloads. The legacy Mac labels these receipts Drawn even when there is no frame. Keep the existing Mac protocol and filtering.

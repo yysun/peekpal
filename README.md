@@ -76,6 +76,8 @@ To hear live headlines on iPhone, select **Kokoro** or **Qwen** on your Mac and 
 
 If the connection drops, the music on your phone keeps playing for up to five minutes while PeekPal reconnects. It can switch to your authorized Relay over mobile data. Voice resumes with new headlines and skips missed ones.
 
+Calls pause playback. When iOS allows it, the same track resumes and PeekPal reconnects for new spoken headlines. **Stop** or unplugging headphones cancels automatic resumption.
+
 ## Deploy a relay server to ChatGPT Sites
 
 Use ChatGPT Sites as a relay server so you can watch your agents work over the internet from your iPhone or a browser.
