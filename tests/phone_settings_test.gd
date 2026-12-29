@@ -554,6 +554,13 @@ func cloud_pass() -> void:
 	var clouds = view.clouds
 	var low: Node3D = view.earth.low_clouds
 	var puffs: Array[Transform3D] = view.earth.low_puffs
+	var raised := 0
+	assert(clouds.low.centers.size() == 210)
+	for center in clouds.low.centers:
+		var altitude: float = center.length() - view.earth.R
+		if altitude >= 24.0 and altitude < 32.02: raised += 1
+		else: assert(altitude >= 5.5 and altitude < 8.52)
+	assert(raised == 53)
 	var original := low.transform
 	low.rotate_y(0.04)
 	var pulses := []
@@ -561,7 +568,7 @@ func cloud_pass() -> void:
 	var bus := AudioServer.get_bus_index(view.engine.bus)
 	assert(bus > 0 and view.music.bus != view.engine.bus and phone.voice.bus != view.engine.bus)
 	var middle := low.global_transform * puffs[2].orthonormalized()
-	assert(middle.origin.length() > view.earth.R)
+	assert(middle.origin.length() >= view.earth.R + 24.0)
 	var above := middle.translated_local(Vector3.UP * 20)
 	var dt := 1.0 / 60
 	# Just the tip of one wing enters the end puff.

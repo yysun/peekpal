@@ -49,7 +49,7 @@ The plane idles at 15% of working speed. When work starts, the view widens sligh
 
 News that arrives together makes one vibration. Tool calls make none, and neither does what was already running when the phone connects. Over the relay you feel headlines and questions, but not how a turn ends. To turn vibrations off, switch off **System Haptics** in the iPhone’s sound settings. PeekPal cannot vibrate while the phone is locked or another app is open.
 
-**Fly through a cloud.** Watch for a bank at cruising height or dive toward a low cloud over water. Brush the edge with one wing to pull a curl of vapor from that tip. A direct pass rocks the wings and opens a gap that closes behind the plane. Dive faster for longer wisps and a stronger bump.
+**Fly through a cloud.** A quarter of the drifting clouds sit between 2,400 and 3,200 ft. Look for them around cruise height or dive toward the lower clouds. Both are more common over water. Brush the edge with one wing to pull a curl of vapor from that tip. A direct pass rocks the wings and opens a gap that closes behind the plane. Dive faster for longer wisps and a stronger bump.
 
 Each plane reacts independently. When the plane you follow flies through a cloud, wisps sweep past the camera, the view briefly narrows and the propeller sounds muffled. The iPhone gives a firm bump. Fly through the thick part and warm sunlight breaks through as you emerge. Speech and music stay clear.
 

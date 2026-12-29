@@ -4,6 +4,7 @@
 
 ### Changed
 
+- On iPhone, a quarter of the low clouds now drift near cruise altitude, between 2,400 and 3,200 ft.
 - On iPhone, the plane cruises around 3,000 ft and the camera looks 8° farther down. You can climb 2,000 ft above the route or dive 2,200 ft below it, for a typical range of 800 to 5,000 ft. The plane checks for terrain under both wings as well as the fuselage.
 
 ## 5.2.0 - 2026-12-28

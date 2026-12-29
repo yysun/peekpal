@@ -16,6 +16,9 @@ func run() -> void:
 
 func formation(scene) -> bool:
 	var clouds = scene.clouds
+	assert(clouds.low.centers.size() == 210)
+	for center in clouds.low.centers:
+		assert(center.length() < scene.earth.R + 8.52)
 	var dt := 1.0 / 30
 	var engine := AudioServer.get_bus_index(scene.engine.bus)
 	assert(engine > 0 and scene.music.bus != scene.engine.bus)

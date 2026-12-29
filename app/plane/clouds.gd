@@ -13,6 +13,7 @@ class Field:
 	var cloud := ShaderMaterial.new()
 	var puffs: Array[Transform3D] = []
 	var centers := PackedVector3Array()
+	var outer_radius := 0.0
 
 	func _init(root: Node3D, spots: Array[Transform3D]) -> void:
 		layer = root
@@ -23,6 +24,8 @@ class Field:
 			var puff := spots[i]
 			if i % PUFFS == 2: centers.append(puff.origin)
 			puff.basis *= shape
+			# Reject planes above the tallest puff, allowing for a banked wingtip.
+			outer_radius = maxf(outer_radius, puff.origin.length() + puff.basis.x.length() + TIP.length())
 			puffs.append(puff.affine_inverse())
 		cloud.shader = preload("res://plane/cloud.gdshader")
 		field.material_override = cloud
@@ -189,7 +192,7 @@ func _process(dt: float) -> void:
 		var hit := Vector3.ZERO
 		var body: Node3D = plane.body
 		if active:
-			if body.global_position.length() <= view.earth.R + 19.0: hit = low.contact(body)
+			if body.global_position.length() <= low.outer_radius: hit = low.contact(body)
 			if opacity > 0.0: hit = hit.max(cruise.contact(body))
 		react(plane, crossing, hit, active, dt)
 		if plane == view.star: depth = hit.x
