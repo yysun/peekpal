@@ -407,7 +407,23 @@ test('zero cancels the pending live speech read and restarts with a fresh cursor
   const { button } = environment(t)
   const level = { ...button, style: { setProperty() {} }, nextElementSibling: {} }
   document.getElementById = () => level
-  const reads = []
+  const reads = [], sockets = [], before = globalThis.WebSocket
+  globalThis.location = { href: 'https://example.test/' }
+  document.documentElement = { hasAttribute: () => true }
+  globalThis.WebSocket = class {
+    constructor(url) { this.url = url.href; sockets.push(this) }
+    close() { this.closed = true }
+  }
+  t.after(() => { globalThis.WebSocket = before; delete globalThis.location })
+  const announce = seq => {
+    const totals = { active: 0, failed: 0, questions: 0, tools: 0 }
+    const event = { run: 'a'.repeat(32), seq, snapshot: {
+      ready: true, lead: 'codex', kind: 'command', commits: 0, codex: totals, claude: totals,
+      flight: { crew: [], recent: [], cursor: 0 }, story: { text: 'New', points: [] },
+      voice: { state: 'listening' },
+    } }
+    sockets.at(-1).onmessage({ data: JSON.stringify({ event, audio: seq }) })
+  }
   t.mock.method(globalThis, 'fetch', (_, request) => new Promise(resolve => {
     reads.push(request)
     request.signal.addEventListener('abort', () => resolve({ ok: true, json: async () => null }))
@@ -416,14 +432,19 @@ test('zero cancels the pending live speech read and restarts with a fresh cursor
   await button.onclick()
   watch(() => {}, voice)
   try {
+    assert.equal(reads.length, 0)
+    announce(1)
     assert.equal(reads[0].headers['X-PeekPal-Voice'], '0.0')
     level.value = '0'
     await level.oninput()
     assert.equal(reads[0].signal.aborted, true)
-    assert.deepEqual(reads[1].headers, {})
+    assert.doesNotMatch(sockets.at(-1).url, /voice=1/)
+    assert.equal(reads.length, 1)
     level.value = '40'
     await level.oninput()
-    assert.equal(reads[2].headers['X-PeekPal-Voice'], '0.0')
+    assert.match(sockets.at(-1).url, /voice=1/)
+    announce(2)
+    assert.equal(reads[1].headers['X-PeekPal-Voice'], '0.0')
   } finally {
     document.hidden = true
     document.dispatchEvent(new Event('visibilitychange'))
