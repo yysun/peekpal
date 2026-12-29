@@ -48,6 +48,17 @@ Run `npm ci --prefix web/viewer` and `npm run build:pages` from the repository r
 
 Visitors see a sample flight. **Watch live** takes them to a private relay they specify. Enter the HTTPS origin only, for example `https://your-site.your-account.chatgpt.site`. Check the destination before signing in. The public demo collects no credentials and never requests a private feed. It saves the validated origin in localStorage when you select **Open relay**. Confirm it each visit, enter a different address or choose **Forget address**. Browsing still works if storage is blocked.
 
+## Upgrading Relay
+
+**Before updating either side**, decide whether to leave sharing on. The Mac now sends [filtered activity](#privacy-and-authorization) to the relay even when nobody is watching. Choose **Settings → Relay → Stop** to pause uploads across restarts.
+
+1. **Update the relay and its live page first.** For [self-hosted Node](relay/README.md#cloud-hosting), redeploy and restart on the same origin and persistent disk. For an existing private ChatGPT Site, ask Codex to update it explicitly.
+
+   > Update my existing private PeekPal Site and live viewer to the latest release of GitHub `yysun/peekpal`. Follow `web/relay/SITES.md`. Keep the same Site, owner-only access, data and credentials.
+
+2. Close and [relaunch PeekPal on the Mac](../docs/guide.md#from-a-terminal). Reload the browser viewer and [rebuild the iPhone app](../docs/iphone.md#developer-setup) if you use it. Updated viewers require WebSockets even when muted. An old relay or a network that blocks WebSockets can prevent all live updates.
+3. To share one project, close other PeekPal windows and lock the one you want. If you paused sharing, choose **Settings → Relay → Start** when ready. Connect your paired iPhone directly to the Mac over Wi-Fi once to refresh its access. Check that a new update reaches each viewer over Relay.
+
 ## Live preview on a phone
 
 [Ask Codex to connect your private Site](#private-sites-deployment) on the Mac. In a browser, open the link Codex gives you and sign in with the owning ChatGPT account. For the iPhone app, pair with the Mac over Wi-Fi once. Both show the project in the Mac window.
@@ -71,11 +82,11 @@ Codex sets up publishing for this Mac. It covers every project the desktop windo
 
 If automatic setup is unavailable, use **Advanced**, enter your Site’s HTTPS origin and choose **Connect**. Send **Copy request** to Codex on this Mac and keep Settings open for up to five minutes. Editing the address, closing Settings or choosing **Cancel** cancels the request. The old destination remains active until the replacement is verified and saved.
 
-The Mac viewer sends updates directly over HTTPS, even while minimized. Lock it with the padlock to share only one project. That includes chats from all its linked Git worktrees. Any desktop view works. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage.
+The Mac viewer sends updates directly over HTTPS in any desktop view, even while minimized. The phone app and the browser can watch at the same time. The browser reconnects on open, after a network interruption and when the tab returns to the foreground. The browser stores no pairing in localStorage.
 
-Only one window can publish to a relay at a time. A second authorized window shows **Another window is sharing** and retries every five seconds. It can take over after the current window clears the feed or the relay goes 15 seconds without an update.
+**To share one project, close other PeekPal windows and lock the remaining window.** The padlock keeps that window on one project, including all linked Git worktrees. A second authorized window shows **Another window is sharing** and retries every five seconds. It can take over when the current window clears the feed or after 15 seconds without an upload, even if the first window stays open and locked.
 
-When the Mac window moves to another project, the feed continues with that project. Lock the window with the padlock to share only one. Closing the window stops updates. After ten seconds without a change the browser shows **Waiting for updates**. It cannot tell whether the Mac is quiet or disconnected.
+When the Mac window moves to another project, the feed continues with that project. After ten seconds without a change the browser shows **Waiting for updates**. It cannot tell whether the Mac is quiet or disconnected.
 
 **LIVE** means the reader is available. Standing by means no active work. **PAUSED** means the reader is unavailable. Each active task or unanswered question keeps its own plane, up to eight planes. A single agent can have two tasks in flight. During standby, a single plane cruises.
 
@@ -128,8 +139,7 @@ Tap a plane for a random stunt, never the barrel roll or loop that mark a comman
 
 With the updated Mac and relay, sharing sends filtered changes even when nobody is watching. The Mac sends no periodic heartbeat. Settings still control event messages. Counters and animation cues work as before. Stop sharing on the Mac to end uploads.
 
-Only a listener requesting voice grants up to 12 seconds of speech demand. After a quiet spell, the Mac checks for a listener when it sends the next eligible headline. Update the relay, Mac and viewers together.
-
+Only viewers with **Voice** on request speech. Requests expire within 12 seconds of the last renewal. After a quiet spell, the Mac checks for a listener when it sends the next eligible headline.
 
 Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. Both the web viewer and iPhone reconnect the WebSocket after an interruption. A network that blocks WebSockets prevents live updates. With Voice on, each viewer receives audio and the matching headline in one binary WebSocket message. Each device skips overlapping samples when the connection renews. A new listener waits for the next headline. Update the relay before updating the viewers.
 

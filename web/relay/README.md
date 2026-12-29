@@ -4,6 +4,8 @@ Host one private Plane feed for your Mac. The self-hosted version runs on Node.j
 
 This guide covers the **self-hosted Node server**. For a ChatGPT Site, follow [private Sites deployment](../README.md#private-sites-deployment). Both serve the same [HTML viewer](../README.md), so the public demo is optional.
 
+**Upgrading an existing relay?** [Update the server and live page first](../README.md#upgrading-relay). Keep the same HTTPS origin and persistent disk. Updated viewers need WebSockets for all live activity, even with Voice off.
+
 ## Cloud hosting
 
 1. Deploy **one instance** of `web/relay/` as a Node web service. If you use the cloud source archive, extract it and use the folder containing `server.mjs`. Set the build command to `npm ci --ignore-scripts --omit=dev` and the start command to `node server.mjs`. The viewer is included.
@@ -47,7 +49,7 @@ For a loopback-only trial, run `npm ci --ignore-scripts` and `node server.mjs` f
 
 ## Temporary loopback test
 
-Use a Mac running the PeekPal desktop code that supports self-hosting. From the relay directory on that Mac, set the workspace to the folder where you will open PeekPal. Sharing covers every project its window follows. Click the padlock at the bottom left to share only one.
+Use a Mac running the PeekPal desktop code that supports self-hosting. From the relay directory on that Mac, set the workspace to the folder where you will open PeekPal. Sharing covers every project its window follows. To share one project, close other PeekPal windows and click the padlock at the bottom left. Another authorized window can take over after 15 seconds without an upload.
 
 ```sh
 relay="$PWD"
@@ -61,7 +63,7 @@ Open or reopen PeekPal for that workspace. The grant stays with that folder’s 
 
 ## Reach the relay from a phone
 
-Give the relay a dedicated HTTPS origin. Put a TLS reverse proxy in front of it and forward the original Host, Origin and WebSocket upgrade headers. Bind the backend to loopback or a protected container network. Use a timeout longer than the 10-second heartbeat. The public origin must match the browser address exactly, without a path or trailing slash.
+Give the relay a dedicated HTTPS origin. Put a TLS reverse proxy in front of it and forward the original Host, Origin and WebSocket upgrade headers. Bind the backend to loopback or a protected container network. Use a timeout longer than the relay’s 10-second WebSocket ping interval. The public origin must match the browser address exactly, without a path or trailing slash.
 
 For example, on a remote server with a local proxy, run these commands from the installed relay directory.
 
@@ -95,10 +97,9 @@ Use the Docker approval command and a reverse proxy as above. Do not expose the 
 
 ## Data and lifecycle
 
-
 With the updated Mac and relay, sharing sends filtered changes even when nobody is watching. The Mac sends no periodic heartbeat. Settings still control event messages. Counters and animation cues work as before. Stop sharing on the Mac to end uploads.
 
-Only a listener requesting voice grants up to 12 seconds of speech demand. After a quiet spell, the Mac checks for a listener when it sends the next eligible headline. Update the relay, Mac and viewers together.
+Only a listener requesting voice grants up to 12 seconds of speech demand. After a quiet spell, the Mac checks for a listener when it sends the next eligible headline. Update the relay before the Mac and viewers.
 
 Godot posts filtered snapshots to `/api/flight` using a publisher bearer key. Browsers and paired iPhones receive the current snapshot and subsequent changes over a WebSocket at `/api/stream`. If the network blocks the upgrade, the clients retry the socket. No live updates arrive until it connects.
 

@@ -4,7 +4,7 @@ Run `npx "github:yysun/peekpal#semver:*"` in your workspace on the Mac and open 
 
 With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the Mac. A linked worktree shows its repository’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**. In landscape the tokens and cost appear on the right. The Mac sends only that name, never the path. The phone clears it on disconnect. Existing pairings still work.
 
-**The Mac controls project switching.** One pairing covers every project, and the phone shows the one in the Mac window. It reconnects briefly when the Mac moves to another project. To keep other projects off the phone, click the padlock on the Mac. It keeps the viewer on one Git project. Chats in all its linked worktrees show together.
+**The Mac controls project switching.** One pairing covers every project, and the phone shows the one in the Mac window. It reconnects briefly when the Mac moves to another project. To share one project, close other PeekPal windows and click the padlock on the Mac. Chats in all linked worktrees show together. The lock applies to one window. After 15 seconds without an update, another authorized window can take over the relay while the first stays open.
 
 ## Fly offline
 
@@ -96,8 +96,10 @@ The Mac supplies messages, headlines and the home city. It also selects the voic
 
 ## Watch away from Wi-Fi
 
+**Already using Relay?** [Update the relay first](../web/README.md#upgrading-relay), then update the Mac and rebuild the iPhone app. The phone needs a relay that supports the new WebSocket connection even with **Voice** off. Direct Wi-Fi pairing works independently.
+
 1. [Pair your iPhone over Wi-Fi](#first-flight) if you haven’t already. Keep your Mac awake and PeekPal open.
-2. [Connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment). This needs PeekPal 5.0.0 or later on the Mac. Once you see **Sites live**, you can skip the browser sign-in.
+2. [Connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment). Once you see **Sites live**, you can skip the browser sign-in.
 3. Connect your iPhone directly over Wi-Fi once more. The Mac sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
 
 When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
@@ -112,7 +114,7 @@ A private Site requires the separate Mac publishing key. The phone stores the Si
 
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
 2. Join the same trusted private Wi-Fi. Keep the Mac awake. Use one sharing Mac and one phone on this network.
-3. On the Mac, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. The phone shows every project this window follows. Click the padlock first to share only this one.
+3. On the Mac, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. The phone shows every project this window follows. To share only this project, close other PeekPal windows and lock this one.
 4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone and tap the chain icon, **Connect**, at the bottom right. Allow Local Network access on the phone and incoming connections for the Mac viewer if asked.
 5. Read the three groups of four characters on the **Mac**. Compare them left to right with your **phone**. For example, if the Mac shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the Mac and check the devices and network before trying again. The comparison expires after two minutes. The Mac shows a new code whenever a phone leaves without confirming.
@@ -214,7 +216,7 @@ When the last Codex or Claude Code task ends, music fades to 50% of your **Music
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
-Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. On a self-hosted relay, update and restart the Node server to enable native voice. Update the relay before installing the new phone build. An older server may refuse the voice connection. The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Foreground audio mixes with other apps. iPhone media volume and output routing remain under your control.
+Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Foreground audio mixes with other apps. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
@@ -242,7 +244,7 @@ sequenceDiagram
 6. An incoming call pauses music and clears speech. If iOS recommends resuming when the call ends, PeekPal continues the same track and reconnects for new spoken headlines. It skips lines interrupted or missed during the call. A call during reconnection starts a fresh five-minute retry window after playback resumes. If iOS withholds permission or terminates the app, reopen PeekPal to listen again.
 7. **Stop** (or **Pause**) ends playback and cancels retries. Your saved switch stays on. Reopen PeekPal to restore foreground mixing. Leaving again starts a new session if eligible.
 
-**Battery and Relay.** The locked phone listens on a WebSocket without polling for updates. When Voice is on, speech arrives as binary messages on the same connection. The relay still checks for activity on the server. If the socket drops, the phone reconnects. It can use HTTPS to check access after a failed connection, but it cannot receive live updates on networks that block WebSockets. Update the relay and phone together.
+**Battery and Relay.** The locked phone listens on a WebSocket without polling for updates. When Voice is on, speech arrives as binary messages on the same connection. The relay still checks for activity on the server. If the socket drops, the phone reconnects. It can use HTTPS to check access after a failed connection, but it cannot receive live updates on networks that block WebSockets. Update the relay before installing the new phone build.
 
 While sharing is on, the updated Mac sends filtered changes to the updated relay even without viewers. It sends no periodic heartbeat. A voice request expires within 12 seconds. The relay keeps only the current line’s short audio window. Speech from before listening started, interruptions, replaced lines and long network delays cannot be recovered. Use the current Site or Node relay with the updated app.
 
@@ -312,18 +314,17 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 
 | Symptom | Check |
 | --- | --- |
-| Relay · Mac offline | The relay answered but has no current feed. Wake the Mac, open PeekPal and check **Settings → Relay**. The phone retries automatically. |
-| No internet | The phone could not look up the relay’s address. Check the signal and that PeekPal is on in iPhone **Settings → Cellular**. |
-| Cannot reach relay, Relay timed out | The relay did not answer. Check the phone’s connection, then the relay. The phone retries automatically. |
-| Relay refused access | The phone’s saved key no longer works. Reconnect to the Mac over Wi-Fi to refresh it. |
-| Relay sent a bad reply, Relay error | The relay answered with something the phone cannot use. Check **Settings → Relay** on the Mac and update the relay if it is old. |
+| Relay · Waiting for updates | The relay is connected. The Mac may be quiet or disconnected. If new activity fails to appear, wake the Mac and check **Settings → Relay**. |
+| Relay · Mac paused | Check whether the Mac viewer can read your session. |
+| Reconnecting to relay | The phone retries automatically. Check the network, **Settings → Cellular** and whether the network and relay proxy allow WebSockets. |
+| Relay refused access | Check that the relay is up to date and **Settings → Relay** shows a live connection on the Mac. Reconnect over direct Wi-Fi to refresh the phone’s access. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, Mac firewall and guest network isolation. |
 | Waiting for activity | Send a message in Codex Desktop or Claude Code on the Mac. If the Mac window is locked, use a chat in that project. A nested folder counts as a separate one. |
 | Multiple accounts | The Mac reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the Mac. |
 | Mac source unavailable | Check access to local session files on the Mac. |
 | Reopen PeekPal | Sharing changed in another window. Close the stale window and run the command again. |
-| Another window is sharing | Only one PeekPal window can share with the phone. This one takes over when you close the other. |
+| Another window is sharing | For direct Wi-Fi, only one PeekPal window can share with the phone. Close the other window to let this one take over. |
 | Reconnecting after changing builds or losing a pairing file | Reopen PeekPal with the original history folder. If either identity is lost, forget on both sides and pair again. |
 | Could not save | Check disk space and folder ownership. A session-only pairing can require pairing again. Verify a stop was saved before relying on it across launches. |
 | App will no longer launch | Check development signing in Xcode. Signing renewal is separate from Wi-Fi pairing. |

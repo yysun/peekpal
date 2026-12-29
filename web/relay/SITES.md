@@ -1,8 +1,10 @@
 # Install PeekPal on a private ChatGPT Site
 
-Open PeekPal and ask Codex on the same Mac. One connection covers every project the window follows. Click the padlock to share only one.
+Open PeekPal and ask Codex on the same Mac. One connection covers every project the window follows. To share one project, close other PeekPal windows and lock this one. Even when nobody is watching, the Mac sends filtered updates to the Site.
 
 > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+
+For an existing Site, follow [Upgrading Relay](../README.md#upgrading-relay) to request an update explicitly.
 
 Leave Settings closed. When **Sites live** appears, open the link from Codex and sign in with your ChatGPT account. Connect your paired iPhone over Wi-Fi once so it can watch remotely. Keep the Mac awake and PeekPal running.
 
@@ -46,7 +48,7 @@ If a different relay is saved, stop and confirm the intended switch. Only with o
 
 For an explicitly requested viewer update, deploy the requested revision to the same owner-private project with its existing credentials, audience and data. Confirm the signed-in root links the manifest and serves both manifest and icons. [PeekPal Live](../README.md#install-plane) loads that version on the next fresh launch. A public Pages deployment never updates this Site.
 
-Update the Worker, web viewer, Mac and iPhone together. Use the push build. The Mac sends filtered changes even without viewers and skips periodic uploads. After ten seconds without changes the next read clears stale activity and shows Waiting for updates. Deploy the relay before updating the phone. An authenticated WebSocket carries events and binary speech to listening clients. The viewer makes no separate audio request for speech. The Worker still checks D1 while a viewer is connected. No new database migration, signing key or service token is needed.
+Deploy the Worker and live page together with the push build before updating the Mac and iPhone. Reload the web viewer. The Mac sends filtered changes even without viewers and skips periodic uploads. After ten seconds without changes the next read clears stale activity and shows Waiting for updates. All live viewers need an authenticated WebSocket, even with Voice off. The same connection carries optional speech. The viewer makes no separate audio request for speech. The Worker still checks D1 while a viewer is connected. No new database migration, signing key or service token is needed.
 
 ### 4. Connect this Mac automatically
 

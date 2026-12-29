@@ -10,7 +10,9 @@ Click the open padlock beside **LIVE** at the bottom left to lock the window. A 
 
 Switching projects keeps your current view. During replay, photo mode, Settings or iPhone pairing, PeekPal waits until you return to live viewing before switching. It also lets the headlines of the current project finish first, for up to 30 seconds. **LIVE** in the footer means you are watching the current feed, even while the agents are idle.
 
-**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Locked or not, the window shows messages from chats in every linked worktree, and so do your phone and browser. Messages, replay and the four topics cover them all. The saved story belongs to the folder the window opened in. The iPhone pairing, relay, headline source and voice playback settings cover every project on this Mac. Your phone and browser show whatever this window shows, so the lock limits them too. The lock belongs to one window. If you close it while another PeekPal window is open, the other one can take over sharing and show its own project. The previous project's chats stay out of the new feed.
+**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Locked or not, the window shows messages from chats in every linked worktree, and so do your phone and browser. Messages, replay and the four topics cover them all. The saved story belongs to the folder the window opened in. The iPhone pairing, relay, headline source and voice playback settings cover every project on this Mac.
+
+**To share just one project over Relay, close other PeekPal windows and lock the one you want.** The lock applies to one window. After 15 seconds without an upload, another authorized window can take over the relay and show its own project, even if the first window is still open. While sharing is on, the Mac sends filtered changes even when nobody is watching. Choose **Settings → Relay → Stop** to pause uploads. [Upgrading Relay](../web/README.md#upgrading-relay)
 
 ## Switch views
 
@@ -114,7 +116,7 @@ The model writes in the language of your latest message. To always read English 
 
 ### Free the GPU for Ollama
 
-On a Mac, minimize the PeekPal window with **⌘M** when you want more GPU capacity for Ollama or other work. The animation stops drawing while PeekPal keeps running in the background. Don't quit PeekPal or let the Mac sleep if you're sharing to a phone or browser. The padlock is out of sight while minimized, so [lock the project](#follow-projects) first if you want to share only that one. Qwen speech still uses the GPU, even with Mac playback off if a phone or browser is listening. To avoid that, set **Engine** to **Kokoro** under **Settings → Voice**. It runs on the CPU and still reaches phones and browsers.
+On a Mac, minimize the PeekPal window with **⌘M** when you want more GPU capacity for Ollama or other work. The animation stops drawing while PeekPal keeps running in the background. Don't quit PeekPal or let the Mac sleep if you're sharing to a phone or browser. The padlock is out of sight while minimized, so close other PeekPal windows and [lock the project](#follow-projects) first if you want to share only that one. Qwen speech still uses the GPU, even with Mac playback off if a phone or browser is listening. To avoid that, set **Engine** to **Kokoro** under **Settings → Voice**. It runs on the CPU and still reaches phones and browsers.
 
 ### Spoken headlines
 
@@ -153,7 +155,7 @@ npx "github:yysun/peekpal#semver:*"
 
 On first use, approve the download when prompted. npm caches PeekPal outside your project. The launcher imports assets into a local cache and opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
 
-The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#5.3.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
+The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#6.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
 On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
 
@@ -215,7 +217,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Every sett
 | Headlines | **Headline source** selects **Agent messages** or a [local model](#local-headlines). Set the server URL and optional key here. **Language** applies to summaries. |
 | Voice | **Play on this Mac** turns [narration](#spoken-headlines) on or off here. **Engine** picks Kokoro, the system voice or Qwen. **English** and **Mandarin** pick one of its voices, or one of those installed on your computer for the system voice. Turning off **Play on this Mac** dims **Volume** and silences samples. You can still change the engine and voices for all projects. |
 | Messages | **Your messages**: On, Cue or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
-| Relay | [Ask Codex to connect your private Site](../web/relay/SITES.md). **Sites live** confirms sharing. **Stop** keeps the connection paused across restarts until **Start**. **Advanced → Forget** removes saved access and opens an empty field for an optional replacement URL. |
+| Relay | [Ask Codex to connect your private Site](../web/relay/SITES.md). **Sites live** confirms sharing, even without viewers. **Stop** keeps the connection paused across restarts until **Start**. **Advanced → Forget** removes saved access and opens an empty field for an optional replacement URL. |
 | Controls | The keys and mouse actions of the current view and of replay. |
 
 PeekPal saves what you changed in `~/.peekpal/skills/settings.json`, including the name of a city you picked. It never saves your device's location. **Reset to defaults** clears it all.

@@ -1,13 +1,28 @@
 # Changelog
 
-## Unreleased
+## 6.0.0 - 2026-12-29
 
-- Updated Macs and relays share filtered changes even without viewers. Periodic Mac uploads stop. After ten seconds of silence, viewers show **Waiting for updates** and keep listening.
-- The iPhone and web viewer receive activity and spoken headlines on one WebSocket per device, including when the iPhone is locked. Update private Sites or self-hosted Node before the viewers. Speech streams directly without separate HTTPS downloads. Networks that block WebSockets will interrupt live viewing.
-- The private live web viewer remembers separate Music, Voice and Effects volumes in your browser. Each slider shows 0% when off. Moving to zero turns the channel off and any positive level turns it on. Tap its icon to restore the previous volume. Voice at 0% stops requesting speech.
-- Music in all four Mac views and the private live web viewer now fades to 50% after two idle minutes and 5% after five. Each fade takes five seconds, including the return to normal when work resumes. Manual airshows use normal volume.
-- On iPhone, music fades to half your chosen level after two idle minutes and 5% after five. It fades back as work resumes, including while locked. Voice and effects stay at their own levels.
-- The separately built iPhone companion pauses background playback for incoming calls. When iOS recommends resuming, the same track continues and live voice reconnects without replaying missed speech. Stop or headphone removal ends the session.
+### Before upgrading Relay
+
+**Sharing now sends filtered activity to your private relay even when nobody is watching.** This can include agent replies. If you relied on uploads pausing when the last viewer left, choose **Settings → Relay → Stop** on the Mac before updating either side. Closing the browser leaves sharing on.
+
+**To share one project, close other PeekPal windows and lock the one you want.** The padlock covers that window and all linked worktrees. After 15 seconds without an update, another authorized window can take over the relay even while the locked window stays open.
+
+**Update your private ChatGPT Site or restart your self-hosted Node relay with the new build first.** Then update the Mac, reload the web viewer and rebuild the iPhone app if you use it. Updated viewers require WebSockets for all Relay activity, even with Voice off. Networks that block WebSockets prevent live viewing over Relay. Direct iPhone connections over Wi-Fi still work.
+
+### Live viewing and sound
+
+- The Mac stops periodic uploads. After ten seconds without a change, **Waiting for updates** replaces the last headline. Viewers keep listening and music continues. A quiet Mac and a disconnected one look the same until the next update.
+- Activity and spoken headlines travel over one secure WebSocket per viewer. Speech streams directly without separate downloads. Listeners skip missed lines when they reconnect.
+- The private web viewer remembers separate **Music**, **Voice** and **Effects** levels for each site in your browser. Drag to 0% to mute or raise the slider to turn sound on. Tap the icon to restore the previous level. Muting **Voice** stops speech requests.
+- In all four Mac views and the private web viewer, music fades to 50% of your chosen level after two minutes without active tasks and to 5% after five. Each fade takes five seconds, including the return to normal when work resumes. Manual airshows use your usual volume.
+
+### iPhone companion
+
+The iPhone app ships separately. Rebuild it in Xcode for these changes.
+
+- The same idle music fades work while the phone is locked. Voice and effects keep their own levels. Spoken headlines use the same Relay connection as activity, including during background playback.
+- Incoming calls pause playback. When iOS allows it, the same track resumes and the phone reconnects for new headlines. **Stop** or disconnecting headphones cancels automatic resumption.
 
 ## 5.3.0 - 2026-12-29
 

@@ -14,6 +14,8 @@ Keep PeekPal beside your editor or on a second screen. Each plane represents one
 
 ## Quick start
 
+**Already sharing over Relay?** From 6.0.0, the Mac sends filtered changes, including visible replies, even when nobody is watching. To pause uploads, choose **Settings → Relay → Stop** before upgrading. [Update your relay first](web/README.md#upgrading-relay).
+
 In the project you want to watch, ask Codex or Claude Code on your computer.
 
 > Set up PeekPal using the skill from GitHub yysun/peekpal.
@@ -36,7 +38,9 @@ npx "github:yysun/peekpal"
 
 ## Follow multiple projects
 
-PeekPal follows new tasks across projects. Click the **padlock** at the bottom left to stay on one project. **The lock includes all linked Git worktrees.** Messages from any of them can appear on screen, on a paired iPhone and in a connected browser.
+PeekPal follows new tasks across projects. Click the **padlock** at the bottom left to keep this window on one project. **The lock includes all linked Git worktrees.** Messages from any of them can appear on screen, on a paired iPhone and in a connected browser.
+
+To share just that project over Relay, close other PeekPal windows. After 15 seconds without an update, another authorized window can share its project even while this window stays locked.
 
 ## Plane controls and wing trails
 
@@ -86,17 +90,17 @@ Calls pause playback. When iOS allows it, the same track resumes and PeekPal rec
 
 Use ChatGPT Sites as a relay server so you can watch your agents work over the internet from your iPhone or a browser.
 
-1. **Connect the desktop app.** Ask Codex to configure PeekPal on your Mac to send agent updates to the relay. This covers every project the window follows. Click the padlock to share only one.
+1. **Connect the desktop app.** Ask Codex to configure PeekPal on your Mac to send agent updates to the relay. This covers every project the window follows.
 
    > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
    Check that **Settings → Relay** shows **Sites live**. Keep your Mac awake and PeekPal running. To save GPU, minimize the window.
 
-2. **Watch in a browser.** Open the Site link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust [Music, Voice and Effects](web/README.md#audio) independently. This browser remembers each switch and volume for the site. You can also [install Plane from your browser](web/README.md#install-plane).
+2. **Watch in a browser.** Open the Site link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust [Music, Voice and Effects](web/README.md#audio) independently. This browser remembers each level for the site. Drag to 0% to mute or tap the icon to restore the previous volume. Muting **Voice** stops speech requests. You can also [install Plane from your browser](web/README.md#install-plane).
 
 3. **Watch on iPhone away from Wi-Fi.** After setup, connect your paired iPhone to your Mac once over Wi-Fi. When you leave that network, the app automatically switches to the relay.
 
-With the updated Mac and relay, sharing sends filtered changes even when nobody is watching. There are no periodic Mac uploads. After ten seconds of silence, **Waiting for updates** replaces the last headline. Music keeps playing. The iPhone and web viewer receive activity and live speech over one secure WebSocket per viewer. Update both viewers and the relay together. Use **Stop** on the Mac to stop sharing.
+Relay requires WebSockets even with **Voice** off. Each viewer receives activity and optional speech over one secure connection. The Mac skips periodic uploads. After ten seconds without a change, **Waiting for updates** replaces the last headline. Music keeps playing. Closing the viewer leaves sharing on. Choose **Settings → Relay → Stop** on the Mac to end uploads.
 
 ## Guides
 
