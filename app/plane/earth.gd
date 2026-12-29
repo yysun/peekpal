@@ -260,7 +260,7 @@ func write_names(font: Font) -> void:
 	var wide_set := FontVariation.new(); wide_set.base_font = font; wide_set.spacing_glyph = 12
 	var faces := all.map(func(n): return wide_set if n[0].length() < 9 else close)
 	for i in all.size():
-		var l := Label.new(); l.text = all[i][0].to_upper(); l.add_theme_font_override("font", faces[i]); l.add_theme_font_size_override("font_size", 72); l.add_theme_constant_override("outline_size", 22); l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86)); l.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.16))
+		var l := Label.new(); l.text = all[i][0].to_upper(); l.add_theme_font_override("font", faces[i]); l.add_theme_font_size_override("font_size", 72); l.add_theme_constant_override("outline_size", 22); l.add_theme_color_override("font_color", Color("f5d58a")); l.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.16))
 		l.position = Vector2(i % 2 * HALF + 8, i / 2 * LINE); page.add_child(l)
 	if DisplayServer.get_name() == "headless": return # Nothing is drawn there.
 	await RenderingServer.frame_post_draw

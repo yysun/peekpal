@@ -49,8 +49,8 @@ function ink(name, size, weight, color, gap = 0) {
 // Project onto just the land and sea triangles around the anchor. Reusing
 // their coordinates lets trees, mountains and clouds occlude the lettering.
 function country(globe, surface, { point: center, name, tall, dir }, radius) {
-  // Cream capitals, spaced as on an atlas. Long names stay together to fit their land.
-  const map = ink(name.toUpperCase(), 72, 900, '#fff5db', name.length < 9 ? 12 : 0)
+  // Light gold capitals, spaced as on an atlas. Long names stay together to fit their land.
+  const map = ink(name.toUpperCase(), 72, 900, '#f5d58a', name.length < 9 ? 12 : 0)
   const scale = ((radius / 220) * T.MathUtils.clamp(tall * 0.8, 1.3, 2.4)) / 54
   const size = new T.Vector2(map.image.width, map.image.height).multiplyScalar(scale)
   const reach = (Math.hypot(size.x, size.y * 3.2) / 2 + 8) ** 2
