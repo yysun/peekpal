@@ -8,8 +8,10 @@ uniform int wake_count = 0;
 uniform vec4 starts[16]; // World position and opening fraction.
 uniform vec4 ends[16];   // Last contact and speed-dependent strength.
 varying vec3 world;
+varying float height;
 
 void vertex() {
+	height = INSTANCE_CUSTOM.x + VERTEX.y * INSTANCE_CUSTOM.y;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -32,9 +34,16 @@ void fragment() {
 		rim = max(rim, starts[i].w * (1.0 - smoothstep(0.0, 1.1, abs(edge - 0.55))));
 	}
 	ALBEDO = vec3(1.0);
-	EMISSION = vec3(0.36, 0.40, 0.48) + rim * vec3(0.32, 0.42, 0.50);
+	EMISSION = vec3(0.26, 0.32, 0.42) + rim * vec3(0.32, 0.42, 0.50);
 	ROUGHNESS = 0.9;
 	float text_area = (1.0 - smoothstep(0.38, 0.58, SCREEN_UV.y))
 		* (1.0 - smoothstep(0.28, 0.50, abs(SCREEN_UV.x - 0.5)));
 	ALPHA = opacity * clearance * (1.0 - opening) * (1.0 - headline * text_area);
+}
+
+void light() {
+	// Shade the bank from base to crown. Keep just enough local shading to see the folds.
+	float bank = smoothstep(-0.65, 1.23, height);
+	float puff = smoothstep(-0.55, 1.0, dot(NORMAL, LIGHT));
+	DIFFUSE_LIGHT += LIGHT_COLOR * (0.69 / PI) * mix(bank, puff, 0.25) * mix(0.90, 1.0, ATTENUATION);
 }

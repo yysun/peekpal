@@ -18,6 +18,14 @@ func run() -> void:
 	root.add_child(host)
 	host.settings.write("events", true)
 	v = host.view
+	# The lower light must not reach land, sea or clouds, or change the world's shadow map.
+	assert(not v.plane_light.shadow_enabled)
+	var surfaces = v.earth.get_children().filter(func(n): return n is MeshInstance3D)
+	for layer in [v.earth.clouds, v.earth.low_clouds, v.clouds.bank]:
+		surfaces.append(layer.get_child(0))
+	for surface in surfaces:
+		assert(surface.layers & v.sun.light_cull_mask)
+		assert(not (surface.layers & v.plane_light.light_cull_mask))
 	for app in ["codex", "claude"]: check(app)
 	host.queue_free()
 	await create_timer(0.25).timeout
@@ -81,6 +89,10 @@ func check(app: String) -> void:
 	var p = v.pilot(t.turn)
 	v.take_lead(p)
 	assert(v.star == p)
+	for part in p.body.find_children("*", "MeshInstance3D", true, false):
+		assert(part.layers & v.plane_light.light_cull_mask)
+		assert(not (part.layers & v.sun.light_cull_mask))
+		assert(part.layers & v.sun.shadow_caster_mask)
 	looks(p, "working", p.tint)
 	var old_bank: float = p.bank
 	for angle in [0.0, -0.6, 0.6]:

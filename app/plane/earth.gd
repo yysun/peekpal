@@ -19,7 +19,8 @@ var stops: Array[Vector3] = [] # Where balloons are.
 var rough := FastNoiseLite.new()
 var clouds := Node3D.new()
 var low_clouds := Node3D.new()
-var cloud_paint: StandardMaterial3D
+var cloud_opacity := 1.0
+var puff_mesh := SphereMesh.new()
 var names: Array[Decal] = []
 
 static func spot(lat: float, lon: float) -> Vector3:
@@ -198,7 +199,8 @@ var middle_clouds := false # The phone raises one in four drifting banks to crui
 var low_puffs: Array[Transform3D] = [] # Keep the source poses. Headless MultiMesh reads return identity.
 
 func build_clouds() -> void:
-	add_child(clouds); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 1.5; ball.radial_segments = 10; ball.rings = 5; var m := paint(Color.WHITE); m.emission_enabled = true; m.emission = Color(0.36, 0.40, 0.48); ball.material = m; cloud_paint = m
+	add_child(clouds)
+	puff_mesh.radius = 1.0; puff_mesh.height = 1.5; puff_mesh.radial_segments = 10; puff_mesh.rings = 5
 	add_child(low_clouds)
 	var upper: Array[Transform3D] = []
 	var dice := RandomNumberGenerator.new(); dice.seed = 11
@@ -217,8 +219,8 @@ func build_clouds() -> void:
 		var size := dice.randf_range(2.2, 5.4 if high else 4.5)
 		var cloud := Transform3D(b.scaled(Vector3.ONE * size), dir * far)
 		add_cloud(spots, cloud, dice)
-	scatter(ball, upper, clouds)
-	scatter(ball, low_puffs, low_clouds)
+	scatter_clouds(upper, clouds)
+	scatter_clouds(low_puffs, low_clouds)
 
 func add_cloud(spots: Array[Transform3D], cloud: Transform3D, dice: RandomNumberGenerator) -> void:
 	# Overlapping puffs form a wide base with a raised, off-centre crown.
@@ -229,12 +231,20 @@ func add_cloud(spots: Array[Transform3D], cloud: Transform3D, dice: RandomNumber
 	spots.append(cloud.translated_local(Vector3(-0.42, 0.65, 0.12)))
 	spots.append(cloud.translated_local(Vector3(0.68, 0.42, -0.25)).scaled_local(Vector3.ONE * 0.78))
 
+func scatter_clouds(spots: Array[Transform3D], layer: Node3D) -> void:
+	var many := scatter(puff_mesh, spots, layer, true)
+	# Measure each puff's height and scale relative to the central puff, even on a tilted bank.
+	for first in range(0, spots.size(), PUFFS):
+		var center := spots[first + 2]
+		var up := center.basis.y / center.basis.y.length_squared()
+		for i in range(first, first + PUFFS):
+			var lift := (spots[i].origin - center.origin).dot(up)
+			many.set_instance_custom_data(i, Color(lift, spots[i].basis.y.dot(up), 0.0))
+
 # They thin out as the camera leaves, so nothing covers the globe from space.
 func thin_clouds(away: float) -> void:
-	var left := 1.0 - smoothstep(0.3, 0.55, away)
-	for layer in [clouds, low_clouds]: layer.visible = left > 0.0
-	cloud_paint.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if left == 1.0 else BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-	cloud_paint.albedo_color.a = left
+	cloud_opacity = 1.0 - smoothstep(0.3, 0.55, away)
+	for layer in [clouds, low_clouds]: layer.visible = cloud_opacity > 0.0
 
 # Country names, painted on the ground: each is projected down onto the land and the sea, so it follows every slope. They are drawn into one picture first.
 func write_names(font: Font) -> void:
@@ -287,10 +297,13 @@ func _process(d: float) -> void:
 
 # --- Small helpers, also used by the planes and by what comes up.
 
-func scatter(mesh: Mesh, spots: Array[Transform3D], to: Node3D) -> void:
-	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = mesh; many.instance_count = spots.size()
+func scatter(mesh: Mesh, spots: Array[Transform3D], to: Node3D, custom := false) -> MultiMesh:
+	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = mesh
+	many.use_custom_data = custom
+	many.instance_count = spots.size()
 	for i in spots.size(): many.set_instance_transform(i, spots[i])
 	var n := MultiMeshInstance3D.new(); n.multimesh = many; to.add_child(n)
+	return many
 
 func paint(c: Color) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.9; return m
 

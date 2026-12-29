@@ -2,6 +2,7 @@
 # It follows the route at a distance `s`, and a spring moves it sideways and up or down to its place in the formation.
 extends Node3D
 const Modes := preload("res://plane/modes.gd")
+const BODY_LAYER := 1 << 3
 const CATCH := 5.0 # Nothing is running, but a new balloon is still ahead.
 const SPRING := 3.4
 const TRAIL := 6.6 # Route units from the wing to the end of the fade in cruise.
@@ -83,11 +84,16 @@ func build() -> void:
 	earth.put(ball, wing, Vector3(0, -0.12, -0.35), body, Vector3(2.35, 0.09, 0.62)) # Wings.
 	earth.put(ball, wing, Vector3(0, 0.12, 1.62), body, Vector3(0.95, 0.06, 0.32)) # Tail wings.
 	earth.put(ball, earth.paint(cream), Vector3(0, 0.55, 1.62), body, Vector3(0.06, 0.62, 0.36)).rotation.x = 0.35 # Fin.
-	var glass: StandardMaterial3D = earth.paint(Color(0.10, 0.20, 0.36)); glass.roughness = 0.12; glass.metallic_specular = 0.9; earth.put(ball, glass, Vector3(0, 0.46, -0.18), body, Vector3(0.29, 0.30, 0.55)) # Cockpit.
+	var glass: StandardMaterial3D = earth.paint(Color(0.10, 0.20, 0.36))
+	glass.roughness = 0.18
+	glass.metallic_specular = 0.9
+	earth.put(ball, glass, Vector3(0, 0.46, -0.18), body, Vector3(0.29, 0.30, 0.55))
 	earth.put(earth.cone(0.47, 0.42, 18, 0.40), earth.paint(cream), Vector3(0, 0, -1.42), body).rotation.x = -PI / 2 # Cowling.
 	prop.position = Vector3(0, 0, -1.72); body.add_child(prop); earth.put(ball, earth.paint(Color(0.95, 0.25, 0.18)), Vector3.ZERO, prop, Vector3(0.17, 0.17, 0.26))
 	for a in [0.0, PI / 2]: earth.put(earth.box(Vector3(1.75, 0.15, 0.04)), earth.paint(dark), Vector3.ZERO, prop).rotation.z = a
 	earth.put(earth.cone(0.92, 0.01, 24, 0.92), earth.glow(Color(0.9, 0.95, 1.0, 0.16)), Vector3(0, 0, -1.74), body).rotation.x = PI / 2
+	for part in body.find_children("*", "MeshInstance3D", true, false):
+		part.layers = BODY_LAYER
 
 # What its tool does, below it.
 var tool := preload("res://common/tool_label.gd").new()

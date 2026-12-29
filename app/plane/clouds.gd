@@ -82,6 +82,7 @@ func _ready() -> void:
 	view = get_parent()
 	var earth = view.earth
 	low = Field.new(earth.low_clouds, earth.low_puffs)
+	earth.clouds.get_child(0).material_override = low.cloud
 	wind.seed = 42
 	add_child(bank)
 	bank.hide()
@@ -89,7 +90,7 @@ func _ready() -> void:
 	# Stagger the lobes in height and distance so the formation meets them in sequence.
 	for lobe in [Vector4(0, -0.6, 0, 3.1), Vector4(-9, 1, 2, 2.6), Vector4(10, 0.5, -2, 2.4)]:
 		earth.add_cloud(spots, Transform3D(Basis.from_scale(Vector3.ONE * lobe.w), Vector3(lobe.x, lobe.y, lobe.z)), wind)
-	earth.scatter(earth.low_clouds.get_child(0).multimesh.mesh, spots, bank)
+	earth.scatter_clouds(spots, bank)
 	cruise = Field.new(bank, spots)
 	starts.resize(MAX_WAKES)
 	ends.resize(MAX_WAKES)
@@ -207,7 +208,7 @@ func _process(dt: float) -> void:
 		if not field.layer.visible: continue
 		var cloud: ShaderMaterial = field.cloud
 		cloud.set_shader_parameter("plane", view.star.body.global_position)
-		cloud.set_shader_parameter("opacity", view.earth.cloud_paint.albedo_color.a * (opacity if field == cruise else 1.0))
+		cloud.set_shader_parameter("opacity", view.earth.cloud_opacity * (opacity if field == cruise else 1.0))
 		cloud.set_shader_parameter("headline", headline)
 		cloud.set_shader_parameter("wake_count", count)
 		if count > 0:

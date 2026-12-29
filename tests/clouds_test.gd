@@ -16,6 +16,11 @@ func run() -> void:
 
 func formation(scene) -> bool:
 	var clouds = scene.clouds
+	# Both drifting layers and the bank ahead need the same height data for continuous shading.
+	for layer in [scene.earth.clouds, scene.earth.low_clouds, clouds.bank]:
+		var field: MultiMeshInstance3D = layer.get_child(0)
+		assert(field.multimesh.use_custom_data)
+		assert(field.material_override.shader == preload("res://plane/cloud.gdshader"))
 	assert(clouds.low.centers.size() == 210)
 	for center in clouds.low.centers:
 		assert(center.length() < scene.earth.R + 8.52)

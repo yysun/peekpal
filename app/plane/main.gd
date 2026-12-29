@@ -42,6 +42,7 @@ var glide := 10.0
 var follow := Vector3.ZERO # Camera target in route coordinates (right, up, distance).
 var away := 0.0 # From 0 behind the plane to 1 for the whole Earth, by resting or by zooming.
 var sun := DirectionalLight3D.new()
+var plane_light := DirectionalLight3D.new()
 var env := Environment.new()
 var sky := ShaderMaterial.new()
 var dome := MeshInstance3D.new()
@@ -67,6 +68,12 @@ func light() -> void:
 	env.fog_enabled = true; env.fog_sky_affect = 0.0; env.fog_light_color = HAZE; env.fog_density = 0.0025; eye.environment = env; eye.far = 2500; add_child(eye)
 	add_child(wind)
 	sun.light_color = Color(1.0, 0.93, 0.80); sun.light_energy = 0.95; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 130; add_child(sun)
+	# Keep the world sun's shadow map, including the shadows cast by the planes.
+	plane_light.light_cull_mask = preload("res://plane/plane.gd").BODY_LAYER
+	sun.light_cull_mask &= ~plane_light.light_cull_mask
+	plane_light.light_color = sun.light_color
+	plane_light.light_energy = sun.light_energy
+	add_child(plane_light)
 	sky.shader = load("res://plane/sky.gdshader"); sky.render_priority = -128; dome.mesh = earth.ball(1500.0); dome.material_override = sky; dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(dome)
 
 var layer := CanvasLayer.new()
@@ -608,7 +615,12 @@ func film(d: float) -> void:
 	var dive := clampf(flight_speed - 1.0, 0.0, 1.0)
 	var fade := awake * (1.0 - smoothstep(0.0, 0.3, r))
 	wind.update_wind(star, homing, dive, fade, d)
-	var beam: Vector3 = (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized().lerp((eye.basis * Vector3(0.5, -0.55, -0.75)).normalized(), r).normalized(); sun.basis = Basis.looking_at(beam, ahead)
+	var orbit := (eye.basis * Vector3(0.5, -0.55, -0.75)).normalized()
+	var beam := (-up * 0.85 + ahead * 0.35 + way.x * 0.45).normalized()
+	sun.basis = Basis.looking_at(beam.lerp(orbit, r).normalized(), ahead)
+	# Only the aircraft see the lower sun, 38° above the left horizon.
+	var side_light := (-up * 0.61 - ahead * 0.27 + way.x * 0.74).normalized()
+	plane_light.basis = Basis.looking_at(side_light.lerp(orbit, r).normalized(), ahead)
 
 # From H until the end of the lap the camera looks towards home. From far away that is the way over the horizon, with
 # the plane below as usual. Closer in it rises and moves aside, so the city is in the middle and nothing covers it.
