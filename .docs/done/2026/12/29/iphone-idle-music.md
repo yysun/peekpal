@@ -20,4 +20,6 @@ All plan tasks are complete. Subjective locked-phone loudness and a real incomin
 
 ## Notes
 
+After installation, the owner [confirmed both fades on the iPhone](../../../../tests/test-iphone-idle-music.md#device-confirmation) as the Mac went idle and work resumed.
+
 The lowest idle gain is 5% of the selected Music setting. With Music at 1% it reaches 0.05% of full gain. Background playback still requires a nonzero Music setting.
