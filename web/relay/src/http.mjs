@@ -70,7 +70,7 @@ export async function start(options = {}) {
   }
   // Re-read after writes so rejected, obsolete and foreign clears never reach viewers.
   async function broadcast() {
-    const value = await (await flight(withActivity, db)).text()
+    const value = await (await flight(withActivity, db, Date.now(), false)).text()
     if (value === previous) return
     previous = value
     const now = JSON.parse(value)
@@ -159,7 +159,7 @@ export async function start(options = {}) {
         // Only forward its cursor. Never pass the grant or caller-supplied URLs.
         const cursor = req.headers['x-peekpal-voice']
         const wantsVoice = req.url === '/api/flight?events=5' && /^\d{1,9}\.\d{1,9}$/.test(cursor)
-        if (wantsVoice && !db.isPublisher(grant.publisher)) reject(401)
+        if (!db.isPublisher(grant.publisher)) reject(401)
         const read = wantsVoice
           ? new Request('https://relay.invalid/api/flight?events=5', { headers: { 'X-PeekPal-Voice': cursor } })
           : latest
@@ -183,6 +183,9 @@ export async function start(options = {}) {
     const request = new Request(origin + req.url, { method: req.method, headers: req.headers, body: input })
     const response = await flight(request, db)
     if (input && response.ok) {
+      // Push clients do not poll. Count only sockets whose session still works.
+      const watching = [...ws.clients].some(c => c.readyState === WebSocket.OPEN && db.viewer(c.session))
+      res.setHeader('X-PeekPal-Watch', watching ? '12000' : response.headers.get('X-PeekPal-Watch'))
       res.setHeader('X-PeekPal-Activity', '1')
       res.setHeader('X-PeekPal-Status', '2')
       const digest = req.headers['x-peekpal-phone']

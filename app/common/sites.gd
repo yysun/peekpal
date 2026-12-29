@@ -28,6 +28,11 @@ var voice_retry_at := 0
 var stopping := false
 var due := 0
 var heartbeat := 0
+var watch_until := 0
+var posted_at := 0
+# Negotiate with a valid offline sample so older relays still accept the first POST.
+const EMPTY := {"active":0,"failed":0,"questions":0,"tools":0}
+const IDLE := {"ready":false,"lead":"codex","kind":"tool","commits":0,"codex":EMPTY,"claude":EMPTY}
 var check_cache := 0
 var note := ""
 var lead := "codex"
@@ -330,7 +335,8 @@ func _process(_delta: float) -> void:
 		return
 	if now >= check_cache: check_cache = now + 5000
 	var clear := stopping
-	var sample = null if clear else snapshot(now)
+	var idle := watch_until >= 0 and now >= watch_until
+	var sample = null if clear else (IDLE if idle else snapshot(now))
 	# The viewer ticks locally. Elapsed time alone should not trigger a write.
 	var ticking: bool = not clear and sample.has("activity") and not sample.activity.has("tools")
 	var elapsed: int = sample.activity.elapsed if ticking else 0
@@ -349,6 +355,7 @@ func _process(_delta: float) -> void:
 	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
 	if grant != "": headers.append("X-PeekPal-Phone: " + grant)
 	var packet := JSON.stringify({"run":run,"seq":seq,"snapshot":sample})
+	posted_at = now
 	sent_clear = clear
 	sent_voice = not clear and sample.has("voice")
 	sending = true
@@ -381,8 +388,12 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 		protected_site = false
 		supports_activity = false
 		supports_status = false
+		watch_until = -1 # Older relays have no demand signal.
 		for header in _headers:
+			var name := "x-peekpal-watch:"
 			var field: String = header.to_lower().strip_edges()
+			if field.begins_with(name):
+				watch_until = posted_at + clampi(field.trim_prefix(name).strip_edges().to_int(),0,12000)
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
 			if field == "x-peekpal-status: 2": supports_status = true

@@ -15,7 +15,7 @@ import WebSocket from 'ws'
 
 test(
   'Godot publishes to self-hosted relay and the paired browser gets both agents without polling',
-  { timeout: 20000, skip: process.platform !== 'darwin' },
+  { timeout: 32000, skip: process.platform !== 'darwin' },
   async (t) => {
     let cleanup
     const { home, project, env, chat, user, claudeChat, claudeUser, event, claudeSays } = storyHome({
@@ -56,7 +56,6 @@ test(
     }
     t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected polling'))
     const seen = []
-    watch((e) => seen.push(e))
     const app = join(home, 'app')
     install(app)
     const cx = chat(user('DO_NOT_FORWARD'))
@@ -70,7 +69,7 @@ test(
     viewer = spawn(
       godot,
       ['--headless', '--path', app, '--log-file', join(home, 'test.log'), '--', '--project=' + project, '--view=plane'],
-      { env, timeout: 16000 },
+      { env, timeout: 28000 },
     )
     closed = once(viewer, 'close')
     for (const stream of [viewer.stdout, viewer.stderr]) stream.on('data', (data) => (log += data))
@@ -82,6 +81,13 @@ test(
       }
       assert.fail(JSON.stringify({ log, seen }))
     }
+    const stored = () => JSON.parse(db.prepare('SELECT snapshot FROM flight').bind().first()?.snapshot ?? 'null')
+    await until(() => stored())
+    assert.equal(stored().ready, false)
+    assert.equal(stored().flight, undefined)
+    assert.equal(stored().story, undefined)
+    assert.equal(stored().voice, undefined)
+    watch((e) => seen.push(e))
     await until((view) => view?.crew?.length === 2 && view.activity)
     const { activity, crew } = seen.at(-1)
     assert.ok(crew.some(([turn, app]) => turn === activity.turn && app === activity.app))
@@ -96,6 +102,10 @@ test(
     cx.append(event('task_complete'))
     cl.append(claudeSays('All done'))
     await until((view) => view?.title === 'Standing by' || view?.detail === 'Standing by')
+    page.hidden = true
+    page.dispatchEvent(new Event('visibilitychange'))
+    await until(() => stored()?.ready === false)
+    assert.equal(stored().flight, undefined)
     assert.doesNotMatch(JSON.stringify(seen), /DO_NOT_FORWARD/)
   },
 )
