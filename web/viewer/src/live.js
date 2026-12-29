@@ -1,4 +1,4 @@
-// One ordered activity stream for push and HTTP recovery.
+// One ordered WebSocket stream carries activity and optional live PCM.
 import { packet } from '../../relay/src/schema.mjs'
 
 const activities = {
@@ -79,11 +79,32 @@ export function update(now, previous) {
   }
 }
 
+// Binary messages have one JSON header and a bounded window of 24 kHz PCM.
+// Validate the entire frame before handing any of it to the player.
+function decodeFrame(data, listening) {
+  if (typeof data === 'string') {
+    const { event, audio } = JSON.parse(data)
+    if (audio !== 0 || (event !== null && !packet(event)) || event?.snapshot?.voice?.line) throw Error()
+    return event
+  }
+  if (!listening || !(data instanceof ArrayBuffer) || data.byteLength < 4) throw Error()
+  const size = new DataView(data).getUint32(0, true)
+  if (size > 70000 || size + 4 > data.byteLength) throw Error()
+  const raw = new Uint8Array(data, size + 4)
+  const header = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(data, 4, size))
+  const { event, audio, first, end } = JSON.parse(header)
+  if (!packet(event) || !event.snapshot?.story || event.snapshot.voice?.state !== 'listening' ||
+      event.snapshot.voice.line || !Number.isInteger(audio) || audio <= 0 || audio >= 1e9 ||
+      !Number.isInteger(first) || first < 0 || first >= 1e9 || typeof end !== 'boolean' ||
+      raw.length > 120000 || raw.length % 2 || (!end && raw.length % 24000)) throw Error()
+  const chunks = []
+  for (let i = 0; i < raw.length; i += 24000) chunks.push(raw.subarray(i, i + 24000))
+  event.snapshot.voice.line = { id: audio, first, end, chunks }
+  return event
+}
+
 export function watch(receive, voice) {
-  let last = null,
-    quiet = false,
-    timer,
-    controller
+  let last = null, quiet = false, timer
   function show(data) {
     const same = last && data?.run === last.run
     if (same && (data.seq < last.seq || (data.seq === last.seq && (quiet || data.snapshot)))) return
@@ -95,45 +116,9 @@ export function watch(receive, voice) {
       last = { ...data, snapshot: { ready, commits, flight: { cursor: flight.cursor } } }
     } else last = data
   }
-  let socket, deadline, failures = 0, latest, pending
-  function cancelAudio() {
-    controller?.abort()
-    controller = pending = latest = null
-  }
-  // Coalesce notices while a download is in flight. Display only socket data.
-  async function pickup() {
-    if (controller || !pending || !voice?.header()) return
-    const { event, audio } = pending
-    pending = null
-    const cursor = voice.header(), request = controller = new AbortController()
-    const timeout = setTimeout(() => request.abort(), 4000)
-    try {
-      const response = await fetch('/api/flight?events=5', {
-        headers: { 'X-PeekPal-Voice': cursor }, signal: request.signal,
-        cache: 'no-store', redirect: 'manual',
-      })
-      if (!response.ok) throw Error()
-      const data = await response.json()
-      if (controller !== request || !voice.header() || !data) return
-      if (!packet(data)) throw Error()
-      if (data.run === event.run && data.seq >= event.seq &&
-          data.snapshot?.voice?.line?.id === audio && data.snapshot.story.text === event.snapshot.story.text) {
-        voice.accept(data, cursor)
-        if (pending && pending.event.seq <= data.seq) pending = null
-      }
-    } catch {
-      if (controller === request) socket?.close()
-    } finally {
-      clearTimeout(timeout)
-      if (controller === request) {
-        controller = null
-        pickup()
-      }
-    }
-  }
+  let socket, deadline, failures = 0
   function retry() {
     last = null
-    cancelAudio()
     voice?.accept(null)
     receive({ pilot: 0, badge: 'OFFLINE', title: 'Connection lost', detail: 'Reconnecting…' })
     timer = setTimeout(connect, Math.min(10000, 1000 * 2 ** Math.min(4, failures++)))
@@ -141,12 +126,13 @@ export function watch(receive, voice) {
   function connect() {
     if (document.hidden) return
     if (!document.documentElement?.hasAttribute("data-relay-stream")) return retry()
-    const sound = !!voice?.header()
+    const sound = !!voice?.cursor()
     let current
     try {
-      const url = new URL('/api/stream?activity=3&notify=1' + (sound ? '&voice=1' : ''), location.href)
+      const url = new URL('/api/stream?activity=3&notify=1' + (sound ? '&voice=2' : ''), location.href)
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = current = new WebSocket(url)
+      current.binaryType = 'arraybuffer'
     } catch {
       return retry()
     }
@@ -154,11 +140,9 @@ export function watch(receive, voice) {
     deadline = setTimeout(() => current.close(), 7000)
     current.onmessage = ({ data }) => {
       if (socket !== current) return
-      let event, audio
+      let event
       try {
-        ;({ event, audio } = JSON.parse(data))
-        if ((event !== null && !packet(event)) || !Number.isInteger(audio) || audio < 0 ||
-            event?.snapshot?.voice?.line || (audio && (!sound || !event?.snapshot?.story))) throw Error()
+        event = decodeFrame(data, sound)
       } catch {
         return current.close()
       }
@@ -168,13 +152,7 @@ export function watch(receive, voice) {
       deadline = setTimeout(() => current.close(), 20000)
       if (last && event?.run === last.run && (event.seq < last.seq || (quiet && event.seq === last.seq && event.snapshot))) return
       show(event)
-      if (!sound) return
-      if (!audio || latest?.audio !== audio || latest.event.run !== event.run ||
-          latest.event.snapshot.story.text !== event.snapshot.story.text) cancelAudio()
-      if (!audio) return voice.accept(event, voice.header())
-      if (latest?.event.seq === event.seq) return
-      latest = pending = { event, audio }
-      pickup()
+      if (sound) voice.accept(event)
     }
     current.onclose = ({ code, reason }) => {
       if (current !== socket) return
@@ -182,7 +160,6 @@ export function watch(receive, voice) {
       clearTimeout(deadline)
       if (code === 1000 && reason === 'Renew' && received) return connect()
       if (code === 1008) {
-        cancelAudio()
         voice?.accept(null)
         return location.reload()
       }
@@ -192,7 +169,6 @@ export function watch(receive, voice) {
   function reconnect() {
     clearTimeout(timer)
     clearTimeout(deadline)
-    cancelAudio()
     const previous = socket
     socket = null
     previous?.close()

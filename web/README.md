@@ -56,9 +56,9 @@ Visitors see a sample flight. **Watch live** takes them to a private relay they 
 flowchart LR
     Demo["Static demo"] -->|"Watch live opens a new origin"| Browser["Private HTML viewer"]
     Mac["Godot on the Mac"] -->|"HTTPS snapshots"| Relay["Owner's relay"]
-    Relay -->|"WebSocket events and HTTPS speech"| Browser
+    Relay -->|"WebSocket events and binary speech"| Browser
     Mac -->|"Preferred direct Wi-Fi"| Phone["Paired iPhone"]
-    Relay -->|"WebSocket events and HTTPS speech"| Phone
+    Relay -->|"WebSocket events and binary speech"| Phone
 ```
 
 Keep the Mac awake and PeekPal running. The [iPhone app](../docs/iphone.md#watch-away-from-wi-fi) tries the relay after four seconds without a direct connection. It returns to Wi-Fi automatically in the foreground. **Wi-Fi** and **Relay** beside **LIVE** identify the active connection. With **Voice** above zero the phone requests live speech over either link. [Background playback](../docs/iphone.md#listen-with-the-screen-locked-device-trial) defaults to on with Music above zero. Relay playback can use mobile data while locked.
@@ -131,7 +131,7 @@ With the updated Mac and relay, sharing sends filtered changes even when nobody 
 Only a listener requesting voice grants up to 12 seconds of speech demand. After a quiet spell, the Mac checks for a listener when it sends the next eligible headline. Update the relay, Mac and viewers together.
 
 
-Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. Both the web viewer and iPhone reconnect the WebSocket after an interruption. A network that blocks WebSockets prevents live updates. When Voice is on, a socket notification triggers an HTTPS request for the missing audio chunks.
+Godot publishes the project in the desktop window through its existing Codex and Claude Code reader. The same workspace and account checks apply. One relay serves every project. Godot posts snapshots directly to `/api/flight`. The browser receives the current flight and changes over `/api/stream`. Both the web viewer and iPhone reconnect the WebSocket after an interruption. A network that blocks WebSockets prevents live updates. With Voice on, each viewer receives audio and the matching headline in one binary WebSocket message. Each device skips overlapping samples when the connection renews. A new listener waits for the next headline. Update the relay before updating the viewers.
 
 - **Shared content.** A snapshot can include the active agent, elapsed time, usage and estimated cost, pending questions, commit counts, current headline and topic names. A listening browser or iPhone can also receive short clips of spoken replies. Treat the relay and its backups as private.
 - **Identifiers.** Original chat IDs, account IDs and project paths stay on the Mac. The feed uses a random run ID, a sequence number and up to eight temporary task numbers. Typed messages, tool arguments and topic evidence are excluded as separate fields. Displayed text can still disclose project details.

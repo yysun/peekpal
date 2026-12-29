@@ -1,5 +1,5 @@
-# One authorized socket delivers all changes. Only a voice notice starts a
-# download. The background thread and foreground use the same transport.
+# The foreground and background share one authorized stream. Each binary
+# frame carries the matching headline and its new signed 16-bit PCM samples.
 extends RefCounted
 const Voice := preload("res://common/iphone/relay_voice.gd")
 var socket: WebSocketPeer
@@ -20,13 +20,9 @@ var rejoining := false
 var quiet := false
 var deadline := 0
 var requested := false
-var body := PackedByteArray()
 var checking := false
 var received := false
 var audio := 0
-var title := ""
-var announced := -1
-var fetching := -1
 
 func _init(url: String, header: String, current_run: String, current_seq: int, voice: bool, output: Callable, show: Callable) -> void:
 	origin = url
@@ -42,15 +38,8 @@ func outage() -> bool:
 	retry = true
 	return false
 
-func cancel_download() -> void:
-	client.close()
-	body.clear()
-	requested = false
-	deadline = 0
-	fetching = -1
-
 func close() -> void:
-	cancel_download()
+	client.close()
 	if socket: socket.close()
 	socket = null
 
@@ -59,12 +48,12 @@ func sleep_ms(_now: int) -> int:
 
 func step(now: int) -> bool:
 	if now >= fresh_until: return outage()
-	if checking: return download(now)
+	if checking: return check_access(now)
 	if socket == null:
 		socket = WebSocketPeer.new()
-		socket.inbound_buffer_size = 131072
+		socket.inbound_buffer_size = 256 * 1024
 		socket.handshake_headers = PackedStringArray([authorization])
-		var path := "/api/stream?activity=3&notify=1" + ("&voice=1" if enabled else "")
+		var path := "/api/stream?activity=3&notify=1" + ("&voice=2" if enabled else "")
 		var url := "wss://" + origin.trim_prefix("https://") + path
 		if socket.connect_to_url(url, TLSOptions.client()) != OK: return outage()
 		fresh_until = now + 7000
@@ -72,24 +61,33 @@ func step(now: int) -> bool:
 	socket.poll()
 	while socket.get_available_packet_count():
 		var bytes := socket.get_packet()
-		if not socket.was_string_packet() or bytes.size() > 70000: return false
-		if not notice(JSON.parse_string(bytes.get_string_from_utf8()), now): return false
+		if not frame(bytes, socket.was_string_packet(), now): return false
 		received = true
 		fresh_until = now + 20000
 	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		if socket.get_close_code() == 1008: return false
 		if received and socket.get_close_code() == 1000 and socket.get_close_reason() == "Renew":
-			socket = null # Planned Worker rotation keeps the cursor and pending download.
+			socket = null # Planned Worker rotation keeps the decoder cursor.
 		elif received: return outage()
 		else:
 			# WebSocketPeer hides upgrade HTTP status. Check access without asking for events.
-			cancel_download()
 			checking = true
-	if checking or fetching >= 0 or announced >= 0: return download(now)
 	return true
 
-func notice(value, now: int) -> bool:
+func frame(bytes: PackedByteArray, text: bool, now: int) -> bool:
+	var pcm := PackedByteArray()
+	if text:
+		if bytes.size() > 70000: return false
+	else:
+		if not enabled or bytes.size() < 4: return false
+		var length := bytes.decode_u32(0)
+		if length > 70000 or length + 4 > bytes.size(): return false
+		pcm = bytes.slice(4 + length)
+		bytes = bytes.slice(4, 4 + length)
+	var value = JSON.parse_string(bytes.get_string_from_utf8())
 	if not value is Dictionary or not value.has("event") or not Voice.count_ok(value.get("audio")): return false
+	if text != (value.audio == 0): return false
+	if not text and not Voice.valid(value, pcm): return false
 	var packet = value.event
 	if packet == null: return outage()
 	if not packet is Dictionary or not packet.get("run") is String or not packet.get("seq") is float: return false
@@ -97,8 +95,13 @@ func notice(value, now: int) -> bool:
 	var sample = packet.get("snapshot")
 	if quiet and packet.run == run and packet.seq == seq and sample != null: return true
 	var id := int(value.audio)
-	var story = sample.get("story") if sample is Dictionary else null
-	if id and (not enabled or not story is Dictionary or not story.get("text") is String): return false
+	if sample is Dictionary:
+		var voice = sample.get("voice")
+		if voice is Dictionary and voice.has("line"): return false
+		if id:
+			if not voice is Dictionary or voice.get("state") != "listening": return false
+			if not sample.get("story") is Dictionary or not sample.story.get("text") is String: return false
+	elif id: return false
 	var changed: bool = packet.run != run
 	if foreground.is_valid():
 		if not foreground.call(packet): return false
@@ -110,27 +113,14 @@ func notice(value, now: int) -> bool:
 	if changed:
 		if not decoder.silence(): return false
 		decoder = Voice.new(decoder.sink)
-	if changed or id != audio or (id and title != story.text):
-		cancel_download()
-		announced = -1
-		if not decoder.silence(): return false
-		audio = id
-		title = story.text if id else ""
-	if not id:
-		return decoder.accept({"voice":{"state":"ready"}})
-	if decoder.initial:
-		# The first frame can describe a line already playing before we joined.
-		decoder.initial = false
-		decoder.id = id
-		decoder.finished = true
-	if id > decoder.id or (id == decoder.id and not decoder.finished):
-		announced = seq
-	return true
+	audio = id
+	if not id: return decoder.accept({"voice":{"state":"ready"}})
+	sample.voice.line = {"id":value.audio, "first":value.first, "end":value.end}
+	return decoder.accept(sample, pcm)
 
-func download(now: int) -> bool:
+# WebSocketPeer hides the HTTP status of failed upgrades. Probe access only.
+func check_access(now: int) -> bool:
 	if deadline == 0:
-		fetching = announced
-		announced = -1
 		deadline = now + 4000
 		if client.get_status() == HTTPClient.STATUS_DISCONNECTED:
 			var host := origin.trim_prefix("https://")
@@ -145,28 +135,11 @@ func download(now: int) -> bool:
 		HTTPClient.STATUS_CONNECTED:
 			if not requested:
 				var headers := PackedStringArray([authorization, "Accept-Encoding: identity"])
-				if not checking: headers.append("X-PeekPal-Voice: " + decoder.cursor())
 				requested = true
-				var path := "/api/stream" if checking else "/api/flight?events=5"
-				return client.request(HTTPClient.METHOD_GET, path, headers) == OK or outage()
-		HTTPClient.STATUS_BODY:
-			if checking or client.get_response_code() != 200: return failure(client.get_response_code())
-			if client.get_response_body_length() > Voice.LIMIT: return false
-			body.append_array(client.read_response_body_chunk())
-			if body.size() > Voice.LIMIT: return false
-			if client.get_status() == HTTPClient.STATUS_BODY: return true
+				return client.request(HTTPClient.METHOD_GET, "/api/stream", headers) == OK or outage()
+		HTTPClient.STATUS_BODY: return failure(client.get_response_code())
 		_: return outage()
-	if checking or client.get_response_code() != 200: return failure(client.get_response_code())
-	var packet = JSON.parse_string(body.get_string_from_utf8())
-	var minimum := fetching
-	cancel_download()
-	if packet == null: return true
-	if not packet is Dictionary or packet.get("run") != run or not packet.get("seq") is float or packet.seq < minimum: return true
-	var sample = packet.get("snapshot")
-	if not sample is Dictionary or not sample.get("story") is Dictionary or sample.story.get("text") != title: return true
-	if not sample.get("voice") is Dictionary or not sample.voice.get("line") is Dictionary or sample.voice.line.get("id") != audio: return true
-	if packet.seq >= announced: announced = -1
-	return decoder.accept(sample)
+	return failure(client.get_response_code())
 
 func failure(code: int) -> bool:
 	# Access denied, redirects and all unrecognized replies are terminal.

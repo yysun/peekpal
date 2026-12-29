@@ -1,7 +1,6 @@
 # The direct Mac socket always wins. Remote reads never participate in pairing.
 extends Node
 const Address := preload("res://common/relay_address.gd")
-const Voice := preload("res://common/iphone/relay_voice.gd")
 const Listener := preload("res://common/iphone/relay_listener.gd")
 var stream: Listener
 var phone

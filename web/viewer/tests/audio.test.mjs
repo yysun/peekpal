@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { sendUpdate } from '../../relay/src/worker.mjs'
 import { narration } from '../src/voice.js'
 import { effects } from '../src/effects.js'
 import { update, watch } from '../src/live.js'
@@ -68,25 +69,24 @@ function environment(t) {
   return { ctx, sources, button }
 }
 
-test('voice starts at a new line, schedules overlapping polls once and drops gaps, replacements and replays', async (t) => {
+test('voice starts at a new line, schedules overlapping frames once and drops gaps, replacements and replays', async (t) => {
   const { button, sources, ctx } = environment(t)
   const voice = narration(button, {}, () => {})
-  const pcm = Buffer.alloc(24000, 255).toString('base64')
+  const pcm = Buffer.alloc(24000, 255)
   const send = (id, first = 0, chunks = [pcm]) =>
     voice.accept(
       {
         run: 'A',
         snapshot: { voice: { state: 'listening', line: id ? { id, first, chunks } : undefined } },
       },
-      voice.header(),
     )
-  assert.equal(voice.header(), null)
+  assert.equal(voice.cursor(), null)
   await button.onclick()
   send(1)
   assert.equal(sources.length, 0)
   send(2, 0, [pcm, pcm])
   send(2, 1, [pcm, pcm])
-  assert.equal(voice.header(), '2.3')
+  assert.equal(voice.cursor(), '2.3')
   assert.equal(sources.length, 3)
   assert.equal(sources[0].node, ctx.destination)
   assert.equal(sources[0].buffer.getChannelData(0)[0], -1 / 32768)
@@ -98,7 +98,7 @@ test('voice starts at a new line, schedules overlapping polls once and drops gap
   send(4)
   voice.pause(true)
   assert.ok(sources[4].stopped)
-  assert.equal(voice.header(), null)
+  assert.equal(voice.cursor(), null)
   voice.pause(false)
   send(4)
   assert.equal(sources.length, 5)
@@ -108,7 +108,7 @@ test('voice starts at a new line, schedules overlapping polls once and drops gap
   send(5)
   assert.equal(sources.length, 6)
   await button.onclick()
-  assert.equal(voice.header(), null)
+  assert.equal(voice.cursor(), null)
 })
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -189,13 +189,13 @@ test('updating music preserves the live Voice choice and the current speech curs
   const output = playback()
   const next = narration({ ...button }, null, () => {}, output)
   await output.restore()
-  assert.equal(next.header(), '0.0')
-  next.accept({ run: 'a', snapshot: { voice: { state: 'listening', line: { id: 7, first: 0, chunks: ['AQI='] } } } }, next.header())
+  assert.equal(next.cursor(), '0.0')
+  next.accept({ run: 'a', snapshot: { voice: { state: 'listening', line: { id: 7, first: 0, chunks: [Uint8Array.of(1, 2)] } } } })
   tracks[0] = 'updated'
   await load(0)
-  assert.equal(next.header(), '7.1')
+  assert.equal(next.cursor(), '7.1')
   assert.equal(saved.get('peekpal.audio.live.voice'), '1')
-  assert.equal(voice.header(), '0.0')
+  assert.equal(voice.cursor(), '0.0')
 })
 
 test('live music follows active turns independently of questions, speech, shows and tab visibility', async t => {
@@ -363,15 +363,15 @@ test('live levels combine with idle and speech gains without restarting any chan
   const sound = effects(s, { audio: { motor: 'AAA=', wind: 'AAA=', rate: 22050 } }, output)
   const voice = narration(v, null, on => { music.duck(on); sound.duck(on) }, output)
   const line = id => voice.accept({ run: 'A', snapshot: { voice: { state: 'listening',
-    line: { id, first: 0, chunks: ['AAA='] } } } }, voice.header())
+    line: { id, first: 0, chunks: [Uint8Array.of(0, 0)] } } } })
   await set('music', 45)
   assert.equal(m['aria-pressed'], 'true')
-  assert.equal(voice.header(), null)
+  assert.equal(voice.cursor(), null)
   await new Promise(resolve => setImmediate(resolve))
   ctx.currentTime = 1
   music.follow(0, false, 0.05)
   await set('sound', 90)
-  assert.equal(voice.header(), null)
+  assert.equal(voice.cursor(), null)
   await set('voice', 80)
   line(1)
   line(2)
@@ -387,11 +387,11 @@ test('live levels combine with idle and speech gains without restarting any chan
   await set('sound', 30)
   await set('music', 60)
   assert.deepEqual(mix.map(g => g.gain.value), [0.6, 0.3, 0.85])
-  assert.equal(voice.header(), '2.1')
+  assert.equal(voice.cursor(), '2.1')
   assert.equal(sources.length, 4)
   assert.ok(sources.every(source => !source.stopped))
   await set('voice', 0)
-  assert.equal(voice.header(), null)
+  assert.equal(voice.cursor(), null)
   assert.ok(speech.stopped)
   assert.equal(track.node.output.gain.value, 0.64)
   assert.equal(motor.node.output.gain.value, 1)
@@ -405,11 +405,11 @@ test('live levels combine with idle and speech gains without restarting any chan
   assert.ok(!motor.stopped && !sources[4].stopped)
 })
 
-test('zero cancels the pending live speech read and restarts with a fresh cursor', async (t) => {
-  const { button } = environment(t)
+test('binary speech survives planned renewal and zero drops late frames until fresh speech', async (t) => {
+  const { button, sources } = environment(t)
   const level = { ...button, style: { setProperty() {} }, nextElementSibling: {} }
   document.getElementById = () => level
-  const reads = [], sockets = [], before = globalThis.WebSocket
+  const sockets = [], before = globalThis.WebSocket
   globalThis.location = { href: 'https://example.test/' }
   document.documentElement = { hasAttribute: () => true }
   globalThis.WebSocket = class {
@@ -417,36 +417,44 @@ test('zero cancels the pending live speech read and restarts with a fresh cursor
     close() { this.closed = true }
   }
   t.after(() => { globalThis.WebSocket = before; delete globalThis.location })
-  const announce = seq => {
+  const publish = (seq, id, chunks = ['AQI='], end = true, socket = sockets.at(-1)) => {
     const totals = { active: 0, failed: 0, questions: 0, tools: 0 }
     const event = { run: 'a'.repeat(32), seq, snapshot: {
       ready: true, lead: 'codex', kind: 'command', commits: 0, codex: totals, claude: totals,
       flight: { crew: [], recent: [], cursor: 0 }, story: { text: 'New', points: [] },
       voice: { state: 'listening' },
     } }
-    sockets.at(-1).onmessage({ data: JSON.stringify({ event, audio: seq }) })
+    socket.delivery ??= { notify: true, binary: true }
+    sendUpdate({ send: data => socket.onmessage({ data }) }, socket.delivery, {
+      event, line: id ? { id, first: 0, chunks, end } : undefined,
+    })
   }
-  t.mock.method(globalThis, 'fetch', (_, request) => new Promise(resolve => {
-    reads.push(request)
-    request.signal.addEventListener('abort', () => resolve({ ok: true, json: async () => null }))
-  }))
+  const get = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected speech request'))
   const voice = narration(button, null, () => {})
   await button.onclick()
   watch(() => {}, voice)
   try {
-    assert.equal(reads.length, 0)
-    announce(1)
-    assert.equal(reads[0].headers['X-PeekPal-Voice'], '0.0')
+    const full = Buffer.alloc(24000, 1).toString('base64')
+    publish(1)
+    publish(2, 1, [full], false)
+    assert.equal(sources.length, 1)
+    sockets[0].onclose({ code: 1000, reason: 'Renew' })
+    publish(3, 1, [full, 'AQI='])
+    assert.equal(sources.length, 2)
+    assert.equal(sources[1].buffer.getChannelData(0)[0], 513 / 32768)
     level.value = '0'
     await level.oninput()
-    assert.equal(reads[0].signal.aborted, true)
-    assert.doesNotMatch(sockets.at(-1).url, /voice=1/)
-    assert.equal(reads.length, 1)
+    assert.ok(sources.every(source => source.stopped))
+    assert.doesNotMatch(sockets.at(-1).url, /voice=/)
+    publish(4, 2, ['AQI='], true, sockets[1])
     level.value = '40'
     await level.oninput()
-    assert.match(sockets.at(-1).url, /voice=1/)
-    announce(2)
-    assert.equal(reads[1].headers['X-PeekPal-Voice'], '0.0')
+    assert.match(sockets.at(-1).url, /voice=2/)
+    publish(4, 2)
+    assert.equal(sources.length, 2)
+    publish(5, 3)
+    assert.equal(sources.length, 3)
+    assert.equal(get.mock.callCount(), 0)
   } finally {
     document.hidden = true
     document.dispatchEvent(new Event('visibilitychange'))

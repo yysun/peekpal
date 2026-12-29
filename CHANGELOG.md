@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Updated Macs and relays share filtered changes even without viewers. Periodic Mac uploads stop. After ten seconds of silence, viewers show **Waiting for updates** and keep listening.
-- iPhone and web viewers receive updates and speech notices by WebSocket on both private Sites and self-hosted Node. They download announced speech over HTTPS. Update all components together. Networks that block WebSockets will interrupt live viewing.
+- The iPhone and web viewer receive activity and spoken headlines on one WebSocket per device, including when the iPhone is locked. Update private Sites or self-hosted Node before the viewers. Speech streams directly without separate HTTPS downloads. Networks that block WebSockets will interrupt live viewing.
 - The private live web viewer remembers separate Music, Voice and Effects volumes in your browser. Each slider shows 0% when off. Moving to zero turns the channel off and any positive level turns it on. Tap its icon to restore the previous volume. Voice at 0% stops requesting speech.
 - Music in all four Mac views and the private live web viewer now fades to 50% after two idle minutes and 5% after five. Each fade takes five seconds, including the return to normal when work resumes. Manual airshows use normal volume.
 - On iPhone, music fades to half your chosen level after two idle minutes and 5% after five. It fades back as work resumes, including while locked. Voice and effects stay at their own levels.

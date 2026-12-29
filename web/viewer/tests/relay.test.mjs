@@ -10,7 +10,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from '../../../tests/story-home.js'
 import { godot, install } from '../../../tests/app.js'
-import worker, { flight } from '../../relay/src/worker.mjs'
+import worker, { flight, sendUpdate } from '../../relay/src/worker.mjs'
 import { capture } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
 import { update, watch } from '../src/live.js'
@@ -790,7 +790,7 @@ test('voice leases expire, clip overlapping PCM, reject invalid audio and leave 
   assert.equal((await flight(write(m), db, 16001)).status, 400)
 })
 
-test('browser keeps socket notifications with voice on, picks up announced audio and cancels on mute', async t => {
+test('browser receives binary voice on the activity socket and rejects malformed or late frames', async t => {
   const page = new EventTarget(), before = globalThis.WebSocket
   globalThis.document = page
   globalThis.location = { href: 'https://example.test/' }
@@ -810,9 +810,9 @@ test('browser keeps socket notifications with voice on, picks up announced audio
   })
   let listen = false, changed
   const voice = {
-    header: () => listen ? '9.2' : null,
+    cursor: () => listen ? '9.2' : null,
     onChange(fn) { changed = fn },
-    accept(data, cursor) { if (data?.snapshot?.voice?.line) played.push([data.seq, cursor]) },
+    accept(data) { if (data?.snapshot?.voice?.line) played.push([data.seq, ...data.snapshot.voice.line.chunks[0]]) },
   }
   t.mock.method(globalThis, 'fetch', (path, init) => new Promise(resolve => requests.push({ path, init, resolve })))
   watch(v => seen.push(v), voice)
@@ -820,7 +820,8 @@ test('browser keeps socket notifications with voice on, picks up announced audio
   listen = true
   changed()
   assert.equal(sockets[0].closed, true)
-  assert.match(sockets[1].url, /notify=1&voice=1/)
+  assert.match(sockets[1].url, /notify=1&voice=2/)
+  assert.equal(sockets[1].binaryType, 'arraybuffer')
   sockets[1].send(message())
   const quiet = { ...message(), snapshot: null }
   sockets[1].send(quiet)
@@ -832,22 +833,27 @@ test('browser keeps socket notifications with voice on, picks up announced audio
   event.snapshot.flight = { crew: [], recent: [], cursor: 0 }
   event.snapshot.story = { text: 'Live', points: [] }
   event.snapshot.voice = { state: 'listening' }
-  sockets[1].send(event, 9)
-  assert.equal(requests[0].path, '/api/flight?events=5')
-  assert.equal(requests[0].init.headers['X-PeekPal-Voice'], '9.2')
-  const reply = structuredClone(event)
-  reply.snapshot.voice.line = { id: 9, first: 2, chunks: ['AQI='], end: true }
-  requests[0].resolve(Response.json(reply))
-  await wait(0)
-  assert.deepEqual(played, [[2, '9.2']])
-  sockets[1].send({ ...event, seq: 3 }, 9)
+  let frame
+  sendUpdate({ send: data => { frame = data } }, { notify: true, binary: true }, {
+    event, line: { id: 9, first: 2, chunks: ['AQI='], end: true },
+  })
+  sockets[1].onmessage({ data: frame })
+  assert.deepEqual(played, [[2, 1, 2]])
   listen = false
   changed()
-  assert.ok(requests[1].init.signal.aborted)
-  requests[1].resolve(Response.json({ ...reply, seq: 3 }))
-  await wait(0)
+  sockets[1].onmessage({ data: frame })
   assert.equal(played.length, 1)
-  assert.doesNotMatch(sockets[2].url, /voice=1/)
+  assert.doesNotMatch(sockets[2].url, /voice=/)
+  sockets[2].onmessage({ data: frame })
+  assert.ok(sockets[2].closed)
+  listen = true
+  for (const data of [frame.slice(0, 2), frame.slice(0, 6), frame.slice(0, -1)]) {
+    changed()
+    sockets.at(-1).onmessage({ data })
+    assert.ok(sockets.at(-1).closed)
+  }
+  assert.equal(requests.length, 0)
+  assert.equal(played.length, 1)
 })
 
 test('activity follows the held turn, independently of the narrator, for opted-in viewers only', async (t) => {

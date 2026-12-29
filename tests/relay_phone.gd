@@ -520,30 +520,31 @@ func check_cursor() -> void:
 		return true)
 	var bytes := PackedByteArray()
 	bytes.resize(24000)
-	var chunk := Marshalls.raw_to_base64(bytes)
-	var line := {"id":1.0,"first":0.0,"chunks":[chunk],"end":false}
+	var line := {"id":1.0,"first":0.0,"end":false}
 	var sample := {"voice":{"state":"listening","line":line},"story":{"text":"sample"}}
-	assert(decoder.accept(sample) and decoder.cursor() == "1.1" and sent.is_empty())
+	assert(decoder.accept(sample, bytes) and decoder.cursor() == "1.1" and sent.is_empty())
 	line.id = 2.0
-	assert(decoder.accept(sample) and decoder.accept(sample))
+	assert(decoder.accept(sample, bytes) and decoder.accept(sample, bytes))
 	assert(sent == ["voice.start 24000",24000])
 	line.first = 2.0
-	assert(decoder.accept(sample) and sent.pop_back() == "voice.stop")
+	assert(decoder.accept(sample, bytes) and sent.pop_back() == "voice.stop")
 	sent.clear()
 	line.id = 3.0
 	line.first = 0.0
-	for chunks in [["!!!!"],["YQ=="],[chunk,chunk,chunk,chunk,chunk,chunk]]:
-		line.chunks = chunks
-		assert(decoder.accept(sample) and sent.is_empty())
-		line.id += 1.0
-	line.chunks = [chunk]
-	assert(decoder.accept(sample))
+	var huge := PackedByteArray()
+	huge.resize(120002)
+	for invalid in [PackedByteArray([1]), PackedByteArray([1,2]), huge]:
+		assert(decoder.accept(sample, invalid) and sent.is_empty())
+	assert(decoder.accept(sample, bytes))
 	sample.story.text = "replacement"
-	assert(decoder.accept(sample) and sent.pop_back() == "voice.stop")
+	assert(decoder.accept(sample, bytes) and sent.pop_back() == "voice.stop")
 	sent.clear()
 	line.id = 1.0
-	assert(decoder.accept(sample) and sent.is_empty())
+	assert(decoder.accept(sample, bytes) and sent.is_empty())
 	assert(decoder.accept({}) and sent.is_empty())
+	var stream = preload("res://common/iphone/relay_listener.gd").new("", "", "", -1, true, Callable(), Callable())
+	for malformed in [PackedByteArray([1]), PackedByteArray([255,255,255,255]), PackedByteArray([8,0,0,0,1])]:
+		assert(not stream.frame(malformed, false, 0))
 
 # Run the production background loop against a dedicated TLS Site fixture.
 # Count wakeups at the native audio bridge, without playing anything.

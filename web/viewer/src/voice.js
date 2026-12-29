@@ -9,6 +9,7 @@ export function narration(button, note, duck, output = playback(note)) {
     fresh = true,
     run,
     id = 0,
+    title,
     next = 0,
     end = 0,
     skipped = false,
@@ -42,12 +43,11 @@ export function narration(button, note, duck, output = playback(note)) {
     id = next = 0
     tell(active() ? 'Connecting to Mac voice…' : '')
   }
-  function schedule(chunk) {
-    const bytes = atob(chunk)
+  function schedule(bytes) {
     const buf = ctx.createBuffer(1, bytes.length / 2, 24000)
     const pcm = buf.getChannelData(0)
     for (let i = 0; i < pcm.length; i++)
-      pcm[i] = (((bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8)) << 16) >> 16) / 32768
+      pcm[i] = (((bytes[i * 2] | (bytes[i * 2 + 1] << 8)) << 16) >> 16) / 32768
     const source = ctx.createBufferSource()
     source.buffer = buf
     source.connect(destination)
@@ -79,11 +79,11 @@ export function narration(button, note, duck, output = playback(note)) {
       reset()
       if (enabled) changed?.()
     },
-    header() {
+    cursor() {
       return active() ? id + '.' + next : null
     },
-    accept(data, request) {
-      if (!active() || (data && !request)) return
+    accept(data) {
+      if (!active()) return
       const voice = data?.snapshot === null ? { state: 'listening' } : data?.snapshot?.voice
       if (!voice) {
         stop()
@@ -118,10 +118,11 @@ export function narration(button, note, duck, output = playback(note)) {
       if (id !== line.id) {
         stop()
         id = line.id
+        title = data.snapshot.story?.text
         next = 0
         skipped = initial
       }
-      if (line.first > next) stop()
+      if (line.first > next || data.snapshot.story?.text !== title) stop()
       for (let i = 0; i < line.chunks.length; i++) {
         if (line.first + i < next) continue
         if (!skipped) schedule(line.chunks[i])

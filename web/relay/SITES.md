@@ -46,7 +46,7 @@ If a different relay is saved, stop and confirm the intended switch. Only with o
 
 For an explicitly requested viewer update, deploy the requested revision to the same owner-private project with its existing credentials, audience and data. Confirm the signed-in root links the manifest and serves both manifest and icons. [PeekPal Live](../README.md#install-plane) loads that version on the next fresh launch. A public Pages deployment never updates this Site.
 
-Update the Worker, web viewer, Mac and iPhone together. Use the push build. The Mac sends filtered changes even without viewers and skips periodic uploads. After ten seconds without changes the next read clears stale activity and shows Waiting for updates. A WebSocket carries events and speech notices. Only an announced line triggers an HTTPS audio download. The Worker still checks D1 while a viewer is connected. No new database migration, signing key or service token is needed.
+Update the Worker, web viewer, Mac and iPhone together. Use the push build. The Mac sends filtered changes even without viewers and skips periodic uploads. After ten seconds without changes the next read clears stale activity and shows Waiting for updates. Deploy the relay before updating the phone. An authenticated WebSocket carries events and binary speech to listening clients. The viewer makes no separate audio request for speech. The Worker still checks D1 while a viewer is connected. No new database migration, signing key or service token is needed.
 
 ### 4. Connect this Mac automatically
 

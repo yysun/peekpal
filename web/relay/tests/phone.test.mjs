@@ -96,37 +96,18 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
     quiet.prepare('INSERT OR REPLACE INTO flight VALUES (1,?,?,?,?)').bind(runId, ++sequence, now,
       JSON.stringify({ ...snapshot, onChange: 1, listenUntil: now + 12000 })).run()
   }
-  const reads = [], timers = []
+  const frames = [], timers = []
   let began, upgrades = 0
   const mode = () => existsSync(env.TEST_SITE_MODE) ? readFileSync(env.TEST_SITE_MODE, 'utf8') : ''
   const secure = secureGateway({ key: readFileSync(key), cert: readFileSync(env.TEST_CERT) }, async (req, res) => {
     if (mode() === 'down') return res.writeHead(503).end()
     if (req.url === '/api/stream') return res.writeHead(['old','revoked'].includes(mode()) ? 403 : 426).end()
-    // No client notification HTTP requests, including during reconnect.
-    assert.equal(req.url, '/api/flight?events=5')
-    assert.ok(req.headers['x-peekpal-voice'])
-    if (req.headers['oai-sites-authorization'] === 'Bearer fixture-quiet') {
-      reads.push({ at: Date.now(), voice: req.headers['x-peekpal-voice'] })
-      const request = new Request('https://example.owner.chatgpt.site' + req.url, { headers: req.headers })
-      const result = await worker.fetch(request, { DB: quiet })
-      res.end(await result.text())
-      const n = reads.length, first = Math.max(0, n - 5)
-      if (n <= 9) {
-        const chunks = Array.from({ length: n - first }, (_, i) => Buffer.alloc(24000, first + i + 1).toString('base64'))
-        postLine(2, first, chunks, n === 9)
-      }
-      if (n === 3) for (const ws of sockets.clients) ws.close(1000, 'Renew')
-      return
-    }
-    const target = req.headers['oai-sites-authorization'] ? env.TEST_SITES : env.TEST_HTTP
-    const response = await fetch(target + req.url, { headers: req.headers, redirect: 'manual' })
-    res.writeHead(response.status)
-    res.end(await response.text())
+    assert.fail('the phone may only probe a failed upgrade, never download voice over HTTP')
   })
   const sockets = new WebSocketServer({ server: secure })
   sockets.on('connection', (socket, req) => {
     socket.on('error', () => {})
-    assert.match(req.url, /^\/api\/stream[?]activity=3&notify=1(&voice=1)?$/)
+    assert.match(req.url, /^\/api\/stream[?]activity=3&notify=1(&voice=2)?$/)
     if (mode() === 'old' || mode() === 'revoked') return socket.close(1008)
     if (mode() === 'down') return socket.terminate()
     const token = req.headers['oai-sites-authorization']
@@ -141,14 +122,30 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
       }
       const original = socket.send.bind(socket)
       socket.send = value => {
-        assert.doesNotMatch(value, /"chunks"/)
+        if (typeof value === 'string') assert.doesNotMatch(value, /"chunks"/)
         original(value)
+        if (!trial || typeof value === 'string') return
+        const frame = Buffer.from(value)
+        const offset = 4 + frame.readUInt32LE()
+        const { audio, first } = JSON.parse(frame.subarray(4, offset))
+        const n = audio === 1 ? 0 : first + (frame.length - offset) / 24000
+        frames.push({ n, at: Date.now(), length: frame.length })
+        // Rotate after two chunks. The new socket resends the overlap,
+        // then supplies a full five-chunk window with a large event header.
+        if (n === 2 && upgrades === 1) return socket.close(1000, 'Renew')
+        if (n >= 9) return
+        const count = n === 2 ? 7 : n + 1
+        const start = Math.max(0, count - 5)
+        const chunks = Array.from({ length: count - start }, (_, i) => Buffer.alloc(24000, start + i + 1).toString('base64'))
+        postLine(2, start, chunks, count === 9)
+        if (count === 7) quiet.prepare("UPDATE flight SET snapshot=json_set(snapshot,'$.story.points',json(?))")
+          .bind(JSON.stringify(['x'.repeat(14000)])).run()
       }
       subscribe(socket, new URL(req.url, 'https://example.owner.chatgpt.site'), trial ? quiet : db)
       return
     }
     const peer = new WebSocket(relay.origin.replace('http:', 'ws:') + req.url, { headers: { authorization: req.headers.authorization } })
-    peer.on('message', body => socket.send(body.toString()))
+    peer.on('message', (body, binary) => socket.send(binary ? body : body.toString()))
     peer.on('error', () => socket.terminate())
     peer.on('close', () => socket.close())
     socket.on('close', () => peer.terminate())
@@ -222,13 +219,11 @@ esac`)
   assert.doesNotMatch(trial.stderr, /SCRIPT ERROR|ERROR:/)
   assert.match(trial.stdout, /Quiet loop checks/)
   t.diagnostic(trial.stdout.trim().split('\n').at(-1))
-  assert.equal(reads.length, 10)
-  assert.ok(reads[0].at - began >= 5000)
-  assert.equal(reads[0].voice, '0.0')
-  assert.equal(reads[1].voice, '1.1')
-  assert.equal(reads.at(-1).voice, '2.8')
+  assert.deepEqual(frames.map(frame => frame.n), [0, 1, 2, 2, 7, 8, 9])
+  assert.ok(frames[0].at - began >= 5000)
+  assert.ok(frames[4].length > 128 * 1024)
   assert.equal(upgrades, 2)
-  t.diagnostic('Quiet interval with zero GETs in ms: ' + (reads[0].at - began))
+  t.diagnostic('Quiet interval before binary voice in ms: ' + (frames[0].at - began))
   const setup = await run(godot,[...args,'--script',join(root,'web/relay/provision-sites.gd'),'--',
     project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare'],{env,timeout:9000})
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
