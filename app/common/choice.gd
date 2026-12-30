@@ -1,5 +1,4 @@
-# What was last picked in a menu, the "model" or the "view", or the "agent" that last started work. Only the agent is kept
-# per project. host.gd and relay_access.gd use one file for all of them. See saved_file.gd.
+# The last agent is per folder, the window state per launcher window. The model and view are shared. See saved_file.gd.
 extends "res://common/story_cache.gd"
 var kind := ""
 

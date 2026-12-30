@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PeekPal remembers which windows you minimized when you quit. Windows for separate session homes keep their own state even in the same folder.
+
 - Replay now uses the selected local model and headline language. It summarizes filtered agent updates as you reach them and leaves the saved live story unchanged. Choose **Agent messages** for the original wording.
 
 - All local models now use the same headline prompt to preserve timing and conditions in English and Chinese.

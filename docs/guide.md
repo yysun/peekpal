@@ -31,6 +31,10 @@ Use the picker in the bottom right, or append a view name to the command. Changi
 
 Without a view, PeekPal focuses the existing window, or starts in the view you last picked in the menu, in any project. At first that is Plane. A view you name wins for that window and does not change the pick. Close the window to stop.
 
+If you quit while minimized, PeekPal reopens minimized for the same launch folder and session homes. Restore it from the Dock or taskbar before quitting to open it normally next time. The [project lock](#follow-projects) still resets at launch.
+
+On macOS, the window may briefly appear and take focus before it minimizes.
+
 In live Plane view, click one plane for a solo stunt or press **Space** for all planes to perform the same stunt together. Clicking another plane that is working also makes it the lead. The camera follows it for as long as it works. If a plane is mid-stunt, the group waits for it to finish. Both controls draw from the same 30 stunts in random order, including a figure eight, a hammerhead and a corkscrew. All 30 play before the list reshuffles. The barrel roll and the loop are left out, since they mark a command and a finished turn. When a solo stunt starts, its name appears in gold above the plane. Click the same plane during a solo stunt to queue one more. The second move gets a **×2** label, and later moves keep counting. The whistle rises with each move, and at **×3** the two nearest free planes copy the finishing move. Each step favors more elaborate tricks still in the shuffle. Let a stunt finish without clicking to end the combo.
 
 Press **I** in live Plane on desktop to show or hide the green flight instruments in the lower left. Below the compass, latitude and longitude track the plane you’re following on PeekPal’s globe, even during stunts. The artificial horizon shows pitch and roll. Speed and altitude use scales chosen to feel like a light plane. On a Mac with an HDR screen the green is 1.75 times as bright as white, as far as the screen allows. HDR is on only while the instruments show.
@@ -334,7 +338,7 @@ It runs only the tests that your changed files need, including the web and end-t
 
 The tests use disposable copies of the app and temporary home directories and open no window. The story tests compare each request with `tests/fixtures/stories.json`. Edit that file after an intended change to what Ollama receives. Set `PEEKPAL_TEST_OLLAMA=1` to include one real local story.
 
-On a Mac, run `npm run test:minimize` after changing how the window draws. It opens a silent window for a few seconds, because a headless one draws nothing.
+On a Mac, run `npm run test:minimize` after changing how the window draws. It opens silent windows in a temporary home to check drawing, restart behavior, separate session homes and recovery after a failed save.
 
 `plane/`, `voyage/`, `kart/` and `live-type/` hold the scenes. Each `*_view.gd` connects one to the shared host. `common/` holds the rest:
 

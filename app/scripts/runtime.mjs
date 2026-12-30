@@ -94,6 +94,14 @@ export const godot = () => win ? onWindows(cache()) : onMac(cache())
 // The viewer compares paths with forward slashes.
 export const slashes = path => win ? path.replace(/\\/g, '/') : path
 
+// The same key owns the launch lock, the running viewer and its saved window state.
+export function windowId(project, codex, claude) {
+  const parts = [project, codex, claude].map(slashes)
+  const key = win ? parts.join('\0').toLowerCase() : parts.slice(0, process.env.CLAUDE_CONFIG_DIR ? 3 : 2).join('\0')
+  const hash = createHash('sha256').update(key).digest('hex')
+  return win ? hash.toUpperCase().slice(0, 32) : hash
+}
+
 // On Windows the viewer reads file owners and links through a small helper.
 export function equip(folder) {
   if (!win) return {}

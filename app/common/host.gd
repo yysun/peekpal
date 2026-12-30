@@ -6,6 +6,7 @@ const Chat := preload("res://common/story_chat.gd")
 const ToolLabel := preload("res://common/tool_label.gd")
 const Choice := preload("res://common/choice.gd")
 var agent: Choice
+var window_state: Choice
 var worked := "" # The agent that started a turn or spoke last.
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
@@ -107,6 +108,14 @@ func _ready() -> void:
 		if key == "project" and not destination.is_empty(): return destination.path
 		return arg(key,fallback))
 	client.arrival = destination
+	# The launcher identifies a window by its starting folder and session homes.
+	if DisplayServer.get_name() != "headless" and client.uid != "" and client.store_home.is_absolute_path() and arg("session") == "":
+		var identity := arg("window-id", JSON.stringify([arg("project"), arg("codex-home"), arg("claude-home")]))
+		var state := Choice.new("window", identity, client.store_home, client.uid)
+		if destination.is_empty() and state.recall() == "minimized":
+			get_window().mode = Window.MODE_MINIMIZED
+			rest_when_minimized() # Apply the saved state before recording changes.
+		window_state = state
 	settings = preload("res://common/settings.gd").new(client.store_home, client.uid)
 	settings.changed.connect(func(key):
 		if key in ["messages", "labels", "events", ""]: choose_words()
@@ -491,16 +500,23 @@ func follow_turn() -> void:
 	print("following ", "home" if next.client.project == next.arg("project") else "away")
 
 func _exit_tree() -> void:
+	if window_state: rest_when_minimized(true)
 	if is_instance_valid(sites): sites.queue_free()
 	settings.flush()
 
 # Godot keeps rendering a minimized window. Leave the GPU to Ollama. Reading, sharing and speech go on.
-func rest_when_minimized() -> void:
+func rest_when_minimized(exiting := false) -> void:
 	var window := get_window()
 	var rest := DisplayServer.window_get_mode(window.get_window_id()) == DisplayServer.WINDOW_MODE_MINIMIZED
-	if rest == window.get_meta("resting", false): return
-	window.set_meta("resting", rest) # On the window, as another host can take it over.
-	RenderingServer.viewport_set_active(window.get_viewport_rid(), not rest)
+	if rest != window.get_meta("resting", false):
+		window.set_meta("resting", rest) # On the window, as another host can take it over.
+		RenderingServer.viewport_set_active(window.get_viewport_rid(), not rest)
+	elif not exiting or not window.get_meta("window_unsaved", false): return
+	# Retry a failed write at shutdown, never on every frame.
+	if window_state:
+		var saved := window_state.remember("minimized" if rest else "normal")
+		window.set_meta("window_unsaved", not saved)
+		if not saved: push_warning("Could not save the window state.")
 
 func update_music(now: int, d: float) -> void:
 	if view == null: return

@@ -106,7 +106,10 @@ test('another Claude home gets its own window', { ...mac, timeout: 60000 }, asyn
   const { home, cache, launch } = setup(t)
   assert.equal((await launch()).code, 0)
   assert.equal((await launch([], { env: { CLAUDE_CONFIG_DIR: join(home, 'other claude') } })).code, 0)
-  assert.equal(readdirSync(cache).length, 2)
+  const windows = readdirSync(cache)
+  assert.equal(windows.length, 2)
+  const ids = [...readFileSync(join(home, 'args'), 'utf8').matchAll(/^--window-id=(.+)$/gm)].map(match => match[1])
+  assert.deepEqual(ids.sort(), windows.sort())
   for (const name of readdirSync(cache)) process.kill(Number(/^viewer (\d+)/m.exec(readFileSync(join(cache, name, 'peekpal.log'), 'utf8'))[1]))
 })
 

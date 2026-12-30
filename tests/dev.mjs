@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { equip, slashes } from '../app/scripts/runtime.mjs'
+import { equip, slashes, windowId } from '../app/scripts/runtime.mjs'
 import { restartOnSave } from '../tools/restart.mjs'
 import { godot, source } from './app.js'
 
@@ -43,9 +43,11 @@ function prepare() {
   Object.assign(process.env, equip(stage))
 }
 
+const workspace = slashes(realpathSync.native(project))
+const codex = home(process.env.CODEX_HOME, '.codex'), claude = home(process.env.CLAUDE_CONFIG_DIR, '.claude')
 restartOnSave({ label: '[dev:godot]', root: source, program: godot, prepare,
-  args: ['--path', stage, ...extra, '--', '--project=' + slashes(realpathSync.native(project)), '--view=' + view,
-    '--codex-home=' + home(process.env.CODEX_HOME, '.codex'), '--claude-home=' + home(process.env.CLAUDE_CONFIG_DIR, '.claude'),
+  args: ['--path', stage, ...extra, '--', '--project=' + workspace, '--view=' + view,
+    '--codex-home=' + codex, '--claude-home=' + claude, '--window-id=' + windowId(workspace, codex, claude),
     ...(process.platform === 'win32' && index < 0 ? ['--resume-story=on'] : []),
     '--history-home=' + home(null, '.peekpal'), '--voice-home=' + slashes(join(homedir(), '.local/share/peekpal')),
     '--messages=' + ({ 1: 'on', 0: 'off' }[process.env.PEEKPAL_SHOW_MESSAGES] ?? 'auto')] })
