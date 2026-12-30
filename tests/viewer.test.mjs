@@ -1,5 +1,5 @@
 // Test the distributed folder against isolated Desktop logs and the real scene.
-import test from 'node:test'
+import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, symlinkSync, unlinkSync, renameSync } from 'node:fs'
@@ -7,17 +7,25 @@ import { join, dirname, basename } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
-import { installForTest } from './godot.js'
+import { configureHome, installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
+
+// Import the same assets once, outside the deadlines for viewer interactions.
+// Each case still has its own workspace, settings and agent logs.
+const shared = storyHome({ after })
+const app = join(shared.home, 'installed peekpal')
+before(() => {
+  const { env } = shared
+  installForTest(app, env)
+  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 90000 })
+})
 
 for (const custom of [true, false]) test('project sessions with ' + (custom ? 'CODEX_HOME' : 'default home'), {timeout:60000}, async t => {
   let viewer, closed
   t.after(async () => { viewer?.kill(); await closed })
   const { home, project, env, chat, event, user, agent } = storyHome(t)
   if (!custom) delete env.CODEX_HOME
-  const app = join(home, 'installed peekpal')
-  installForTest(app, env)
-  if (process.platform === 'win32') execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 60000 })
+  configureHome(app, env)
   const target = join(project,'my web')
   mkdirSync(target)
   const alias = join(home,'alias')
@@ -80,8 +88,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
 
 test('packaged replay controls filter time and workspace', {timeout:30000}, async t => {
   const {home, project, env, chat, event, agent} = storyHome(t)
-  const app = join(home, 'peekpal')
-  installForTest(app, env)
+  configureHome(app, env)
   const context = JSON.stringify({type:'turn_context',payload:{model:'gpt-6.3-astra'}})+'\n'
   const usage = event('token_count',{turn_id:undefined,info:{
     total_token_usage:{total_tokens:15000},
@@ -94,7 +101,6 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
     writeFileSync(file,readFileSync(file,'utf8').replace(/"timestamp":"[^"]+"/g, '"timestamp":"'+timestamp+'"'))
   }
   chat(agent('Elsewhere')+event('task_complete'),join(project,'nested'))
-  execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
   const viewer = spawn(godot,
     ['--headless','--path',app,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(project)],
     {env,timeout:20000})
@@ -121,8 +127,7 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   const watched = join(project,'watched')
   mkdirSync(watched)
   chat(agent('Checking the flight path.'),watched)
-  const app = join(home, 'peekpal')
-  installForTest(app, env)
+  configureHome(app, env)
   const git = (cwd, ...args) => execFileSync(process.platform === 'win32' ? 'git' : '/usr/bin/git', ['-c','user.name=Fixture','-c','user.email=fixture@example.org', ...args], {cwd,env,stdio:'pipe'})
   const commit = (cwd, name, ...args) => {
     writeFileSync(join(cwd,'file'),name+'\n')
@@ -131,7 +136,6 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   }
   git(project,'init','-b','main')
   const other = join(home,'linked worktree')
-  execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
   const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(watched)],{env,timeout:75000})
   t.after(() => viewer.kill())
   let output = ''

@@ -132,7 +132,12 @@ test('moving files do no harm, and an unreadable folder is an error', async t =>
     renameSync(sessions, join(root, 'away'))
     writeFileSync(sessions, '')
   } else chmodSync(busy, 0)
-  await r.until(status('unavailable', 0), 'error')
+  try {
+    await r.until(status('unavailable', 0), 'error')
+  } finally {
+    // Let the disposable home be removed even if the assertion failed.
+    if (process.platform !== 'win32') chmodSync(busy, 0o700)
+  }
 })
 
 test('only accounts used in the last day conflict, and an earlier account stays out', async t => {
