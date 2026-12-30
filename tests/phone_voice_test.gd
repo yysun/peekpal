@@ -855,7 +855,7 @@ class Output extends RefCounted:
 		if kind in ["play","music.gain"]: gains.append(float(value))
 		return "ok"
 
-func tap_listen(at: Vector2) -> void:
+func tap_control(at: Vector2) -> void:
 	for down in [true, false]:
 		finger(0, at, down)
 		var e := InputEventMouseButton.new()
@@ -906,6 +906,10 @@ func check_watch() -> void:
 		var b := {"turn":"2", "app":source, "outcome":"completed"}
 		card.direct("question.asked", a)
 		card.confirmed = true
+		card.direct("progress", {"text":"Summary", "app":source})
+		card.direct("progress", {"text":"  New\nline  ", "original":"secret", "app":source})
+		card.direct("progress", {"text":"New line", "app":source})
+		card.direct("progress", {"text":""})
 		card.direct("question.asked", a)
 		card.direct("turn.finished", a)
 		card.direct("turn.started", b)
@@ -915,6 +919,7 @@ func check_watch() -> void:
 		card.direct("question.asked", b)
 		card.direct("turn.finished", {"app":source, "turn":"3", "outcome":"interrupted"})
 	assert(log.count(["question","","",""]) == 2 and log.count(["done","","",""]) == 2)
+	assert(log.filter(func(entry): return entry[0] == "message") == [["message","","","New line"], ["message","","","New line"]])
 	assert(not str(log).contains("secret"))
 	var listening = preload("res://common/iphone/listening.gd").new()
 	listening.audio = func(_command): return "ok"
@@ -932,8 +937,16 @@ func check_watch() -> void:
 	log.clear()
 	var flight := {"cursor":5, "crew":[], "recent":[]}
 	var sample := {"ready":true, "flight":flight, "codex":{"active":0, "questions":0}, "claude":{"active":0, "questions":0}}
+	sample.story = {"text":"Restored", "original":"secret"}
+	card.relay(sample, true)
 	card.relay(sample)
 	card.waiting()
+	card.relay(sample)
+	sample.story.text = "Late headline"
+	card.relay(sample)
+	card.relay(sample)
+	assert(log.filter(func(entry): return entry[0] == "message") == [["message","","","Late headline"]])
+	assert(not str(log).contains("secret"))
 	flight.cursor = 9
 	flight.recent = [[1,"codex","question.asked","",""], [1,"codex","turn.finished","completed",""],
 		[1,"codex","question.cleared","",""], [2,"claude","turn.finished","completed",""]]
@@ -1007,45 +1020,48 @@ func background() -> void:
 	phone.check_audio()
 	assert(phone.settings.own == saved and not phone.settings.other_audio)
 	var button: Button = phone.listen
-	assert(not button.visible and not phone.panel.visible)
+	assert(not button.is_visible_in_tree() and not phone.panel.visible)
 	phone.tap_sky(false)
 	await process_frame
 	await process_frame
-	assert(button.is_visible_in_tree() and button.get_parent() == phone.row)
+	assert(not button.is_visible_in_tree() and phone.panel.is_ancestor_of(button))
+	phone.open_settings()
+	assert(button.is_visible_in_tree())
 	assert(not phone.eligible() and button.button_pressed and not button.disabled)
 	button.button_pressed = false
 	phone.listen.set_pressed_no_signal(true)
 	phone.restore_sound()
 	assert(not button.button_pressed)
 	button.button_pressed = true
+	phone.panel.close()
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	assert(not phone.listener and out.calls.is_empty())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	await connect_phone()
 	await until(func(): return mac.listening and phone.eligible())
-	phone.show_buttons()
+	phone.open_settings()
 	await process_frame
-	assert(button.is_visible_in_tree() and not phone.panel.visible)
+	assert(button.is_visible_in_tree() and phone.panel.visible)
 	await process_frame
 	await process_frame
-	await tap_listen(button.get_global_rect().get_center())
+	await tap_control(button.get_global_rect().get_center())
 	assert(not button.button_pressed and not phone.listener)
 	var path: String = phone.cache + ".sound"
 	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).background == false)
 	phone.listen.set_pressed_no_signal(true)
 	phone.restore_sound()
 	assert(not button.button_pressed and button.tooltip_text == "Background playback")
+	phone.panel.close()
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	await until(func(): return not mac.paired)
 	assert(out.calls.is_empty())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	await until(func(): return mac.listening)
-	phone.show_buttons()
-	await process_frame
-	await process_frame
-	await tap_listen(button.get_global_rect().get_center())
-	assert(button.button_pressed and not phone.listener and not phone.panel.visible)
 	phone.open_settings()
+	await process_frame
+	await process_frame
+	await tap_control(button.get_global_rect().get_center())
+	assert(button.button_pressed and not phone.listener and phone.panel.visible)
 	phone.panel.sliders.music.value = 0
 	phone.panel.sliders.voice.value = 0
 	assert(not phone.eligible())
@@ -1079,13 +1095,32 @@ func background() -> void:
 	assert(is_equal_approx(phone.settings.gain("effects"), 0.4))
 	mac.headline("First line", [{"name":"Private topic"}], "codex")
 	await until(func(): return not phone.view.live.heads.is_empty() and phone.view.live.heads[-1].name == "First line")
+	var notices := []
+	Engine.set_meta("peekpal_watch", func(cmd, state, project, line): notices.append([cmd, state, project, line]))
+	await process_frame
+	await process_frame
+	assert(notices.back()[0] == "start" and notices.back()[3] == "First line")
+	phone.open_settings()
+	await process_frame
+	await process_frame
+	var alerts: Button = phone.alerts
+	assert(alerts.is_visible_in_tree() and alerts.button_pressed)
+	await tap_control(alerts.get_global_rect().get_center())
+	await process_frame
+	assert(not alerts.button_pressed and notices.back()[0] == "end")
+	assert(JSON.parse_string(FileAccess.get_file_as_string(path)).watch == false)
+	alerts.set_pressed_no_signal(true)
+	phone.restore_sound()
+	assert(not alerts.button_pressed)
+	await tap_control(alerts.get_global_rect().get_center())
+	await process_frame
+	assert(alerts.button_pressed and notices.back()[0] == "start")
+	assert(not JSON.parse_string(FileAccess.get_file_as_string(path)).has("watch"))
+	phone.panel.close()
+	# Set the test track after the taps so idle frames cannot switch it back.
 	var player = phone.view.music
 	var following: int = player.queue.back()
 	player.follow(player.WORKING, 0.2, player.BAR)
-	var notices := []
-	Engine.set_meta("peekpal_watch", func(cmd, state, project, line): notices.append([cmd, state, project, line]))
-	phone.toggle_alerts()
-	assert(notices.back()[0] == "start" and notices.back()[3] == "First line")
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	assert(out.playlist.size() == player.SETS.size())
 	assert(player.suspended and out.indices[0] == player.current)
@@ -1121,7 +1156,16 @@ func background() -> void:
 	assert(player.weights[player.current] == 1.0)
 	await process_frame
 	assert(player.target == player.WORKING and player.has_output())
+	assert(notices.count(["message","","","test"]) == 1)
+	assert(notices.count(["message","","","测试 完成 ✅"]) == 1)
+	assert(notices.count(["message","","","First line"]) == 0)
 	assert(notices.count(["done","","",""]) == 2 and notices.back()[0] == "end")
+	# Reconnecting can refresh the project label immediately after starting.
+	var resumed_at := notices.size()
+	await until(func(): return phone.watch.output.is_valid())
+	var resumed_commands := notices.slice(resumed_at).map(func(entry): return entry[0])
+	assert(resumed_commands.front() == "start" and resumed_commands.count("start") == 1)
+	assert(resumed_commands.slice(1).all(func(cmd): return cmd == "update"))
 	Engine.remove_meta("peekpal_watch")
 	assert(out.calls.count("play") == 1 and out.calls.count("message") == 2 and out.calls.count("commit") == 1)
 	assert(out.calls.find("headline") < out.calls.find("play"))

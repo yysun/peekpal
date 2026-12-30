@@ -5,7 +5,8 @@ const Link := preload("res://common/iphone/link.gd")
 const Relay := preload("res://common/iphone/relay_listener.gd")
 const Cues := preload("res://plane/cues.gd")
 var audio: Callable
-var watch := preload("res://common/iphone/watch.gd").new()
+const Watch := preload("res://common/iphone/watch.gd")
+var watch := Watch.new()
 var track_offset := -1
 var voice_only := false
 var returning := Semaphore.new()
@@ -41,10 +42,7 @@ var last_seq := -1
 # before crossing the native bridge, which accepts at most 2048 UTF-8 bytes.
 func headline(text) -> bool:
 	if voice_only: return true
-	var line := ""
-	if text is String and text.length() <= 8192:
-		line = text.replace("\n", " ").replace("\t", " ").strip_escapes().strip_edges()
-		if line.length() > 256: line = line.left(255) + "…"
+	var line := Watch.media_line(text)
 	if line == subtitle: return true
 	subtitle = line
 	return audio.call("headline", line) == "ok"

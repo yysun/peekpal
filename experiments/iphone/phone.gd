@@ -31,7 +31,8 @@ var panel := preload("res://plane/phone_settings.gd").new()
 var forget: Button = panel.forget
 var reconnect: Button = panel.reconnect
 var pair := Button.new() # Until a Mac is paired.
-var listen := Button.new() # Saved background playback preference, even when offline.
+var listen: Button = panel.listen
+var alerts: Button = panel.alerts
 var gear := Button.new()
 var row := HBoxContainer.new()
 var flight_controls := preload("res://plane/phone_controls.gd").new()
@@ -166,7 +167,7 @@ func _ready() -> void:
 	row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	for button in [gauges,show_button,go_home,pair,listen,gear]:
+	for button in [gauges,show_button,go_home,pair,gear]:
 		row.add_child(button)
 		button.custom_minimum_size = Vector2(122,122)
 		button.hide()
@@ -176,13 +177,8 @@ func _ready() -> void:
 	go_home.draw.connect(draw_home)
 	pair.tooltip_text = "Connect"
 	pair.draw.connect(draw_links)
-	listen.toggle_mode = true
-	listen.set_pressed_no_signal(true)
-	listen.tooltip_text = "Background playback"
-	listen.draw.connect(draw_listen)
-	listen.toggled.connect(func(_on):
-		show_buttons()
-		save_sound())
+	for button in [listen, alerts]:
+		button.toggled.connect(func(_on): save_sound())
 	gear.draw.connect(draw_gear)
 	gear.pressed.connect(open_settings)
 	pair.pressed.connect(retry_now)
@@ -199,9 +195,6 @@ func _ready() -> void:
 	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
 	check_audio()
-	if Engine.has_meta("peekpal_watch"):
-		panel.alerts.show()
-		panel.alerts.pressed.connect(toggle_alerts)
 	panel.settings = settings
 	set_voice_level()
 	panel.changed.connect(set_voice_level)
@@ -318,15 +311,16 @@ func restore_sound() -> void:
 	if saved is Dictionary:
 		for part in settings.LEVELS: if saved.has(part): settings.keep(part, saved[part])
 		listen.set_pressed_no_signal(saved.get("background", true) == true)
+		alerts.set_pressed_no_signal(saved.get("watch", true) == true)
 	set_voice_level()
 
 func save_sound() -> void:
 	if cache == "": return
 	var saved: Dictionary = settings.own.duplicate()
 	if not listen.button_pressed: saved.background = false
+	if not alerts.button_pressed: saved.watch = false
 	if not write_sound(saved):
-		# A failed quick toggle must still show the storage warning.
-		if listen.visible and not suspended: open_settings()
+		if not panel.visible and not suspended: open_settings()
 		panel.note = "Sound settings not saved. Check storage."
 
 # Replace the complete file so an interrupted volume change cannot lose an opt-out.
@@ -348,16 +342,6 @@ func check_audio() -> void:
 func eligible() -> bool:
 	return audio_output.is_valid() and (settings.gain("music") > 0 or settings.gain("voice") > 0) and (remote.active or (can_request_voice and socket != null and state != ""))
 
-func toggle_alerts() -> void:
-	var card = remote.watch if remote.active else watch
-	if card.output.is_valid():
-		card.end()
-	elif not eligible() or not listen.button_pressed:
-		panel.note = "Connect and enable background playback with Music or Voice above zero."
-	else:
-		panel.note = ""
-		card.start(Engine.get_meta("peekpal_watch"))
-
 func end_listening(resuming := false) -> void:
 	if listener:
 		listener.stop(resuming)
@@ -375,6 +359,8 @@ func open_settings() -> void:
 	flight_controls.cancel()
 	flight_controls.cancel_tap(view)
 	peek = 0
+	listen.get_parent().visible = audio_output.is_valid()
+	alerts.get_parent().visible = Engine.has_meta("peekpal_watch")
 	panel.open()
 
 func show_buttons() -> void: peek = Time.get_ticks_msec() + 5000
@@ -443,20 +429,6 @@ func draw_wings() -> void:
 		tilt.draw_polyline(wings, ink, width, true)
 		tilt.draw_line(Vector2.ZERO, Vector2(0,-17), ink, width, true)
 		tilt.draw_circle(Vector2.ZERO, width + 1.0, ink, true, -1, true)
-
-# The lock and sound waves refer to listening with the screen locked.
-# Label the saved choice explicitly, including when music or the link is off.
-func draw_listen() -> void:
-	var on := listen.button_pressed
-	var ink := StatusBar.MINT if on else Color.WHITE
-	var c := listen.size / 2.0 + Vector2(-11, -11)
-	listen.draw_rect(Rect2(c - Vector2(18, 14), Vector2(36, 28)), ink, false, 5.0, true)
-	listen.draw_arc(c + Vector2(0, -19), 12, PI, TAU, 24, ink, 5.0, true)
-	for side in [-12, 12]:
-		listen.draw_line(c + Vector2(side, -19), c + Vector2(side, -14), ink, 5.0, true)
-	for radius in [16, 27]:
-		listen.draw_arc(c + Vector2(17, 0), radius, -0.72, 0.72, 18, ink, 5.0, true)
-	listen.draw_string(listen.get_theme_font("font"), Vector2(0, c.y + 52), "On" if on else "Off", HORIZONTAL_ALIGNMENT_CENTER, listen.size.x, 32, ink)
 
 # Drawn, as not every system font has a gear.
 func draw_gear() -> void:
@@ -751,11 +723,12 @@ func _process(dt: float) -> void:
 	status_bar.live.visible = live
 	if live: route.text = "Relay" if remote.active else "Wi-Fi"
 	var card = remote.watch if remote.active else watch
-	if card.output.is_valid():
-		if not eligible() or not listen.button_pressed: card.end()
+	# Start ActivityKit in the foreground, once for each eligible connection.
+	if alerts.button_pressed and listen.button_pressed and eligible() and Engine.has_meta("peekpal_watch"):
+		if not card.output.is_valid(): card.start(Engine.get_meta("peekpal_watch"))
 		elif now >= card.refresh: card.publish()
+	elif card.output.is_valid(): card.end()
 	if panel.visible:
-		panel.alerts.text = "Stop Watch alerts" if card.output.is_valid() else "Start Watch alerts"
 		panel.show_link(link_text(), token != "", state != "" or remote.active)
 	pair.visible = candidate == "" and token == ""
 	gear.visible = candidate == "" and (not live or now < peek)
@@ -763,7 +736,6 @@ func _process(dt: float) -> void:
 	go_home.disabled = view.city.given.is_empty() and not view.homing
 	gauges.visible = candidate == "" and now < peek
 	show_button.visible = gauges.visible
-	listen.visible = gauges.visible and audio_output.is_valid()
 	if gauges.visible:
 		gauges.queue_redraw()
 		show_button.tooltip_text = "Stop airshow" if view.airshow else "Start airshow"

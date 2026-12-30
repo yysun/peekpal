@@ -1,4 +1,4 @@
-# One opt-in, from foreground through the next locked listening session.
+# One foreground connection and the locked listening session that follows it.
 # The worker takes exclusive ownership before the foreground clears its mirror.
 extends RefCounted
 var output: Callable
@@ -6,6 +6,7 @@ var background := false
 var confirmed := false
 var project := ""
 var headline := ""
+var last_line := "" # Retain through a quiet Relay to recognize the returning story.
 var status := "Waiting"
 var questions := {}
 var hidden := false
@@ -41,6 +42,7 @@ func reset(message := "Waiting") -> void:
 func clear_project(message := "Waiting") -> void:
 	quiet = false
 	cursor = -1
+	last_line = ""
 	turns.clear()
 	questions.clear()
 	hidden = false
@@ -64,12 +66,21 @@ func display(name) -> void:
 		project = name.strip_escapes().left(60)
 	publish()
 
+# Use the same bounded, filtered text for media displays and notifications.
+static func media_line(text) -> String:
+	if not text is String or text.length() > 8192: return ""
+	var line: String = text.replace("\n", " ").replace("\t", " ").strip_escapes().strip_edges()
+	return line.left(255) + "…" if line.length() > 256 else line
+
 func story(text) -> void:
-	headline = text.replace("\n", " ").strip_escapes().strip_edges().left(160) if text is String and text.length() <= 8192 else ""
+	var line := media_line(text)
+	if line != "" and line != last_line: notify("message", line)
+	last_line = line
+	headline = line.left(160)
 	publish()
 
-func notify(kind: String) -> void:
-	if background and confirmed and output.is_valid(): output.call(kind, "", "", "")
+func notify(kind: String, line := "") -> void:
+	if background and confirmed and output.is_valid(): output.call(kind, "", "", line)
 
 func event(kind: String, id: String, outcome = "") -> void:
 	match kind:
@@ -120,8 +131,9 @@ func relay(sample: Dictionary, baseline := false) -> void:
 	for row in rows:
 		if not pilot(row, 5) or not row[2] is String or not row[3] is String or not row[4] is String: return reset()
 	var delta := int(flight.cursor) - cursor
-	confirmed = not baseline and cursor >= 0 and delta > 0 and delta <= rows.size()
-	if confirmed:
+	# A generated headline can arrive after the turn ends, with no new flight events.
+	confirmed = not baseline and cursor >= 0 and delta >= 0 and delta <= rows.size()
+	if confirmed and delta > 0:
 		for row in rows.slice(rows.size() - delta):
 			event(row[2], str(int(row[0])), row[3])
 	elif delta != 0: status = "Waiting"
@@ -131,13 +143,15 @@ func relay(sample: Dictionary, baseline := false) -> void:
 	hidden = total > asked.size()
 	if active > 0: status = "Working"
 	elif status != "Finished": status = "Waiting"
+	var line = sample.get("story")
+	var text = line.get("text") if line is Dictionary else ""
 	if baseline:
+		last_line = media_line(text)
 		waiting()
 		return
 	quiet = false
 	project = "Relay"
-	var line = sample.get("story")
-	story(line.get("text") if line is Dictionary else "")
+	story(text)
 
 static func pilot(row, size: int) -> bool:
 	return row is Array and row.size() == size and count(row[0]) and row[0] > 0 and row[1] in ["codex", "claude"]

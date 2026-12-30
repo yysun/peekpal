@@ -29,11 +29,17 @@ import Foundation
                 await previous?.value
                 await activity.update(content)
             }
-        case "question", "done":
+        case "message", "question", "done":
             guard listening else { return }
             let note = UNMutableNotificationContent()
-            note.title = command == "question" ? "Question waiting" : "Task completed"
-            note.body = command == "question" ? "Check the chat on your Mac." : "A PeekPal task finished."
+            if command == "message" {
+                guard !headline.isEmpty else { return }
+                note.title = "PeekPal"
+                note.body = headline
+            } else {
+                note.title = command == "question" ? "Question waiting" : "Task completed"
+                note.body = command == "question" ? "Check the chat on your Mac." : "A PeekPal task finished."
+            }
             note.sound = .default
             UNUserNotificationCenter.current().add(UNNotificationRequest(
                 identifier: UUID().uuidString, content: note, trigger: nil))

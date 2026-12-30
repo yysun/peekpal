@@ -1,4 +1,4 @@
-# The phone's own settings, over the flight: how it sounds, and its Mac. The rest is set on the Mac.
+# The phone's own settings, over the flight: sound, background playback, Watch alerts and its Mac. The rest is set on the Mac.
 # It covers the whole screen, so no touch reaches the plane.
 extends ColorRect
 signal changed
@@ -7,6 +7,7 @@ const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
 const TITLES := {"music":"Music", "effects":"Sound effects", "voice":"Voice"}
 var settings
+var listen := Button.new()
 var alerts := Button.new()
 var open_relay := Button.new()
 var reconnect := Button.new()
@@ -45,6 +46,8 @@ func _init() -> void:
 	all.add_child(halves)
 	var sound := column(halves, "Sound on this iPhone", 1000)
 	for part in TITLES: slider(sound, part)
+	preference(sound, "Background playback", listen)
+	preference(sound, "Watch alerts", alerts)
 	var mac := column(halves, "Mac", 700)
 	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	link.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -61,9 +64,6 @@ func _init() -> void:
 	open_relay.custom_minimum_size.y = 100
 	open_relay.hide()
 	mac.add_child(open_relay)
-	alerts.custom_minimum_size.y = 100
-	alerts.hide()
-	mac.add_child(alerts)
 	var rest := text("Messages, headlines and home city are set on your Mac.", 32, QUIET)
 	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mac.add_child(rest)
@@ -123,6 +123,20 @@ func column(halves: Control, title: String, wide: float) -> VBoxContainer:
 	made.add_child(text(title, 36, AMBER))
 	return made
 
+func preference(page: Control, title: String, button: Button) -> void:
+	var row := HBoxContainer.new()
+	page.add_child(row)
+	var label := text(title, 40, Color.WHITE)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	button.custom_minimum_size = Vector2(240, 112)
+	button.toggle_mode = true
+	button.set_pressed_no_signal(true)
+	button.tooltip_text = title
+	button.toggled.connect(func(on): button.text = "On" if on else "Off")
+	row.add_child(button)
+	row.hide()
+
 func slider(page: Control, part: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
@@ -162,6 +176,8 @@ func show_link(words: String, paired: bool, connected: bool) -> void:
 	forget.visible = paired
 
 func sync() -> void:
+	for button in [listen, alerts]:
+		button.text = "On" if button.button_pressed else "Off"
 	for part in sliders:
 		var value: float = settings.level(part)
 		sliders[part].set_value_no_signal(value)

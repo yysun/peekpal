@@ -78,7 +78,7 @@ Dragging to steer hides the buttons. Tilting leaves them available.
 
 Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**, also offline once you tap the sky. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
 
-**Background playback.** Tap the sky, then tap the **lock with sound waves** just left of the gear. **On** or **Off** shows your saved choice. The button hides with the flight controls after five seconds. [Listening while locked](#listen-with-the-screen-locked-device-trial) can show private headlines.
+**Background playback** and **Watch alerts** are in Settings under the volume sliders. Both default to **On**. The phone remembers each choice. [Listening while locked](#listen-with-the-screen-locked-device-trial) can show private headlines.
 
 ## Phone settings
 
@@ -89,7 +89,7 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 | Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
 | Mac | See the connection, tap **Disconnect** or **Reconnect**, or tap **Forget Mac**. |
 
-The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the three volume defaults and keeps your background playback choice.
+The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. **Forget Mac** restores the three volume defaults and keeps your background playback and Watch alert choices.
 
 The phone connects by itself whenever it can. After **Disconnect** it stays offline, also when you lock it, until you tap **Reconnect** or start the app again. You can fly on meanwhile, and the pairing stays.
 
@@ -235,17 +235,17 @@ sequenceDiagram
 
 ### Apple Watch alerts and Live Activities (device trial)
 
-On iOS 16.2 or later, connect to your Mac, enable background playback and raise **Music** or **Voice** above zero. Tap the gear, then **Start Watch alerts**. Allow notifications and lock the phone. **Stop Watch alerts** cancels before locking. Reopening PeekPal or stopping playback ends this session. Start again for the next one.
+On iOS 16.2 or later, connect to your Mac, raise **Music** or **Voice** above zero and allow notifications. With **Background playback** and **Watch alerts** on, PeekPal starts a Live Activity automatically. Lock your iPhone to receive alerts. Reopening the app ends the background session, and alerts resume the next time you leave. Tap the sky, then the gear, to change either setting. Turning off background playback also stops Watch alerts until you turn playback back on.
 
 The Live Activity shows the project name on Wi-Fi or **Relay** remotely, status and the filtered headline. Anyone who can see your Lock Screen, Dynamic Island or paired Watch may read it. On iOS 18 and watchOS 11 or later, look in the Watch Smart Stack. A question takes priority even if another chat finishes. A paused or disconnected feed can leave a delayed card until the system refreshes it.
 
-While listening, new questions and successful turns without an open question can send generic notifications. Check **Watch → Notifications → Mirror iPhone Alerts From** for PeekPal. Wear and unlock your Watch and lock the phone. Apple chooses the receiving device and Focus can silence alerts. Check notification and Live Activity permissions separately in iPhone Settings. Denying either leaves playback available.
+While listening, each new headline sends a notification with up to 256 characters of filtered text. Private details can remain in Notification Center after playback stops. Repeated snapshots and restored headlines stay silent. Questions and successful turns without an open question send separate generic alerts. Check **Watch → Notifications → Mirror iPhone Alerts From** for PeekPal. Wear and unlock your Watch and lock the phone. Apple chooses the receiving device and Focus can silence alerts. Check notification and Live Activity permissions separately in iPhone Settings. Denying either leaves playback available.
 
-No audio session means no monitoring. Missed alerts do not replay. Relay skips incomplete event history and may suppress completions when the visible roster omits a question. There is no standalone Watch app. Physical Watch delivery is still under test.
+No audio session means no monitoring. Missed alerts do not replay. Relay skips incomplete event history and may suppress completions when the visible roster omits a question. There is no standalone Watch app. Apple controls wrist taps and may group notifications.
 
 ### Listen with the screen locked (device trial)
 
-**Background playback is on by default**, including after an upgrade. Tap the sky, then tap the **lock with sound waves** beside the gear to switch between **On** and **Off**. The choice stays on this phone. When iOS reports other audio, PeekPal switches to voice only, even with the app open. The other app keeps its media controls, including on CarPlay. When that audio stops, PeekPal can resume music at your saved level. Anyone nearby may hear private headlines even in Silent Mode.
+**Background playback is on by default**, including after an upgrade. Tap the gear and use **Background playback** to switch between **On** and **Off**. The choice stays on this phone. When iOS reports other audio, PeekPal switches to voice only, even with the app open. The other app keeps its media controls, including on CarPlay. When that audio stops, PeekPal can resume music at your saved level. Anyone nearby may hear private headlines even in Silent Mode.
 
 For **voice only**, set **Music** to zero and keep **Voice** above zero. Switch apps or lock the phone while connected. PeekPal speaks new headlines over other audio, skips background sound effects and leaves Now Playing to the other app. Music stays muted even if that app stops. To stop speech, reopen PeekPal and mute Voice or turn off background playback. If iOS suspends listening during a quiet stretch, reopen PeekPal to reconnect.
 
@@ -284,7 +284,7 @@ sequenceDiagram
 
 Discovery only helps the phone find an address. The comparison ties this connection to the Mac in front of you. It does not prove to the Mac which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
 
-The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file in `~/.peekpal/skills/iphone-*.json`. If you paired through the Finder trial, choose **Forget Mac** on the iPhone and pair again. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing, home city and volume overrides. The phone retains a saved background playback opt-out. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
+The Mac keeps its private key, certificate, credential hash and sharing choice in an owner-only file in `~/.peekpal/skills/iphone-*.json`. If you paired through the Finder trial, choose **Forget Mac** on the iPhone and pair again. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget Mac** clears the pairing, home city and volume overrides. The phone retains both background playback and Watch alert preferences. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
 ## Reopening, locking and stopping
 
