@@ -1,0 +1,8 @@
+# CarPlay Now Playing
+
+Run `node tests/carplay.mjs --headless` to rehearse both snapshots without a phone. For the visual check use a connected development iPhone with an unpaired trial installation. Never forget a personal pairing. If already paired use a separately signed trial bundle or defer. Run `node tests/carplay.mjs` and pair only to its temporary viewer by matching codes. If another viewer owns the port, defer without quitting it.
+
+1. Confirm LIVE, Background playback on, Music audible and Voice muted. Select the iPhone in Xcode Device Hub and choose Device → CarPlay Simulator. If disabled or blank, record the blocker.
+2. Press Return in the terminal to send “Working”, confirm receipt on iPhone, lock it and open the system Now Playing screen in CarPlay. Confirm PeekPal owns playback. Verify the exact artist on the Lock Screen or via media metadata diagnostics, record the visible CarPlay text and leave Now Playing open.
+3. Press Return to send “Passed” without unlocking or restarting playback. Verify the exact new artist in the same session on the Lock Screen or via media metadata diagnostics. A feed receipt alone is insufficient. Repeat after any interruption, reconnection or indistinguishable truncation. Record whether the visible CarPlay line changes, including truncation. If the phone never gets the update, diagnose transport before judging rendering.
+4. Stop playback, forget only the temporary Mac on the test phone, press Return to close the trial and restore changed settings. Record build, iOS, Xcode and display size. Only a working CarPlay surface with confirmed playback and delivery supports a positive or negative finding.
