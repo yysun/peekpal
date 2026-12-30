@@ -4,7 +4,7 @@
 
 - Reopen your private PeekPal Site on another device to see the last generated headline while the Mac is quiet. The saved headline is replaced on the next update and cleared when you stop sharing.
 
-- On iPhone, mute **Music** and keep **Voice** on to hear spoken updates in the background while another app keeps its audio and media controls.
+- On iPhone, PeekPal automatically switches to voice only when another app plays audio, including while the phone is locked. Set **Music** to zero to keep it off when the other app stops.
 
 - On iPhone, use **Previous** and **Next** on the Lock Screen or in Control Center to switch music genres while spoken headlines continue. The same player keeps the track running as you leave and reopen PeekPal.
 

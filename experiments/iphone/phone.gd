@@ -22,6 +22,7 @@ const Watch := preload("res://common/iphone/watch.gd")
 var watch := Watch.new()
 var idle_music := preload("res://common/iphone/idle_music.gd").new()
 var audio_output: Callable
+var audio_check := 0
 var offline := false # The user disconnected. Until Reconnect or the next launch.
 var sent := false
 var pairing := Label.new()
@@ -197,6 +198,7 @@ func _ready() -> void:
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
+	check_audio()
 	if Engine.has_meta("peekpal_watch"):
 		panel.alerts.show()
 		panel.alerts.pressed.connect(toggle_alerts)
@@ -337,6 +339,11 @@ func write_sound(saved: Dictionary) -> bool:
 	var ok := file.store_string(JSON.stringify(saved))
 	file.close()
 	return ok and DirAccess.rename_absolute(path + ".new", path) == OK
+
+func check_audio() -> void:
+	if audio_output.is_valid():
+		settings.other_audio = audio_output.call("other.audio") == "yes"
+		audio_check = Time.get_ticks_msec() + 250
 
 func eligible() -> bool:
 	return audio_output.is_valid() and (settings.gain("music") > 0 or settings.gain("voice") > 0) and (remote.active or (can_request_voice and socket != null and state != ""))
@@ -573,13 +580,14 @@ func _notification(what: int) -> void:
 		flight_controls.cancel()
 		if is_node_ready():
 			save_sound()
+			check_audio()
 			if listen.button_pressed and eligible():
 				var session := Listening.new()
 				var current := ""
 				if (remote.active or state == "watching") and not view.live.heads.is_empty():
 					current = view.live.heads[-1].name
 				if remote.quiet: current = "Waiting for updates"
-				if session.arm(audio_output, current, music if settings.gain("music") > 0 else null): listener = session
+				if session.arm(audio_output, current, music if settings.level("music") > 0 else null): listener = session
 			if listener:
 				voice.finish()
 				if remote.active:
@@ -596,6 +604,7 @@ func _notification(what: int) -> void:
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		end_listening(true)
+		check_audio()
 		settings.music_scale = idle_music.factor(Time.get_ticks_msec())
 		suspended = false
 		quiet_time = 0.0
@@ -729,6 +738,7 @@ func _process(dt: float) -> void:
 	show_tilt()
 	voice.play_on()
 	var now := Time.get_ticks_msec()
+	if now >= audio_check: check_audio()
 	if alert != "" and now >= alert_at:
 		vibrate(alert)
 		alert = ""

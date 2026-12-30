@@ -217,7 +217,7 @@ When the last Codex or Claude Code task ends, music fades to 50% of your **Music
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
-Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. With Music at zero, voice mixes with other apps. iPhone media volume and output routing remain under your control.
+Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Voice can play alongside other apps. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
@@ -245,7 +245,7 @@ No audio session means no monitoring. Missed alerts do not replay. Relay skips i
 
 ### Listen with the screen locked (device trial)
 
-**Background playback is on by default**, including after an upgrade. Tap the sky, then tap the **lock with sound waves** beside the gear to switch between **On** and **Off**. The choice stays on this phone. Background audio can pause another app. Anyone nearby may hear private headlines even in Silent Mode.
+**Background playback is on by default**, including after an upgrade. Tap the sky, then tap the **lock with sound waves** beside the gear to switch between **On** and **Off**. The choice stays on this phone. When iOS reports other audio, PeekPal switches to voice only, even with the app open. The other app keeps its media controls, including on CarPlay. When that audio stops, PeekPal can resume music at your saved level. Anyone nearby may hear private headlines even in Silent Mode.
 
 For **voice only**, set **Music** to zero and keep **Voice** above zero. Switch apps or lock the phone while connected. PeekPal speaks new headlines over other audio, skips background sound effects and leaves Now Playing to the other app. Music stays muted even if that app stops. To stop speech, reopen PeekPal and mute Voice or turn off background playback. If iOS suspends listening during a quiet stretch, reopen PeekPal to reconnect.
 

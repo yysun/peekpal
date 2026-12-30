@@ -121,6 +121,45 @@ static void verifyContinuous(NSData *music, NSData *second) {
     puts("Ten native round trips, remote skip, stale Stop, fade retirement and opt-out passed");
 }
 
+// Inject only the other app's presence. Players, voice graph and commands are real.
+@interface PriorityTrial : PPListening
+@property BOOL external;
+@end
+@implementation PriorityTrial
+- (BOOL)otherAudio { return self.external; }
+@end
+
+static void verifyPriority(NSData *music) {
+    PriorityTrial *p = [PriorityTrial new];
+    MPNowPlayingInfoCenter *center = MPNowPlayingInfoCenter.defaultCenter;
+    p.external = YES;
+    assert([p command:@"load.music" value:0 data:music]);
+    assert([p command:@"play" value:1e-9 data:nil]);
+    AVAudioPlayer *player = [p valueForKey:@"music"];
+    assert(!player.playing && mixes() && !center.nowPlayingInfo.count);
+    assert([p command:@"message" value:1 data:nil]);
+    assert([p command:@"music.gain" value:1e-10 data:nil]);
+    assert([p command:@"voice.start" value:24000 data:nil]);
+    assert([p command:@"pcm" value:0.4 data:[NSMutableData dataWithLength:48000]]);
+    assert([[p valueForKey:@"voice"] isPlaying]);
+    for (int i = 0; i < 3; ++i) {
+        p.external = !p.external;
+        [NSThread sleepForTimeInterval:0.3];
+        assert([[p workerState:NO] isEqual:@"ok"]);
+        assert(mixes() == p.external && player.playing != p.external);
+        assert((center.nowPlayingInfo.count == 0) == p.external);
+        if (!i) player.currentTime = 5;
+        else assert(player.currentTime > 4.9);
+    }
+    interrupt(p);
+    p.external = YES;
+    finish(p, YES);
+    assert([[p workerState:YES] isEqual:@"ok"] && mixes() && !player.playing);
+    [p finish:YES];
+    assert(!center.nowPlayingInfo.count && mixes());
+    puts("External audio at lock, during playback and after interruption passed");
+}
+
 static void verifyVoiceOnly(void) {
     PPListening *p = [PPListening new];
     MPNowPlayingInfoCenter *center = MPNowPlayingInfoCenter.defaultCenter;
@@ -161,6 +200,7 @@ int main(int argc, char **argv) {
         assert([audio setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil]);
         MPNowPlayingInfoCenter *center = MPNowPlayingInfoCenter.defaultCenter;
         verifyContinuous(music, second);
+        verifyPriority(music);
         verifyVoiceOnly();
         PPListening *previous = nil;
         for (int pass = 0; pass < 7; ++pass) {

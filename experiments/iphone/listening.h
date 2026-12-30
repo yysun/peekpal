@@ -5,6 +5,11 @@
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 
+static BOOL otherAudioPlaying(void) {
+    AVAudioSession *audio = AVAudioSession.sharedInstance;
+    return audio.secondaryAudioShouldBeSilencedHint || audio.otherAudioPlaying;
+}
+
 // Keep the session unchanged across normal lock/unlock cycles. Voice alone
 // always mixes and never takes over the other app's media controls.
 static BOOL setMixing(BOOL mix) {
@@ -100,7 +105,7 @@ static PPMusic *foreground;
     AVAudioPlayerNode *_voice;
     AVAudioFormat *_format;
     BOOL _ended, _exclusive, _published, _voiceOnly, _interrupted, _rejoin;
-    NSTimeInterval _silentSince;
+    NSTimeInterval _silentSince, _nextAudioCheck;
     MPMediaItemArtwork *_artwork;
     NSString *_headline;
 }
@@ -212,18 +217,22 @@ static PPMusic *foreground;
     };
 }
 
+- (void)unpublish {
+    if (!_published) return;
+    _published = NO;
+    MPRemoteCommandCenter *remote = MPRemoteCommandCenter.sharedCommandCenter;
+    for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand,
+                                       remote.previousTrackCommand, remote.nextTrackCommand])
+        [command removeTarget:self];
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = nil;
+}
+
 - (void)end {
     @synchronized(self) {
         if (_ended) return;
         _ended = YES;
         _headline = nil;
-        if (_published) {
-            MPRemoteCommandCenter *remote = MPRemoteCommandCenter.sharedCommandCenter;
-            for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand,
-                                               remote.previousTrackCommand, remote.nextTrackCommand])
-                [command removeTarget:self];
-            MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = nil;
-        }
+        [self unpublish];
         [self stopVoice];
         [_music stop];
         [_message stop];
@@ -252,11 +261,33 @@ static PPMusic *foreground;
     }
 }
 
+- (BOOL)otherAudio {
+    return otherAudioPlaying();
+}
+
+// A paused player retains its position and the user's gain. A missing player
+// means Music was explicitly muted and must never be started by a poll.
+- (BOOL)switchToVoiceOnly:(BOOL)voiceOnly {
+    if (voiceOnly) {
+        [_music pause];
+        [_message stop];
+        [_commit stop];
+        [self unpublish];
+    }
+    if (!setMixing(voiceOnly)) return NO;
+    _exclusive = !voiceOnly;
+    _voiceOnly = voiceOnly;
+    if (![AVAudioSession.sharedInstance setActive:YES error:nil]) return NO;
+    if (voiceOnly) return _engine.running || [self startVoice:24000];
+    if (!_music.playing && ![_music play]) return NO;
+    if (!_published) [self publish];
+    return YES;
+}
+
 - (void)resumeIfAllowed:(BOOL)allowed {
     @synchronized(self) {
         if (_ended || !_interrupted) return;
-        if (!allowed || ![AVAudioSession.sharedInstance setActive:YES error:nil] ||
-            !(_voiceOnly ? [self startVoice:24000] : [_music play])) {
+        if (!allowed || ![self switchToVoiceOnly:!_music || [self otherAudio]]) {
             [self end];
             return;
         }
@@ -308,9 +339,17 @@ static PPMusic *foreground;
     @synchronized(self) {
         if (_ended || (!_published && !_voiceOnly)) return @"";
         if (_interrupted) return @"paused";
+        NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+        if (_music && now >= _nextAudioCheck) {
+            BOOL other = [self otherAudio];
+            _nextAudioCheck = now + 0.25;
+            if (other != _voiceOnly && ![self switchToVoiceOnly:other]) {
+                [self end];
+                return @"";
+            }
+        }
         if (_voiceOnly ? !_engine.running : !_music.playing) {
             // AVAudioPlayer can go quiet just before the main queue delivers the notification.
-            NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
             if (!_silentSince) _silentSince = now;
             return now - _silentSince < 2 ? @"paused" : @"";
         }
@@ -364,38 +403,24 @@ static PPMusic *foreground;
         if ([key isEqual:@"voice.only"]) {
             if (_voiceOnly || _published || _playlist.count) return NO;
             [foreground take:nil];
-            AVAudioSession *audio = AVAudioSession.sharedInstance;
-            if (!setMixing(YES)) return NO;
-            // Start the live speech graph before suspension. No music, silent
-            // buffer, media metadata or remote commands belong to this mode.
-            if (![audio setActive:YES error:nil] || ![self startVoice:24000]) return NO;
-            _voiceOnly = YES;
-            return YES;
+            return [self switchToVoiceOnly:YES];
         }
         if ([key isEqual:@"play"]) {
-            AVAudioSession *audio = AVAudioSession.sharedInstance;
             if (value <= 0 || !_artwork || _exclusive || _voiceOnly) return NO;
-            if (!setMixing(NO)) return NO;
-            _exclusive = YES;
             _music = [foreground take:_indices.firstObject];
             if (!_music) {
                 _music = [[AVAudioPlayer alloc] initWithData:_playlist.firstObject error:nil];
                 _music.numberOfLoops = -1;
             }
             _music.volume = value;
-            if (![audio setActive:YES error:nil] || (!_music.playing && ![_music play])) {
-                [self end];
-                return NO;
-            }
-            [self publish];
-            return YES;
+            return _music && [self switchToVoiceOnly:[self otherAudio]];
         }
         if ([key isEqual:@"playing"]) return !_interrupted && (_voiceOnly ? _engine.running : _music.playing);
         // Commands racing deactivation belong to the abandoned feed.
         if (_interrupted || _rejoin || (_published && !_music.playing)) return YES;
         if (!_voiceOnly && !_music.playing) return NO;
         if ([key isEqual:@"music.gain"]) {
-            if (_voiceOnly || !(value > 0 && value <= 1)) return NO;
+            if (!_music || !(value > 0 && value <= 1)) return NO;
             _music.volume = value;
             return YES;
         }
@@ -424,6 +449,7 @@ static PPMusic *foreground;
             if (!_voice.playing) [_voice play];
             return YES;
         }
+        if (_voiceOnly) return YES;
         AVAudioPlayer *cue = [key isEqual:@"message"] ? _message : _commit;
         cue.volume = value;
         cue.currentTime = 0;
@@ -463,9 +489,11 @@ static void listenAudio(void *unused, const void *const *args, GDExtensionInt co
             if (!foreground) foreground = [PPMusic new];
             state = [foreground mix:@([key substringFromIndex:4].integerValue)
                                 gain:argument(args[1]).floatValue data:count > 2 ? audioBytes(args[2]) : nil];
+        } else if ([key isEqual:@"other.audio"]) {
+            state = otherAudioPlaying() ? @"yes" : @"no";
         } else if ([key isEqual:@"music.primary"]) {
             BOOL primary = count == 2 && argument(args[1]).boolValue;
-            ok = setMixing(!primary || AVAudioSession.sharedInstance.secondaryAudioShouldBeSilencedHint);
+            ok = setMixing(!primary || otherAudioPlaying());
         } else if ([key isEqual:@"music.off"]) {
             [foreground take:nil];
             setMixing(YES);

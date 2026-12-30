@@ -815,6 +815,7 @@ func offline_flight() -> void:
 
 # The device replaces this sink with the native extension. Read its log only after joining.
 class Output extends RefCounted:
+	var other_audio := false
 	var calls := []
 	var gains := []
 	var expected_start := 0.4
@@ -829,6 +830,7 @@ class Output extends RefCounted:
 	var playlist := []
 	var indices := []
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
+		if kind == "other.audio": return "yes" if other_audio else "no"
 		if kind == "playing":
 			if incoming.try_wait():
 				held.post()
@@ -996,6 +998,14 @@ func background() -> void:
 	phone.cache = reader.store_home.path_join("phone.json")
 	var out := Output.new()
 	phone.audio_output = out.play
+	var saved: Dictionary = phone.settings.own.duplicate()
+	out.other_audio = true
+	phone.check_audio()
+	assert(phone.settings.gain("music") == 0 and phone.settings.gain("effects") == 0)
+	assert(phone.settings.gain("voice") == phone.settings.level("voice") / 100.0)
+	out.other_audio = false
+	phone.check_audio()
+	assert(phone.settings.own == saved and not phone.settings.other_audio)
 	var button: Button = phone.listen
 	assert(not button.visible and not phone.panel.visible)
 	phone.tap_sky(false)
@@ -1226,6 +1236,14 @@ func background() -> void:
 	var held = phone.listener
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(not held.thread.is_started() and out.calls[-1] == "end")
+	var muted_call := preload("res://common/iphone/listening.gd").new()
+	assert(muted_call.arm(spoken.play, "", null))
+	spoken.incoming.post()
+	assert(not muted_call.running(1000) and muted_call.interrupted)
+	spoken.allowed.post()
+	assert(muted_call.resume_after_call() and muted_call.running(2000))
+	assert(not spoken.calls.has("music.gain"))
+	muted_call.stop()
 	var long_call := preload("res://common/iphone/listening.gd").new()
 	long_call.audio = out.play
 	long_call.music = 0.4

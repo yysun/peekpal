@@ -76,7 +76,7 @@ func arm(output: Callable, current: String, player) -> bool:
 func start(phone) -> void:
 	# Snapshot before the foreground clears its connection and Relay state.
 	var remote = phone.remote
-	effects = 0.0 if voice_only else phone.settings.gain("effects")
+	effects = 0.0 if voice_only else phone.settings.level("effects") / 100.0
 	voice = phone.settings.gain("voice")
 	if remote.read_key != "" and remote.origin != "":
 		origin = remote.origin
@@ -132,7 +132,7 @@ func running(now: int) -> bool:
 	if stopped or interrupted: return false
 	if now >= watch.refresh and watch.output.is_valid(): watch.publish()
 	var level := music * idle_music.factor(now)
-	if level != gain:
+	if not voice_only and level != gain:
 		if audio.call("music.gain", str(level)) != "ok":
 			stopped = true
 			return false
