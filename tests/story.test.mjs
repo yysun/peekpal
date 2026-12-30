@@ -14,6 +14,9 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const {home, env, project, chat, event, agent, user, claudeChat, claudeRow, claudeUser} = storyHome(t)
   const app = join(home,'peekpal')
   installForTest(app, env)
+  // Stamp the live chat only after Godot has finished importing the viewer.
+  const options = {env,timeout:135000,encoding:'utf8'}
+  execFileSync(godot,['--headless','--path',app,'--import'],options)
   writeFileSync(join(project,'README.md'),'Private README marker.\n')
   const ask = 'Keep replay controls aligned when resizing the window.'
   const answer = 'The replay controls and view picker now stay aligned in all four views.'
@@ -52,8 +55,6 @@ test('stories send the recorded request, merge, and come back after a restart', 
     event('task_complete',{turn_id:'real-turn'})
   const oracle = join(home,'expected.json')
   writeFileSync(oracle,JSON.stringify({requests,replies,expected:merged,updates,file,later,tool,store,realTurn}))
-  const options = {env,timeout:135000,encoding:'utf8'}
-  execFileSync(godot,['--headless','--path',app,'--import'],options)
   const real = process.env.PEEKPAL_TEST_OLLAMA === '1'
   const run = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'ollama_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(project),'--oracle='+oracle,...real ? ['--real'] : []],options)
   const result = run.stdout + run.stderr

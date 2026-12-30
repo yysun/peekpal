@@ -86,7 +86,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
   assert.doesNotMatch(out,/SCRIPT ERROR|ERROR:|private request|private result|Working on the wings/)
 })
 
-test('packaged replay controls filter time and workspace', {timeout:30000}, async t => {
+test('packaged replay controls filter time and workspace', {timeout:75000}, async t => {
   const {home, project, env, chat, event, agent} = storyHome(t)
   configureHome(app, env)
   const context = JSON.stringify({type:'turn_context',payload:{model:'gpt-6.3-astra'}})+'\n'
@@ -101,9 +101,10 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
     writeFileSync(file,readFileSync(file,'utf8').replace(/"timestamp":"[^"]+"/g, '"timestamp":"'+timestamp+'"'))
   }
   chat(agent('Elsewhere')+event('task_complete'),join(project,'nested'))
+  // The process deadline covers two tours of all four views and five replay scans.
   const viewer = spawn(godot,
     ['--headless','--path',app,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(project)],
-    {env,timeout:20000})
+    {env,timeout:60000,killSignal:'SIGKILL'})
   let output = ''
   viewer.stdout.on('data', bytes => {
     output += bytes

@@ -13,6 +13,8 @@ import { requests as recorded } from './expected.js'
 for (const long of [false, true]) test('a Claude Code chat makes a story by itself' + (long ? ', also when screenshots push its prompt out' : ''), { timeout: 60000 }, async t => {
   const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
   installForTest(app, env)
+  // After 30 seconds, story evidence reports an active chat as unknown.
+  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   writeFileSync(join(project, 'README.md'), 'Private README marker.\n')
   const say = (id, parts, stop_reason = 'tool_use', fields) => parts.map(part => claudeRow('assistant', [part], fields, { id, stop_reason })).join('')
   const text = value => ({ type: 'text', text: value })
@@ -33,7 +35,6 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   later.push(claudeUser('Now the tail.') + say('m3', [text('Looking at the tail.'), call('c', 'Bash')]) + queued)
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later: later.map(part => [part]), tool: result('c') }))
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', ...fixtureArgs(env), '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 40000 })
   const sent = [...stdout.matchAll(/^request (.*)$/gm)].map(([, json]) => JSON.parse(json))
@@ -63,6 +64,7 @@ for (const slash of [false, true]) test(slash
   : 'an answer after a thinking row, and work without a new message, belong to the story', { timeout: 60000 }, async t => {
   const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
   installForTest(app, env)
+  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const row = (id, part, stop_reason) => claudeRow('assistant', [part], {}, { id, stop_reason })
   const think = id => row(id, { type: 'thinking', thinking: 'Private thought' }, 'end_turn')
   const text = (id, value, stop = 'end_turn') => row(id, { type: 'text', text: value }, stop)
@@ -78,7 +80,6 @@ for (const slash of [false, true]) test(slash
     workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later, tool: bash('m5', 'd') }))
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', ...fixtureArgs(env), '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 50000 })
   assert.equal(status, 0, stdout.replace(/^request.*$/gm, '') + stderr)

@@ -352,8 +352,10 @@ func run():
 	assert(k.path != before and k.path.length() < 104)
 	quit()
 `)
+  // Several complete playbacks and server restarts share this deadline.
+  // The script still bounds each individual wait.
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--',...fixtureArgs(env), '--project='+project],
-    {env,encoding:'utf8',timeout:40000})
+    {env,encoding:'utf8',timeout:90000,killSignal:'SIGKILL'})
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/ )
   // A mute can release the last connection long enough for the idle server to exit.

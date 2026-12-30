@@ -768,7 +768,9 @@ func swipes() -> void:
 		finger(sky, true)
 		if offset == Vector2(200, 0):
 			stroke(sky, sky + Vector2(70, 0))
-			await create_timer(0.25).timeout
+			# The swipe deadline uses real time. A long simulation frame can exhaust a scene timer.
+			var resume_at := Time.get_ticks_msec() + 250
+			while Time.get_ticks_msec() < resume_at: await process_frame
 		stroke(sky, sky + offset)
 		fly(2.0)
 		assert(star.stunt == "" and star.stick.x > 0.5)
