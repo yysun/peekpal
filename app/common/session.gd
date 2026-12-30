@@ -33,6 +33,7 @@ var headlines := {}
 var active := {}
 var visible_text := ""
 var speaker := "" # The agent that spoke last.
+var reminders := {} # Display data for desktop Plane only.
 var count_asked := false
 var telling := "" # The turn whose message is shown.
 var saying := false # While an agent says something new. Else a message shown again is an old one.
@@ -104,6 +105,7 @@ func _process(delta: float) -> void:
 		if worker.is_alive(): return
 		var batch = worker.wait_to_finish()
 		if batch == null:
+			reminders.clear()
 			uid = ""
 			status.emit("unavailable", 0)
 			return
@@ -142,6 +144,7 @@ func count_changes() -> void:
 	wait = 0.0
 
 func dispatch(batch: Dictionary) -> void:
+	reminders = batch.get("reminders", {})
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
 	if batch.get("withdrawn", false):
 		show("")
@@ -221,6 +224,7 @@ func matches_project(folder: String) -> bool:
 	return WindowsLogs.matches(folder,project) if windows else folder == project
 
 func blocked(reason: String) -> Dictionary:
+	commits.pending.clear()
 	commits.reset()
 	readers.clear()
 	codex_baseline = true
@@ -281,7 +285,7 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
-func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
+func scan(epoch: int, restore: bool, watch: RefCounted, tick := -1) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
 	if claude_home != "": checkouts.refresh(commits)
@@ -365,6 +369,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 				known = arrival.offset
 				arrival = {}
 			var reader = ClaudeLog.new(number, checkouts.folders, maxi(0, info.size - HUGE), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
+			if not is_claude: reader.checkout = checkouts.folders[Checkouts.key(info.meta.cwd)]
 			readers[id] = {"reader":reader, "path":info.path, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
 		log_reader.messages = words # They can change while it runs.
@@ -398,6 +403,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"tracker":watch,"started":started,"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	batch.reminders = commits.reminders(checkouts, readers, Time.get_ticks_msec() if tick < 0 else tick)
 	if commits.ask:
 		commits.ask = false
 		batch.changes = commits.now(project)

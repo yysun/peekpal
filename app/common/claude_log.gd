@@ -128,11 +128,17 @@ func typed(row: Dictionary) -> Dictionary:
 # Claude's folder moves with every cd, so a turn belongs to the folder it started in.
 func place(row: Dictionary) -> void:
 	var cwd = row.get("cwd")
-	in_project = cwd is String and in_workspace(cwd)
+	checkout = workspace(cwd) if cwd is String else ""
+	in_project = checkout != ""
 
 # A chat can move between the checkouts. Any other nested Git checkout has its own conversations.
+func workspace(cwd: String) -> String:
+	for folder in folders.values():
+		if is_inside(cwd, folder): return folder
+	return ""
+
 func in_workspace(cwd: String) -> bool:
-	return folders.values().any(func(folder): return is_inside(cwd, folder))
+	return workspace(cwd) != ""
 
 func is_inside(cwd: String, project: String) -> bool:
 	if OS.get_name() == "Windows":

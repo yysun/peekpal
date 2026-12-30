@@ -14,6 +14,9 @@ var number: int
 var owners: Array
 var offset: int
 var initial_end: int
+# Worker-only. Never include checkout paths in replay or shared activity.
+var checkout := ""
+var completed_in := {}
 var turn := ""
 var flown := "" # The last turn that began. A story can go on in a new one, so its own name may be older.
 var latest := ""
@@ -104,6 +107,8 @@ func begin(id: String, out: Array, new_story := true) -> void:
 # The reason names a known cause of a stop, never the words of the log.
 func finish(out: Array, outcome: String, reason := "") -> void:
 	if turn != "":
+		if outcome == "completed" and not initial_end and not dormant and checkout != "":
+			completed_in[checkout] = true
 		chat.state = {"completed":"ended","interrupted":"interrupted"}.get(outcome,chat.state)
 		var ending := event("turn.finished", {"outcome":outcome, "total":total()})
 		if reason != "": ending.data.reason = reason

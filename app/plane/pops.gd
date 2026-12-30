@@ -19,7 +19,7 @@ var course := Quaternion.IDENTITY # The way ahead, followed slowly, so that a he
 var leader: Node3D
 var leader_s := 0.0
 var balloons: Array[Dictionary] = []
-var gift := {} # The balloon that was asked for.
+var gift := {} # Manual counts or the desktop reminder.
 var aside := 0.0 # How far the camera looks away from the route, at a city. The headline comes along.
 
 func pop(n: Node3D, late: float, size := 1.0) -> void:
@@ -339,12 +339,26 @@ func basket(root: Node3D, m: Material) -> Node3D:
 # --- A balloon that was asked for. It flies along beside the plane, and a tap opens it to what it carries.
 
 # The place is that of its middle, seen from the plane.
-func offer(place := Vector3.ZERO) -> void:
+func offer(place := Vector3.ZERO, reminder := 0) -> void:
 	take_back()
 	if place == Vector3.ZERO: place = Vector3(randf_range(4.8, 8.5) * [-1.0, 1.0].pick_random(), randf_range(1.2, 3.4), -randf_range(1.0, 6.0))
-	var cloth: Array = CLOTH.pick_random(); var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); for k in [["main", cloth[0]], ["other", cloth[1]], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
+	var cloth: Array = [GOLD, Color("ff9d21")] if reminder else CLOTH.pick_random(); var m := ShaderMaterial.new(); m.shader = load("res://plane/paint.gdshader"); for k in [["main", cloth[0]], ["other", cloth[1]], ["split", 2], ["at", 6.0]]: m.set_shader_parameter(k[0], k[1])
 	var root := Node3D.new(); add_child(root); var bag := basket(root, m); pop(bag, 0.0, 0.4)
 	gift = {"node": root, "bag": bag, "size": 0.4, "left": 12.0, "text": "counting…", "words": null, "at": place}
+
+	if reminder:
+		gift.reminder = reminder
+		gift.left = INF
+		# The glow belongs to this basket. Leave the scene exposure alone.
+		var glow := GradientTexture2D.new()
+		glow.fill = GradientTexture2D.FILL_RADIAL
+		glow.fill_from = Vector2(0.5, 0.5)
+		glow.fill_to = Vector2(1, 0.5)
+		glow.gradient = Gradient.new()
+		glow.gradient.colors = PackedColorArray([Color(1, 0.78, 0.12, 1), Color(1, 0.68, 0, 0)])
+		var halo: StandardMaterial3D = earth.glow(Color(1, 1, 1, 0.85))
+		halo.albedo_texture = glow
+		earth.put(QuadMesh.new(), halo, Vector3(0, 3, 0), bag, Vector3(13, 13, 1))
 
 func take_back() -> void:
 	if not gift.is_empty(): gift.node.queue_free()
@@ -414,13 +428,21 @@ func color_changes() -> void:
 			word.position = Vector3(x + width / 2, (0.5 * (rows.size() - 1) - index) * height * 1.2, 0)
 			x += width + gap
 
-func carry(d: float, clock: float, star: Node3D) -> void:
+func carry(d: float, clock: float, star: Node3D, eye: Camera3D) -> void:
 	if gift.is_empty(): return
 	gift.left -= d
 	if gift.left <= 0.0: take_back(); return
 	var way: Basis = earth.frame(star.s); var size: float = star.scale.x
 	gift.node.basis = way.scaled(Vector3.ONE * size)
 	gift.node.position = star.position + way * (gift.at + Vector3.UP * (sin(clock * 1.4) * 0.15 - (1.8 * gift.size if gift.words == null else 0.0))) * size
+	# Stay in reach even when idle flight pulls the camera back to the globe.
+	if gift.has("reminder"):
+		var screen := eye.get_viewport().get_visible_rect().size
+		var closed: bool = gift.words == null
+		var at := Vector2(0.86, 0.43 + 0.009 * sin(clock * 1.4)) if closed else Vector2(0.5, 0.31)
+		var scale_at_depth := tan(deg_to_rad(eye.fov * 0.5)) * (0.36 if closed else 0.75)
+		gift.node.basis = eye.global_basis.scaled(Vector3.ONE * scale_at_depth)
+		gift.node.position = eye.project_position(screen * at, 5.0) - gift.node.basis.y * (1.8 * gift.size if closed else 0.0)
 	if gift.words != null and gift.left < 0.5:
 		for word in gift.words.get_children(): word.alpha = gift.left / 0.5
 
@@ -435,5 +457,5 @@ func step(d: float, clock: float, star: Node3D, eye: Camera3D, home: Transform3D
 		burst(one.node.position + one.node.basis.y.normalized() * 3.0, GOLD, Color(0.2, 1.0, 0.55), 90, 13.0, paper()); burst(one.plane.position - one.plane.basis.z * 8.0, GOLD, Color(1.0, 0.45, 0.80), 60, 8.0, paper(), -one.plane.basis.z * 1.0)
 		if Activity.events: tell(one.plane, "commit", GOLD)
 		one.plane = null
-	carry(d, clock, star)
+	carry(d, clock, star, eye)
 	float_heads(d, clock, star, eye, home, r)

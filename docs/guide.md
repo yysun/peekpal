@@ -79,6 +79,10 @@ Use **Settings → Sound → Play on this Mac** for music, engine and effects. *
 
 Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
 
+In desktop Plane, a **glowing gold balloon** appears if a worktree has uncommitted files when a turn finishes successfully and still has changes five minutes later. Click it to see the branch or detached worktree, file count and minutes since the first qualifying turn ended. If several worktrees are waiting, pop the balloon again when it returns to see the next one.
+
+Each worktree has its own timer. PeekPal checks the whole checkout about every ten seconds while changes remain. Staged, unstaged and nonignored new files count, including edits from other chats. A commit clears the reminder only if the checkout is clean. Reminders stay on this desktop and reset when you switch projects or close the window.
+
 Double-click the sky in live Plane to bring up a Git changes balloon. Click it within 12 seconds. **main · 2 worktrees** shows the current branch and counts the main checkout and linked worktrees, including detached ones. Long names are shortened. A detached checkout says **detached**. The next line counts uncommitted changes in the current checkout only. For example, **3 files +120 −45 · 2 new** means three tracked files changed and two files are untracked. With **Tool labels** on, the balloon also shows the last edit label seen in Plane. The camera stays where you turned it. From far away it returns to the plane, so you can read the balloon. Press **R** to reset it yourself.
 
 In live Plane, click a commit balloon on desktop or tap it on [iPhone](iphone.md#pop-a-commit-balloon) to pop it with confetti and a short sound. This clears only that marker on that device. Leave it alone and the plane celebrates as it passes, then the balloon stays in the sky.

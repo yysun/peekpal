@@ -29,7 +29,7 @@ var last_edit := ""
 var hdr := preload("res://plane/hdr.gd").new()
 
 func show_changes(counts: Dictionary) -> void:
-	if live.gift.is_empty(): return
+	if live.gift.is_empty() or live.gift.has("reminder"): return
 	if counts.is_empty():
 		live.fill("no Git here")
 		return
@@ -45,6 +45,32 @@ func show_changes(counts: Dictionary) -> void:
 # The host writes the bottom line. It asks for this at its end.
 func update_count() -> void:
 	get_parent().footer()
+
+# One balloon, even when several checkouts are waiting. Opening it gives
+# the next checkout its turn. A manual sky request always owns its full slot.
+var last_opened := 0
+
+func remind() -> void:
+	if client == null or pops != live or photo: return
+	var due: Dictionary = client.reminders
+	var id: int = live.gift.get("reminder", 0)
+	if id and not due.has(id):
+		live.take_back()
+		id = 0
+	if due.is_empty(): return
+	var keys := due.keys()
+	if live.gift.is_empty():
+		id = keys[(keys.find(last_opened) + 1) % keys.size()]
+		live.offer(Vector3.UP, id)
+	elif not id: return
+	if live.gift.words != null: last_opened = id
+	var info: Dictionary = due[id]
+	var label: String = info.label
+	if keys.size() > 1: label += " · %d/%d" % [keys.find(id) + 1, keys.size()]
+	var text := "%s\n%d uncommitted %s · %d min" % [label, info.files, "file" if info.files == 1 else "files", info.minutes]
+	if text != live.gift.text:
+		live.gift.text = text
+		if live.gift.words != null: live.color_changes()
 
 const Countries := preload("res://plane/countries.tres")
 var country := ""
@@ -120,6 +146,7 @@ func speaking() -> Node3D:
 	return pilot(speaker)
 
 func _process(d: float) -> void:
+	remind()
 	super(d)
 	# A steep pitch can point the nose far below the chase camera. Fade only for camera orbit.
 	var forward := smoothstep(0.55, 0.90, eye.basis.z.dot(home.basis.z))

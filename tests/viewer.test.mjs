@@ -175,3 +175,52 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   assert.deepEqual([...output.matchAll(/^step \w+ (\d+)/gm)].map(m=>Number(m[1])),[0,1,2,2,2,3,3,3,4,4,5,5,6],output)
   assert.match(output,/final balloons 6/)
 })
+
+test('gold reminder follows live completions in the right dirty worktrees', {timeout:60000}, async t => {
+  const {home, project, env, chat, event, claudeChat, claudeUser, claudeSays} = storyHome(t)
+  configureHome(app, env)
+  const git = (cwd, ...args) => execFileSync(process.platform === 'win32' ? 'git' : '/usr/bin/git',
+    ['-c','user.name=Fixture','-c','user.email=test@example.org', ...args], {cwd,env,stdio:'pipe'})
+  git(project,'init','-b','main')
+  writeFileSync(join(project,'file'),'clean')
+  git(project,'add','file')
+  git(project,'commit','-m','first')
+  const a = join(home,'alpha'), b = join(home,'beta')
+  for (const dir of [a,b]) git(project,'worktree','add','--detach',dir)
+  writeFileSync(join(a,'file'),'staged')
+  git(a,'add','file')
+  writeFileSync(join(a,'file'),'clean')
+  writeFileSync(join(b,'new'),'new')
+  const old = chat(event('task_complete'),a)
+  const other = claudeChat(claudeUser('start',{cwd:b}),b.replace(/[^a-zA-Z0-9]/g,'-'))
+  const clean = chat(event('user_message',{message:'clean'}))
+  const finish = event('task_started')+event('task_complete')
+  const steps = {
+    live() { old.append(finish); other.append(claudeSays('done')); clean.append(event('task_complete')) },
+    again() { old.append(finish) },
+    partial() { git(a,'commit','-m','staged only'); unlinkSync(join(b,'new')) },
+    removed() { git(project,'worktree','remove','--force',a) },
+    restart() { writeFileSync(join(b,'new'),'new'); other.append(claudeUser('again',{cwd:b})+claudeSays('done')); writeFileSync(join(project,'new'),'new'); clean.append(finish) },
+    conflict() { chat(event('task_complete'),project,'another-account') },
+    clear() { unlinkSync(join(b,'new')) },
+  }
+  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'reminder_test.gd'),'--',
+    ...fixtureArgs(env),'--project='+slashes(project)],{env,timeout:50000})
+  const closed = new Promise(resolve => viewer.once('close',resolve))
+  t.after(async () => { viewer.kill(); await closed })
+  let output = ''
+  viewer.stdout.on('data', bytes => { output += bytes })
+  viewer.stderr.on('data', bytes => { output += bytes })
+  for (const [name,run] of Object.entries(steps)) {
+    const limit = Date.now()+12000
+    while (!output.includes('fixture '+name)) {
+      assert.ok(viewer.exitCode === null && Date.now()<limit, name+'\n'+output)
+      await wait(30)
+    }
+    run()
+    writeFileSync(join(home,name+'.ready'),'')
+  }
+  assert.equal(await closed,0,output)
+  assert.doesNotMatch(output,/SCRIPT ERROR|ERROR:/)
+  assert.match(output,/reminder passed/)
+})
