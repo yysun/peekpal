@@ -7,3 +7,9 @@ A finished chat can leave code uncommitted. In a sample of 20 turns, 13 landed l
 - [x] Preserve manual changes and commit balloons. Keep reminders local to live desktop Plane, out of replay, photo mode and shared feeds. Respect account, project and workspace boundaries. No stale reminders from historical turns, unavailable checkouts or previous projects.
 
 In-memory while watching this project. No chat attribution, AI, message sending, automatic Git writes or saved settings. Sending is a separate experiment. Update the desktop guide, both README captions and changelog. No superseded documents or open questions.
+
+## Hear the reminder while working elsewhere
+
+- [ ] When the gold balloon comes due in live desktop Plane, announce the current file count and safe branch once per dirty worktree with the selected local voice. Use a count alone for detached, shortened or filtered labels. No prompts, new settings, remote playback, chat messages or changes to the headline.
+- [ ] Wait for active speech and queued headlines. Skip reminders that clear while waiting. Skip muted or zero-volume arrivals without catching up when unmuted. Do not interrupt a headline or block an incoming question.
+- [ ] Keep the balloon and avoid repeat speech after opening, another turn, partial commits and view changes. A clean checkout can trigger again after a later qualifying turn. Multiple due checkouts get separate announcements even without clicks.

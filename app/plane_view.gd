@@ -58,6 +58,7 @@ func remind() -> void:
 		live.take_back()
 		id = 0
 	if due.is_empty(): return
+	announce_changes(due)
 	var keys := due.keys()
 	if live.gift.is_empty():
 		id = keys[(keys.find(last_opened) + 1) % keys.size()]
@@ -71,6 +72,31 @@ func remind() -> void:
 	if text != live.gift.text:
 		live.gift.text = text
 		if live.gift.words != null: live.color_changes()
+
+# Read from the current scan instead of queuing a snapshot behind a headline.
+# A muted arrival is finished too, so unmuting never plays a backlog.
+func announce_changes(due: Dictionary) -> void:
+	var host := get_parent()
+	var voice = host.speech
+	for id in due:
+		if client.announced.has(id): continue
+		if not voice.listening():
+			client.announced[id] = true
+			continue
+		if voice.busy() or host.delivering() or replay.waiting or not host.pending_project.is_empty(): return
+		if not live.gift.is_empty() and not live.gift.has("reminder"): return
+		var info: Dictionary = due[id]
+		var branch: String = info.label
+		if branch.begins_with("detached ") or "…" in branch or client.pattern.search(branch):
+			branch = ""
+		var line := "You have %d uncommitted %s" % [info.files, "file" if info.files == 1 else "files"]
+		if branch != "": line += " on " + branch
+		if host.narrator.language == "zh" or voice.han.search(branch):
+			line = ("在 " + branch + " 上，" if branch != "" else "") + "有 %d 个文件尚未提交。" % info.files
+		else: line += "."
+		client.announced[id] = true
+		voice.remind(line)
+		return
 
 const Countries := preload("res://plane/countries.tres")
 var country := ""

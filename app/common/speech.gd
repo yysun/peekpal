@@ -185,6 +185,15 @@ func speak(text: String, now := false, session := 0) -> void:
 	if not heard(now, text):
 		if now: live_requested.emit(text, session)
 		return
+	read_line(text, now, session)
+
+# A desktop reminder has its own identity. Two worktrees can need exactly the
+# same sentence. Leave headline deduplication and chat voice rotation alone.
+func remind(text: String) -> void:
+	if not listening() or busy() or engine() == "": return
+	read_line(text, false, 0)
+
+func read_line(text: String, now: bool, session: int) -> void:
 	var language := "zh" if han.search(text) else "en"
 	var voice := speaker(session, language)
 	if voice == "":

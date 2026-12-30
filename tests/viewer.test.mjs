@@ -220,7 +220,7 @@ test('gold reminder follows live completions in the right dirty worktrees', {tim
   for (const [name,run] of Object.entries(steps)) {
     const limit = Date.now()+12000
     while (!output.includes('fixture '+name)) {
-      assert.ok(viewer.exitCode === null && Date.now()<limit, name+'\n'+output)
+      assert.ok(viewer.exitCode === null && Date.now()<limit, name+' exit '+viewer.exitCode+'\n'+output)
       await wait(30)
     }
     run()

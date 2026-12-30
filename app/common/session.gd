@@ -34,6 +34,7 @@ var active := {}
 var visible_text := ""
 var speaker := "" # The agent that spoke last.
 var reminders := {} # Display data for desktop Plane only.
+var announced := {} # Dirty worktree IDs already handled in this window, across view changes.
 var count_asked := false
 var telling := "" # The turn whose message is shown.
 var saying := false # While an agent says something new. Else a message shown again is an old one.
@@ -145,6 +146,10 @@ func count_changes() -> void:
 
 func dispatch(batch: Dictionary) -> void:
 	reminders = batch.get("reminders", {})
+	# A reader withdrawal can temporarily hide a due checkout without cleaning it.
+	# Dispatch owns the worker state until the next scan starts.
+	for id in announced.keys():
+		if not commits.pending.values().any(func(item): return item.id == id): announced.erase(id)
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
 	if batch.get("withdrawn", false):
 		show("")
