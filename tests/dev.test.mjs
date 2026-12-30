@@ -10,7 +10,7 @@ import { storyHome } from './story-home.js'
 import { godot } from './app.js'
 
 test('Windows dev restores preferences and follows new Codex and Claude turns', {
-  skip: process.platform !== 'win32', timeout: 90000
+  skip: process.platform !== 'win32', timeout: 150000
 }, async t => {
   const { home, project, env, chat, user, event, claudeChat, claudeUser } = storyHome(t)
   const other = join(home, 'Another project')
@@ -43,15 +43,16 @@ test('Windows dev restores preferences and follows new Codex and Claude turns', 
   const closed = once(watcher, 'close')
   let output = ''
   for (const stream of [watcher.stdout, watcher.stderr]) stream.setEncoding('utf8').on('data', s => { output += s })
-  async function until(pattern) {
-    for (let i = 0; i < 120 && watcher.exitCode === null; i++) {
+  async function until(pattern, attempts = 120) {
+    for (let i = 0; i < attempts && watcher.exitCode === null; i++) {
       if (pattern.test(output)) return
       await wait(150)
     }
     assert.fail(output)
   }
   try {
-    await until(/^watching 0/m)
+    // The first launch also imports every asset on a cold runner.
+    await until(/^watching 0/m, 400)
     assert.match(output, /^view kart/m)
     await until(/^restored story 0 workstreams/m)
     assert.match(output, /^following away/m)

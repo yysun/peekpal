@@ -58,6 +58,8 @@ func run() -> void:
 		press()
 		scene._process(0.03)
 		if scene.city.label != here_zone[0] or earth.city != Vector3.ZERO: quit(14); return
+	# After checking the system zone, give the later H restart a city even on UTC runners.
+	scene.city.zone = "Tokyo Standard Time"
 	# Each moment has its sound once. A turn that was already running, and a replay, stay silent.
 	var heard := []
 	for player in scene.cues.players.values(): if player.stream == null or player.stream.loop or player.stream.get_length() < 0.2: quit(17); return
