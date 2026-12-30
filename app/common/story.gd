@@ -4,10 +4,8 @@ extends RefCounted
 const PICKED := {
 	"en":["English","Now answer in English. The headline, name, changed and open must all be in English. Translate anything else. Only quote stays verbatim."],
 	"zh":["Simplified Chinese","现在用简体中文回答。标题（headline）、名称（name）、进展（changed）和待办（open）都必须是中文，英文内容要翻译。只有引用（quote）保留原文。"]}
-const NEMOTRON_MODELS := ["nemotron-3.5-bolt:e4b", "nemotron-3.5-bolt:e4b-nvfp4"]
-const HEADLINE := 'For the headline only, use the latest agent message marked "appended": true in Chats. Say what the agent did, or is doing, in that message, including any unresolved problem. Never take the headline from On screen now.'
-const NEMOTRON_EN := 'For the headline, use only the latest agent message marked "appended": true in Chats, never On screen now. Pick one complete fact you can say plainly. Keep its subject, action and qualifiers together. Prefer a clear result over a next step. If unsure, describe the check. Preserve “earlier”, “so far”, “I’ll” and “I’d” when they matter.'
-const NEMOTRON_ZH := """标题只取自 Chats 中最后一条标有 "appended": true 的助手消息，不能取自 On screen now。用自然的中文只说一件事，优先说已确认的结果。按上下文理解整组词，保留动作的对象和必要条件。术语难译时，选另一条清楚的事实。分清“之前”“目前”“正在”“打算”和“建议”。原因未明就只说正在查什么。
+const HEADLINE_EN := 'For the headline, use only the latest agent message marked "appended": true in Chats, never On screen now. Pick one complete fact you can say plainly. Keep its subject, action and qualifiers together. Prefer a clear result over a next step. If unsure, describe the check. Preserve “earlier”, “so far”, “I’ll” and “I’d” when they matter.'
+const HEADLINE_ZH := """标题只取自 Chats 中最后一条标有 "appended": true 的助手消息，不能取自 On screen now。用自然的中文只说一件事，优先说已确认的结果。按上下文理解整组词，保留动作的对象和必要条件。术语难译时，选另一条清楚的事实。分清“之前”“目前”“正在”“打算”和“建议”。原因未明就只说正在查什么。
 翻译示例（仅示范措辞）：
 “The backup verification failed. I’ll check the logs.” → “备份校验失败了，我会查看日志”
 “I’m comparing two sets of changes to the settings.” → “我正在对比两组设置改动”
@@ -34,14 +32,14 @@ func instructions() -> String:
 	return "The reader understands only " + name + ".\n\n" + text
 
 # Sessions are newest first, messages within a session oldest first.
-static func language_hint(sessions: Array, use_agent := false) -> String:
+static func language_hint(sessions: Array) -> String:
 	var update := ""
 	for session in sessions:
 		var messages: Array = session.get("messages", [])
 		for i in range(messages.size() - 1, -1, -1):
 			var msg: Dictionary = messages[i]
 			if msg.kind == "user": return text_hint(msg.text)
-			if use_agent and update.is_empty() and msg.get("appended",false) and msg.kind in ["progress","answer"]:
+			if update.is_empty() and msg.get("appended",false) and msg.kind in ["progress","answer"]:
 				update = msg.text
 	# Without a user request, match the agent. The Latin hint refers specifically to a user.
 	return AUTO_ZH if not update.is_empty() and text_hint(update) == AUTO_ZH else ""
@@ -68,11 +66,8 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 		content += "\n\n## On screen now\n\n" + JSON.stringify(previous,"",false)
 	var text := {"type":"string"}
 	var fields := {"meaningful":{"type":"boolean"},"headline":text}
-	var nemotron := model in NEMOTRON_MODELS
-	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions, nemotron)
-	var reminder := HEADLINE
-	if nemotron:
-		reminder = NEMOTRON_ZH if language == "zh" or hint == AUTO_ZH else NEMOTRON_EN
+	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions)
+	var reminder := HEADLINE_ZH if language == "zh" or hint == AUTO_ZH else HEADLINE_EN
 	content += "\n\n" + reminder
 	if hint != "": content += "\n\n" + hint
 	var parts := {"quote":text,"name":text,"changed":text,"open":text}

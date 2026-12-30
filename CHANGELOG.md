@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Both `nemotron-3.5-bolt:e4b` and `nemotron-3.5-bolt:e4b-nvfp4` now use the same headline prompt to preserve timing and conditions in English and Chinese.
+- All local models now use the same headline prompt to preserve timing and conditions in English and Chinese.
 
 - Windows Qwen TTS can start playing a headline while it is still generating speech on OpenVINO or CUDA.
 

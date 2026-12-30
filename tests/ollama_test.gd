@@ -67,7 +67,7 @@ func languages(stub) -> bool:
 		if not both[1].contains(case[2]) or both[1].contains(case[3]): return bad.call(58)
 		if both[0].contains("latest user request.") or both[0].contains("user’s language") or both[0].contains("choose the language") or both[0].contains("match the message") or not both[0].contains("whatever language the chats"): return bad.call(59) # Nothing speaks against it.
 		if not both[1].contains(JSON.stringify({"headline":"Build works","workstreams":numbered},"",false)): return bad.call(60)
-		if both[1].contains("About the project") or both[1].contains("context") or not both[1].contains("latest agent message"): return bad.call(61)
+		if both[1].contains("About the project") or both[1].contains("context") or not both[1].contains("最后一条" if case[0] == "zh" else "latest agent message"): return bad.call(61)
 	stub.language = "zh"
 	var reply := {"meaningful":true,"headline":"登录完成","workstreams":[{"name":"Login","changed":"登录已经可以使用。","open":""}]}
 	if not stub.story.merge(reply) or stub.story.streams.size() != 4 or stub.story.streams[0].changed != "登录已经可以使用。" or stub.story.streams.slice(1) != four.slice(1): return bad.call(62)
@@ -77,16 +77,14 @@ func languages(stub) -> bool:
 	stub.story.headline = "Build works"
 	stub.story.streams = four.duplicate(true)
 	if sent.call("Fix the login") != automatic: return bad.call(64)
-	# Nemotron changes only the final reminder. A language pick overrides the latest user message.
+	# A language pick overrides the latest user message for any model.
 	var update := {"kind":"progress","text":"I'm checking the build.","appended":true}
 	var user := {"kind":"user","text":"检查 Godot 构建"}
 	var messages := [user,update]
 	var evidence := {"sessions":[{"messages":messages}]}
 	var prompt := func(lang: String) -> String:
 		stub.language = lang
-		var plain: String = stub.story.request("nemotron-3.5-bolt:e4b",evidence).messages[1].content
-		var nvfp4: String = stub.story.request("nemotron-3.5-bolt:e4b-nvfp4",evidence).messages[1].content
-		return plain if plain == nvfp4 else ""
+		return stub.story.request("local-model",evidence).messages[1].content
 	var zh: String = prompt.call("auto")
 	for example in ["备份校验失败了，我会查看日志", "我正在对比两组设置改动", "镜头跟着卡丁车过弯"]:
 		if not zh.contains(example): return bad.call(81)
@@ -97,7 +95,6 @@ func languages(stub) -> bool:
 	if not prompt.call("zh").contains("翻译示例") or not prompt.call("auto").contains("Pick one complete fact"): return bad.call(83)
 	messages.erase(user)
 	if not prompt.call("auto").contains("翻译示例"): return bad.call(84)
-	if not stub.story.request("gemma4:e4b",evidence).messages[1].content.ends_with("Never take the headline from On screen now."): return bad.call(85)
 	return true
 
 func run() -> void:
@@ -194,11 +191,11 @@ func run() -> void:
 	user_msg.text = "Restore the 时间轴 in the video."
 	turn[0].messages.back().text = "时间轴已恢复。"
 	if not stub.story.language_hint(turn).contains("Latin alphabet"): return quit(52)
-	# A chat without a user message has no language hint. The priority reminder still follows the old story.
+	# Without a user request, an English update needs no extra language hint.
 	var fresh := {"kind":"progress","appended":true,"text":"Checking the window log."}
 	var latest = stub.story.request(stub.model,{"sessions":[{"messages":[fresh]}]})
 	var prompt: String = latest.messages[1].content
-	if not prompt.contains("On screen now") or not prompt.ends_with("Never take the headline from On screen now."): return quit(73)
+	if not prompt.contains("## On screen now") or not prompt.ends_with(stub.story.HEADLINE_EN): return quit(73)
 	if JSON.stringify(latest).contains("context") or JSON.stringify(latest).contains("README"): return quit(74)
 	var evidence := {"sessions":[{}]}
 	for bad in [{},{"message":{"content":"bad json"}},{"message":{"content":JSON.stringify({"meaningful":false})}},{"message":{"content":JSON.stringify({"meaningful":true,"headline":"password=private","workstreams":oracle.replies[0].workstreams})}}]:
