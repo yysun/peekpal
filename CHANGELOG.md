@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- PeekPal now always uses `~/.peekpal` for the current OS user. It no longer reads `PEEKPAL_HOME`. Files in a custom folder stay there. If you paired an iPhone using that folder, pair it again.
+
 ## 6.0.0 - 2026-12-29
 
 ### Before upgrading Relay

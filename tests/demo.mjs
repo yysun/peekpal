@@ -6,7 +6,7 @@ import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { godot, install } from './app.js'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { equip, slashes } from '../app/scripts/runtime.mjs'
 
 // Replay the eight operations from the original Godot E2E through the real session reader.
@@ -70,7 +70,7 @@ async function run() {
     git('commit', '-qm', 'Start')
     const play = sampleStories(fixture)
     viewer = spawn(godot, ['--path', app, '--log-file', log,
-      '--', '--project=' + slashes(project), '--view=plane'], { env })
+      '--', ...fixtureArgs(env), '--project=' + slashes(project), '--view=plane'], { env })
     closed = once(viewer, 'close')
     process.once('SIGINT', stop)
     process.once('SIGTERM', stop)

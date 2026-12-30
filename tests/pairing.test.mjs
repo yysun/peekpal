@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot, install } from './app.js'
 
 test('the viewer stays usable while the iPhone pairs with one tap', { skip: process.platform !== 'darwin', timeout: 90000 }, async t => {
@@ -25,7 +25,7 @@ test('the viewer stays usable while the iPhone pairs with one tap', { skip: proc
   writeFileSync(mac, local)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'pairing_test.gd'), '--',
-    '--project=' + project, '--view=plane'], { env, encoding: 'utf8', timeout: 45000 })
+    ...fixtureArgs(env), '--project=' + project, '--view=plane'], { env, encoding: 'utf8', timeout: 45000 })
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:|can't grab focus/)
   t.diagnostic(stdout.split('\n').find(line => line.startsWith('Automatic reconnect')))
   assert.match(stdout, /^pairing window passed$/m, stdout + stderr)

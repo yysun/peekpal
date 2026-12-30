@@ -37,7 +37,7 @@ function places(project) {
   const env = process.env
   const codex = physical(env.CODEX_HOME || join(homedir(), '.codex')), claude = physical(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'))
   if (!existsSync(codex) && !existsSync(claude)) fail('Found neither Codex nor Claude Code data.')
-  const history = resolve(project, env.PEEKPAL_HOME || join(homedir(), '.peekpal'))
+  const history = join(homedir(), '.peekpal')
   const parts = [project, codex, claude].map(slashes)
   const dir = windows ? join(cache(), sha256(parts.join('\0').toLowerCase()).toUpperCase().slice(0, 32))
     : join(cache(), 'windows', sha256(parts.slice(0, env.CLAUDE_CONFIG_DIR ? 3 : 2).join('\0')))
@@ -135,7 +135,7 @@ function start(app, built, { project, codex, claude, history, dir, log, request 
   const messages = { 1: 'on', 0: 'off' }[process.env.PEEKPAL_SHOW_MESSAGES] || 'auto'
   const args = ['--path', built, '--log-file', log, '--', '--project=' + slashes(project), '--codex-home=' + slashes(codex),
     '--claude-home=' + slashes(claude), '--view=' + view, '--request=' + slashes(request), '--ollama=' + ollama,
-    '--history-home=' + slashes(history), '--messages=' + messages]
+    '--voice-home=' + slashes(join(homedir(), '.local/share/peekpal')), '--history-home=' + slashes(history), '--messages=' + messages]
   // Windows can refuse this while a window still has its log open.
   try { for (const file of [request, log]) rmSync(file, { force: true }) } catch { fail('Could not replace the last log. Close PeekPal for this project and retry.') }
   if (!windows) {

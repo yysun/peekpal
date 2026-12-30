@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
 import { installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
@@ -23,7 +23,7 @@ for (const stories of [true, false]) test('a log plays once, ' + (stories ? 'wit
   const session = chat(user('private prompt'))
   // Windows scans the isolated home and validates ownership through inventory.exe.
   const args = process.platform === 'win32' ? [] : ['--session=' + session.file]
-  viewer = spawn(godot, ['--headless', '--path', app, '--', '--project=' + slashes(project), ...args], { env })
+  viewer = spawn(godot, ['--headless', '--path', app, '--', ...fixtureArgs(env), '--project=' + slashes(project), ...args], { env })
   closed = new Promise(resolve => viewer.on('close', resolve))
 
   for (const stream of [viewer.stdout, viewer.stderr]) stream.on('data', data => { out += data })

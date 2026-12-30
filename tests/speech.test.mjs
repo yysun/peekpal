@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path'
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { standIn } from './stand-in-voice.js'
 import { spawnSync } from 'node:child_process'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot, install } from './app.js'
 
 test('Qwen loads with the window and outlasts a project switch, only when this Mac plays it', {skip: process.platform !== 'darwin'}, t => {
@@ -44,7 +44,7 @@ func run():
 	host.free()
 	quit()
 `)
-  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
+  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--',...fixtureArgs(env), '--project='+project],
     {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
@@ -352,7 +352,7 @@ func run():
 	assert(k.path != before and k.path.length() < 104)
 	quit()
 `)
-  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
+  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--',...fixtureArgs(env), '--project='+project],
     {env,encoding:'utf8',timeout:40000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/ )

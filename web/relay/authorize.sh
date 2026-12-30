@@ -14,10 +14,20 @@ case "$origin" in
   *.chatgpt.site) target=${origin#https://} ;;
   *) target=$origin ;;
 esac
-dir=${PEEKPAL_HOME:-"$HOME/.peekpal"}/plane-web
+shift
+request=
+if [ "$#" -gt 0 ] && [ "$1" != --history-home ]; then request=$1; shift; fi
+if [ "$#" -eq 0 ]; then
+  history=$(node -p 'require("node:os").homedir() + "/.peekpal"')
+elif [ "$#" -eq 2 ] && [ "$1" = --history-home ]; then
+  history=$2
+else
+  exit 2
+fi
+case "$history" in /*) ;; *) echo "Use an absolute history directory." >&2; exit 2 ;; esac
+dir=$history/plane-web
 mkdir -p "$dir"
 [ "$(/usr/bin/stat -f '%u %Op' "$dir")" = "$(id -u) 40700" ] || exit 1
-request=${2:-}
 ttl=86400
 if [ -n "$request" ]; then
   [ "$target" != "$origin" ] && [ "${#request}" -eq 16 ] || exit 2

@@ -5,7 +5,7 @@ import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, symlinkSync, unlinkSync, renameSync } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
 import { installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
@@ -34,7 +34,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
     writeFileSync(skipped.file,lines.join('\n'))
   }
   viewer = spawn(godot,
-    ['--headless','--path',app,'--log-file',join(home,'viewer.log'),'--','--project=' + slashes(target)],{env})
+    ['--headless','--path',app,'--log-file',join(home,'viewer.log'),'--',...fixtureArgs(env), '--project=' + slashes(target)],{env})
   closed = new Promise(resolve => viewer.on('close',resolve))
 
   let out = ''
@@ -96,7 +96,7 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
   chat(agent('Elsewhere')+event('task_complete'),join(project,'nested'))
   execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
   const viewer = spawn(godot,
-    ['--headless','--path',app,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--','--project=' + slashes(project)],
+    ['--headless','--path',app,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(project)],
     {env,timeout:20000})
   let output = ''
   viewer.stdout.on('data', bytes => {
@@ -132,7 +132,7 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   git(project,'init','-b','main')
   const other = join(home,'linked worktree')
   execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
-  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project=' + slashes(watched)],{env,timeout:75000})
+  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(watched)],{env,timeout:75000})
   t.after(() => viewer.kill())
   let output = ''
   viewer.stdout.on('data', bytes => {

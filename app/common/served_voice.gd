@@ -35,11 +35,11 @@ var spent := 0.0
 
 func _init(name: String) -> void:
 	engine = name
-	if windows:
-		installation = OS.get_environment("USERPROFILE").path_join(".local/share/peekpal/qwen")
-		python = installation.path_join("venv/Scripts/python.exe")
-		return
-	python = OS.get_environment("HOME").path_join(".local/share/peekpal/%s/venv/bin/python" % engine)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--voice-home="):
+			installation = arg.trim_prefix("--voice-home=").path_join(engine)
+			python = installation.path_join("venv/Scripts/python.exe" if windows else "venv/bin/python")
+			break
 
 func look(user: String, checker: RefCounted) -> void:
 	if windows:

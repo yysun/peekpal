@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { signature, storyHome } from './story-home.js'
+import { signature, storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
 import { assertPrivate, installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
@@ -34,7 +34,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later: later.map(part => [part]), tool: result('c') }))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
-  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', '--project=' + slashes(project), '--oracle=' + oracle],
+  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', ...fixtureArgs(env), '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 40000 })
   const sent = [...stdout.matchAll(/^request (.*)$/gm)].map(([, json]) => JSON.parse(json))
   const evidence = request => JSON.parse(request.messages[1].content.split('\n\n')[1])
@@ -79,7 +79,7 @@ for (const slash of [false, true]) test(slash
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later, tool: bash('m5', 'd') }))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
-  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', '--project=' + slashes(project), '--oracle=' + oracle],
+  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', ...fixtureArgs(env), '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 50000 })
   assert.equal(status, 0, stdout.replace(/^request.*$/gm, '') + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)

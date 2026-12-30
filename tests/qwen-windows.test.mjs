@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { godot, install } from './app.js'
 
@@ -64,7 +64,8 @@ func run():
 		await create_timer(0.05).timeout
 	quit(4)
 `)
-  const result = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd'],
+  const result = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd', '--',
+    '--voice-home=' + join(homedir(), '.local/share/peekpal').replaceAll('\\', '/')],
     {timeout:210000, windowsHide:true, encoding:'utf8'})
   const log = result.stdout + result.stderr
   assert.equal(result.status, 0, log)

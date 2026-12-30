@@ -36,6 +36,8 @@ npx "github:yysun/peekpal#semver:*"
 npx "github:yysun/peekpal"
 ```
 
+PeekPal stores settings, stories and pairing data in [`~/.peekpal`](docs/guide.md#storage) for your OS account. Settings apply across projects.
+
 ## Follow multiple projects
 
 PeekPal follows new tasks across projects. Click the **padlock** at the bottom left to keep this window on one project. **The lock includes all linked Git worktrees.** Messages from any of them can appear on screen, on a paired iPhone and in a connected browser.

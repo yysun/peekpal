@@ -25,7 +25,7 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     mkdirSync(project)
     const app = join(home,'installed app')
     install(app)
-    const env = { ...process.env, LOCALAPPDATA:home, CODEX_HOME:root, CLAUDE_CONFIG_DIR:claudeHome, PEEKPAL_HOME:join(home,'history') }
+    const env = { ...process.env, LOCALAPPDATA:home, CODEX_HOME:root, CLAUDE_CONFIG_DIR:claudeHome, USERPROFILE:home }
     const launch = (...args) => execFileSync(process.execPath,[join(app,'scripts/live.mjs'),...args],
       { cwd:project, env, encoding:'utf8', timeout:400000 })
     const cache = join(home,'PeekPal')

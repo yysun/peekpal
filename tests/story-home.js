@@ -3,6 +3,16 @@ import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFile
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
+// Pass the same absolute directories as the launcher, isolated from the user's profile.
+export function fixtureArgs(env, history = join(env.TMPDIR, '.peekpal')) {
+  return [
+    '--codex-home=' + (env.CODEX_HOME || join(env.TMPDIR, '.codex')),
+    '--claude-home=' + (env.CLAUDE_CONFIG_DIR || join(env.TMPDIR, '.claude')),
+    '--history-home=' + history,
+    '--voice-home=' + join(env.TMPDIR, '.local/share/peekpal'),
+  ].map(arg => arg.replaceAll('\\', '/'))
+}
+
 export function storyHome(t) {
   const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'peekpal-story-test-')))
   t.after(() => rmSync(home, { recursive: true, force: true }))

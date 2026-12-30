@@ -52,9 +52,10 @@ def main(home):
             print(json.dumps(dict(type="event_msg",timestamp=stamp,payload=dict(type=kind,turn_id="private",**values))),file=f)
     def start(role, log, workspace=project):
         env = dict(os.environ,CODEX_HOME=str(home),CLAUDE_CONFIG_DIR=str(home/"empty"),
-                   PEEKPAL_HOME=str(home),TRIAL_HOME=str(home),TRIAL_ROLE=role)
+                   TRIAL_HOME=str(home),TRIAL_ROLE=role)
         args = ["godot","--resolution","960x540","--path",str(home/("mac" if role.startswith("mac") else "phone")),
-                "--script",str(Path("test_viewer.gd").resolve()),"--","--project="+str(workspace)]
+                "--script",str(Path("test_viewer.gd").resolve()),"--","--project="+str(workspace),
+                "--codex-home="+str(home),"--claude-home="+str(home/"empty"),"--history-home="+str(home)]
         if role == "other": args.insert(1,"--headless")
         return spawn(log,args,env=env)
     def press(cmd,role="mac"):

@@ -25,10 +25,10 @@ if (index >= 0) {
 }
 const stage = mkdtempSync(join(tmpdir(), 'peekpal-dev-'))
 process.on('exit', () => rmSync(stage, { recursive: true, force: true }))
-// Match live.mjs even when Windows has no HOME. The reader needs forward
+// Match live.mjs. The reader needs forward
 // slashes for its inventory checks, including when a home does not exist yet.
-function home(path, fallback, base = process.cwd()) {
-  const dir = resolve(base, path || join(homedir(), fallback))
+function home(path, fallback) {
+  const dir = resolve(path || join(homedir(), fallback))
   return slashes(existsSync(dir) ? realpathSync.native(dir) : dir)
 }
 
@@ -47,5 +47,5 @@ restartOnSave({ label: '[dev:godot]', root: source, program: godot, prepare,
   args: ['--path', stage, ...extra, '--', '--project=' + slashes(realpathSync.native(project)), '--view=' + view,
     '--codex-home=' + home(process.env.CODEX_HOME, '.codex'), '--claude-home=' + home(process.env.CLAUDE_CONFIG_DIR, '.claude'),
     ...(process.platform === 'win32' && index < 0 ? ['--resume-story=on'] : []),
-    '--history-home=' + home(process.env.PEEKPAL_HOME, '.peekpal', project),
+    '--history-home=' + home(null, '.peekpal'), '--voice-home=' + slashes(join(homedir(), '.local/share/peekpal')),
     '--messages=' + ({ 1: 'on', 0: 'off' }[process.env.PEEKPAL_SHOW_MESSAGES] ?? 'auto')] })

@@ -22,7 +22,7 @@ Use the Sites skill and the owner’s connected account. The default flow runs o
 
 ### 2. Prepare the Mac writer
 
-Run on the owner’s Mac with a staged copy of PeekPal and the same history directory as the viewer. Set `PEEKPAL_HOME` if it differs from `~/.peekpal`. Substitute the actual checkout, workspace and verified Site origin. The two folders can differ.
+Run on the owner’s Mac under the same OS account as the viewer, using a staged copy of PeekPal. Substitute the actual checkout, workspace and verified Site origin. The two folders can differ.
 
 ```sh
 repo="$(cd /path/to/peekpal && pwd -P)"
@@ -71,4 +71,4 @@ The helper uses two empty probes and refuses redirects. It saves verified access
 
 In **Settings → Relay → Advanced**, enter the HTTPS Site origin, choose **Connect**, then send **Copy request** to Codex and keep Settings open. Requests expire after five minutes. Choose **Connect** again for a fresh one.
 
-For this path, verify the same owner, workspace, exact origin and writer as above. Check the request ID is 16 lowercase hexadecimal characters. In the physical workspace with the same history directory, run `/bin/sh "$repo/web/relay/authorize.sh" "$origin" "$request"` with the same private stdin precautions **instead of** the automatic `connect` command. Let the waiting desktop verify and save the connection. Confirm the result as above.
+For this path, verify the same owner, workspace, exact origin and writer as above. Check the request ID is 16 lowercase hexadecimal characters. In the physical workspace under the same OS account, run `/bin/sh "$repo/web/relay/authorize.sh" "$origin" "$request"` with the same private stdin precautions **instead of** the automatic `connect` command. Let the waiting desktop verify and save the connection. Confirm the result as above.

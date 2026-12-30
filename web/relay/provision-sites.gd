@@ -6,7 +6,7 @@ const Approval := preload("res://common/relay_approval.gd")
 class Reader extends Node:
 	var project := ""
 	var uid := ""
-	var store_home := OS.get_environment("HOME").path_join(".peekpal")
+	var store_home := ""
 
 var reader := Reader.new()
 var access: Access
@@ -22,6 +22,18 @@ func fail(message: String) -> void:
 func run() -> void:
 	root.add_child(reader)
 	var args := OS.get_cmdline_user_args()
+	# Tests supply a disposable directory. Normal setup shares the viewer's profile.
+	var index := args.find("--history-home")
+	if index >= 3 and index + 1 < args.size():
+		reader.store_home = args[index + 1]
+		args.remove_at(index + 1)
+		args.remove_at(index)
+	else:
+		var profile := []
+		if Access.Shell.run("/usr/bin/env", ["node", "-p", "require('node:os').homedir()"], profile) != 0 or profile.is_empty():
+			fail("Could not find the user profile with Node.js.")
+			return
+		reader.store_home = profile[0].trim_suffix("\n").path_join(".peekpal")
 	if OS.get_name() != "macOS" or args.size() not in [3,4,6]:
 		fail("Expected a Mac workspace, Site origin, uid and prepare or connect.")
 		return
@@ -36,8 +48,6 @@ func run() -> void:
 		return
 	reader.project = args[0]
 	reader.uid = args[2]
-	var home := OS.get_environment("PEEKPAL_HOME")
-	if home != "": reader.store_home = home
 	url = args[1]
 	if not reader.store_home.is_absolute_path() or not Access.Address.sites(url) or Access.Address.origin(url) != url:
 		fail("Check the exact private Site origin and history directory.")

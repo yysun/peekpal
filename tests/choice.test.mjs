@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
 import { assertPrivate, installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
@@ -16,7 +16,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   const both = 'gemma4:e4b,other:1b'
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
-      '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
+      ...fixtureArgs(env), '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return stdout.match(/^(started|message|picked) .*$/gm).join(' · ')
@@ -59,7 +59,7 @@ test('the view last picked in the menu opens after a restart', { timeout: 60000 
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
-      '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
+      ...fixtureArgs(env), '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return [...stdout.matchAll(/^view (.*)$/gm)].map(([, view]) => view).join(' ')
@@ -86,7 +86,7 @@ test('the first plane has the color of the agent that worked last', { timeout: 6
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
-      '--project=' + slashes(workspace), '--view=plane', ...args], { env, encoding: 'utf8', timeout: 15000 })
+      ...fixtureArgs(env), '--project=' + slashes(workspace), '--view=plane', ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return [...stdout.matchAll(/^(?:first|lead) (.*)$/gm)].map(([, agent]) => agent).join(' ')

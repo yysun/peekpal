@@ -14,6 +14,10 @@ Switching projects keeps your current view. During replay, photo mode, Settings 
 
 **To share just one project over Relay, close other PeekPal windows and lock the one you want.** The lock applies to one window. After 15 seconds without an upload, another authorized window can take over the relay and show its own project, even if the first window is still open. While sharing is on, the Mac sends filtered changes even when nobody is watching. Choose **Settings → Relay → Stop** to pause uploads. [Upgrading Relay](../web/README.md#upgrading-relay)
 
+## Storage
+
+PeekPal stores data in `~/.peekpal` under your OS account. All projects share settings, the last selected view and model, iPhone pairing and relay preferences. PeekPal keeps stories separate by project and Codex account when available. Codex and Claude Code keep their own session logs.
+
 ## Switch views
 
 Use the picker in the bottom right, or append a view name to the command. Changing views keeps the current workspace. A paused replay stays at the same position.
@@ -102,7 +106,7 @@ With local stories enabled, Godot sends recent user requests, progress, final an
 
 PeekPal sends [summary instructions](../app/common/local-update.md) and marks the agent message that triggered each request. Messages already present at startup, including those in unfinished turns, provide context only. Each new agent progress message and final answer gets its own request, with no timer. If the server is busy, messages wait in order. All four views show headlines in order, including repeats. Each view finishes its animation and leaves time to read before showing the next headline. Switching views keeps your place. Live headlines wait during replay. Switching models or losing access clears pending work. Your messages give the model context. Tool activity alone cannot start generation.
 
-Each accepted headline replaces one private JSON file in `~/.peekpal/skills/`. Its name hashes the physical workspace path and the Codex account and user IDs, or the path alone when there is no Codex account. The file contains a version, a headline and up to four topics in plain text. PeekPal ignores project descriptions in older files and drops them on the next save. It can contain sensitive project details. Prompts and session logs are excluded. Set `PEEKPAL_HOME` to change the storage root.
+Each accepted headline replaces one private JSON file in `~/.peekpal/skills/`. Its name hashes the physical workspace path and the Codex account and user IDs, or the path alone when there is no Codex account. The file contains a version, a headline and up to four topics in plain text. PeekPal ignores project descriptions in older files and drops them on the next save. It can contain sensitive project details. Prompts and session logs are excluded.
 
 When you select a model, PeekPal restores the JSON story once. If it is missing or unusable, the story starts fresh. **Agent messages** skips the file and leaves it in place. To forget a saved story, close the viewer and delete its JSON file.
 

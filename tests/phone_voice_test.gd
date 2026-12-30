@@ -10,7 +10,7 @@ class Reader extends Node:
 	func count_changes() -> void: changes.emit(now)
 	var project := "/private/hidden-parent/peekpal"
 	var label := "peekpal"
-	var store_home := OS.get_environment("HOME").path_join(".peekpal")
+	var store_home := ""
 	var uid := OS.get_environment("TEST_UID")
 	var worker := Thread.new()
 	var words := false
@@ -190,6 +190,9 @@ func gestures() -> void:
 	eye.home()
 
 func run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--history-home="): reader.store_home = arg.trim_prefix("--history-home=")
+	assert(reader.store_home.is_absolute_path())
 	root.add_child(reader)
 	settings = load("res://common/settings.gd").new(reader.store_home, reader.uid)
 	speech = load("res://common/speech.gd").new()

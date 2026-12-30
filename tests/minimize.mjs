@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot, install } from './app.js'
 
 test('a minimized window draws nothing and comes back', { timeout: 60000, skip: process.platform !== 'darwin' }, t => {
@@ -15,7 +15,7 @@ test('a minimized window draws nothing and comes back', { timeout: 60000, skip: 
   chat(user('test'))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 30000 })
   const { status, stdout, stderr } = spawnSync(godot, ['--path', app, '--script', join(import.meta.dirname, 'minimize_test.gd'), '--',
-    '--project=' + project], { env, encoding: 'utf8', timeout: 40000 })
+    ...fixtureArgs(env), '--project=' + project], { env, encoding: 'utf8', timeout: 40000 })
   t.diagnostic(stdout.match(/^draws .*$/gm)?.join(' · ') ?? 'no draws reported')
   assert.equal(status, 0, stdout + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)

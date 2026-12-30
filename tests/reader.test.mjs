@@ -6,7 +6,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
-import { signature, storyHome } from './story-home.js'
+import { signature, storyHome, fixtureArgs } from './story-home.js'
 import { godot, source } from './app.js'
 import { installForTest, configureHome } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
@@ -26,7 +26,7 @@ const ago = (minutes, rows) => rows.replace(/"timestamp":"[^"]+"/g,
 
 function reader(t, { env, project }, ...args) {
   configureHome(app, env)
-  const child = spawn(godot, ['--headless', '--path', app, '--script', 'res://reader_test.gd', '--', '--project=' + slashes(project), ...args], { env })
+  const child = spawn(godot, ['--headless', '--path', app, '--script', 'res://reader_test.gd', '--', ...fixtureArgs(env), '--project=' + slashes(project), ...args], { env })
   const closed = new Promise(resolve => child.on('close', resolve))
   t.after(async () => { child.kill(); await closed })
   let out = ''

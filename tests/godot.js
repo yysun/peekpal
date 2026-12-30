@@ -6,7 +6,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { join } from 'node:path'
 import { godot, install } from './app.js'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 
 // Don't rotate the live viewer's log when several headless tests run at once.
 export function installForTest(app, env) {
@@ -22,7 +22,6 @@ export function configureHome(app, env) {
   Object.assign(env, equip(app))
   for (const key of ['HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR']) if (env[key]) env[key] = slashes(env[key])
   env.USERPROFILE = env.HOME
-  delete env.PEEKPAL_HOME
 }
 
 // Check ownership and ACLs on Windows, where mode bits don't describe privacy.
@@ -40,7 +39,7 @@ export function installed(t) {
   return async (t, options, ...args) => {
     const { project, env } = storyHome(t)
     configureHome(app, env)
-    const child = spawn(godot, ['--headless', '--path', app, ...options, '--', '--project=' + slashes(project), ...args], { env, timeout: 60000, killSignal: 'SIGKILL' })
+    const child = spawn(godot, ['--headless', '--path', app, ...options, '--', ...fixtureArgs(env), '--project=' + slashes(project), ...args], { env, timeout: 60000, killSignal: 'SIGKILL' })
     let output = ''
     for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', text => { output += text })
     const [status] = await once(child, 'close')

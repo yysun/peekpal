@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 import {existsSync, linkSync, readdirSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
-import {storyHome} from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
 import { assertPrivate, installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
@@ -55,7 +55,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const options = {env,timeout:135000,encoding:'utf8'}
   execFileSync(godot,['--headless','--path',app,'--import'],options)
   const real = process.env.PEEKPAL_TEST_OLLAMA === '1'
-  const run = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'ollama_test.gd'),'--','--project=' + slashes(project),'--oracle='+oracle,...real ? ['--real'] : []],options)
+  const run = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'ollama_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(project),'--oracle='+oracle,...real ? ['--real'] : []],options)
   const result = run.stdout + run.stderr
   assert.equal(run.status,0,result)
   assert.doesNotMatch(result,/SCRIPT ERROR|ERROR:/)
@@ -75,7 +75,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   assert.equal(JSON.parse(body).headline,replies[1].headline)
   assert.deepEqual(Object.keys(JSON.parse(body)).sort(), ['headline','version','workstreams'])
   function restart(title,points,workspace=project,probe="") {
-    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project=' + slashes(workspace),'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
+    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(workspace),'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
     assert.equal(result.status,0,result.stdout+result.stderr)
     assert.match(result.stdout,/cache restart passed/)
   }

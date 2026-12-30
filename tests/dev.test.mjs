@@ -33,7 +33,6 @@ test('Windows dev restores preferences and follows new Codex and Claude turns', 
   writeFileSync(join(skills, 'model-' + 'b'.repeat(64) + '.json'), JSON.stringify({ version: 1, model: 'fixture:1b', base_url: 'http://127.0.0.1:1/v1' }))
   Object.assign(env, { GODOT: godot, USERPROFILE: home, INIT_CWD: project, npm_lifecycle_event: 'dev:godot' })
   delete env.HOME
-  delete env.PEEKPAL_HOME
   // On Windows child.kill cannot deliver Ctrl+C. Ask the watcher to shut
   // down through its normal SIGINT handler when the test closes stdin.
   const launch = `await import('./tests/dev.mjs')

@@ -8,7 +8,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
-import { storyHome } from '../../../tests/story-home.js'
+import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import { godot, install } from '../../../tests/app.js'
 import worker, { flight, sendUpdate } from '../../relay/src/worker.mjs'
 import { capturePoses } from '../capture.mjs'
@@ -114,7 +114,7 @@ test(
       '--script',
       join(import.meta.dirname, 'parity.gd'),
       '--',
-      '--project=' + project,
+      ...fixtureArgs(env), '--project=' + project,
       '--view=plane',
     ])
     assert.doesNotMatch(readFileSync(join(home, 'flight.log'), 'utf8'), /SCRIPT ERROR|ERROR:/)
@@ -378,7 +378,6 @@ test(
     const history = []
     const app = join(home.home, 'app')
     const store = mkdtempSync('/tmp/peekpal-')
-    env.PEEKPAL_HOME = store
     const folder = join(store, 'plane-web')
     const key = createHash('sha256').update(project).digest('hex')
     const socket = join(folder, key.slice(0, 16) + '.sock')
@@ -398,7 +397,7 @@ test(
           '--log-file',
           join(home.home, 'viewer.log'),
           '--',
-          '--project=' + project,
+          ...fixtureArgs(env, store), '--project=' + project,
           '--messages=on',
           '--view=plane',
         ],
@@ -459,7 +458,7 @@ test(
     mkdirSync(folder, { mode: 0o700 })
     execFileSync(
       '/bin/sh',
-      [join(import.meta.dirname, '../../relay/authorize.sh'), 'https://fixture.owner.chatgpt.site'],
+      [join(import.meta.dirname, '../../relay/authorize.sh'), 'https://fixture.owner.chatgpt.site', '--history-home', store],
       {
         env,
         cwd: project,
@@ -745,7 +744,7 @@ test(
       '--script',
       join(import.meta.dirname, 'voice_test.gd'),
       '--',
-      '--project=' + project,
+      ...fixtureArgs(env), '--project=' + project,
       '--view=plane',
     ])
     assert.doesNotMatch(readFileSync(join(home, 'voice.log'), 'utf8'), /SCRIPT ERROR|ERROR:/)

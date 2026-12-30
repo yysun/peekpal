@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { godot, install } from './app.js'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 
 test('Auto follows only fresh eligible turns across agents, and the window lock holds', { timeout: 150000, skip: process.platform === 'win32' }, t => {
   const { home, project, env, chat, user, claudeChat, claudeUser } = storyHome(t)
@@ -43,7 +43,7 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
     LINKED: linked.file, AT_ROOT: atRoot.file, FOREIGN: foreign.file, CHILD: sub.file, WRONG: wrong.file, MISSING: missing.file, OLD: old.file, SIDE: side.file })
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'projects_test.gd'), '--',
-    '--project=' + project, '--messages=off', '--view=kart', '--ollama=on'],
+    ...fixtureArgs(env), '--project=' + project, '--messages=off', '--view=kart', '--ollama=on'],
   { env, encoding: 'utf8', timeout: 120000 })
   assert.equal(status, 0, stdout + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)

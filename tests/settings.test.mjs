@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
 import { assertPrivate, installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
@@ -15,7 +15,7 @@ test('settings work in every view, last for all projects and survive a damaged f
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const launch = (step, workspace = project, ...more) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'settings_test.gd'), '--',
-      '--project=' + slashes(workspace), '--view=plane', '--step=' + step, ...more], { env, encoding: 'utf8', timeout: 30000 })
+      ...fixtureArgs(env), '--project=' + slashes(workspace), '--view=plane', '--step=' + step, ...more], { env, encoding: 'utf8', timeout: 30000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return stdout.match(/^(start|end|not saved|fixed|language|voice).*$/gm).join(' · ')

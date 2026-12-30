@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { godot, install } from './app.js'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { equip, slashes } from '../app/scripts/runtime.mjs'
 
 for (const view of ['plane', 'voyage', 'kart', 'live-type']) {
@@ -29,7 +29,7 @@ for (const view of ['plane', 'voyage', 'kart', 'live-type']) {
     git('commit', '--allow-empty', '-qm', 'Start')
     const session = chat(user('Fix the failing replay test.'))
     viewer = spawn(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'e2e.gd'),
-      '--', '--project=' + slashes(project), '--view=' + view], { env, timeout: 45000, killSignal: 'SIGKILL' })
+      '--', ...fixtureArgs(env), '--project=' + slashes(project), '--view=' + view], { env, timeout: 45000, killSignal: 'SIGKILL' })
     closed = once(viewer, 'close')
     for (const stream of [viewer.stdout, viewer.stderr]) stream.on('data', chunk => { output += chunk })
     async function until(pattern) {

@@ -62,17 +62,11 @@ var pattern := RegEx.create_from_string(r"""(?i)[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|
 var filename := RegEx.create_from_string(r"(?i)-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$")
 
 func follow_project(arg: Callable) -> void:
-	var codex := OS.get_environment("CODEX_HOME")
-	if codex.is_empty(): codex = OS.get_environment("HOME").path_join(".codex")
-	var claude := OS.get_environment("CLAUDE_CONFIG_DIR")
-	if claude.is_empty(): claude = OS.get_environment("HOME").path_join(".claude")
-	store_home = OS.get_environment("PEEKPAL_HOME")
-	if store_home.is_empty(): store_home = OS.get_environment("HOME").path_join(".peekpal")
-	store_home = arg.call("history-home",store_home)
+	store_home = arg.call("history-home", "")
 	messages = arg.call("messages", "")
 	words = messages != "off"
 	labels = messages == "on"
-	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", codex), arg.call("claude-home", claude))
+	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", ""), arg.call("claude-home", ""))
 
 # Agents give their worktrees made-up names. Show the repository instead. A subfolder keeps its own name.
 func name_project() -> void:

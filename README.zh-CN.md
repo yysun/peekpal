@@ -36,6 +36,8 @@ npx "github:yysun/peekpal#semver:*"
 npx "github:yysun/peekpal"
 ```
 
+PeekPal 将设置、故事和配对信息保存在当前系统用户的 [`~/.peekpal`](docs/guide.md#storage) 目录中。所有项目共用一套设置。
+
 ## 跟进多个项目
 
 开始新任务时，PeekPal 会自动切换到对应的项目。点击左下角的**锁形图标**，就能让当前窗口停留在这个项目。**锁定范围包括所有关联的 Git 工作树。** 其中任何一个工作树的聊天消息都可能出现在桌面、已配对的 iPhone 和已连接的浏览器上。

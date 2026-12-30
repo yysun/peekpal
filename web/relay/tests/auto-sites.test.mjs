@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { godot, install } from '../../../tests/app.js'
-import { storyHome } from '../../../tests/story-home.js'
+import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import worker from '../src/worker.mjs'
 import { openStore } from '../src/store.mjs'
 
@@ -112,7 +112,7 @@ esac`)
   }
   async function launch() {
     log = ''
-    child = spawn(godot,[...args,'--script',join(root,'tests/auto_sites.gd'),'--','--project='+project,'--view=plane'],{env,timeout:55000})
+    child = spawn(godot,[...args,'--script',join(root,'tests/auto_sites.gd'),'--',...fixtureArgs(env), '--project='+project,'--view=plane'],{env,timeout:55000})
     closed = once(child,'close')
     for (const stream of [child.stdout,child.stderr]) stream.on('data', chunk => { log += chunk })
     await until(() => log.includes('ready'))

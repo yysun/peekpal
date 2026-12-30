@@ -247,8 +247,8 @@ func run() -> void:
 		assert(screen.relay_copy.visible and screen.relay_error.text.contains("Codex") and screen.relay_instruction.text.contains("fixture.owner.chatgpt.site"))
 		assert(screen.relay_instruction.text.contains("web/relay/SITES.md") and screen.relay_instruction.text.contains(screen.approval.code))
 		var request_id = screen.approval.code
-		var handoff := """cd "$1" && printf '%s\n' test-site-access-token | /bin/sh "$TEST_AUTHORIZE" "$2" "$3" """
-		assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.project,target,request_id]) == 0)
+		var handoff := """cd "$1" && printf '%s\n' test-site-access-token | /bin/sh "$TEST_AUTHORIZE" "$2" "$3" --history-home "$4" """
+		assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.project,target,request_id,host.client.store_home]) == 0)
 		await wait_for(func(): return screen.approval == null)
 		if target.contains("wrong"):
 			assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("match"))

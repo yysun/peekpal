@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { standIn } from './stand-in-voice.js'
-import { storyHome } from './story-home.js'
+import { storyHome, fixtureArgs } from './story-home.js'
 import { godot, install } from './app.js'
 
 test('every headline shows in order and waits for the voice, which skips to the newest and to questions', {skip: process.platform !== 'darwin'}, t => {
@@ -112,7 +112,7 @@ func run():
 	assert(not host.is_inside_tree())
 	quit()
 `)
-  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--','--project='+project],
+  const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--',...fixtureArgs(env), '--project='+project],
     {env,encoding:'utf8',timeout:60000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)

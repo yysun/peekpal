@@ -11,7 +11,7 @@ import worker, { subscribe } from '../src/worker.mjs'
 import { join } from 'node:path'
 import { mkdirSync, existsSync, mkdtempSync, rmSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { godot, install } from '../../../tests/app.js'
-import { storyHome } from '../../../tests/story-home.js'
+import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import { start } from '../server.mjs'
 import { openStore } from '../src/store.mjs'
 
@@ -22,14 +22,14 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   skip: process.platform !== 'darwin', timeout: 89000,
 }, async t => {
   const { home, env, project, chat, user, claudeChat, claudeUser } = storyHome(t)
-  env.PEEKPAL_HOME = mkdtempSync('/tmp/pp-approve-')
+  const history = mkdtempSync('/tmp/pp-approve-')
   env.TEST_AUTHORIZE = join(import.meta.dirname, '../authorize.sh')
   t.after(async () => {
-    const dir = join(env.PEEKPAL_HOME, 'plane-web')
+    const dir = join(history, 'plane-web')
     for (const name of existsSync(dir) ? readdirSync(dir) : []) {
       if (name.endsWith('.sock')) await run('/usr/bin/git', ['credential-cache','--socket',join(dir,name),'exit'], { env }).catch(() => {})
     }
-    rmSync(env.PEEKPAL_HOME, { recursive: true, force: true })
+    rmSync(history, { recursive: true, force: true })
   })
   const app = join(home, 'app')
   const file = join(home, 'node.sqlite')
@@ -225,9 +225,9 @@ esac`)
   assert.equal(upgrades, 2)
   t.diagnostic('Quiet interval before binary voice in ms: ' + (frames[0].at - began))
   const setup = await run(godot,[...args,'--script',join(root,'web/relay/provision-sites.gd'),'--',
-    project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare'],{env,timeout:9000})
+    project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare','--history-home',history],{env,timeout:9000})
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
-  const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--','--project='+project,'--view=plane'],{env,timeout:54000})
+  const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--',...fixtureArgs(env, history), '--project='+project,'--view=plane'],{env,timeout:54000})
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
   assert.match(result.stdout,/Sites fallback restored and direct Wi-Fi resumed/)
   for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))

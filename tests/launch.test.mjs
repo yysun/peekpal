@@ -64,6 +64,16 @@ function setup(t) {
   return { home, bundle, project, cache, dir, log, pid, launch }
 }
 
+test('the public launcher rejects storage overrides', t => {
+  const home = mkdtempSync(join(tmpdir(), 'peekpal-cli-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, 'codex'), CLAUDE_CONFIG_DIR: join(home, 'claude') }
+  for (const args of [['--history-home', 'private'], ['--history-home=private']]) {
+    assert.throws(() => execFileSync(node, [join(source, 'scripts/live.mjs'), ...args], { cwd: home, env, stdio: 'pipe' }),
+      error => error.status === 2 && /Choose plane/.test(error.stderr) && !/history-home/.test(error.stderr))
+  }
+})
+
 test('one window per project: launched, reused, switched and replaced', { ...mac, timeout: 60000 }, async t => {
   const { home, project, cache, dir, log, pid, launch } = setup(t)
   // Two at once open one window.
@@ -82,7 +92,7 @@ test('one window per project: launched, reused, switched and replaced', { ...mac
   assert.equal(log().match(/^viewer/gm).length, 1)
   const args = readFileSync(join(home, 'args'), 'utf8')
   for (const arg of ['--project=' + project, '--codex-home=' + join(home, '.codex'), '--claude-home=' + join(home, '.claude'),
-    '--history-home=' + join(home, '.peekpal'), '--messages=auto', '--ollama=off']) assert.ok(args.includes(arg + '\n'), arg)
+    '--voice-home=' + join(home, '.local/share/peekpal'), '--history-home=' + join(home, '.peekpal'), '--messages=auto', '--ollama=off']) assert.ok(args.includes(arg + '\n'), arg)
   // A closed window is replaced, without another import.
   process.kill(first)
   assert.match((await launch(['kart'], { env: { PEEKPAL_SHOW_MESSAGES: '0' } })).out, / · kart · /)

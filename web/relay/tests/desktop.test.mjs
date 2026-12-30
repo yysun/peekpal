@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { godot, install } from '../../../tests/app.js'
-import { storyHome } from '../../../tests/story-home.js'
+import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import { start } from '../server.mjs'
 import { openStore } from '../src/store.mjs'
 import { watch } from '../../viewer/src/live.js'
@@ -21,7 +21,7 @@ test(
     const { home, project, env, chat, user, claudeChat, claudeUser, event, claudeSays } = storyHome({
       after: (fn) => (cleanup = fn),
     })
-    const dir = (env.PEEKPAL_HOME = mkdtempSync('/tmp/pp-push-'))
+    const dir = mkdtempSync('/tmp/pp-push-')
     const socket = join(dir, 'plane-web', createHash('sha256').update(project).digest('hex').slice(0, 16) + '.sock')
     const file = join(dir, 'local.sqlite')
     const db = openStore(file)
@@ -60,7 +60,7 @@ test(
     install(app)
     const cx = chat(user('DO_NOT_FORWARD'))
     const cl = claudeChat(claudeUser('DO_NOT_FORWARD'), project.replace(/[^a-zA-Z0-9]/g, '-'))
-    execFileSync('/bin/sh', [join(import.meta.dirname, '../authorize.sh'), relay.origin], {
+    execFileSync('/bin/sh', [join(import.meta.dirname, '../authorize.sh'), relay.origin, '--history-home', dir], {
       input: db.publisher() + '\n',
       cwd: project,
       env,
@@ -68,7 +68,7 @@ test(
     })
     viewer = spawn(
       godot,
-      ['--headless', '--path', app, '--log-file', join(home, 'test.log'), '--', '--project=' + project, '--view=plane'],
+      ['--headless', '--path', app, '--log-file', join(home, 'test.log'), '--', ...fixtureArgs(env, dir), '--project=' + project, '--view=plane'],
       { env, timeout: 28000 },
     )
     closed = once(viewer, 'close')
