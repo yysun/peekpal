@@ -185,7 +185,7 @@ test('gold reminder follows live completions in the right dirty worktrees', {tim
   writeFileSync(join(project,'file'),'clean')
   git(project,'add','file')
   git(project,'commit','-m','first')
-  const a = join(home,'alpha'), b = join(home,'beta')
+  const a = join(home,'feature-alpha-worktree'), b = join(home,'feature-beta-worktree')
   for (const dir of [a,b]) git(project,'worktree','add','--detach',dir)
   writeFileSync(join(a,'file'),'staged')
   git(a,'add','file')
@@ -200,7 +200,13 @@ test('gold reminder follows live completions in the right dirty worktrees', {tim
     again() { old.append(finish) },
     partial() { git(a,'commit','-m','staged only'); unlinkSync(join(b,'new')) },
     removed() { git(project,'worktree','remove','--force',a) },
-    restart() { writeFileSync(join(b,'new'),'new'); other.append(claudeUser('again',{cwd:b})+claudeSays('done')); writeFileSync(join(project,'new'),'new'); clean.append(finish) },
+    restart() {
+      writeFileSync(join(b,'new'),'new')
+      other.append(claudeUser('again',{cwd:b})+claudeSays('done'))
+      // A staged gitlink belongs to the parent checkout even without a populated child.
+      git(project,'update-index','--add','--cacheinfo','160000',git(project,'rev-parse','HEAD').toString().trim(),'module')
+      clean.append(finish)
+    },
     conflict() { chat(event('task_complete'),project,'another-account') },
     clear() { unlinkSync(join(b,'new')) },
   }

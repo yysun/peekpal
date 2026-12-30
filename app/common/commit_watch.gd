@@ -141,10 +141,10 @@ func dirty(checkouts: RefCounted, folder: String, item: Dictionary) -> bool:
 	if item.git_dir != "" and item.git_dir != identity[1]: return false
 	item.git_dir = identity[1]
 	# Porcelain has one line per path even when the index and worktree edits cancel.
-	var rows := git(folder, ["status","--porcelain=v1","--branch","--untracked-files=all","--ignore-submodules=all"]).split("\n", false)
+	var rows := git(folder, ["status","--porcelain=v1","--branch","--untracked-files=all","--ignore-submodules=dirty"]).split("\n", false)
 	if rows.size() < 2 or not rows[0].begins_with("## "): return false
 	var label := rows[0].trim_prefix("## ").get_slice("...", 0).trim_prefix("No commits yet on ")
 	if label.begins_with("HEAD "): label = "detached " + identity[1].get_file()
-	item.label = label if label.length() <= 24 else label.left(11) + "…" + label.right(12)
+	item.label = label if label.length() <= 24 else label.left(10) + "…" + label.right(9) + " #%d" % item.id
 	item.files = rows.size() - 1
 	return true

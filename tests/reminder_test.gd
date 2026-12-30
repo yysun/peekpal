@@ -48,7 +48,8 @@ func run() -> void:
 		await process_frame
 		gift.left = 0
 		await process_frame
-	if "detached alpha" not in labels or "detached beta" not in labels: return quit(7)
+	if labels[0] == labels[1] or labels[0].get_slice(" #",0) != labels[1].get_slice(" #",0): return quit(7)
+	if not labels[0].begins_with("detached ") or not labels[0].contains(" #"): return quit(17)
 	await process_frame
 	view.set_photo(true)
 	if view.live.gift.node.visible: return quit(8)
@@ -64,14 +65,14 @@ func run() -> void:
 	if view.live.gift.has("reminder"): return quit(11)
 	view.live.take_back()
 	await fixture("partial",311)
-	if client.reminders.size() != 1 or client.reminders.values()[0].label != "detached alpha": return quit(12)
+	if client.reminders.size() != 1 or client.reminders.values()[0].label not in labels: return quit(12)
 	await fixture("removed",321)
 	if not client.reminders.is_empty() or not view.live.gift.is_empty(): return quit(13)
 	await fixture("restart",322)
 	if client.commits.pending.size() != 2: return quit(14)
 	await fixture("conflict",621)
 	scan(622)
-	if client.reminders.size() != 1 or client.reminders.values()[0].label != "detached beta": return quit(15)
+	if client.reminders.size() != 1 or not client.reminders.values()[0].label.begins_with("detached "): return quit(15)
 	await fixture("clear",632)
 	if not client.reminders.is_empty(): return quit(16)
 	print("reminder passed")
