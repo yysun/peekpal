@@ -1,0 +1,42 @@
+name: Release checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # The release tag ruleset requires these two check names.
+    name: npm test (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS
+            runner: macos-latest
+          - platform: Windows
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --prefix web/viewer
+      - run: npm ci --prefix web/relay
+      # Download and verify Godot once before the parallel tests start.
+      - run: node --input-type=module -e "import { godot } from './app/scripts/runtime.mjs'; console.log(godot())"
+      - name: Test changes since the previous release
+        shell: bash
+        run: |
+          # Exclude HEAD so rerunning a tagged commit still tests the release.
+          base=$(git tag --merged HEAD^ --sort=-version:refname | awk '/^[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found=1 }')
+          test -n "$base" || { echo "::error::No previous release tag found"; exit 1; }
+          npm test -- --since "$base"

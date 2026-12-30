@@ -32,8 +32,8 @@ A version tag is a release. `npx "github:yysun/peekpal#semver:*"`, the command i
    - `.docs/README.md`: an accurate row, status and link for each area, and removed paths under "Older paths". Leave the dated records as they are.
 4. Run `npm run test:all` and `npm run test:e2e`. Stop if either fails. Report skipped tests and anything not tried on a real device, such as Windows or an iPhone.
 5. Set the version in `package.json` and the pinned example in `docs/guide.md`. Rename "Unreleased" to `## X.Y.Z - YYYY-MM-DD`.
-6. Commit as `chore: release X.Y.Z`, then tag it with `git tag -a X.Y.Z -m "PeekPal X.Y.Z"`. Tags have no `v`.
-7. Show the user the version, changelog and test results. After they approve, run `git push --atomic origin main X.Y.Z`.
+6. Commit as `chore: release X.Y.Z`. Show the user the version, changelog and local test results. Get approval to push main and release the tag after both GitHub checks pass.
+7. Push `git push origin main` first. Wait for `npm test (macOS)` and `npm test (Windows)` in Release checks to succeed on that exact commit. They cover changes since the previous version tag. Stop if either check fails, is missing or was skipped, or if main has moved. Then run `git tag -a X.Y.Z -m "PeekPal X.Y.Z"` and `git push origin refs/tags/X.Y.Z`. Tags have no `v`.
 8. Create the GitHub release from that changelog section with `gh release create X.Y.Z --verify-tag --title "PeekPal X.Y.Z" --notes-file <file>`.
 9. From a folder outside this repo, run `npx --yes "github:yysun/peekpal#semver:*" nonsense`, and check with `npm view "github:yysun/peekpal#semver:*" version` that it is X.Y.Z. It should install, print "Choose plane, voyage, kart or live-type" and exit with code 2, without opening a window. Check that `gh release list` marks the new version as Latest.
 
