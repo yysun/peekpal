@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { standIn } from './stand-in-voice.js'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { godot, install } from './app.js'
+import { installed } from './godot.js'
 
 test('every headline shows in order and waits for the voice, which skips to the newest and to questions', {skip: process.platform !== 'darwin'}, t => {
   const { home, project, env } = storyHome(t)
@@ -118,4 +119,9 @@ func run():
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
   assert.deepEqual(readFileSync(join(home, 'kokoro'), 'utf8').trim().split('\n').filter(row => row !== 'start').slice(0, 5),
     ['en One.', 'en Four.', 'en Five.', 'en Merge it now?', 'en Or wait?'])
+})
+
+test('live chats cycle through English and Mandarin speakers without session numbers', async t => {
+  const run = installed(t)
+  assert.match(await run(t, ['--quit-after', '2', '--script', join(import.meta.dirname, 'chat_voices.gd')], '--view=plane'), /Chat voices passed/)
 })

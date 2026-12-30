@@ -134,7 +134,7 @@ func run() -> void:
 	scene.view.pops.heads[-1].age = 10.0
 	scene.advance_delivery()
 	if scene.view.pops.heads[-1].name != expected: return quit(17)
-	if not expected.begins_with("Session "):
+	if expected not in ["First visible note", "Another visible note"]:
 		quit(7)
 		return
 	for index in [1,2,3,0]:

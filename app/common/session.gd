@@ -176,8 +176,7 @@ func dispatch(batch: Dictionary) -> void:
 			if not headlines.is_empty():
 				var last = headlines.keys().back()
 				telling = last
-				var prefix := "Session %d — " % active[last] if active.size() > 1 else ""
-				show(prefix + headlines[last], said)
+				show(headlines[last], said)
 			elif not active.is_empty() or d.get("outcome") != "completed":
 				show("")
 	passing = false
@@ -453,7 +452,7 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			var result: Dictionary = chat.digest(reader.number,now,initial,12288,owners,target.id)
 			if result.is_empty(): continue
 			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
-			var by := {"turn":str(reader.number) + "-" + (reader.flown if target.turn == chat.turn and reader.flown != "" else target.turn), "app":reader.app} # As in its events.
+			var by := {"session":reader.number, "turn":str(reader.number) + "-" + (reader.flown if target.turn == chat.turn and reader.flown != "" else target.turn), "app":reader.app} # As in its events.
 			jobs.append({"at":target.date,"order":jobs.size(),"result":result,"by":by})
 		told(entry)
 	jobs.sort_custom(func(a,b): return a.at < b.at if a.at != b.at else a.order < b.order)

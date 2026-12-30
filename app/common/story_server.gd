@@ -28,6 +28,7 @@ var by := {"turn":"","app":""} # Whose message the headline is about. Others may
 class Update:
 	var http: HTTPRequest
 	var cancelled := false
+	var session := 0 # Keep its voice while this summary is being written.
 
 	func start() -> HTTPRequest:
 		http = HTTPRequest.new()
@@ -203,6 +204,7 @@ func generate(evidence: Dictionary) -> void:
 func generate_one(evidence: Dictionary) -> void:
 	var asked := Time.get_ticks_msec()
 	var job := Update.new()
+	job.session = evidence.get("by", {}).get("session", 0)
 	pending = job
 	var accepted := await update(job, story, evidence)
 	if job.cancelled: return

@@ -1,4 +1,6 @@
-"""One private stdin/stdout worker per Windows viewer. Same frames as voice_server.py."""
+"""One private stdin/stdout worker per Windows viewer. Same frames as voice_server.py.
+A missing speaker ends the line without sound and leaves the current backend in use.
+"""
 import json
 import os
 from pathlib import Path
@@ -145,9 +147,11 @@ def generator(model):
 
         language, default = {"en": ("English", "ryan"), "zh": ("Chinese", "vivian")}[job["language"]]
         voice = job.get("voice")
+        if voice and voice not in speakers:
+            return
         with talker.register_forward_pre_hook(check_cancel), talker.register_forward_hook(stream):
             audio, rate = model.generate_custom_voice(
-                text=job["text"], language=language, speaker=voice if voice in speakers else default,
+                text=job["text"], language=language, speaker=voice or default,
                 max_new_tokens=1024)
         # Qwen decodes the final waveform itself. Only send the unsent tail.
         if not sent or len(audio[0]) > sent * SAMPLES:

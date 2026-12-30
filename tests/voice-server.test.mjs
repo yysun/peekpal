@@ -32,11 +32,11 @@ class Voice:
 v.serve(Voice, sys.argv[1])
 `
 
-function place(t) {
+function place(t, script = stand) {
   const root = mkdtempSync('/tmp/peekpal-test-') // A socket path must be short.
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const path = join(root, 'own', 'voice.sock'), notes = join(root, 'notes')
-  const start = (stdio = 'ignore') => { const child = spawn('python3', ['-c', stand, path, notes], { stdio }); t.after(() => child.kill('SIGKILL')); return child }
+  const start = (stdio = 'ignore') => { const child = spawn('python3', ['-c', script, path, notes], { stdio }); t.after(() => child.kill('SIGKILL')); return child }
   return { root, path, start, loads: () => readFileSync(notes, 'utf8') }
 }
 
@@ -58,9 +58,52 @@ async function window(path) {
     }
   })
   const until = async what => { for (let i = 0; i < 250; i++) { if (frames.some(what)) return; await sleep(20) } assert.fail('waited too long: ' + JSON.stringify(frames.slice(-3))) }
-  return { link, frames, until, say: (id, text, voice) => link.write(JSON.stringify({ id, language: 'en', voice, text }) + '\n'),
+  return { link, frames, until, say: (id, text, voice, language = 'en') => link.write(JSON.stringify({ id, language, voice, text }) + '\n'),
     ended: id => until(f => f.id === id && f.count === 0) }
 }
+
+test('Kokoro and Qwen end missing speakers silently and keep the next voice intact', { skip }, async t => {
+  // Keep the real generators and socket framing. Record the speaker at the model boundary.
+  const { path, start, loads } = place(t, load + `
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+v.GRACE, v.LOOK = 1, 0.2
+sys.modules["numpy"] = MagicMock()
+sys.modules["sherpa_onnx"] = SimpleNamespace(GenerationConfig=SimpleNamespace)
+def record(speaker):
+    with open(sys.argv[2], "a") as log:
+        print(speaker, file=log)
+    return []
+kokoro = object.__new__(v.Kokoro)
+kokoro.known = {"ok": "OK"}
+kokoro.speakers = {"en": {"am_michael": 0}, "zh": {"zm_009": 7}}
+model = SimpleNamespace(generate=lambda text, how: SimpleNamespace(samples=record(how.sid)))
+kokoro.voices = {"en": model, "zh": model}
+qwen = object.__new__(v.Qwen)
+qwen.speakers = {"serena": 0}
+qwen.model = SimpleNamespace(generate_custom_voice=lambda speaker, **kwargs: record(speaker))
+class Voice:
+    rate = 24000
+    def speak(self, text, language, voice):
+        reader = kokoro if text == "ok" else qwen
+        return reader.speak(text, language, voice)
+v.serve(Voice, sys.argv[1])
+`)
+  const child = start(), a = await window(path)
+  for (const [id, text, voice, language] of [
+    [1, 'ok', 'zm_009', 'en'], [2, 'ok', 'am_michael', 'zh'], [3, '好', 'dylan', 'zh'],
+    [4, 'ok', 'am_michael'], [5, 'ok', 'zm_009', 'zh'], [6, '好', 'serena', 'zh'],
+    [7, 'ok', ''], [8, 'Ready.'], [9, '好', '', 'zh'],
+  ]) {
+    a.say(id, text, voice, language)
+    await a.ended(id)
+    if (id <= 3) assert.deepEqual(a.frames.filter(f => f.id === id).map(f => f.count), [0])
+  }
+  assert.equal(loads(), '0\n7\nserena\n3\nryan\nvivian\n')
+  const left = once(child, 'exit')
+  a.link.destroy()
+  assert.equal((await left)[0], 0)
+})
 
 test('one server, two windows, and each hears its own newest line', { skip }, async t => {
   const { path, start, loads } = place(t)

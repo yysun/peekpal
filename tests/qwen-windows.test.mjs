@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -100,6 +101,61 @@ standard.assert_called_with(inputs_embeds=frame, **config)
 assert predictor.generate is standard
 `, join(import.meta.dirname, '../app/scripts/qwen_windows.py')], {encoding:'utf8', windowsHide:true})
   assert.equal(result.status, 0, result.stderr)
+})
+
+test('Windows Qwen skips missing speakers without switching backends or substituting on CPU', {
+  skip: spawnSync(python, ['--version']).status !== 0, timeout: 10000
+}, async t => {
+  // Send the selected backend and voice as the audio so the pipe proves which model ran.
+  const child = spawn(python, ['-I', '-c', `
+import runpy, sys
+from unittest.mock import MagicMock
+worker = runpy.run_path(sys.argv[1])
+sys.modules["torch"] = MagicMock()
+generator = worker["generator"]
+generator.__globals__["pcm"] = lambda audio, rate: audio
+def backend(name, speakers):
+    model = MagicMock()
+    model.get_supported_speakers.return_value = speakers
+    def synthesize(text, speaker, **kwargs):
+        if name == "gpu" and text == "fail": raise RuntimeError()
+        return [(name + " " + speaker).encode()], 24000
+    model.generate_custom_voice = synthesize
+    return generator(model)
+def load():
+    return worker["prefer"](lambda: backend("gpu", ["serena"]), lambda: backend("cpu", ["eric"]))
+worker["serve"](sys.stdin.buffer, sys.stdout.buffer, load)
+`, join(import.meta.dirname, '../app/scripts/qwen_windows.py')], { windowsHide:true, stdio:['pipe', 'pipe', 'inherit'] })
+  t.after(() => child.kill())
+  const exited = once(child, 'exit'), output = child.stdout[Symbol.asyncIterator]()
+  let pending = Buffer.alloc(0)
+  async function frame(id, data = '') {
+    const expected = Buffer.alloc(8 + data.length)
+    expected.writeUInt32LE(id)
+    expected.writeUInt32LE(data.length, 4)
+    Buffer.from(data).copy(expected, 8)
+    while (pending.length < expected.length) {
+      const { value, done } = await output.next()
+      assert(!done, 'worker stopped before the next frame')
+      pending = Buffer.concat([pending, value])
+    }
+    assert.deepEqual(pending.subarray(0, expected.length), expected)
+    pending = pending.subarray(expected.length)
+  }
+  const rate = Buffer.alloc(4)
+  rate.writeUInt32LE(24000)
+  await frame(0, rate)
+  for (const [id, voice, expected, text = 'hello', language = 'en'] of [
+    [1, 'eric'], [2, 'eric'], [3, 'eric'], [4, 'serena', 'gpu serena'],
+    [5, 'serena', '', 'fail'], [6, 'serena'], [7, 'eric', 'cpu eric', '你好', 'zh'],
+    [8, '', 'cpu ryan'], [9, '', 'cpu vivian', '你好', 'zh'],
+  ]) {
+    child.stdin.write(JSON.stringify({ id, voice, text, language }) + '\n')
+    if (expected) await frame(id, expected)
+    await frame(id)
+  }
+  child.stdin.end()
+  assert.equal((await exited)[0], 0)
 })
 
 test('Qwen streams each frame once, including short lines and the final partial chunk', {

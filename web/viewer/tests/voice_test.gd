@@ -61,17 +61,21 @@ func run():
 		assert(not JSON.stringify(sites.snapshot()).contains("secret"))
 		host.settings.write("events",true)
 		assert(not sites.voice.listening())
-		var title = "First line." if source == "codex" else "第二条消息。"
+		var title = "第一条消息。" if source == "codex" else "第二条消息。"
+		var session := 1 if source == "codex" else 2
 		# No Ollama. Actual progress from either reader should reach the listening viewer.
 		host.clear_delivery()
-		host.client.dispatch({"state":"watching", "count":1, "events":[
-			{"event":"progress", "data":{"app":source, "turn":"one", "text":title}}
+		host.client.dispatch({"state":"watching", "count":session, "events":[
+			{"event":"turn.started", "data":{"app":source, "turn":source, "session":session}},
+			{"event":"progress", "data":{"app":source, "turn":source, "session":session, "text":title}}
 		]})
 		sites.sent_offer = sites.voice.pending_id(sites.snapshot().story)
 		assert(sites.sent_offer > 0 and not sites.voice.listening() and host.speech.last == "")
 		sites.posted_at = Time.get_ticks_msec()
 		sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"12000".to_utf8_buffer())
 		assert(sites.voice.listening())
+		var job = host.speech.kokoro.job
+		assert(job.text == title and job.voice == ("zf_001" if session == 1 else "zf_002"))
 		var deadline = Time.get_ticks_msec()+4500
 		while sites.voice.total < 96000 and Time.get_ticks_msec()<deadline:
 			await process_frame

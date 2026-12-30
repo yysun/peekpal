@@ -41,7 +41,7 @@ func run() -> void:
 		await process_frame
 		print("request ", JSON.stringify(n.calls[i]))
 		if n.story.headline != oracle.replies[i].headline: return quit(20+i)
-		if n.by.app != "claude" or (not host.client.active.is_empty() and not host.client.active.has(n.by.turn)): return quit(30+i) # The plane it is about.
+		if n.by.app != "claude" or n.by.session != 1 or (not host.client.active.is_empty() and not host.client.active.has(n.by.turn)): return quit(30+i) # The chat and plane it is about.
 	append(oracle.file,oracle.tool)
 	await create_timer(1.6).timeout
 	if n.calls.size() != count: return quit(9)

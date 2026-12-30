@@ -3,8 +3,8 @@
 Usage: voice_server.py kokoro|qwen SOCKET, with the Python of that voice's installation. The first window starts it.
 It leaves soon after the last window has left.
 
-In: one JSON line per headline, {"id", "language", "voice", "text"}. An
-unknown voice reads as the default one. A newer line, also one without text, replaces the
+In: one JSON line per headline, {"id", "language", "voice", "text"}. Only an empty voice uses the default.
+A missing speaker ends the line without sound. A newer line, also one without text, replaces the
 window's current one. Out: frames of two little-endian u32, the id and a byte count, then mono 16-bit sound. An empty
 frame ends a headline, and the count FAILED gives it up. The frame of id 0 says that the voice is loaded, and holds the
 sample rate as u32.
@@ -57,7 +57,9 @@ class Kokoro:
         import numpy as np
         import sherpa_onnx as sherpa
         # Speaker 3 is the default of both models, af_heart and zf_001.
-        speaker = self.speakers[language].get(voice, 3)
+        speaker = self.speakers[language].get(voice) if voice else 3
+        if speaker is None:
+            return
         for part in clauses(text):  # The first is heard while the next is made.
             how = sherpa.GenerationConfig()
             how.sid, how.speed = speaker, 1.0
@@ -92,7 +94,9 @@ class Qwen:
     def speak(self, text, language, voice):
         import numpy as np
         default, name = self.defaults[language]
-        for part in self.model.generate_custom_voice(text=text, speaker=voice if voice in self.speakers else default, language=name, stream=True,
+        if voice and voice not in self.speakers:
+            return
+        for part in self.model.generate_custom_voice(text=text, speaker=voice or default, language=name, stream=True,
                                                      streaming_interval=0.4, max_tokens=round(longest(text) * 12.5)):
             yield (np.clip(np.asarray(part.audio).reshape(-1), -1, 1) * 32767).astype("<i2").tobytes()
 

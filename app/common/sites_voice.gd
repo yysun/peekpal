@@ -6,6 +6,7 @@ const WINDOW := 5
 var host: Node
 var until := 0
 var offer := ""
+var offered_session := 0
 var expires := 0
 var offered_id := 0
 var checked_until := 0
@@ -34,10 +35,11 @@ func listening() -> bool:
 
 # The first eligible headline after silence doubles as a demand check.
 # Never synthesize just for Relay until its own POST confirms a listener.
-func requested(text: String) -> void:
+func requested(text: String, session: int) -> void:
 	if (listening() and until - Time.get_ticks_msec() > 1500) or host.speech.engine() not in ["kokoro","qwen"]: return
 	if host.iphone == null or host.iphone.share.snapshot.get("text","") != text: return
 	offer = text
+	offered_session = session
 	offered_id += 1
 	expires = Time.get_ticks_msec() + 4500
 
@@ -63,11 +65,14 @@ func confirm(id: int) -> void:
 		cancel()
 		return
 	var text := offer
+	var session := offered_session
 	offer = ""
-	if host.speech.last == "" and not host.speech.listening(): host.speech.speak(text, true)
+	offered_session = 0
+	if host.speech.last == "" and not host.speech.listening(): host.speech.speak(text, true, session)
 
 func cancel() -> void:
 	offer = ""
+	offered_session = 0
 	clear_line()
 
 func clear_line() -> void:

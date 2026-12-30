@@ -370,10 +370,10 @@ test('every message shows, for both agents and with the answer, unless it could 
   codex.append(command + texts.slice(0, -1).map(agent).join('') + agent('The last one').replace('commentary', 'final_answer'))
   c.append(claudeUser('Paint the wings') + claudeRow('user', [{ type: 'tool_result', tool_use_id: 'x', content: output }]) + texts.slice(0, -1).map(claude).join('') +
     claudeRow('assistant', [{ type: 'text', text: 'The last one' }], {}, { id: 'answer', stop_reason: 'end_turn' }))
-  for (const session of [1, 2]) await r.until((name, text) => name === 'headline' && text === `Session ${session} — The last one`, 'chat ' + session)
-  const said = session => r.seen().filter(([name, text]) => name === 'headline' && text.startsWith(`Session ${session} — `)).map(([, text]) => text.slice(12))
-  assert.deepEqual(said(1).slice(0, 6), expected)
-  assert.deepEqual(said(2).slice(-6), expected)
+  for (const source of ['codex', 'claude']) {
+    await r.until((name, data) => name === 'spoken' && data[0] === source && data[1] === 'The last one', source)
+    assert.deepEqual(r.seen().filter(([name, data]) => name === 'spoken' && data[0] === source).map(([, data]) => data[1]), expected)
+  }
   assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
 })
 
@@ -395,7 +395,7 @@ test('a reply Claude gives beside its work shows as a headline', async t => {
     note(quote('The tail is next.')) + claudeRow('assistant', [{ type: 'text', text: 'done' }], {}, { id: 'end', stop_reason: 'end_turn' }) + note(quote('Private, after the turn')))
   await r.until((name, d) => name === 'turn.finished' && d.outcome === 'completed', 'end')
   await wait(800)
-  const said = r.seen().filter(([name, text]) => name === 'headline' && text).map(([, text]) => text.replace(/^Session \d — /, ''))
+  const said = r.seen().filter(([name, text]) => name === 'headline' && text).map(([, text]) => text)
   assert.deepEqual([...new Set(said)], ['The "wings" come first.  Then the tail.', 'The tail is next.', 'done'])
   assert.doesNotMatch(r.out(), /Private|SCRIPT ERROR/)
 })
@@ -421,7 +421,7 @@ test('tools carry a short label and plans their steps, for any view', async t =>
   await r.until((name, d) => name === 'plan.changed' && d.steps.every(s => s.state === 'done'), 'plan')
   await r.until((name, d) => name === 'tool.finished' && d.tool === 'i' + n, 'codex')
   // The sentence above the steps is a message. Text in the same reply comes first.
-  const said = r.seen().filter(([name, text]) => name === 'headline' && text).map(([, text]) => text.replace(/^Session \d — /, ''))
+  const said = r.seen().filter(([name, text]) => name === 'headline' && text).map(([, text]) => text)
   assert.deepEqual([...new Set(said)], ['Mixing now', 'I will paint the wings.'])
   const tools = (name, app) => r.seen().filter(([event, d]) => event === name && d.app === app).map(([, d]) => d.label)
   assert.deepEqual(tools('tool.started', 'claude').slice(0, 5), ['Fix the paint', 'wings.md', 'tail', undefined, undefined])

@@ -4,6 +4,8 @@
 
 - PeekPal remembers which windows you minimized when you quit. Windows for separate session homes keep their own state even in the same folder.
 
+- Live chats [cycle through the available voices](docs/guide.md#spoken-headlines) in English and Mandarin before repeating, then reuse idle voices first. Live headlines no longer show or say session numbers.
+
 - Replay now uses the selected local model and headline language. It summarizes filtered agent updates as you reach them and leaves the saved live story unchanged. Choose **Agent messages** for the original wording.
 
 - All local models now use the same headline prompt to preserve timing and conditions in English and Chinese.

@@ -495,7 +495,10 @@ func fill_voices() -> void:
 			continue
 		var all: Array = host.speech.installed(language)
 		menu.disabled = all.is_empty()
-		menu.add_item("None installed" if all.is_empty() else "Automatic (%s)" % all[0].name); menu.set_item_metadata(0, "")
+		var automatic := "None installed"
+		if not all.is_empty():
+			automatic = "Automatic (no Mandarin voice)" if host.speech.cantonese(all[0].language) else "Automatic (%s)" % all[0].name
+		menu.add_item(automatic); menu.set_item_metadata(0, "")
 		for v in all:
 			menu.add_item("%s (%s)" % [v.name, v.language]); menu.set_item_metadata(menu.item_count - 1, v.id)
 			if v.id == host.speech.picked[key]: menu.select(menu.item_count - 1)

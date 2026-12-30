@@ -1,13 +1,14 @@
 # Reads headlines with an optional local Kokoro or Qwen installation, or with the voice of the system.
 extends Node
 # A live line, as Kokoro or Qwen makes it, for the iPhone. It stops with every cancel, as the phone runs behind.
-signal live_requested(text: String)
+signal live_requested(text: String, session: int)
 signal line_started(rate: int)
 signal line_sound(bytes: PackedByteArray)
 signal line_ended
 signal line_stopped
 const Cache := preload("res://common/story_cache.gd")
 const Served := preload("res://common/served_voice.gd")
+const Voices := preload("res://common/voices.gd")
 const SAMPLES := {"en":"This is how headlines will sound.", "zh":"标题读出来是这样的。"}
 var kokoro := Served.new("kokoro")
 var qwen := Served.new("qwen")
@@ -21,6 +22,8 @@ var line := 0 # Numbers the lines given to the system. A cancelled line may repo
 var saying := 0 # The line the system reads now.
 var spent := 0.0
 var last := ""
+var rotations := {} # One in-memory rotation per engine and language. Qwen is bilingual.
+var active_chats := func(): return []
 var live := false # Not a replay and not a sample.
 var held := false
 var level := 1.0 # From the settings.
@@ -119,20 +122,81 @@ func hush() -> void:
 	saying = 0
 	tts.tts_stop()
 
-func speak(text: String, now := false) -> void:
-	if engine() == "" or text.is_empty() or text == last: return
+func prefer(option: String, value: String) -> void:
+	if picked[option] == value: return
+	picked[option] = value
+	var pool := "qwen" if option.begins_with("qwen_") else option
+	if rotations.has(pool):
+		var options := choices(option)
+		rotations[pool].options = options
+		rotations[pool].preferred = options.keys().front() if not options.is_empty() else ""
+
+# Owners are ordered by last speech, oldest first. A voice without an owner has
+# never been used. An idle chat keeps its recording until the voice is reclaimed.
+func speaker(session: int, language: String) -> String:
+	var option := key(language)
+	var pool := "qwen" if engine() == "qwen" else option
+	if session == 0 or not rotations.has(pool):
+		var available := choices(option)
+		if available.is_empty(): return ""
+		if session == 0: return available.values().front()
+		rotations[pool] = {"options":available, "owners":{}, "preferred":""}
+	var rotation: Dictionary = rotations[pool]
+	var owners: Dictionary = rotation.owners
+	var chosen := ""
+	for person in owners:
+		if owners[person].has(session):
+			chosen = person
+			break
+	if chosen == "":
+		if rotation.options.is_empty(): return ""
+		var active: Array = active_chats.call()
+		chosen = next_speaker(rotation, active)
+		rotation.preferred = ""
+		if not owners.has(chosen): owners[chosen] = {}
+		for other in owners[chosen].keys():
+			if other not in active: owners[chosen].erase(other)
+		owners[chosen][session] = rotation.options[chosen]
+	# Move the speaker to the back on every line, including repeat visits.
+	var assignments: Dictionary = owners[chosen]
+	owners.erase(chosen)
+	owners[chosen] = assignments
+	return assignments[session]
+
+func next_speaker(rotation: Dictionary, active: Array) -> String:
+	var owners: Dictionary = rotation.owners
+	for person in rotation.options:
+		if not owners.has(person): return person
+	var eligible := owners.keys().filter(func(person): return rotation.options.has(person))
+	var idle := []
+	for person in eligible:
+		if not owners[person].keys().any(func(chat): return chat in active):
+			idle.append(person)
+	var candidates := idle if not idle.is_empty() else eligible
+	if rotation.preferred in candidates and rotation.preferred != owners.keys().back():
+		return rotation.preferred
+	return candidates.front()
+
+func speak(text: String, now := false, session := 0) -> void:
+	if engine() == "" or text.is_empty(): return
+	# Each queued chat message is delivered once, even if the wording repeats.
+	if text == last and session == 0: return
 	cancel()
 	if not heard(now, text):
-		if now: live_requested.emit(text)
+		if now: live_requested.emit(text, session)
 		return
 	var language := "zh" if han.search(text) else "en"
-	live = now
-	if engine() == "system":
-		speak_system(text, language)
+	var voice := speaker(session, language)
+	if voice == "":
+		push_warning("The system has no voice for this language: " + language)
 		return
+	live = now
 	last = text
-	served().speak(text, language, picked[key(language)])
-	if now: live_requested.emit(text)
+	if engine() == "system":
+		speak_system(text, voice)
+		return
+	served().speak(text, language, voice)
+	if now: live_requested.emit(text, session)
 
 func served() -> Served:
 	return kokoro if engine() == "kokoro" else qwen
@@ -141,7 +205,11 @@ func served() -> Served:
 func key(language: String) -> String:
 	return ("voice" if engine() == "system" else engine()) + "_" + language
 
-# The installed voices of a language, the best first. The old macOS voices are mostly jokes, such as Bells and Boing.
+static func cantonese(locale: String) -> bool:
+	var parts := locale.to_lower().replace("_", "-").split("-")
+	return "yue" in parts or ("zh" in parts and ("hk" in parts or "mo" in parts))
+
+# Keep explicitly selectable Cantonese voices in the menu, after all Mandarin voices.
 func installed(language: String) -> Array:
 	if voices.is_empty() and system: voices = tts.tts_get_voices()
 	var found := []
@@ -151,30 +219,36 @@ func installed(language: String) -> Array:
 		if v.id.contains(".premium."): rank = 0
 		elif v.id.contains(".enhanced."): rank = 1
 		elif v.id.contains(".eloquence."): rank = 3
+		if cantonese(v.language): rank += 4
 		found.append([rank, found.size(), v])
 	found.sort() # The position keeps the order of the system within a rank.
 	return found.map(func(one): return one[2])
 
-# A picked voice may have been removed since.
-func voice_for(language: String) -> String:
-	var all := installed(language)
-	var wish: String = picked["voice_" + language]
-	if all.any(func(v): return v.id == wish): return wish
-	return "" if all.is_empty() else all[0].id
+# Speaker name to recording ID. Different qualities of the same System voice
+# share one place in the rotation.
+func choices(option: String) -> Dictionary:
+	var wish: String = picked[option]
+	var by_name := {}
+	if not option.begins_with("voice_"):
+		var all := Voices.of(option)
+		if all.has(wish): by_name[wish] = wish
+		for id in all: by_name[id] = id
+		return by_name
+	var installed_voices := installed(option.right(2))
+	for v in installed_voices:
+		if v.id == wish: by_name[v.name] = v.id
+	for v in installed_voices:
+		if not cantonese(v.language) and not by_name.has(v.name): by_name[v.name] = v.id
+	return by_name
 
 # Voice samples belong to this viewer only.
 func sample(language: String) -> void:
 	if not listening(): return
 	cancel()
-	if engine() == "system": speak_system(SAMPLES[language], language)
+	if engine() == "system": speak(SAMPLES[language])
 	elif engine() != "": served().speak(SAMPLES[language], language, picked[key(language)])
 
-func speak_system(text: String, language: String) -> void:
-	var voice := voice_for(language)
-	if voice == "":
-		push_warning("The system has no voice for this language: " + language)
-		return
-	last = text
+func speak_system(text: String, voice: String) -> void:
 	line += 1
 	saying = line
 	spent = 0.0

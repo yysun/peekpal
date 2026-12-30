@@ -17,7 +17,9 @@ func _initialize() -> void:
 	if arg("flip") != "": client.activity.connect(func(event, _d): if event == "turn.finished": client.words = false; client.labels = false)
 	client.changes.connect(func(now): show("changes", now))
 	if arg("count") != "": client.status.connect(func(_state, _count): client.count_changes())
-	client.narration.connect(func(text): show("headline", text))
+	client.narration.connect(func(text):
+		show("headline", text)
+		if client.saying: show("spoken", [client.speaker, text]))
 	client.snapshot.connect(func(rows, _limited): show("replay", rows))
 	root.add_child(client)
 	client.follow_project(arg)

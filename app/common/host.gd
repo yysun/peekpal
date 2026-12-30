@@ -146,6 +146,15 @@ func _ready() -> void:
 		ui.add_child(iphone)
 		iphone.attach(client)
 	add_child(speech)
+	speech.active_chats = func():
+		var active := []
+		for turn in view.act.live_turns(): active.append(client.active.get(turn.id, 0))
+		if narrator.pending != null: active.append(narrator.pending.session)
+		for request in narrator.queue: active.append(request.get("by", {}).get("session", 0))
+		for question in view.act.questions.values(): active.append(question.get("session", 0))
+		for item in headlines:
+			if not item.yours: active.append(item.session)
+		return active
 	speech.configure(client)
 	if iphone != null:
 		iphone.share.bind_audio(settings, speech)
@@ -339,7 +348,7 @@ func tune_voice() -> void:
 	speech.set_muted(not settings.read("play_voice"))
 	speech.set_wanted(settings.read("speaker"))
 	if view != null: footer()
-	for key in speech.picked: speech.picked[key] = settings.read(key)
+	for key in speech.picked: speech.prefer(key, settings.read(key))
 
 func footer() -> void:
 	if not is_instance_valid(status_bar): return
@@ -408,11 +417,13 @@ func clear_delivery() -> void:
 
 # Who said what the live headline tells.
 func source() -> Dictionary:
-	return {"turn":client.telling, "app":client.speaker} if narrator.model == "" else narrator.by
+	if narrator.model != "": return narrator.by
+	return {"turn":client.telling, "app":client.speaker, "session":client.active.get(client.telling, 0)}
 
 func enqueue_headline(text: String, yours := false) -> void:
 	var by := source()
-	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn, "asks":not yours and Chat.question(text) != ""})
+	# The turn may be over by the time its headline reaches the front of the queue.
+	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn, "session":by.get("session", 0), "asks":not yours and Chat.question(text) != ""})
 	advance_delivery()
 
 # Plane shows which of several planes said it.
@@ -456,7 +467,7 @@ func advance_delivery() -> void:
 		present()
 		# Speak once, as the headline appears. Showing it again after a view switch stays silent.
 		if gets_voice(item):
-			speech.speak(item.text, not replay.playing)
+			speech.speak(item.text, true, item.session)
 		return
 
 func resume_delivery() -> void:
