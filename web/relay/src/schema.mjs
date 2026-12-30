@@ -66,12 +66,14 @@ function flightData(value) {
 }
 
 function story(value, crew) {
-  const names = 'text points' + (value?.app !== undefined ? ' app' : '') + (value?.turn !== undefined ? ' turn' : '')
+  const names = 'text points' + (value?.original !== undefined ? ' original' : '') + (value?.app !== undefined ? ' app' : '') + (value?.turn !== undefined ? ' turn' : '')
   return (
     keys(value, names) &&
     (value.app === undefined || ['codex', 'claude'].includes(value.app)) &&
     (value.turn === undefined ||
       crew.some(([turn, app]) => turn === value.turn && (!value.app || value.app === app))) &&
+    (value.original === undefined || (typeof value.original === 'string' && value.original.length > 0 &&
+      Array.from(value.original).length <= 300 && !/[\u0000-\u001f\u007f]/.test(value.original))) &&
     typeof value.text === 'string' &&
     value.text.length > 0 &&
     Array.isArray(value.points) &&
@@ -119,7 +121,12 @@ const older = { 'waiting for you': 'using a tool', limited: 'stopped' }
 const olderActivity = (line) => ({ ...line, doing: older[line.doing] ?? line.doing })
 // Version 1 has the status line, 2 its newer words and 3 the loop at the end of a turn.
 export function forPage(snapshot, wants) {
-  if (!snapshot || wants === '3') return snapshot
+  if (!snapshot || wants === '4') return snapshot
+  if (snapshot.story?.original !== undefined) {
+    const { original, ...story } = snapshot.story
+    snapshot = { ...snapshot, story }
+  }
+  if (wants === '3') return snapshot
   const { activity, ...copy } = snapshot
   if (activity && wants === '2') copy.activity = activity
   if (activity && wants === '1') copy.activity = olderActivity(activity)

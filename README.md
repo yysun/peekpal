@@ -62,6 +62,8 @@ Restart PeekPal, select **Qwen** under **Settings → Voice → Engine** and cho
 
 In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from every project you follow to the configured server. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
 
+In Plane on desktop, iPhone or the live web viewer, tap a generated headline to read up to 300 characters of the original agent message. Tap again to return. Paired devices and the relay receive this filtered text along with the headline.
+
 ## Watch on iPhone
 
 The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex to install it.

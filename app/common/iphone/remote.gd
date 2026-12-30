@@ -228,6 +228,6 @@ func apply_snapshot(packet) -> bool:
 	if headline != story:
 		headline = story
 		view.speaker = str(int(story.turn)) if story.has("turn") else ""
-		view.display_headline(story.get("text",""),story.get("points",[]))
+		view.display_headline(story.get("text",""),story.get("points",[]),story.get("original",""))
 		if not fresh and story.get("text","") != "": phone.nudge("message")
 	return true

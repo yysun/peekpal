@@ -129,7 +129,7 @@ export function watch(receive, voice) {
     const sound = !!voice?.cursor()
     let current
     try {
-      const url = new URL('/api/stream?activity=3&notify=1' + (sound ? '&voice=2' : ''), location.href)
+      const url = new URL('/api/stream?activity=4&notify=1' + (sound ? '&voice=2' : ''), location.href)
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = current = new WebSocket(url)
       current.binaryType = 'arraybuffer'

@@ -648,6 +648,9 @@ test('the current phone story survives reconnect, stays out of old feeds, and cl
     { turn: 'secret' },
     { text: '' },
     { text: {} },
+    { original: {} },
+    { original: 'a'.repeat(301) },
+    { original: 'a\nb' },
     { points: [{ name: 'Map', quote: 'secret' }] },
     { points: Array(5).fill({ name: 'Map' }) },
   ]) {
@@ -659,9 +662,11 @@ test('the current phone story survives reconnect, stays out of old feeds, and cl
   paused.snapshot.ready = false
   assert.equal((await flight(write(paused), db)).status, 400)
   current.seq++
-  current.snapshot.story = { ...story, points: [{ name: 'Changed' }] }
+  current.snapshot.story = { ...story, points: [{ name: 'Changed' }], original: 'Starting the flight.' }
   assert.equal((await flight(write(current), db)).status, 200)
   assert.deepEqual(update(await get(3), packet).story.points, [{ name: 'Changed' }])
+  for (const version of ['4&activity=3', '5&activity=3']) assert.equal((await get(version)).snapshot.story.original, undefined)
+  for (const version of ['4&activity=4', '5&activity=4']) assert.deepEqual((await get(version)).snapshot.story, current.snapshot.story)
   input.seq = 3
   assert.equal((await flight(write(input), db)).status, 200)
   assert.equal(update(await get(3), current).title, 'Standing by')

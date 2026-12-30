@@ -65,7 +65,7 @@ func forget(before: float) -> void:
 	while not entries.is_empty() and entries.front().date < before: discard(entries.front())
 
 # The same message can arrive from several places in a log, each an origin. The words of "full" win.
-func write(kind: String, content, origin: String, id) -> void:
+func write(kind: String, content, origin: String, id, original := "") -> void:
 	if turn == "" or now <= 0: return
 	if now < oldest:
 		earlier = true
@@ -100,6 +100,7 @@ func write(kind: String, content, origin: String, id) -> void:
 		if not key in entry.keys_used: entry.keys_used.append(key)
 	if not origin in entry.sources: entry.sources.append(origin)
 	size -= entry.bytes
+	if origin == "assistant": entry.original = original
 	entry.merge({"kind":kind,"text":text,"first":first,"bytes":text.to_utf8_buffer().size()},true)
 	size += entry.bytes
 	while entries.size() > 500 or size > 4194304: discard(entries.front())

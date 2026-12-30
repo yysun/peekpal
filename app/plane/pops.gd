@@ -109,7 +109,7 @@ func solid(text: String, f: Font, tall: float, face: Color, to: Node3D, where: V
 	var s := ShaderMaterial.new(); s.shader = load("res://plane/letters.gdshader"); s.set_shader_parameter("face", Vector3(face.r, face.g, face.b))
 	var n: MeshInstance3D = earth.put(m, s, where, to)
 	n.layers = HEADLINE_LAYER
-	pop(n, late)
+	if late >= 0.0: pop(n, late)
 	return n
 
 func fold(text: String, tall: float, wide: float) -> PackedStringArray:
@@ -136,6 +136,51 @@ func headline(p: Dictionary) -> void:
 			solid(word, bold, tall, Color(1.0, 0.96, 0.86), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
 	var h := {"name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "fit": 1.0, "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
+
+# Both faces stay on the same moving root. Only the visible words are tappable.
+func hit_words(eye: Camera3D, at: Vector2) -> bool:
+	if heads.is_empty(): return false
+	var h := heads[-1]
+	if not h.root.is_visible_in_tree() or h.age < 0.15: return false
+	var local: Transform3D = h.root.global_transform.affine_inverse()
+	var hit = Plane(Vector3.BACK, 0.0).intersects_ray(local * eye.project_ray_origin(at), local.basis * eye.project_ray_normal(at))
+	if hit == null: return false
+	var left: float = -h.half.x
+	var width: float = h.wide if h.words.visible else h.half.x * 2.0
+	return absf(hit.y) <= h.half.y and hit.x >= left and hit.x <= left + width
+
+func close_original() -> void:
+	if heads.is_empty() or not heads[-1].has("copy"): return
+	var h := heads[-1]
+	h.copy.free()
+	h.erase("copy")
+	h.half = h.summary_half
+	h.words.show()
+	h.parts.show()
+
+func toggle_original(text: String) -> void:
+	var h := heads[-1]
+	if h.has("copy"):
+		close_original()
+		return
+	var copy := Node3D.new()
+	h.root.add_child(copy)
+	h.copy = copy
+	h.summary_half = h.half
+	h.words.hide()
+	h.parts.hide()
+	var tall := 4.7
+	var lines := fold(text, tall, 56.0)
+	while lines.size() > 4 and tall > 1.8:
+		tall -= 0.3
+		lines = fold(text, tall, 56.0)
+	var wide := 0.0
+	for i in lines.size():
+		wide = maxf(wide, bold.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0)
+		solid(lines[i], bold, tall, Color(1.0, 0.96, 0.86), copy, Vector3(0, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), -1.0)
+	copy.position.x = -wide / 2
+	h.half = Vector2(wide / 2, lines.size() * tall * 0.56)
+	h.read_until = maxf(h.read_until, h.age + 2.5)
 
 # Light crosses the headline once for each message. A headline that has just come up is let in first.
 const SWEEP := 1.3

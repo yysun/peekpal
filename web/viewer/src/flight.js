@@ -168,7 +168,7 @@ function start() {
 
   let shown = ''
   function showStory(story) {
-    const key = JSON.stringify(story ?? null)
+    const key = JSON.stringify([state.run, story ?? null])
     if (key === shown) return
     shown = key
     if (story) wake()
@@ -200,7 +200,7 @@ function start() {
     if (HOSTED) showStory(event.story)
     else busy = event.active > 0
     const title = event.title
-    words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn)
+    words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn, event.story?.original)
     if ($('title').textContent !== title) $('title').textContent = title
     strip.show(event, HOSTED ? performance.now() : t * 1000)
     const color = agents[event.statusApp === 'claude' ? 1 : 0].color
@@ -375,11 +375,11 @@ function start() {
     const targets = planes.map((craft) => craft.plane).filter((plane) => plane.visible)
     if (commit.group.visible) targets.push(commit.group)
     let hit = ray.intersectObjects(targets)[0]?.object
-    if (!hit) return HOSTED && words.hit(ray.ray) ? 'headline' : -1
+    if (!hit) return (HOSTED && words.hit(ray.ray)) || -1
     while (hit.parent !== scene) hit = hit.parent
     return hit === commit.group ? 'balloon' : planes.findIndex((craft) => craft.plane === hit)
   }
-  let dragged = false,
+  let pressedStory, dragged = false,
     start
   const fingers = new Map()
   const point = (e) => new T.Vector2(e.clientX, e.clientY)
@@ -392,6 +392,7 @@ function start() {
   }
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
+    pressedStory = HOSTED && pick(e) === 'toggle' ? shown : null
     start = point(e)
     fingers.set(e.pointerId, start)
     dragged = fingers.size > 1
@@ -418,6 +419,10 @@ function start() {
   canvas.onpointerup = (e) => {
     fingers.delete(e.pointerId)
     if (dragged) return
+    if (pressedStory) {
+      if (pressedStory === shown && start.distanceTo(point(e)) <= 5) words.toggle()
+      return
+    }
     const id = pick(e)
     if (id === -1) {
       if (HOSTED && state.badge === 'LIVE') {

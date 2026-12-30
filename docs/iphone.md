@@ -23,6 +23,7 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
+| Tap a generated headline | Read the filtered agent message (up to 300 characters). Tap the text again to return. |
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 
@@ -104,7 +105,7 @@ The Mac supplies messages, headlines and the home city. It also selects the voic
 
 When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
 
-After four seconds without a direct connection, the foreground app opens a secure WebSocket to the configured relay. It receives the current roster, pending questions, headline and topics. With **Voice** above zero, the relay streams binary audio on that same socket. Each listening device tracks its own position. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and Mac controls still require a direct connection.
+After four seconds without a direct connection, the foreground app opens a secure WebSocket to the configured relay. It receives the current roster, pending questions, headline and topics. Updated relays also send the filtered agent message with each live summary. With **Voice** above zero, the relay streams binary audio on that same socket. Each listening device tracks its own position. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and Mac controls still require a direct connection.
 
 A private Site requires the separate Mac publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 

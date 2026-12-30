@@ -30,6 +30,7 @@ func run() -> void:
 	host.view.controls.back[0].pressed.emit()
 	while replay.waiting: await process_frame
 	if not await shows("两个视图已检查"): return quit(3)
+	if host.view.original != "Checked both views.": return quit(15)
 	var lines = replay.queue.filter(func(pair): return pair[1].event == "progress")
 	if lines.size() != 4: return quit(4)
 	# A long frame still stops at the next update. An unsafe reply clears the old
@@ -38,6 +39,7 @@ func run() -> void:
 	if not await shows("") or not host.message.contains("Headline unavailable"): return quit(13)
 	replay._process(10.0)
 	if not await shows("机翼已修复"): return quit(5)
+	if host.view.original != "Fixed the wings for [identity].": return quit(16)
 	host.view.controls.play.pressed.emit()
 	if not replay.paused: return quit(14)
 	host.picker.item_selected.emit(2) # Kart, at the same point.

@@ -341,9 +341,10 @@ func status(value: String, count: int) -> void:
 		stop_voice()
 	if paired and current(): socket.send_text(state)
 
-func headline(text: String, points: Array, app := "", turn := "") -> void:
+func headline(text: String, points: Array, app := "", turn := "", original := "") -> void:
 	if text == "" and snapshot.is_empty(): return
 	snapshot = filter.story(text,points,app)
+	if text != "" and original != "" and original != text: snapshot.original = original
 	told_by = turn
 	sync_headline()
 	if text == "": snapshot = {}

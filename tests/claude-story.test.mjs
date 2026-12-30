@@ -34,7 +34,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   const requests = recorded('claude', [before, before + later[0]])
   later.push(claudeUser('Now the tail.') + say('m3', [text('Looking at the tail.'), call('c', 'Bash')]) + queued)
   const oracle = join(home, 'oracle.json')
-  writeFileSync(oracle, JSON.stringify({ file, replies, later: later.map(part => [part]), tool: result('c') }))
+  writeFileSync(oracle, JSON.stringify({ file, replies, originals: ['I will check every view.', 'The wings stay steady in every view.', 'Looking at the tail.'], later: later.map(part => [part]), tool: result('c') }))
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', ...fixtureArgs(env), '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 40000 })
   const sent = [...stdout.matchAll(/^request (.*)$/gm)].map(([, json]) => JSON.parse(json))
@@ -79,7 +79,7 @@ for (const slash of [false, true]) test(slash
   const replies = ['Wings under review', 'Wings stay steady', 'Tail stays steady', 'Tail gets another look'].map(headline => ({ meaningful: true, headline,
     workstreams: [{ quote: headline, name: 'Wings', changed: headline + '.', open: 'Complete.' }] }))
   const oracle = join(home, 'oracle.json')
-  writeFileSync(oracle, JSON.stringify({ file, replies, later, tool: bash('m5', 'd') }))
+  writeFileSync(oracle, JSON.stringify({ file, replies, originals: ['Checking the wings.', 'The wings are steady.', 'The tail is steady.', 'Checking the tail once more.'], later, tool: bash('m5', 'd') }))
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', ...fixtureArgs(env), '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 50000 })
   assert.equal(status, 0, stdout.replace(/^request.*$/gm, '') + stderr)

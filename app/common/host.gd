@@ -97,7 +97,7 @@ func _ready() -> void:
 	replay.headline.connect(func(text):
 		if replay.playing:
 			tell(replay.telling)
-			view.display_headline(text))
+			draw_headline(text, [], narrator.Story.redact(replay.original, replay.owners) if narrator.model != "" else ""))
 	replay.switch_view.connect(func(back):
 		view.switch_view(back)
 		if not back: resume_delivery())
@@ -430,26 +430,30 @@ func source() -> Dictionary:
 func enqueue_headline(text: String, yours := false) -> void:
 	var by := source()
 	# The turn may be over by the time its headline reaches the front of the queue.
-	headlines.append({"text":text, "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn, "session":by.get("session", 0), "asks":not yours and Chat.question(text) != ""})
+	headlines.append({"text":text, "original":by.get("original", ""), "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn, "session":by.get("session", 0), "asks":not yours and Chat.question(text) != ""})
 	advance_delivery()
 
 # Plane shows which of several planes said it.
 func tell(turn: String) -> void:
 	if "speaker" in view: view.speaker = turn
 
+func draw_headline(text: String, points: Array, original: String) -> void:
+	if selected == "plane": view.display_headline(text, points, original)
+	else: view.display_headline(text, points)
+
 # One live display decision. Replays and typed messages never become reconnect snapshots.
-func present_headline(text: String, points := [], app := worked, turn: String = source().turn) -> void:
+func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", "")) -> void:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	tell(turn)
-	view.display_headline(text,points)
-	if iphone != null: iphone.share.headline(text,points,app,turn)
+	draw_headline(text, points, original)
+	if iphone != null: iphone.share.headline(text,points,app,turn,original)
 
 func present() -> void:
 	if showing.yours:
 		view.show_message(showing.text, showing.points)
 	else:
-		present_headline(showing.text, showing.points, showing.app, showing.turn)
+		present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original)
 	footer()
 
 # A headline stays until it has been read aloud, unless your message is next or a question waits.

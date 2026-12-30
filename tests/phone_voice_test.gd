@@ -356,12 +356,18 @@ func run() -> void:
 	var color = original.app
 	var next_agent := "claude" if color == "codex" else "codex"
 	var remembered = phone.view.first
-	mac.headline("Idle headline", [], next_agent)
+	mac.headline("Idle headline", [], next_agent, "", "All tests are complete.")
 	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Idle headline"))
 	assert(phone.view.star == original and original.app == color and phone.view.first == remembered)
 	await connect_phone()
 	await until(func(): return phone.view.live.heads.any(func(h): return h.name == "Idle headline"))
 	assert(phone.view.star == original and original.app == color and phone.view.first == remembered)
+	await until(func(): return phone.view.live.heads.size() == 1 and phone.view.live.heads[-1].age > 0.6)
+	var card = phone.view.live.heads[-1]
+	assert(phone.view.original == "All tests are complete.")
+	for showing in [false, true]:
+		click(phone.view.eye.unproject_position(card.root.global_position))
+		assert(card.words.visible == showing and phone.view.original == mac.snapshot.original)
 	mac.forward("turn.started", {"app":next_agent, "turn":"busy"})
 	await until(func(): return not phone.view.act.turns.is_empty())
 	var incoming = phone.view.pilot(phone.view.act.turns.keys()[0])

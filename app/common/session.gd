@@ -453,6 +453,7 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			if result.is_empty(): continue
 			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
 			var by := {"session":reader.number, "turn":str(reader.number) + "-" + (reader.flown if target.turn == chat.turn and reader.flown != "" else target.turn), "app":reader.app} # As in its events.
+			by.original = preload("res://common/story.gd").redact(target.get("original", ""), owners)
 			jobs.append({"at":target.date,"order":jobs.size(),"result":result,"by":by})
 		told(entry)
 	jobs.sort_custom(func(a,b): return a.at < b.at if a.at != b.at else a.order < b.order)

@@ -144,7 +144,7 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
       subscribe(socket, new URL(req.url, 'https://example.owner.chatgpt.site'), trial ? quiet : db)
       return
     }
-    const peer = new WebSocket(relay.origin.replace('http:', 'ws:') + req.url, { headers: { authorization: req.headers.authorization } })
+    const peer = new WebSocket(relay.origin.replace('http:', 'ws:') + req.url, { headers: { authorization: req.headers.authorization, 'x-peekpal-original': req.headers['x-peekpal-original'] ?? '' } })
     peer.on('message', (body, binary) => socket.send(binary ? body : body.toString()))
     peer.on('error', () => socket.terminate())
     peer.on('close', () => socket.close())

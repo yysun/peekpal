@@ -274,14 +274,23 @@ func tool(id: String, kind: String, ok: bool, out: Array) -> void:
 	labels.erase(id)
 
 # What the agent says, while it works and as its answer. An empty text takes back what the same message said before.
-func progress(id: String, content, out: Array) -> void:
+func filtered(content) -> String:
 	var text := plain(content)
-	if held(text) or echoes.has(text.sha256_text()):
-		text = ""
+	return "" if held(text) or echoes.has(text.sha256_text()) else text
+
+func excerpt(text: String) -> String:
+	return text if text.length() <= 300 else text.left(299) + "…"
+
+# Capture the display copy before the turn ends and its prompt and tool hashes are cleared.
+func story_message(kind: String, content, id) -> void:
+	chat.write(kind, content, "assistant", id, excerpt(filtered(content)))
+
+func progress(id: String, content, out: Array) -> void:
+	var text := filtered(content)
 	if seen.get(id) == text.sha256_text(): return
 	if seen.has(id) and latest_id != id and not latest_id.is_empty(): return
 	seen[id] = text.sha256_text()
 	if text == "" and latest_id != id: return
 	latest_id = id
-	latest = text if text.length() <= 300 else text.left(299) + "…"
+	latest = excerpt(text)
 	out.append(event("progress", {"text":latest}))

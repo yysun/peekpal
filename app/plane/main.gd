@@ -175,7 +175,13 @@ func connect_stream() -> void:
 	add_child(client)
 	client.follow_project(arg)
 
-func display_headline(text: String, points := []) -> void:
+var original := ""
+var pressed_words := false
+
+func display_headline(text: String, points := [], excerpt = "") -> void:
+	original = excerpt if excerpt is String and excerpt.length() <= 300 and excerpt != text and text != "" else ""
+	pressed_words = false
+	pops.close_original()
 	if text.is_empty():
 		if not pops.heads.is_empty(): print("headline cleared")
 		for h in pops.heads: h.root.queue_free()
@@ -226,6 +232,24 @@ func toggle_airshow() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if OS.has_feature("movie"): return
+	if pressed_words:
+		if e is InputEventMagnifyGesture or e is InputEventPanGesture or (e is InputEventMouseMotion and slipped(e)):
+			pressed_words = false
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			pressed_words = false
+			if not photo and original != "" and pops.hit_words(eye, e.position):
+				pressed_words = true
+				pressed_at = e.position
+				hit_object = true
+				hit_plane = null
+				return
+		elif pressed_words:
+			pressed_words = false
+			if not slipped(e) and not photo:
+				pops.toggle_original(original)
+				idle = 0.0
+			return
 	if past.visible:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and e.double_click: eye.home()
 		return
@@ -386,6 +410,8 @@ func formation_stunt(d: float) -> void:
 		heard.emit("whoosh")
 
 func switch_view(back: bool) -> void:
+	pressed_words = false
+	original = ""
 	set_photo(false)
 	live.take_back()
 	flight = Flight.FREE

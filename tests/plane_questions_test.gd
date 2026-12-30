@@ -55,6 +55,7 @@ func run() -> void:
 	assert(v.planes.all(func(one): return not one.question.visible))
 	assert(v.act.questions.is_empty() and not v.act.turns.has(cx.turn))
 	same_color(host)
+	toggle_headline(host)
 	host.queue_free()
 	await create_timer(0.25).timeout
 	print("Plane questions passed")
@@ -84,3 +85,36 @@ func same_color(host) -> void:
 	assert(v.speaking() == first and not first.question.visible and second.question.text == "?")
 	host.receive("question.cleared", wing)
 	assert(not second.question.visible)
+
+func toggle_headline(host) -> void:
+	var v = host.view
+	host.present_headline("Ready", [{"name":"Build"}], "codex", "3-t", "The build passed.")
+	for frame in 40: v._process(0.05)
+	var h: Dictionary = v.pops.heads[-1]
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	for i in 2:
+		click.position = v.eye.unproject_position(h.root.global_position if i else h.words.to_global(Vector3.RIGHT * h.wide / 2))
+		click.pressed = true
+		v._unhandled_input(click)
+		click.pressed = false
+		v._unhandled_input(click)
+		assert(h.words.visible == bool(i) and h.parts.visible == bool(i))
+		if not i: assert(h.copy.get_child(0).mesh.text == "The build passed.")
+	click.position = v.eye.unproject_position(h.words.to_global(Vector3.RIGHT * h.wide / 2))
+	click.pressed = true
+	v._unhandled_input(click)
+	var drag := InputEventMouseMotion.new()
+	drag.position = click.position + Vector2(25, 0)
+	v._unhandled_input(drag)
+	click.pressed = false
+	v._unhandled_input(click)
+	assert(h.words.visible)
+	click.pressed = true
+	v._unhandled_input(click)
+	host.present_headline("Ready", [], "claude", "4-t", "The tests passed.")
+	click.pressed = false
+	v._unhandled_input(click)
+	assert(h.words.visible and v.original == "The tests passed.")
+	host.present_headline("Ready", [], "claude", "4-t", "")
+	assert(v.original.is_empty())

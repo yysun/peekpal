@@ -172,6 +172,7 @@ export async function flight(request, db, now = Date.now(), viewer = true) {
         .bind(JSON.stringify(answer.data), run, job.id).run()
     } else response.headers.set('X-PeekPal-Changes', job.id)
   }
+  response.headers.set('X-PeekPal-Original', '1')
   response.headers.set('X-PeekPal-Activity', '1')
   response.headers.set('X-PeekPal-Status', '2')
   return response
@@ -186,6 +187,7 @@ function stream(request, db) {
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reply(426)
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
+  if (request.headers.get('X-PeekPal-Original') === '1') url.searchParams.set('activity', '4')
   subscribe(server, url, db)
   return new Response(null, { status: 101, webSocket: client })
 }
@@ -239,7 +241,7 @@ export function subscribe(server, url, db) {
   const sound = binary || (notify && url.searchParams.get('voice') === '1')
   const state = { notify, binary }
   const read = new Request(url.origin + '/api/flight?events=' + (sound ? '5' : '4') +
-    (['1', '2', '3'].includes(wants) ? '&activity=' + wants : ''), {
+    (['1', '2', '3', '4'].includes(wants) ? '&activity=' + wants : ''), {
       headers: sound ? { 'X-PeekPal-Voice': '0.0' } : {},
     })
   let timer, reads = 0

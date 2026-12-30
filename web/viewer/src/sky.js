@@ -43,7 +43,7 @@ function fold(text, room, size, max) {
 
 // Same fixed world-unit thresholds and word breaks as plane/pops.gd.
 // Scale the combined block once to keep it within the phone's safe area.
-export function composition(text, topics, width, height) {
+export function composition(text, topics, width, height, expanded = false) {
   let rows, size
   const compact = width < 620 && height > 480
   const labelSize = compact ? 2.35 : 1.9
@@ -57,7 +57,13 @@ export function composition(text, topics, width, height) {
     rows = fold(text.trim().replace(/\s+/g, ' '), compact ? Math.min(38, wide) : wide, tall, 5)
     if ((compact && tall <= 3.8) || rows.length <= 2 || (rows.length === 3 && tall < 4)) break
   }
-  if (rows.length > 4) {
+  if (expanded) {
+    do {
+      rows = fold(text, compact ? 38 : 56, size, Infinity)
+      if (rows.length <= (compact ? 8 : 5) || size <= 1.8) break
+      size -= 0.3
+    } while (true)
+  } else if (rows.length > 4) {
     rows.length = 4
     rows[3] = letters(rows[3]).slice(0, -2).join('').trimEnd() + '…'
   }
@@ -75,6 +81,9 @@ export function headlines(scene, camera, button) {
     passed = 0
   scene.add(root)
   let speakerTurn,
+    original = '',
+    expanded = false,
+    instant = false,
     title = '',
     topics = [],
     age = 0,
@@ -93,18 +102,19 @@ export function headlines(scene, camera, button) {
     const w = innerWidth,
       h = innerHeight
     if (!w || !title || !ready) return
-    const key = JSON.stringify([title, topics, w, h, story, home.ceiling])
+    const text = expanded ? original : title
+    const key = JSON.stringify([text, expanded, topics, w, h, story, home.ceiling])
     if (key === stamp) return
     stamp = key
     clear(root)
-    let { rows, size, labels, wide, side, high, labelSize } = composition(title, topics, w, h)
+    let { rows, size, labels, wide, side, high, labelSize } = composition(text, expanded ? [] : topics, w, h, expanded)
     root.userData = { fit: wallFit(home, wide + side, high), wide, side, high }
     root.scale.setScalar(root.userData.fit.scale)
     const left = -(wide + side) / 2
     let delay = story ? 0.15 : 0
     function place(mesh, x, y, tall, late, sweep = false, topic = false) {
       mesh.position.set(x, y, 0)
-      Object.assign(mesh.userData, { tall, late, sweep, topic })
+      Object.assign(mesh.userData, { tall, late: instant ? -1 : late, sweep, topic })
       root.add(mesh)
     }
     rows.forEach((line, i) => {
@@ -159,7 +169,18 @@ export function headlines(scene, camera, button) {
       renderer.render(departing ?? root, camera)
       renderer.setRenderTarget(null)
     },
-    set(text, names, isStory, turn) {
+    toggle() {
+      if (!original) return false
+      expanded = !expanded
+      instant = dirty = true
+      return true
+    },
+    set(text, names, isStory, turn, excerpt = '') {
+      if (excerpt !== original || turn !== speakerTurn || text !== title || JSON.stringify(names) !== JSON.stringify(topics)) {
+        if (expanded) dirty = true
+        expanded = instant = false
+        original = excerpt === text ? '' : excerpt
+      }
       const same = title === text && story === isStory
       if (same && JSON.stringify(names) === JSON.stringify(topics)) {
         if (turn !== undefined && turn !== speakerTurn) beam = age
@@ -197,7 +218,8 @@ export function headlines(scene, camera, button) {
       const local = ray.clone().applyMatrix4(root.matrixWorld.clone().invert())
       const at = local.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3())
       const { wide, side, high } = root.userData
-      return !!at && Math.abs(at.x) < (wide + side) / 2 + 1 && Math.abs(at.y) < high / 2 + 1
+      if (!at || Math.abs(at.x) >= (wide + side) / 2 + 1 || Math.abs(at.y) >= high / 2 + 1) return false
+      return original && at.x <= (wide - side) / 2 + 1 ? 'toggle' : 'headline'
     },
     step(dt, time, resize, home) {
       if (dirty || resize) {

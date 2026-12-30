@@ -53,6 +53,7 @@ func step(now: int) -> bool:
 		socket = WebSocketPeer.new()
 		socket.inbound_buffer_size = 256 * 1024
 		socket.handshake_headers = PackedStringArray([authorization])
+		if foreground.is_valid(): socket.handshake_headers = PackedStringArray([authorization, "X-PeekPal-Original: 1"])
 		var path := "/api/stream?activity=3&notify=1" + ("&voice=2" if enabled else "")
 		var url := "wss://" + origin.trim_prefix("https://") + path
 		if socket.connect_to_url(url, TLSOptions.client()) != OK: return outage()

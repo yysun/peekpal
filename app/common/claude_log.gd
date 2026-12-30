@@ -170,7 +170,7 @@ func translate(row: Dictionary, out: Array) -> void:
 	var aside := side_reply(row)
 	if aside != "":
 		if not in_project: return
-		chat.write("progress", aside, "assistant", row.get("uuid"))
+		story_message("progress", aside, row.get("uuid"))
 		progress("side:" + str(row.get("uuid")), aside, out)
 		return
 	if row.type == "attachment":
@@ -256,7 +256,7 @@ var worded := "" # The last reply with text of its own.
 func introduced(call: Dictionary, reply: String, out: Array) -> void:
 	var intro = call.input.get("intro")
 	if not str(call.get("name")).ends_with("__update_plan") or not intro is String or intro.strip_edges() == "" or worded == reply: return
-	chat.write("progress", intro, "assistant", "intro:" + call.id)
+	story_message("progress", intro, "intro:" + call.id)
 	progress("intro:" + call.id, intro, out)
 
 # Claude Code files many of its longer updates between steps as thinking. Only the label inside the signature tells
@@ -278,7 +278,7 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	# Before the turn is looked at: an answer can follow a row that already ended it.
 	for part in parts:
 		if part is Dictionary and part.get("type") == "text":
-			chat.write("answer" if stop == "end_turn" else "progress",part.get("text"),"assistant",row.get("uuid"))
+			story_message("answer" if stop == "end_turn" else "progress",part.get("text"),row.get("uuid"))
 	if turn == "":
 		# One reply spans several rows. Only a new reply means Claude woke up again.
 		if id == last_reply: return

@@ -878,7 +878,7 @@ func _process(dt: float) -> void:
 		if item[1] == "progress":
 			var turn = item[2].get("turn","")
 			view.speaker = turn if turn is String else ""
-			view.display_headline(item[2].text,item[2].get("points",[]))
+			view.display_headline(item[2].text,item[2].get("points",[]),item[2].get("original",""))
 			nudge("message")
 		elif item[1] == "agent.worked": last_worked(item[2].get("app"))
 		else:

@@ -80,6 +80,7 @@ func finger(index: int) -> Vector2:
 	return fingers.values()[index]
 
 func cancel_tap(view) -> void:
+	view.pressed_words = false
 	view.clicked = null
 	view.sky_pending = false
 	view.sky_tap = false

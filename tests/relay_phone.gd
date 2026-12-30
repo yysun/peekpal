@@ -135,13 +135,14 @@ func run() -> void:
 	phone.remote.restore()
 	assert(phone.remote.origin == "https://relay.example.org")
 	phone.remote.due = 1
-	host.present_headline("Remote flight",[],"codex","")
+	host.present_headline("Remote flight",[],"codex","","Both planes took off.")
 	await wait_for(func(): return phone.remote.active and phone.view.act.turns.size() == 2)
 	var agents := {}
 	for row in phone.remote.roster: agents[row[1]] = true
 	assert(agents.has("codex") and agents.has("claude"))
 	assert(phone.idle_music.idle_since == -1)
 	await wait_for(func(): return phone.remote.headline.get("text") == "Remote flight")
+	assert(phone.view.original == "Both planes took off.")
 	await wait_for(func(): return phone.route.text == "Relay")
 	assert(phone.route.is_visible_in_tree() and not phone.gear.visible)
 	phone.tap_sky(false)

@@ -134,6 +134,7 @@ func run() -> void:
 			if stub.story.streams.size() == i+1: break
 			await create_timer(0.1).timeout
 		if stub.story.streams.size() != i+1: return quit(4)
+		if stub.by.get("original") != ["The replay controls and view picker now stay aligned in all four views.", "The new model selector lists two local chat models."][i]: return quit(85)
 		var req = JSON.parse_string(JSON.stringify(stub.calls[-1][1]))
 		if req != oracle.requests[i]:
 			# All evidence is synthetic. Emit only mismatched keys.

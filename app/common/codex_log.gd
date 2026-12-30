@@ -70,7 +70,7 @@ func continues(row: Dictionary) -> bool:
 
 func assistant(item: Dictionary) -> void:
 	var kind: String = {"commentary":"progress","final_answer":"answer"}.get(item.get("phase"),"")
-	chat.write(kind,item.get("content") if item.get("role","assistant") == "assistant" else null,"assistant",item.get("id"))
+	story_message(kind,item.get("content") if item.get("role","assistant") == "assistant" else null,item.get("id"))
 
 # The model's own copy identifies the parts a person typed, separate from injected context.
 func response(p: Dictionary, out: Array) -> void:

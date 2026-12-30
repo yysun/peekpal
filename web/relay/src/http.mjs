@@ -23,7 +23,8 @@ const withActivity = new Request(latest.url + '&activity=3')
 // What each kind of page understands. Pages from before a change keep their stream until they reload.
 const streams = { '/api/stream': '0', '/api/stream?activity=1': '1', '/api/stream?activity=2': '2', '/api/stream?activity=3': '3' }
 const notices = '/api/stream?activity=3&notify=1'
-const soundRead = new Request('https://relay.invalid/api/flight?events=5&activity=3', {
+const withOriginal = new Request(latest.url + '&activity=4')
+const soundRead = new Request('https://relay.invalid/api/flight?events=5&activity=4', {
   headers: { 'X-PeekPal-Voice': '0.0' },
 })
 const reject = (status) => {
@@ -80,7 +81,8 @@ export async function start(options = {}) {
   async function notify(client) {
     if (client.readyState !== WebSocket.OPEN) return
     if (!authorized(client)) return client.close(1008)
-    const data = await notification(client.sound ? soundRead : withActivity, db)
+    const data = await notification(client.sound ? soundRead : withOriginal, db)
+    if (!client.original && data.event?.snapshot?.story) delete data.event.snapshot.story.original
     if (client.readyState !== WebSocket.OPEN) return
     if (!authorized(client)) return client.close(1008)
     if (client.grant && data.event &&
@@ -220,6 +222,7 @@ export async function start(options = {}) {
     if (input && response.ok) {
       const requestId = response.headers.get('X-PeekPal-Changes')
       if (requestId) res.setHeader('X-PeekPal-Changes', requestId)
+      res.setHeader('X-PeekPal-Original', '1')
       res.setHeader('X-PeekPal-Activity', '1')
       res.setHeader('X-PeekPal-Status', '2')
       const digest = req.headers['x-peekpal-phone']
@@ -239,9 +242,10 @@ export async function start(options = {}) {
     })
   })
   server.on('upgrade', (req, socket, head) => {
-    const binary = req.url === notices + '&voice=2'
-    const sound = binary || req.url === notices + '&voice=1'
-    const modern = sound || req.url === notices
+    const path = req.url.replace('/api/stream?activity=4&notify=1', notices)
+    const binary = path === notices + '&voice=2'
+    const sound = binary || path === notices + '&voice=1'
+    const modern = sound || path === notices
     const grant = modern && nativeGrant(req)
     if (
       (!modern && !Object.hasOwn(streams, req.url)) ||
@@ -253,6 +257,7 @@ export async function start(options = {}) {
     }
     ws.handleUpgrade(req, socket, head, (client) => {
       client.notify = modern
+      client.original = path !== req.url || req.headers['x-peekpal-original'] === '1'
       client.grant = grant
       client.sound = sound
       client.delivery = { notify: modern, binary }
