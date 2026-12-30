@@ -24,7 +24,7 @@ export const rules = [
   ['docs and design', /\.md$|^(\.docs|docs|design|skills|tools)\/|(^|\/)(LICENSE|\.gitignore)$/, []],
 
   ['launcher', /^app\/scripts\/.*\.mjs$/, own('launch package views windows')],
-  ['voice server', /^app\/scripts\//, own('voice-server speech')],
+  ['voice server', /^app\/scripts\//, own('voice-server speech qwen-windows')],
   ['Windows', /^app\/(inventory\.cs|common\/windows\.gd)$/, own('windows reader projects')],
 
   ['other views', /^app\/(kart|voyage|live-type|(kart|voyage|type)_view\.gd)/, [...own('views settings'), ...E2E]],
@@ -40,7 +40,7 @@ export const rules = [
   ['agent logs', /^app\/common\/(agent_log|claude_log|codex_log|usage|rates|tool_label)\./, own('reader log claude-story viewer projects plane')],
   ['sessions and commits', /^app\/common\/(session|checkouts|commit_watch|project_turns|project_lock)\.gd$/, [...own('reader log viewer projects story'), ...E2E]],
   ['stories', /^app\/common\/story/, own('story story-server claude-story question choice speech spoken-delivery')],
-  ['speech', /^app\/common\/(speech|served_voice|streamed_sound|voices)\.gd$/, [...own('speech spoken-delivery phone-voice settings plane'), ...LINK]],
+  ['speech', /^app\/common\/(speech|served_voice|streamed_sound|voices)\.gd$/, [...own('speech qwen-windows spoken-delivery phone-voice settings plane'), ...LINK]],
   ['settings', /^app\/common\/(settings|settings_screen|model_picker|choice|saved_file)\.gd$/, [...own('settings choice story-server projects views plane speech phone-settings phone-voice'), ...RELAY]],
   ['replay and status', /^app\/common\/(replay|status)\.gd$/, own('viewer plane views settings log phone-settings phone-voice')],
   ['shared drawing', /^app\/common\/(activity|pulse|controls|chase|solid_text|word)\./, [...own('plane views viewer reader spoken-delivery'), ...E2E]],

@@ -5,6 +5,7 @@ const Claude := preload("res://common/claude_log.gd")
 const Codex := preload("res://common/codex_log.gd")
 const Windows := preload("res://common/windows.gd")
 const Checkouts := preload("res://common/checkouts.gd")
+const StoryCache := preload("res://common/story_cache.gd")
 var offsets := {}
 var latest := Time.get_unix_time_from_system()
 var newest := {}
@@ -13,7 +14,7 @@ var locked_to := "" # The folder shown when the padlock was closed.
 func _init(project := "") -> void:
 	locked_to = project
 
-func poll(reader, codex, paused: bool) -> Dictionary:
+func poll(reader, codex, paused: bool, resume := false) -> Dictionary:
 	var next := {}
 	var groups := {}
 	var changed := []
@@ -43,8 +44,40 @@ func poll(reader, codex, paused: bool) -> Dictionary:
 			if locked_to != "" and not slugs.has(f.path.get_base_dir().get_file()): continue
 			var start := baseline(f,next)
 			if start >= 0: inspect(reader,f,start,next)
+	# An empty dev workspace may resume a saved project once. Never treat
+	# the saved headline as a live turn or override a new turn or a lock.
+	if resume and offsets.is_empty() and newest.is_empty() and locked_to == "" and not paused:
+		newest = saved_project(reader, groups, claude)
 	offsets = next
 	return newest
+
+func saved_project(reader, groups: Dictionary, claude) -> Dictionary:
+	var candidates := {}
+	for id in groups:
+		var owners = reader.current_owner(groups[id])
+		if owners == null or owners.is_empty(): continue
+		if not reader.window_owner.is_empty() and reader.window_owner != owners: continue
+		for entry in groups[id]:
+			if entry.meta.owners == owners:
+				candidates[entry.meta.cwd] = owners
+	if claude != null:
+		for f in claude:
+			var file := FileAccess.open(f.path, FileAccess.READ)
+			if not file: continue
+			var path := claude_folder(file, reader)
+			if path != "" and not groups.has(Checkouts.key(path)): candidates[path] = []
+	var best := {}
+	var latest_save := 0
+	for path in candidates:
+		if reader.checkouts.has(path): continue
+		var cache := StoryCache.new(path, reader.store_home, reader.uid, candidates[path])
+		if not FileAccess.file_exists(cache.path): continue
+		var saved := FileAccess.get_modified_time(cache.path)
+		if saved <= latest_save or not Windows.run("workspace", path): continue
+		if cache.read_story().is_empty(): continue
+		latest_save = saved
+		best = {"path":path,"here":false}
+	return best
 
 func admits(reader, folder: String) -> bool:
 	return locked_to == "" or reader.checkouts.has(folder)
@@ -56,7 +89,11 @@ func baseline(f: Dictionary, next: Dictionary) -> int:
 		next[f.path] = old
 		return -1
 	next[f.path] = {"inode":f.inode,"offset":f.size,"size":f.size}
-	if f.size <= offset or f.changed < floor(latest): return -1
+	if f.size <= offset: return -1
+	# Windows can defer LastWriteTime until the agent closes its file.
+	# For a known file that grew, inspect the append and use the turn's own clock.
+	var appended: bool = OS.get_name() == "Windows" and old.get("inode") == f.inode and f.size > old.size
+	if not appended and f.changed < floor(latest): return -1
 	return offset
 
 # Claude's directory name is lossy. Verify the first main cwd against the

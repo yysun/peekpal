@@ -128,13 +128,32 @@ Both headline sources support narration. With **Agent messages**, PeekPal reads 
 
 ![Voice settings with Play on this Mac off, Volume dimmed and voice choices available](voice-settings.png)
 
-Three voices can read. **System** is the voice that comes with your computer. It needs no setup and starts at once. **Kokoro** and **Qwen** sound more natural, run on macOS and need the setup below. Qwen needs Apple silicon and about 2.5 GB of memory while it reads. PeekPal uses Kokoro when it is installed and the system voice when it is not. **Engine** on the Voice page lets you pick another one, and lists the English and Mandarin voices installed on your computer. Picking one reads a short sample. **Automatic** uses the best quality installed. You can download more natural voices in the accessibility settings of macOS. Restart PeekPal to see them. Without a system voice for a language, its headlines stay silent. Kokoro and Qwen have a choice for English and one for Mandarin too, and each keeps its own: 28 English and 100 numbered Mandarin voices for Kokoro, 9 voices for Qwen. Picking one plays a sample. If no engine is available, PeekPal hides the Voice page.
+Three voices can read. **System** is the voice that comes with your computer. It needs no setup and starts at once. **Kokoro** and **Qwen** need a separate setup. Kokoro runs on macOS. This local build also supports [Qwen on Windows](#windows-qwen). On macOS, Qwen needs Apple silicon and about 2.5 GB of memory while it reads. PeekPal uses Kokoro when it is installed and the system voice when it is not. **Engine** on the Voice page lets you pick another one, and lists the English and Mandarin voices installed on your computer. Picking one reads a short sample. **Automatic** uses the best quality installed. You can download more natural voices in the accessibility settings of macOS. Restart PeekPal to see them. Without a system voice for a language, its headlines stay silent. Kokoro and Qwen have a choice for English and one for Mandarin too, and each keeps its own: 28 English and 100 numbered Mandarin voices for Kokoro, 9 voices for Qwen. Picking one plays a sample. If no engine is available, PeekPal hides the Voice page.
 
 The first requested line or voice sample starts a local Kokoro or Qwen server. With **Play on this Mac** on and **Engine** set to **Qwen**, PeekPal loads Qwen when the window opens and keeps it loaded across project switches. All PeekPal windows share it. It exits about 15 seconds after the last window disconnects. It opens no network port: windows reach it through a socket in `/tmp` that only your user can open. Headlines never appear in process arguments, logs or files. On an M5 Mac the first sound came after about 1.3 to 2.1 seconds with Kokoro and 0.7 to 0.9 seconds with Qwen. The first headline after you turn reading on also waits for the voice to load, up to about 10 seconds. A voice that keeps failing gives way to another one until you restart PeekPal.
 
 For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.local/share/peekpal/kokoro/venv` with `sherpa-onnx==2.0.4` and `numpy==2.5.5`. Extract the [sherpa-onnx Kokoro INT8 packages](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html) alongside the environment. Name the extracted `kokoro-int8-multi-lang-v1_1` folder `model` and the `kokoro-int8-multi-lang-v1_0` folder `english`. Restart PeekPal. Kokoro spells out words it doesn’t know.
 
-#### Qwen TTS
+#### Windows Qwen
+
+This local build uses an NVIDIA GPU with BF16 support and a CUDA 12.8 compatible driver. Each speaking window loads its own model. The first request can take a while. Each utterance is generated locally before playback. Closing the window releases its worker. Choose **System** to use the Windows voices instead.
+
+To reproduce the setup with Python 3.12, run these commands once in PowerShell. Allow several GB for PyTorch and its dependencies plus about 2.5 GB for the model.
+
+```powershell
+$q = Join-Path $HOME '.local/share/peekpal/qwen'
+py -3.12 -m venv "$q/venv"
+$python = "$q/venv/Scripts/python.exe"
+& $python -m pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.8.0 torchaudio==2.8.0
+& $python -m pip install qwen-tts==0.1.1 'numpy<2.4'
+& $python -c "from huggingface_hub import snapshot_download; import sys; snapshot_download('Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice', revision='85e237c12c027371202489a0ec509ded67b5e4b5', local_dir=sys.argv[1])" "$q/model"
+```
+
+Close any older viewer for the folder you want to watch. From that folder run `node "$HOME/Projects/peekpal/app/scripts/live.mjs"` (adjust the clone path if needed). In **Settings → Voice**, select **Qwen**, turn on **Play on this PC**, and choose a different voice to hear a sample. People nearby may hear project details. The settings are shared across projects.
+
+For the offline integration test in the clone, set `$env:PEEKPAL_TEST_QWEN = "1"` and run `node --test tests/qwen-windows.test.mjs`. It checks 24 kHz English and Mandarin playback, cancellation and worker shutdown with a headless audio driver.
+
+### Qwen TTS
 
 On a Mac with Apple silicon, install the voice engine and model locally.
 

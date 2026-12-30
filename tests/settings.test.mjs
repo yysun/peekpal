@@ -9,6 +9,8 @@ import { godot, install } from './app.js'
 
 test('settings work in every view, last for all projects and survive a damaged file', { timeout: 90000 }, t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills'), file = join(folder, 'settings.json')
+  // Keep the no-voices fixture independent of any installed Windows Qwen worker.
+  if (process.platform === 'win32') env.USERPROFILE = home
   install(app)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const launch = (step, workspace = project, ...more) => {

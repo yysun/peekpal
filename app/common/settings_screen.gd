@@ -446,15 +446,15 @@ func build_messages(page: Control) -> void:
 	page.add_child(text("What the agents say still shows as the headline.", 22, QUIET))
 
 func build_sound(page: Control) -> void:
-	sound_playback = choices(page, "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.set_muted(not on); sync())
+	sound_playback = choices(page, "Play on this PC" if OS.get_name() == "Windows" else "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.set_muted(not on); sync())
 	slider(page, "main", "Main"); slider(page, "music", "Music"); slider(page, "effects", "Sound effects")
 	page.add_child(text("Music plays in all live views. Engine, wind and short cues play in Plane.", 24, QUIET))
 
 # The tab shows only where something can read aloud.
 func build_voice(page: Control) -> void:
-	voice_playback = choices(page, "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.write("play_voice", on); sync())
+	voice_playback = choices(page, "Play on this PC" if OS.get_name() == "Windows" else "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.write("play_voice", on); sync())
 	slider(page, "voice", "Volume")
-	page.add_child(text("Voice choices apply to all projects. Samples play only on this Mac.", 24, QUIET))
+	page.add_child(text("Voice choices apply to all projects. Samples play only on this computer.", 24, QUIET))
 	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
 	no_kokoro = text("Kokoro is not installed, so the system voice reads. Kokoro sounds more natural and needs a separate setup on macOS.", 22, AMBER); page.add_child(no_kokoro)
 	heavy = text("Qwen uses several GB of memory. The first headline can take a while as the voice loads.", 22, AMBER); page.add_child(heavy)
@@ -466,7 +466,7 @@ func build_voice(page: Control) -> void:
 			host.settings.write(host.speech.key(one[0]), menu.get_item_metadata(index))
 			host.speech.sample(one[0]))
 		installed[one[0]] = menu
-	page.add_child(text("Each viewer controls its own playback. Kokoro and Qwen can read live headlines for a listening phone or browser even when this Mac is silent.", 22, QUIET))
+	page.add_child(text("Each viewer controls its own playback. Kokoro and Qwen can read live headlines for a listening phone or browser even when this computer is silent.", 22, QUIET))
 
 func slider(page: Control, key: String, title: String) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)

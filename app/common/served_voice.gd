@@ -10,6 +10,9 @@ const SCRIPT := "res://scripts/voice_server.py"
 const WORDS := "res://scripts/pronunciations.txt"
 const SECOND := 3 # The server left because another one has the lock.
 const FAILED := 0xFFFFFFFF
+const WINDOWS_SCRIPT := "res://scripts/qwen_windows.py"
+var windows := OS.get_name() == "Windows"
+var installation := ""
 var engine: String
 var python: String
 var path := ""
@@ -32,9 +35,20 @@ var spent := 0.0
 
 func _init(name: String) -> void:
 	engine = name
+	if windows:
+		installation = OS.get_environment("USERPROFILE").path_join(".local/share/peekpal/qwen")
+		python = installation.path_join("venv/Scripts/python.exe")
+		return
 	python = OS.get_environment("HOME").path_join(".local/share/peekpal/%s/venv/bin/python" % engine)
 
 func look(user: String, checker: RefCounted) -> void:
+	if windows:
+		if engine != "qwen" or not installation.is_absolute_path(): return
+		available = FileAccess.file_exists(python) and FileAccess.file_exists(WINDOWS_SCRIPT)
+		for item in ["venv/Lib/site-packages/qwen_tts/__init__.py", "model/config.json",
+				"model/model.safetensors", "model/speech_tokenizer/model.safetensors"]:
+			available = available and FileAccess.file_exists(installation.path_join(item))
+		return
 	guard = checker
 	available = OS.get_name() == "macOS" and user != "" and FileAccess.file_exists(python)
 	# Another version of our files or another installation gets its own server. A socket path must be short.
@@ -102,17 +116,48 @@ func cancel() -> void:
 
 func _process(delta: float) -> void:
 	if not on: return
-	if link: listen()
+	if windows: poll_windows(delta)
+	elif link: listen()
 	else: connect_up(delta)
 	if not on or saying == 0 or held: return
 	if not complete: spent += delta # Since the last new sound.
-	if spent > 90.0: fail("The %s voice timed out." % engine)
+	if spent > (180.0 if windows and not loaded else 90.0): fail("The %s voice timed out." % engine)
 	else: play_on()
 
 # Now and then a server or a line fails. A voice that keeps failing is as good as missing.
 func trouble() -> void:
 	troubles += 1
 	if troubles >= 3: fail("The %s voice keeps failing." % engine)
+
+# Windows uses inherited pipes. Only write after the worker starts reading.
+# Keep the frame loop responsive even when a whole utterance arrives at once.
+func poll_windows(delta: float) -> void:
+	if starter.is_empty():
+		wait -= delta
+		if wait > 0: return
+		wait = 1.0
+		starter = preload("res://common/shell.gd").start(python, ["-I", ProjectSettings.globalize_path(WINDOWS_SCRIPT)])
+		if starter.is_empty(): trouble()
+		return
+	if not OS.is_process_running(starter.pid):
+		starter.clear()
+		lose()
+		trouble()
+		if complete or not on: return
+		if started: cancel()
+		elif saying > 0:
+			sound.clear()
+			send(job)
+		return
+	var pipe: FileAccess = starter.stdio
+	for i in 32:
+		var count := pipe.get_length()
+		if count <= 0: break
+		bytes.append_array(pipe.get_buffer(mini(count, 16384)))
+	unpack()
+	if on and loaded and not unsent.is_empty():
+		pipe.store_buffer((JSON.stringify(unsent) + "\n").to_utf8_buffer())
+		unsent = {}
 
 func connect_up(delta: float) -> void:
 	wait -= delta

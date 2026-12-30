@@ -318,7 +318,8 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		elif now_owner != window_owner: now_owner = []
 	var started := {}
 	if watch:
-		started = watch.poll(self,codex_files,now_owner == null)
+		var resume: bool = windows and restore and found.is_empty() and claude_files.is_empty() and OS.get_cmdline_user_args().has("--resume-story=on")
+		started = watch.poll(self,codex_files,now_owner == null,resume)
 	var paused: bool = now_owner == null
 	# Chats of an account used earlier stay out of both live and replay.
 	for id in found.keys():
