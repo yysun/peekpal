@@ -51,9 +51,11 @@ func update_count() -> void:
 # A new agent message replaces it immediately, including while it is speaking.
 var previous := {}
 var notice := false
+var notice_voice := ""
 
 func display_headline(text: String, points := [], excerpt = "") -> void:
 	notice = false
+	notice_voice = ""
 	if pops == live: previous = {"text":text, "points":points, "excerpt":excerpt}
 	super(text, points, excerpt)
 
@@ -63,20 +65,35 @@ func queue_changes(info: Dictionary) -> void:
 	client.reminders.append(info)
 
 func restore_headline() -> void:
-	notice = false
 	display_headline(previous.get("text",""), previous.get("points",[]), previous.get("excerpt",""))
 
+# A photo keeps ordinary headlines, including the outgoing transition.
+# Remove the local Git text immediately, even if another line just replaced it.
+func dismiss_notices() -> void:
+	client.reminders.clear()
+	if pops != live: return
+	var voice = get_parent().speech
+	if notice_voice != "" and voice.last == notice_voice and not voice.live and voice.busy():
+		voice.cancel()
+	for h in live.heads.duplicate():
+		if h.notice:
+			h.root.hide()
+			h.root.queue_free()
+			live.heads.erase(h)
+	if notice: restore_headline()
+
 func set_photo(active: bool) -> void:
-	if active and client != null:
-		client.reminders.clear()
-		if notice: restore_headline()
+	if active and client != null: dismiss_notices()
 	super(active)
 
+func switch_view(back: bool) -> void:
+	if back and client != null: dismiss_notices()
+	super(back)
+
 func remind() -> void:
-	if client == null or photo: return
-	if pops != live or replay.waiting:
-		client.reminders.clear()
-		notice = false
+	if client == null or photo or pops != live: return
+	if replay.waiting:
+		if notice or not client.reminders.is_empty(): dismiss_notices()
 		return
 	if not notice and client.reminders.is_empty(): return
 	var host := get_parent()
@@ -106,6 +123,7 @@ func remind() -> void:
 	live.headline({"head":title, "streams":[], "notice":true})
 	check_headline = true
 	notice = true
+	notice_voice = spoken if info.audible else ""
 	if info.audible: voice.remind(spoken)
 
 const Countries := preload("res://plane/countries.tres")
