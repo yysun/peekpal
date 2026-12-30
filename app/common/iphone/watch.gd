@@ -34,6 +34,11 @@ func publish(command := "update") -> void:
 
 func reset(message := "Waiting") -> void:
 	confirmed = false
+	clear_project(message)
+
+# Only mirror1 replays questions. An established socket can change projects
+# and send fresh events immediately, before the next heartbeat.
+func clear_project(message := "Waiting") -> void:
 	quiet = false
 	cursor = -1
 	turns.clear()

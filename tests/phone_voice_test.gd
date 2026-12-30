@@ -908,6 +908,18 @@ func check_watch() -> void:
 		card.direct("turn.finished", {"app":source, "turn":"3", "outcome":"interrupted"})
 	assert(log.count(["question","","",""]) == 2 and log.count(["done","","",""]) == 2)
 	assert(not str(log).contains("secret"))
+	var listening = preload("res://common/iphone/listening.gd").new()
+	listening.audio = func(_command): return "ok"
+	listening.watch = card
+	assert(listening.handle(null, "pong", 0))
+	for boundary in ["reset", "waiting", "mixed", "unavailable"]:
+		log.clear()
+		assert(listening.handle(null, boundary, 1))
+		assert(listening.handle(null, "watching", 2))
+		card.direct("question.asked", {"turn":"1","app":"codex"})
+		card.direct("turn.finished", {"turn":"2","app":"claude","outcome":"completed"})
+		assert(log.count(["question","","",""]) == 1 and log.count(["done","","",""]) == 1)
+		assert(card.previous == ["Question", "", ""])
 	card.reset()
 	log.clear()
 	var flight := {"cursor":5, "crew":[], "recent":[]}

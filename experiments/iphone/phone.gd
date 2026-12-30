@@ -878,7 +878,7 @@ func _process(dt: float) -> void:
 			view.hush(flags[3])
 			continue
 		if packet == "reset":
-			watch.reset()
+			watch.clear_project()
 			idle_music.clear_turns(now)
 			catch_up()
 			clear_activity()
@@ -901,7 +901,7 @@ func _process(dt: float) -> void:
 				idle_music.begin_mirror()
 			if packet != "watching":
 				idle_music.clear_turns(now)
-				watch.reset()
+				watch.clear_project()
 			state = packet
 			if state != "watching":
 				clear_activity()

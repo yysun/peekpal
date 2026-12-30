@@ -285,7 +285,7 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 	if packet in ["watching","mixed","unavailable","waiting"]: watching = packet == "watching"
 	if packet in ["reset","waiting","mixed","unavailable"]:
 		idle_music.clear_turns(now)
-		watch.reset()
+		watch.clear_project()
 		if not headline(""): return false
 	if packet in ["reset","voice.stop","waiting","mixed","unavailable"] or packet.begins_with("voice.start "):
 		rate = 0
