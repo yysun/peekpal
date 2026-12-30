@@ -65,6 +65,6 @@ func badge_box(ratio: float) -> StyleBoxFlat:
 
 # Plane selects its track during its own frame, including Airshow and rotations.
 func _process(_delta: float) -> void:
-	track.visible = music.current >= 0 and music.playing and music.volume_linear > 0.0
+	track.visible = music.current >= 0 and music.has_output() and music.volume_linear > 0.0
 	if track.visible:
 		track.text = music.track_caption(music.current)

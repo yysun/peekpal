@@ -167,7 +167,7 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   env.TEST_TLS_PORT = String(secure.address().port)
   install(app)
   mkdirSync(join(app, 'listening'))
-  for (const item of ['music', 'message', 'commit']) writeFileSync(join(app, 'listening', item + '.m4a'), item)
+  for (const item of ['message', 'commit', ...readdirSync(join(app, 'plane')).filter(f => f.endsWith('.ogg')).map(f => f.slice(0, -4))]) writeFileSync(join(app, 'listening', item + '.m4a'), item)
   for (const file of ['phone.gd','fonts']) cpSync(join(root,'experiments/iphone',file),join(app,file),{recursive:true})
   const port = await new Promise(done => {
     const server = createServer().listen(0,'127.0.0.1',() => {

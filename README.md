@@ -72,7 +72,7 @@ The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex
 
 On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect** on your iPhone. Confirm only if the codes match. To hear updates, choose **Kokoro** or **Qwen** on your Mac and raise **Voice** on your phone.
 
-**Background playback is on by default.** With a live connection and **Music** above zero, playback continues when you switch apps or lock your phone. Private headlines can appear on the Lock Screen even when **Voice** is muted. To disable background playback, tap the sky, then the lock beside the gear. **Stop** ends only the current session.
+**Background playback is on by default.** With a live connection, set **Music** to zero and leave **Voice** on to hear spoken updates alongside another app. That app keeps its media controls. With **Music** above zero, use **Previous** and **Next** on the Lock Screen or in Control Center to switch music genres. Private headlines can appear on the Lock Screen even when **Voice** is muted. To disable background playback, tap the sky, then the lock beside the gear. **Stop** ends only the current session.
 
 **Apple Watch trial.** In PeekPal’s iPhone settings, tap **Start Watch alerts**, allow notifications and lock your phone with background playback running. Questions and completed tasks can alert your wrist. The Smart Stack can show private headlines on iOS 18 and watchOS 11 or later. Returning to PeekPal ends the session.
 

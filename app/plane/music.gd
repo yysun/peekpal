@@ -79,7 +79,13 @@ func _ready() -> void:
 	select_score()
 	stream = tracks
 	volume_db = -80.0
+	start_output()
+
+func start_output() -> void:
 	play()
+
+func has_output() -> bool:
+	return playing
 
 func track_title(index: int) -> String:
 	if index < 0: return ""

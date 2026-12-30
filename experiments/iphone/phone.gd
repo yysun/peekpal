@@ -17,6 +17,7 @@ var retry := 0
 var suspended := false
 const Listening := preload("res://common/iphone/listening.gd")
 var listener: Listening
+var music := preload("res://common/iphone/phone_music.gd").new()
 const Watch := preload("res://common/iphone/watch.gd")
 var watch := Watch.new()
 var idle_music := preload("res://common/iphone/idle_music.gd").new()
@@ -81,6 +82,8 @@ func _ready() -> void:
 	add_child(replay)
 	replay.set_process_unhandled_key_input(false) # The phone has no local session to replay.
 	view = preload("res://plane_view.gd").new()
+	view.music = music
+	view.add_child(music)
 	view.earth.cruise_height = 30.0
 	view.chase_pitch = deg_to_rad(-8.0)
 	view.can_pop_balloons = true
@@ -336,20 +339,22 @@ func write_sound(saved: Dictionary) -> bool:
 	return ok and DirAccess.rename_absolute(path + ".new", path) == OK
 
 func eligible() -> bool:
-	return audio_output.is_valid() and settings.gain("music") > 0 and (remote.active or (can_request_voice and socket != null and state != ""))
+	return audio_output.is_valid() and (settings.gain("music") > 0 or settings.gain("voice") > 0) and (remote.active or (can_request_voice and socket != null and state != ""))
 
 func toggle_alerts() -> void:
 	var card = remote.watch if remote.active else watch
 	if card.output.is_valid():
 		card.end()
 	elif not eligible() or not listen.button_pressed:
-		panel.note = "Connect and enable background playback with Music above zero."
+		panel.note = "Connect and enable background playback with Music or Voice above zero."
 	else:
 		panel.note = ""
 		card.start(Engine.get_meta("peekpal_watch"))
 
-func end_listening() -> void:
-	if listener: listener.stop()
+func end_listening(resuming := false) -> void:
+	if listener:
+		listener.stop(resuming)
+	if resuming: music.resume_from(listener.track_offset if listener else -1)
 	listener = null
 
 func set_voice_level() -> void:
@@ -574,7 +579,7 @@ func _notification(what: int) -> void:
 				if (remote.active or state == "watching") and not view.live.heads.is_empty():
 					current = view.live.heads[-1].name
 				if remote.quiet: current = "Waiting for updates"
-				if session.arm(audio_output, current): listener = session
+				if session.arm(audio_output, current, music if settings.gain("music") > 0 else null): listener = session
 			if listener:
 				voice.finish()
 				if remote.active:
@@ -586,10 +591,11 @@ func _notification(what: int) -> void:
 				listener.watch.background = true
 				listener.start(self)
 				if not remote.active: socket = null
+			music.suspend(listener != null and not listener.voice_only and listener.thread.is_started())
 			remote.stop()
 			lost()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
-		end_listening()
+		end_listening(true)
 		settings.music_scale = idle_music.factor(Time.get_ticks_msec())
 		suspended = false
 		quiet_time = 0.0
@@ -728,7 +734,9 @@ func _process(dt: float) -> void:
 		alert = ""
 		alerted = now
 	remote.tick(now)
+	if remote.active or offline or token == "": music.awaiting_activity = false
 	settings.music_scale = idle_music.factor(now)
+	music.set_primary(listen.button_pressed and settings.gain("music") > 0 and (eligible() or music.awaiting_activity))
 	var live: bool = state == "watching" or remote.active
 	status_bar.live.visible = live
 	if live: route.text = "Relay" if remote.active else "Wi-Fi"
@@ -829,6 +837,7 @@ func _process(dt: float) -> void:
 			continue
 		if packet == "pong":
 			watch.confirmed = true
+			music.awaiting_activity = false
 			idle_music.confirm_mirror(now)
 			continue
 		if state != "" and packet.begins_with("relay "):
@@ -994,7 +1003,7 @@ func drawn() -> void:
 		var report := FileAccess.open("user://live-mix.json",FileAccess.WRITE)
 		if report:
 			report.store_string(JSON.stringify({
-				"music":view.music.playing,"engine":view.engine.playing,
+				"music":music.has_output(),"engine":view.engine.playing,
 				"music_gain":view.music.volume_linear,"engine_gain":view.engine.volume_linear,
 				"peak_db":AudioServer.get_bus_peak_volume_left_db(0,0),
 				"driver":AudioServer.get_driver_name()}))

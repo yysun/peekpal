@@ -16,6 +16,7 @@ func _initialize() -> void:
 	assert(music.NAMES.slice(15, 18) == ["ReflectedLight", "Waterlines", "Swifts"])
 	assert(music.NAMES.slice(18, 21) == ["NightShift", "OpenTabs", "Overpass"])
 	for index in music.tracks.stream_count:
+		assert(FileAccess.file_exists("res://listening/%s.m4a" % music.NAMES[index]))
 		var track = music.tracks.get_sync_stream(index)
 		assert(track is AudioStreamOggVorbis and track.loop and track.get_length() > 0)
 	var score = music.get_script()

@@ -6,6 +6,9 @@ const Relay := preload("res://common/iphone/relay_listener.gd")
 const Cues := preload("res://plane/cues.gd")
 var audio: Callable
 var watch := preload("res://common/iphone/watch.gd").new()
+var track_offset := -1
+var voice_only := false
+var returning := Semaphore.new()
 var thread := Thread.new()
 var cancel := Semaphore.new()
 var stopped := false
@@ -37,6 +40,7 @@ var last_seq := -1
 # Only the live headline belongs on iOS media displays. Bound by characters
 # before crossing the native bridge, which accepts at most 2048 UTF-8 bytes.
 func headline(text) -> bool:
+	if voice_only: return true
 	var line := ""
 	if text is String and text.length() <= 8192:
 		line = text.replace("\n", " ").replace("\t", " ").strip_escapes().strip_edges()
@@ -45,12 +49,24 @@ func headline(text) -> bool:
 	subtitle = line
 	return audio.call("headline", line) == "ok"
 
-func arm(output: Callable, current: String) -> bool:
+func arm(output: Callable, current: String, player) -> bool:
 	audio = output
 	if audio.call("arm") != "ok": return false
-	for key in ["music", "message", "commit"]:
-		var data := FileAccess.get_file_as_bytes("res://listening/%s.m4a" % key)
-		if data.is_empty() or audio.call("load." + key, "", data) != "ok":
+	voice_only = player == null
+	if voice_only: return true
+	# The foreground takes from the back of its circular shuffle queue.
+	var order: Array = player.queue.duplicate()
+	order.reverse()
+	order.push_front(player.score)
+	for key in ["message", "commit"]:
+		var cue := FileAccess.get_file_as_bytes("res://listening/%s.m4a" % key)
+		if cue.is_empty() or audio.call("load." + key, "", cue) != "ok":
+			stop()
+			return false
+	for genre in order:
+		var index: int = player.SETS[genre][player.target]
+		var data := FileAccess.get_file_as_bytes("res://listening/%s.m4a" % player.NAMES[index])
+		if data.is_empty() or audio.call("load.music", str(index), data) != "ok":
 			stop()
 			return false
 	if headline(current): return true
@@ -60,7 +76,7 @@ func arm(output: Callable, current: String) -> bool:
 func start(phone) -> void:
 	# Snapshot before the foreground clears its connection and Relay state.
 	var remote = phone.remote
-	effects = phone.settings.gain("effects")
+	effects = 0.0 if voice_only else phone.settings.gain("effects")
 	voice = phone.settings.gain("voice")
 	if remote.read_key != "" and remote.origin != "":
 		origin = remote.origin
@@ -86,17 +102,19 @@ func start(phone) -> void:
 				peer = null
 				break
 	idle_music = phone.idle_music
-	music = phone.settings.level("music") / 100.0
+	music = 0.0 if voice_only else phone.settings.level("music") / 100.0
 	gain = music * idle_music.factor(Time.get_ticks_msec())
-	if audio.call("play", str(gain)) != "ok" or thread.start(run.bind(peer, read)) != OK:
+	var started: bool = audio.call("voice.only" if voice_only else "play", str(gain)) == "ok"
+	if not started or thread.start(run.bind(peer, read)) != OK:
 		stop()
 
 func relay_sound(kind: String, bytes: PackedByteArray) -> bool:
 	if kind == "pcm": return feed(bytes)
 	return handle(null, kind, 0)
 
-func stop() -> void:
+func stop(resuming := false) -> void:
 	if thread.is_started():
+		if resuming: returning.post()
 		cancel.post()
 		thread.wait_to_finish()
 	elif audio.is_valid(): audio.call("end")
@@ -181,7 +199,9 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 			read = Relay.new(origin, authorization, last_run, last_seq, relay_voice, relay_sound, headline)
 			read.rejoining = true
 	watch.end()
-	audio.call("end")
+	# Only an explicit return to the foreground may keep music running.
+	var result: String = audio.call("end", "foreground" if returning.try_wait() else "")
+	if not voice_only: track_offset = result.to_int()
 	pending.clear()
 
 # Only an authenticated greeting permits mirror and voice requests. Never pair here.

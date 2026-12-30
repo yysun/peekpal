@@ -9,4 +9,4 @@ xcrun --sdk iphonesimulator clang -target "$(uname -m)-apple-ios15.0-simulator" 
   -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -fobjc-arc -I.run test_now_playing.m \
   -framework Foundation -framework AVFoundation -framework UIKit -framework Security -framework MediaPlayer \
   -o .run/native/test
-xcrun simctl spawn "$1" "$PWD/.run/native/test" "$PWD/.run/phone/listening/music.m4a"
+xcrun simctl spawn "$1" "$PWD/.run/native/test" "$PWD/.run/phone/listening/"{OpenSky,Idle,Moonrise}.m4a

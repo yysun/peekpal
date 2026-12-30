@@ -14,11 +14,6 @@ for role in mac phone; do
     cp -R ../../app/{common,plane,plane_view.gd,project.godot,main.tscn} "$dir/"
     cp -R fonts "$dir/"
     cp phone.gd "$dir/"
-    # AVAudioPlayer cannot read the Ogg assets used by Godot.
-    mkdir "$dir/listening"
-    for pair in OpenSky:music Message:message Commit:commit; do
-      ffmpeg -nostdin -loglevel error -i "$dir/plane/${pair%:*}.ogg" -c:a aac -b:a 160k "$dir/listening/${pair#*:}.m4a"
-    done
     sed -i '' "s|common/host.gd|$role.gd|" "$dir/main.tscn"
     # Expand from the short edge in either grip. SCREEN_SENSOR allows iOS rotation.
     sed -i '' 's|viewport_width=1920|viewport_width=1200|
@@ -36,6 +31,8 @@ EOF
     # Keep the opaque icon and the splash that desktop uses too. It fills either orientation.
     sed -i '' '/^config\/icon\.macos=/d' "$dir/project.godot"
     cp ../../app/{icon,splash}.png "$dir/"
+    mkdir "$dir/listening"
+    (cd "$dir" && godot --headless --script ../../stage_audio.gd)
     sed -i '' '/^\[rendering\]/a\
 scaling_3d/scale=0.85\
 textures/vram_compression/import_etc2_astc=true\

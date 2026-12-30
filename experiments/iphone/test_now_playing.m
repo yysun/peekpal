@@ -80,23 +80,100 @@ static void verifyCalls(NSData *music) {
     puts("Repeated calls, position, late audio, denied resume, Stop, unplug, foreground and media loss passed");
 }
 
+static void verifyContinuous(NSData *music, NSData *second) {
+    foreground = [PPMusic new];
+    float level = 0.000000001f;
+    assert([[foreground mix:@3 gain:level data:nil] isEqual:@"load"]);
+    assert([[foreground mix:@3 gain:level data:music] isEqual:@"ok"]);
+    AVAudioPlayer *player = [foreground valueForKey:@"players"][@3];
+    player.currentTime = 12.5;
+    assert(setMixing(NO));
+    for (int i = 0; i < 10; i++) {
+        assert(player.playing && !mixes());
+        double before = player.currentTime;
+        PPListening *p = [PPListening new];
+        assert([p command:@"load.music" value:3 data:music]);
+        assert([p command:@"load.music" value:4 data:second]);
+        assert([p command:@"play" value:level data:nil]);
+        assert([p valueForKey:@"music"] == player && player.playing && !mixes());
+        [NSThread sleepForTimeInterval:0.08];
+        assert(player.currentTime > before);
+        if (i == 9) {
+            assert([p nextTrack:nil] == MPRemoteCommandHandlerStatusSuccess);
+            player = [p valueForKey:@"music"];
+        }
+        NSNumber *index = i == 9 ? @4 : @3;
+        before = player.currentTime;
+        assert([p finish:YES] == (i == 9 ? 1 : 0));
+        [p stopFromControl:nil];
+        assert(!MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo.count && !mixes());
+        assert([[foreground mix:index gain:level data:nil] isEqual:@"ok"]);
+        assert([foreground valueForKey:@"players"][index] == player && player.playing);
+        [NSThread sleepForTimeInterval:0.08];
+        assert(player.currentTime > before);
+    }
+    assert([[foreground mix:@3 gain:level data:music] isEqual:@"ok"]);
+    assert([[foreground mix:@4 gain:0 data:nil] isEqual:@"ok"] && !player.playing);
+    AVAudioPlayer *next = [foreground valueForKey:@"players"][@3];
+    assert(next.playing);
+    [foreground take:nil];
+    assert(!next.playing && setMixing(YES));
+    puts("Ten native round trips, remote skip, stale Stop, fade retirement and opt-out passed");
+}
+
+static void verifyVoiceOnly(void) {
+    PPListening *p = [PPListening new];
+    MPNowPlayingInfoCenter *center = MPNowPlayingInfoCenter.defaultCenter;
+    assert([p command:@"voice.only" value:0 data:nil]);
+    assert([p updateHeadline:@"Private"] && mixes() && !center.nowPlayingInfo.count);
+    assert(![p valueForKey:@"music"] && ![[p valueForKey:@"published"] boolValue]);
+    assert([p nextTrack:nil] != MPRemoteCommandHandlerStatusSuccess);
+    AVAudioEngine *engine = [p valueForKey:@"engine"];
+    for (int line = 0; line < 2; line++) {
+        [NSThread sleepForTimeInterval:line ? 5 : 0.1];
+        assert([[p workerState:NO] isEqual:@"ok"]);
+        assert([p command:@"voice.stop" value:0 data:nil]);
+        assert([p command:@"voice.start" value:24000 data:nil]);
+        assert([p command:@"pcm" value:0.4 data:[NSMutableData dataWithLength:24000]]);
+        assert(engine.running && engine == [p valueForKey:@"engine"]);
+        assert([[p valueForKey:@"voice"] isPlaying] && mixes() && !center.nowPlayingInfo.count);
+    }
+    interrupt(p);
+    assert([[p workerState:NO] isEqual:@"paused"] && !engine.running && !center.nowPlayingInfo.count);
+    finish(p, YES);
+    assert([[p workerState:YES] isEqual:@"ok"] && mixes() && !center.nowPlayingInfo.count);
+    unplug();
+    assert([[p workerState:NO] isEqual:@""] && ![p valueForKey:@"engine"]);
+    assert(![p command:@"voice.start" value:24000 data:nil]);
+    [p finish:YES];
+    assert(mixes() && !center.nowPlayingInfo.count);
+    puts("Voice-only mixing, quiet gap, interruption, unplug and no media card passed");
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
-        assert(argc == 2);
+        assert(argc == 4);
         NSData *music = [NSData dataWithContentsOfFile:@(argv[1])];
-        assert(music.length);
+        NSData *second = [NSData dataWithContentsOfFile:@(argv[2])];
+        NSData *third = [NSData dataWithContentsOfFile:@(argv[3])];
+        assert(music.length && second.length && third.length);
         AVAudioSession *audio = AVAudioSession.sharedInstance;
         assert([audio setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil]);
         MPNowPlayingInfoCenter *center = MPNowPlayingInfoCenter.defaultCenter;
+        verifyContinuous(music, second);
+        verifyVoiceOnly();
         PPListening *previous = nil;
         for (int pass = 0; pass < 7; ++pass) {
             PPListening *current = [PPListening new];
             assert([current command:@"load.music" value:0 data:music]);
+            assert([current command:@"load.music" value:1 data:second]);
+            assert([current command:@"load.music" value:2 data:third]);
             assert(mixes() && !center.nowPlayingInfo.count);
             if (pass == 0) { [current end]; continue; }
             if (pass == 1) assert([current updateHeadline:@"Already on screen"]);
             assert(!center.nowPlayingInfo.count);
             assert([current command:@"play" value:0.000000001 data:nil]);
+
             [previous stopFromControl:nil];
             assert(!mixes());
             NSDictionary *card = center.nowPlayingInfo;
@@ -120,13 +197,31 @@ int main(int argc, char **argv) {
                 assert([center.nowPlayingInfo[MPMediaItemPropertyArtist] isEqual:@"Reconnecting…"]);
                 assert([current command:@"playing" value:0 data:nil]);
             }
+            AVAudioPlayer *first = [current valueForKey:@"music"];
+            AVAudioPlayerNode *voice = [current valueForKey:@"voice"];
+            NSString *line = center.nowPlayingInfo[MPMediaItemPropertyArtist];
+            assert([current previousTrack:nil] == MPRemoteCommandHandlerStatusSuccess);
+            AVAudioPlayer *last = [current valueForKey:@"music"];
+            assert(!first.playing && last.playing && last.currentTime < 1 && [last.data isEqual:third]);
+            assert(last.numberOfLoops == -1 && last.volume == first.volume);
+            assert([current nextTrack:nil] == MPRemoteCommandHandlerStatusSuccess && [[current valueForKey:@"track"] integerValue] == 0);
+            assert([current nextTrack:nil] == MPRemoteCommandHandlerStatusSuccess && [[current valueForKey:@"track"] integerValue] == 1);
+            assert([[[current valueForKey:@"music"] data] isEqual:second]);
+            assert([center.nowPlayingInfo[MPMediaItemPropertyArtist] isEqual:line]);
+            if (pass < 4) assert(voice.playing && voice == [current valueForKey:@"voice"]);
+            AVAudioPlayer *selected = [current valueForKey:@"music"];
+            selected.currentTime = 9.25;
             if (pass == 1 || pass == 5) assert([current stopFromControl:nil] == MPRemoteCommandHandlerStatusSuccess);
             if (pass == 2 || pass == 6) {
                 interrupt(current);
+                assert([current nextTrack:nil] != MPRemoteCommandHandlerStatusSuccess);
                 finish(current, NO);
             }
             if (pass == 3) [current end]; // Recovery expired or foreground resumed.
             if (pass == 4) unplug();
+            assert([current previousTrack:nil] != MPRemoteCommandHandlerStatusSuccess && [[current valueForKey:@"track"] integerValue] == 1);
+            [current end];
+            assert([current finish:YES] == 1 && ![foreground take:@1]);
             assert(![current updateHeadline:@"Late message"]);
             assert(![current command:@"playing" value:0 data:nil]);
             assert(![current command:@"play" value:0.4 data:nil]);

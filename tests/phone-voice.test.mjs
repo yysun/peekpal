@@ -1,7 +1,7 @@
 // Headlines read on a paired iPhone. Both ends run here, headless and without Wi-Fi.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
@@ -18,7 +18,7 @@ for (const mode of ['background', 'current', 'legacy']) test(mode === 'backgroun
   cpSync(join(phone, 'fonts'), join(app, 'fonts'), { recursive: true })
   if (mode === 'background') {
     mkdirSync(join(app, 'listening'))
-    for (const name of ['music', 'message', 'commit']) writeFileSync(join(app, 'listening', name + '.m4a'), name)
+    for (const name of ['message', 'commit', ...readdirSync(join(app, 'plane')).filter(f => f.endsWith('.ogg')).map(f => f.slice(0, -4))]) writeFileSync(join(app, 'listening', name + '.m4a'), name)
   }
   if (mode === 'legacy') writeFileSync(join(app, 'phone.gd'), readFileSync(join(app, 'phone.gd'), 'utf8').replace('Link.LOCAL_PATH', 'Link.AUDIO_PATH'))
   copyFileSync(join(import.meta.dirname, 'phone_voice_test.gd'), join(app, 'check.gd'))

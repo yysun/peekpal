@@ -286,6 +286,7 @@ class Sink extends RefCounted:
 	var headlines := []
 	var ended := false
 	var plays := 0
+	var speech_only := false
 	var gap := Semaphore.new()
 	var recovered := Semaphore.new()
 	var offline := false
@@ -296,6 +297,7 @@ class Sink extends RefCounted:
 			return "paused"
 		if kind == "rejoin": return "ok" if call_finished.try_wait() else "paused"
 		if kind == "play": plays += 1
+		if kind == "voice.only": speech_only = true
 		if kind == "headline":
 			if value == "Reconnecting…":
 				offline = true
@@ -461,6 +463,25 @@ func relay_audio(phone, host, app: String) -> void:
 		phone.panel.sliders.voice.value = 40
 		phone.remote.due = 1
 		await wait_for(func(): return phone.remote.active)
+	phone.open_settings()
+	phone.panel.sliders.music.value = 0
+	phone.panel.close()
+	await wait_for(func(): return phone.remote.stream and not phone.remote.stream.decoder.initial)
+	var spoken := Sink.new()
+	phone.audio_output = spoken.play
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(phone.listener.voice_only)
+	await create_timer(1.0).timeout
+	emit_line(host, app, "Voice alone " + app, pcm)
+	await wait_for(func(): return spoken.received.try_wait(), 8, "Voice-only Relay")
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(spoken.speech_only and spoken.plays == 0 and spoken.headlines.is_empty() and spoken.pcm == pcm)
+	phone.audio_output = Callable()
+	phone.panel.sliders.music.value = 40
+	host.speech.live = false
+	host.sites.voice.cancel()
+	phone.remote.due = 1
+	await wait_for(func(): return phone.remote.active)
 	print("Foreground and background voice passed for ", app)
 
 func check_recovery() -> void:

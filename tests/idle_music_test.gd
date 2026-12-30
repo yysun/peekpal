@@ -43,6 +43,12 @@ func run() -> void:
 	level(706000, 0.0)
 	host.view.toggle_airshow()
 	host.settings.set_muted(false)
+	host.settings.write("play_voice", true)
+	host.settings.write("music", 0)
+	for key in ["voyage", "kart", "live-type", "plane"]:
+		host.select_view(key)
+		level(706000, 0.0)
+		assert(host.speech.listening())
 	host.settings.write("music", 50)
 	level(706000, 0.01)
 	assert(is_equal_approx(host.settings.gain("effects"), 0.4) and host.settings.read("voice") == 100)

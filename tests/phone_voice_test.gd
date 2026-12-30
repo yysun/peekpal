@@ -826,6 +826,8 @@ class Output extends RefCounted:
 	var reconnecting := Semaphore.new()
 	var pcm := PackedByteArray()
 	var lines := 0
+	var playlist := []
+	var indices := []
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
 		if kind == "playing":
 			if incoming.try_wait():
@@ -834,6 +836,10 @@ class Output extends RefCounted:
 			return "" if interrupted.try_wait() else "ok"
 		if kind == "rejoin": return "ok" if allowed.try_wait() else "paused"
 		calls.append(kind)
+		if kind == "load.music":
+			playlist.append(bytes.get_string_from_utf8())
+			indices.append(int(value))
+		if kind == "end": return "1" if value == "foreground" else "0"
 		if kind == "headline":
 			headlines.append(value)
 			if value == "Reconnecting…": reconnecting.post()
@@ -948,7 +954,43 @@ func check_watch() -> void:
 	card.end()
 	assert(log.back()[0] == "end")
 
+# Drive the iOS branch with the same callable contract as the native extension.
+func check_native_music() -> void:
+	var active := {}
+	var loads := []
+	Engine.set_meta("peekpal_listen", func(kind, value := "", bytes := PackedByteArray()):
+		if kind == "music.off":
+			active.clear()
+			return "ok"
+		var index := int(kind.trim_prefix("mix."))
+		if float(value) == 0.0:
+			active.erase(index)
+		else:
+			if not active.has(index):
+				if bytes.is_empty(): return "load"
+				loads.append(bytes.get_string_from_utf8())
+			active[index] = float(value)
+		return "ok")
+	var native := preload("res://common/iphone/phone_music.gd").new()
+	root.add_child(native)
+	Engine.remove_meta("peekpal_listen")
+	native.follow(native.IDLE, 0.4, native.BAR)
+	assert(not native.playing and native.has_output())
+	assert(loads == [native.NAMES[native.current]] and active.size() == 1)
+	native.follow(native.WORKING, 0.4, 0.05)
+	assert(active.size() == 2)
+	native.follow(native.WORKING, 0.4, native.BAR)
+	assert(active.size() == 1 and active.has(native.current))
+	native.suspend(true)
+	native.resume_from(0)
+	native.follow(native.IDLE, 0.2, 0.02)
+	assert(loads.size() == 2 and is_equal_approx(active[native.current], 0.2))
+	native.suspend(false)
+	assert(active.is_empty())
+	native.free()
+
 func background() -> void:
+	check_native_music()
 	check_watch()
 	check_idle_music()
 	phone.cache = reader.store_home.path_join("phone.json")
@@ -995,11 +1037,27 @@ func background() -> void:
 	assert(button.button_pressed and not phone.listener and not phone.panel.visible)
 	phone.open_settings()
 	phone.panel.sliders.music.value = 0
+	phone.panel.sliders.voice.value = 0
 	assert(not phone.eligible())
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	assert(out.calls.is_empty())
 	await until(func(): return not mac.paired)
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	phone.panel.sliders.voice.value = 40
+	await until(func(): return mac.listening and phone.eligible())
+	var spoken := Output.new()
+	phone.audio_output = spoken.play
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(phone.listener.voice_only and phone.listener.thread.is_started())
+	mac.forward("git.changed", {"commits":1})
+	say("Voice without music.")
+	await until(func(): return speech.kokoro.complete and heard.size() == 96000)
+	await create_timer(0.8).timeout
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	assert(spoken.pcm == heard and spoken.calls.count("voice.only") == 1)
+	assert(spoken.headlines.is_empty() and spoken.playlist.is_empty())
+	assert(not spoken.calls.has("play") and not spoken.calls.has("commit") and not spoken.calls.has("load.message"))
+	phone.audio_output = out.play
 	phone.panel.sliders.music.value = 40
 	await until(func(): return mac.listening and phone.eligible())
 	phone.panel.close()
@@ -1011,11 +1069,19 @@ func background() -> void:
 	assert(is_equal_approx(phone.settings.gain("effects"), 0.4))
 	mac.headline("First line", [{"name":"Private topic"}], "codex")
 	await until(func(): return not phone.view.live.heads.is_empty() and phone.view.live.heads[-1].name == "First line")
+	var player = phone.view.music
+	var following: int = player.queue.back()
+	player.follow(player.WORKING, 0.2, player.BAR)
 	var notices := []
 	Engine.set_meta("peekpal_watch", func(cmd, state, project, line): notices.append([cmd, state, project, line]))
 	phone.toggle_alerts()
 	assert(notices.back()[0] == "start" and notices.back()[3] == "First line")
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(out.playlist.size() == player.SETS.size())
+	assert(player.suspended and out.indices[0] == player.current)
+	assert(out.playlist[0] == player.NAMES[player.selected[player.target]])
+	for i in player.queue.size():
+		assert(out.playlist[i+1] == player.NAMES[player.SETS[player.queue[-1-i]][player.target]])
 	assert(phone.socket == null and phone.listener.thread.is_started() and not phone.voice.opened)
 	await create_timer(9.0).timeout
 	assert(mac.paired and mac.listening)
@@ -1041,6 +1107,10 @@ func background() -> void:
 	assert(mac.paired)
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(not phone.listener and button.button_pressed)
+	assert(player.score == following and player.current == player.SETS[following][player.WORKING])
+	assert(player.weights[player.current] == 1.0)
+	await process_frame
+	assert(player.target == player.WORKING and player.has_output())
 	assert(notices.count(["done","","",""]) == 2 and notices.back()[0] == "end")
 	Engine.remove_meta("peekpal_watch")
 	assert(out.calls.count("play") == 1 and out.calls.count("message") == 2 and out.calls.count("commit") == 1)

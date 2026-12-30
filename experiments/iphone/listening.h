@@ -5,15 +5,101 @@
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 
+// Keep the session unchanged across normal lock/unlock cycles. Voice alone
+// always mixes and never takes over the other app's media controls.
+static BOOL setMixing(BOOL mix) {
+    AVAudioSession *audio = AVAudioSession.sharedInstance;
+    AVAudioSessionCategoryOptions options = mix ? AVAudioSessionCategoryOptionMixWithOthers : 0;
+    if ([audio.category isEqual:AVAudioSessionCategoryPlayback] && audio.categoryOptions == options) return YES;
+    return [audio setCategory:AVAudioSessionCategoryPlayback withOptions:options error:nil];
+}
+
+// Only audible loops need decoders. The foreground and background have
+// disjoint ownership: take the current player on lock, return it on unlock.
+@interface PPMusic : NSObject
+@end
+
+@implementation PPMusic {
+    NSMutableDictionary<NSNumber *, AVAudioPlayer *> *_players;
+    NSTimeInterval _origin;
+}
+
+- (instancetype)init {
+    if ((self = [super init])) {
+        _players = [NSMutableDictionary dictionary];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(interruption:)
+            name:AVAudioSessionInterruptionNotification object:AVAudioSession.sharedInstance];
+    }
+    return self;
+}
+
+- (void)interruption:(NSNotification *)note {
+    @synchronized(self) {
+        if ([note.userInfo[AVAudioSessionInterruptionTypeKey] integerValue] == AVAudioSessionInterruptionTypeBegan) {
+            for (AVAudioPlayer *player in _players.allValues) [player pause];
+        } else if ([note.userInfo[AVAudioSessionInterruptionOptionKey] integerValue] & AVAudioSessionInterruptionOptionShouldResume) {
+            for (AVAudioPlayer *player in _players.allValues) [player play];
+        }
+    }
+}
+
+- (NSString *)mix:(NSNumber *)index gain:(float)gain data:(NSData *)data {
+    @synchronized(self) {
+        AVAudioPlayer *player = _players[index];
+        if (gain <= 0) {
+            [player stop];
+            [_players removeObjectForKey:index];
+            return @"ok";
+        }
+        if (!player) {
+            if (!data) return @"load";
+            player = [[AVAudioPlayer alloc] initWithData:data error:nil];
+            if (!player || player.duration <= 0) return @"";
+            player.numberOfLoops = -1;
+            player.volume = gain;
+            if (!_players.count) _origin = player.deviceCurrentTime;
+            else player.currentTime = fmod(MAX(0, player.deviceCurrentTime - _origin), player.duration);
+            if (![player play]) return @"";
+            _players[index] = player;
+        } else {
+            player.volume = gain;
+        }
+        return @"ok";
+    }
+}
+
+- (AVAudioPlayer *)take:(NSNumber *)index {
+    @synchronized(self) {
+        AVAudioPlayer *selected = index ? _players[index] : nil;
+        for (AVAudioPlayer *player in _players.allValues)
+            if (player != selected) [player stop];
+        [_players removeAllObjects];
+        return selected;
+    }
+}
+
+- (void)restore:(AVAudioPlayer *)player index:(NSNumber *)index {
+    @synchronized(self) {
+        _origin = player.deviceCurrentTime - player.currentTime;
+        _players[index] = player;
+    }
+}
+@end
+
+static PPMusic *foreground;
+
 @interface PPListening : NSObject
 @end
 
 @implementation PPListening {
     AVAudioPlayer *_music, *_message, *_commit;
+    NSMutableArray<NSData *> *_playlist;
+    NSInteger _track;
+    NSMutableArray<NSNumber *> *_indices;
     AVAudioEngine *_engine;
     AVAudioPlayerNode *_voice;
     AVAudioFormat *_format;
-    BOOL _ended, _exclusive, _published, _interrupted, _rejoin;
+    BOOL _ended, _exclusive, _published, _voiceOnly, _interrupted, _rejoin;
     NSTimeInterval _silentSince;
     MPMediaItemArtwork *_artwork;
     NSString *_headline;
@@ -21,6 +107,8 @@
 
 - (instancetype)init {
     if ((self = [super init])) {
+        _playlist = [NSMutableArray array];
+        _indices = [NSMutableArray array];
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
 #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
         if (@available(iOS 27.0, *)) {
@@ -52,10 +140,52 @@
     return MPRemoteCommandHandlerStatusSuccess;
 }
 
+- (NSInteger)finish:(BOOL)resuming {
+    @synchronized(self) {
+        if (resuming && !_ended && !_interrupted && _published && _music.playing) {
+            [foreground restore:_music index:_indices[_track]];
+            _exclusive = NO; // The foreground keeps the music session.
+            _music = nil; // The listener may still receive late Stop callbacks.
+        }
+        [self end];
+        return _track;
+    }
+}
+
+- (MPRemoteCommandHandlerStatus)changeTrack:(NSInteger)step {
+    @synchronized(self) {
+        NSInteger count = _playlist.count;
+        if (_ended || !_published || _interrupted || !_music.playing || count < 2)
+            return MPRemoteCommandHandlerStatusNoActionableNowPlayingItem;
+        NSInteger index = (_track + step + count) % count;
+        AVAudioPlayer *next = [[AVAudioPlayer alloc] initWithData:_playlist[index] error:nil];
+        next.numberOfLoops = -1;
+        next.volume = _music.volume;
+        // Keep the old loop on failure. Voice and the transport stay live.
+        if (![next play]) return MPRemoteCommandHandlerStatusCommandFailed;
+        [_music stop];
+        _music = next;
+        _track = index;
+        return MPRemoteCommandHandlerStatusSuccess;
+    }
+}
+
+- (MPRemoteCommandHandlerStatus)previousTrack:(MPRemoteCommandEvent *)event {
+    return [self changeTrack:-1];
+}
+
+- (MPRemoteCommandHandlerStatus)nextTrack:(MPRemoteCommandEvent *)event {
+    return [self changeTrack:1];
+}
+
 - (void)publish {
     MPRemoteCommandCenter *remote = MPRemoteCommandCenter.sharedCommandCenter;
     for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand])
         [command addTarget:self action:@selector(stopFromControl:)];
+    if (_playlist.count > 1) {
+        [remote.previousTrackCommand addTarget:self action:@selector(previousTrack:)];
+        [remote.nextTrackCommand addTarget:self action:@selector(nextTrack:)];
+    }
     _published = YES;
     [self updateCard];
 }
@@ -72,6 +202,7 @@
 }
 
 - (void)updateCard {
+    if (!_published) return;
     MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
         MPMediaItemPropertyTitle: @"PeekPal",
         MPMediaItemPropertyArtist: _headline ?: @"Live agent updates",
@@ -88,7 +219,8 @@
         _headline = nil;
         if (_published) {
             MPRemoteCommandCenter *remote = MPRemoteCommandCenter.sharedCommandCenter;
-            for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand])
+            for (MPRemoteCommand *command in @[remote.pauseCommand, remote.stopCommand, remote.togglePlayPauseCommand,
+                                               remote.previousTrackCommand, remote.nextTrackCommand])
                 [command removeTarget:self];
             MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = nil;
         }
@@ -96,18 +228,19 @@
         [_music stop];
         [_message stop];
         [_commit stop];
+        _playlist = nil;
+        _indices = nil;
         _music = _message = _commit = nil;
         if (_exclusive) {
             // Godot may already be playing again. Do not deactivate its session.
-            [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback
-                withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil];
+            setMixing(YES);
         }
     }
 }
 
 - (void)pauseForSystem {
     @synchronized(self) {
-        if (_ended || !_published || _interrupted) return;
+        if (_ended || (!_published && !_voiceOnly) || _interrupted) return;
         _interrupted = YES;
         _rejoin = YES;
         [_music pause];
@@ -122,7 +255,8 @@
 - (void)resumeIfAllowed:(BOOL)allowed {
     @synchronized(self) {
         if (_ended || !_interrupted) return;
-        if (!allowed || ![AVAudioSession.sharedInstance setActive:YES error:nil] || ![_music play]) {
+        if (!allowed || ![AVAudioSession.sharedInstance setActive:YES error:nil] ||
+            !(_voiceOnly ? [self startVoice:24000] : [_music play])) {
             [self end];
             return;
         }
@@ -172,9 +306,9 @@
 // Even a whole call between two polls therefore forces a fresh subscription.
 - (NSString *)workerState:(BOOL)acknowledge {
     @synchronized(self) {
-        if (_ended || !_published) return @"";
+        if (_ended || (!_published && !_voiceOnly)) return @"";
         if (_interrupted) return @"paused";
-        if (!_music.playing) {
+        if (_voiceOnly ? !_engine.running : !_music.playing) {
             // AVAudioPlayer can go quiet just before the main queue delivers the notification.
             NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
             if (!_silentSince) _silentSince = now;
@@ -208,48 +342,75 @@
         if (_ended) return NO;
         if ([key isEqual:@"armed"]) return YES;
         if (data.length && [key hasPrefix:@"load."]) {
+            if (_published || _voiceOnly) return NO;
+            if ([key isEqual:@"load.music"]) {
+                if (!_playlist.count) {
+                    UIImage *icon = [UIImage imageNamed:@"NowPlaying"];
+                    if (!icon) return NO;
+                    _artwork = [[MPMediaItemArtwork alloc] initWithBoundsSize:icon.size
+                        requestHandler:^UIImage *(CGSize size) { return icon; }];
+                }
+                [_playlist addObject:data];
+                [_indices addObject:@((NSInteger)value)];
+                return YES;
+            }
             AVAudioPlayer *player = [[AVAudioPlayer alloc] initWithData:data error:nil];
             if (![player prepareToPlay]) return NO;
-            if ([key isEqual:@"load.music"]) {
-                UIImage *icon = [UIImage imageNamed:@"NowPlaying"];
-                if (!icon) return NO;
-                _artwork = [[MPMediaItemArtwork alloc] initWithBoundsSize:icon.size
-                    requestHandler:^UIImage *(CGSize size) { return icon; }];
-                _music = player;
-            }
-            else if ([key isEqual:@"load.message"]) _message = player;
+            if ([key isEqual:@"load.message"]) _message = player;
             else if ([key isEqual:@"load.commit"]) _commit = player;
             else return NO;
             return YES;
         }
+        if ([key isEqual:@"voice.only"]) {
+            if (_voiceOnly || _published || _playlist.count) return NO;
+            [foreground take:nil];
+            AVAudioSession *audio = AVAudioSession.sharedInstance;
+            if (!setMixing(YES)) return NO;
+            // Start the live speech graph before suspension. No music, silent
+            // buffer, media metadata or remote commands belong to this mode.
+            if (![audio setActive:YES error:nil] || ![self startVoice:24000]) return NO;
+            _voiceOnly = YES;
+            return YES;
+        }
         if ([key isEqual:@"play"]) {
             AVAudioSession *audio = AVAudioSession.sharedInstance;
-            if (value <= 0 || !_artwork || _exclusive) return NO;
-            if (![audio setCategory:AVAudioSessionCategoryPlayback withOptions:0 error:nil]) return NO;
+            if (value <= 0 || !_artwork || _exclusive || _voiceOnly) return NO;
+            if (!setMixing(NO)) return NO;
             _exclusive = YES;
-            _music.numberOfLoops = -1;
+            _music = [foreground take:_indices.firstObject];
+            if (!_music) {
+                _music = [[AVAudioPlayer alloc] initWithData:_playlist.firstObject error:nil];
+                _music.numberOfLoops = -1;
+            }
             _music.volume = value;
-            if (![audio setActive:YES error:nil] || ![_music play]) {
+            if (![audio setActive:YES error:nil] || (!_music.playing && ![_music play])) {
                 [self end];
                 return NO;
             }
             [self publish];
             return YES;
         }
-        if ([key isEqual:@"playing"]) return !_interrupted && _music.playing;
+        if ([key isEqual:@"playing"]) return !_interrupted && (_voiceOnly ? _engine.running : _music.playing);
         // Commands racing deactivation belong to the abandoned feed.
         if (_interrupted || _rejoin || (_published && !_music.playing)) return YES;
-        if (!_music.playing) return NO;
+        if (!_voiceOnly && !_music.playing) return NO;
         if ([key isEqual:@"music.gain"]) {
-            if (!(value > 0 && value <= 1)) return NO;
+            if (_voiceOnly || !(value > 0 && value <= 1)) return NO;
             _music.volume = value;
             return YES;
         }
         if ([key isEqual:@"voice.stop"]) {
-            [self stopVoice];
+            if (_voiceOnly) [_voice stop];
+            else [self stopVoice];
             return YES;
         }
-        if ([key isEqual:@"voice.start"]) return [self startVoice:(int)value];
+        if ([key isEqual:@"voice.start"]) {
+            if (_voiceOnly && _engine.running && _format.sampleRate == (int)value) {
+                [_voice stop];
+                return YES;
+            }
+            return [self startVoice:(int)value];
+        }
         if ([key isEqual:@"pcm"]) {
             if (!_engine.running || !data.length || data.length % 2) return NO;
             AVAudioFrameCount n = (AVAudioFrameCount)(data.length / 2);
@@ -298,11 +459,25 @@ static void listenAudio(void *unused, const void *const *args, GDExtensionInt co
         NSString *key = count > 0 ? argument(args[0]) : @"";
         BOOL ok = YES;
         NSString *state = nil;
-        if ([key isEqual:@"playing"] || [key isEqual:@"rejoin"]) {
+        if ([key hasPrefix:@"mix."]) {
+            if (!foreground) foreground = [PPMusic new];
+            state = [foreground mix:@([key substringFromIndex:4].integerValue)
+                                gain:argument(args[1]).floatValue data:count > 2 ? audioBytes(args[2]) : nil];
+        } else if ([key isEqual:@"music.primary"]) {
+            BOOL primary = count == 2 && argument(args[1]).boolValue;
+            ok = setMixing(!primary || AVAudioSession.sharedInstance.secondaryAudioShouldBeSilencedHint);
+        } else if ([key isEqual:@"music.off"]) {
+            [foreground take:nil];
+            setMixing(YES);
+        } else if ([key isEqual:@"playing"] || [key isEqual:@"rejoin"]) {
             state = [session workerState:[key isEqual:@"rejoin"]] ?: @"";
-        } else if ([key isEqual:@"arm"] || [key isEqual:@"end"]) {
+        } else if ([key isEqual:@"arm"]) {
             [session end];
-            session = [key isEqual:@"arm"] ? [PPListening new] : nil;
+            session = [PPListening new];
+        } else if ([key isEqual:@"end"]) {
+            BOOL resuming = count == 2 && [argument(args[1]) isEqual:@"foreground"];
+            state = @([session finish:resuming]).stringValue;
+            session = nil;
         } else if ([key isEqual:@"headline"]) {
             ok = [session updateHeadline:count == 2 ? argument(args[1]) : @""];
         } else {
