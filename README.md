@@ -74,6 +74,8 @@ On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect**
 
 **Background playback is on by default.** With a live connection and **Music** above zero, playback continues when you switch apps or lock your phone. Private headlines can appear on the Lock Screen even when **Voice** is muted. To disable background playback, tap the sky, then the lock beside the gear. **Stop** ends only the current session.
 
+**Apple Watch trial.** In PeekPal’s iPhone settings, tap **Start Watch alerts**, allow notifications and lock your phone with background playback running. Questions and completed tasks can alert your wrist. The Smart Stack can show private headlines on iOS 18 and watchOS 11 or later. Returning to PeekPal ends the session.
+
 ## Watch remotely with ChatGPT Sites
 
 Use a private Site to watch in a browser or on your iPhone away from home. Your Mac sends filtered updates from every project the window follows, even when nobody is watching. If you listen remotely, speech clips also pass through the relay.

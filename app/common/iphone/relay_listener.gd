@@ -9,6 +9,7 @@ var authorization: String
 var decoder: Voice
 var headline: Callable
 var foreground: Callable
+var watch: RefCounted
 var enabled: bool
 var run: String
 var seq: int
@@ -159,6 +160,7 @@ func accept(packet, now: int) -> bool:
 		seq = int(packet.seq)
 		quiet = true
 		idle_music.quiet_relay(now)
+		if watch: watch.waiting()
 		rejoining = false
 		fresh_until = now + 15000
 		live = true
@@ -174,6 +176,7 @@ func accept(packet, now: int) -> bool:
 	# wait for a later publisher sequence before restoring live metadata.
 	if run == packet.run and packet.seq < seq: return true
 	if rejoining or run == "":
+		if watch: watch.relay(sample, true)
 		rejoining = false
 		run = packet.run
 		seq = int(packet.seq)
@@ -185,6 +188,7 @@ func accept(packet, now: int) -> bool:
 	fresh_until = now + 15000
 	live = true
 	idle_music.relay(sample, now)
+	if watch: watch.relay(sample)
 	var story = sample.get("story")
 	if not headline.call(story.get("text") if story is Dictionary else ""): return false
 	return true

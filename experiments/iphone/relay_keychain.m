@@ -156,11 +156,28 @@ static void vibrate(void *unused, const void *const *args, GDExtensionInt count,
 
 #if TARGET_OS_IOS
 #include "listening.h"
+#ifdef PEEKPAL_WATCH
+// Swift copies these values before dispatching to the main queue.
+extern void peekpal_watch(const char *, const char *, const char *, const char *);
+static void watchUpdate(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
+    @autoreleasepool {
+        if (count == 4) peekpal_watch(argument(args[0]).UTF8String, argument(args[1]).UTF8String,
+                                      argument(args[2]).UTF8String, argument(args[3]).UTF8String);
+    }
+    error->error = GDEXTENSION_CALL_OK;
+}
+#endif
 #endif
 
 static void register_callbacks(bool add) {
 #if TARGET_OS_IOS
     metadata(add, "peekpal_listen", listenAudio);
+#ifdef PEEKPAL_WATCH
+    if (@available(iOS 16.2, *)) {
+        metadata(add, "peekpal_watch", watchUpdate);
+        peekpal_watch("end", "", "", ""); // Clear any activity left by a terminated process.
+    }
+#endif
 #endif
     metadata(add, "peekpal_sites_keychain", call);
     metadata(add, "peekpal_gravity_frame", gravity_frame);

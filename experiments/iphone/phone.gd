@@ -17,6 +17,8 @@ var retry := 0
 var suspended := false
 const Listening := preload("res://common/iphone/listening.gd")
 var listener: Listening
+const Watch := preload("res://common/iphone/watch.gd")
+var watch := Watch.new()
 var idle_music := preload("res://common/iphone/idle_music.gd").new()
 var audio_output: Callable
 var offline := false # The user disconnected. Until Reconnect or the next launch.
@@ -192,6 +194,9 @@ func _ready() -> void:
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
+	if Engine.has_meta("peekpal_watch"):
+		panel.alerts.show()
+		panel.alerts.pressed.connect(toggle_alerts)
 	panel.settings = settings
 	set_voice_level()
 	panel.changed.connect(set_voice_level)
@@ -332,6 +337,16 @@ func write_sound(saved: Dictionary) -> bool:
 
 func eligible() -> bool:
 	return audio_output.is_valid() and settings.gain("music") > 0 and (remote.active or (can_request_voice and socket != null and state != ""))
+
+func toggle_alerts() -> void:
+	var card = remote.watch if remote.active else watch
+	if card.output.is_valid():
+		card.end()
+	elif not eligible() or not listen.button_pressed:
+		panel.note = "Connect and enable background playback with Music above zero."
+	else:
+		panel.note = ""
+		card.start(Engine.get_meta("peekpal_watch"))
 
 func end_listening() -> void:
 	if listener: listener.stop()
@@ -562,6 +577,13 @@ func _notification(what: int) -> void:
 				if session.arm(audio_output, current): listener = session
 			if listener:
 				voice.finish()
+				if remote.active:
+					listener.watch = remote.watch
+					remote.watch = Watch.new()
+				else:
+					listener.watch = watch
+					watch = Watch.new()
+				listener.watch.background = true
 				listener.start(self)
 				if not remote.active: socket = null
 			remote.stop()
@@ -576,12 +598,16 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	end_listening()
+	watch.end()
+	remote.watch.end()
 
 func cancel_lookup() -> void:
 	if query >= 0: IP.erase_resolve_item(query)
 	query = -1
 
 func lost() -> void:
+	watch.end()
+	watch.reset()
 	can_count = false
 	can_request_voice = false
 	requested_voice = false
@@ -706,7 +732,13 @@ func _process(dt: float) -> void:
 	var live: bool = state == "watching" or remote.active
 	status_bar.live.visible = live
 	if live: route.text = "Relay" if remote.active else "Wi-Fi"
-	if panel.visible: panel.show_link(link_text(), token != "", state != "" or remote.active)
+	var card = remote.watch if remote.active else watch
+	if card.output.is_valid():
+		if not eligible() or not listen.button_pressed: card.end()
+		elif now >= card.refresh: card.publish()
+	if panel.visible:
+		panel.alerts.text = "Stop Watch alerts" if card.output.is_valid() else "Start Watch alerts"
+		panel.show_link(link_text(), token != "", state != "" or remote.active)
 	pair.visible = candidate == "" and token == ""
 	gear.visible = candidate == "" and (not live or now < peek)
 	go_home.visible = candidate == "" and now < peek
@@ -796,6 +828,7 @@ func _process(dt: float) -> void:
 			deadline = now + 120000
 			continue
 		if packet == "pong":
+			watch.confirmed = true
 			idle_music.confirm_mirror(now)
 			continue
 		if state != "" and packet.begins_with("relay "):
@@ -833,6 +866,7 @@ func _process(dt: float) -> void:
 					lost()
 					return
 				project_name = name_only
+				watch.display(name_only)
 				update_project()
 			if not flags is Array or flags.size() != 4 or not flags.all(func(flag): return flag is bool):
 				lost()
@@ -844,6 +878,7 @@ func _process(dt: float) -> void:
 			view.hush(flags[3])
 			continue
 		if packet == "reset":
+			watch.reset()
 			idle_music.clear_turns(now)
 			catch_up()
 			clear_activity()
@@ -860,10 +895,13 @@ func _process(dt: float) -> void:
 				remote.stop()
 				last_ip = ip
 				socket.send_text("mirror1")
+				socket.send_text("ping") # End of the restored turns and questions.
 				check_mix_at = now + 2200
 				view.idle = 0.0 # Back behind the plane, also when the Mac has nothing new.
 				idle_music.begin_mirror()
-			if packet != "watching": idle_music.clear_turns(now)
+			if packet != "watching":
+				idle_music.clear_turns(now)
+				watch.reset()
 			state = packet
 			if state != "watching":
 				clear_activity()
@@ -875,6 +913,7 @@ func _process(dt: float) -> void:
 		if state != "watching" or not item is Array or item.size() != 3:
 			lost()
 			return
+		if item[2] is Dictionary: watch.direct(item[1], item[2])
 		if item[1] == "progress":
 			var turn = item[2].get("turn","")
 			view.speaker = turn if turn is String else ""

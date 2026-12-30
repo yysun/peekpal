@@ -5,6 +5,7 @@ const Link := preload("res://common/iphone/link.gd")
 const Relay := preload("res://common/iphone/relay_listener.gd")
 const Cues := preload("res://plane/cues.gd")
 var audio: Callable
+var watch := preload("res://common/iphone/watch.gd").new()
 var thread := Thread.new()
 var cancel := Semaphore.new()
 var stopped := false
@@ -99,6 +100,7 @@ func stop() -> void:
 		cancel.post()
 		thread.wait_to_finish()
 	elif audio.is_valid(): audio.call("end")
+	watch.end()
 
 func running(now: int) -> bool:
 	if stopped or interrupted: return false
@@ -110,6 +112,7 @@ func running(now: int) -> bool:
 	interrupted = state == "paused"
 	stopped = not interrupted and (state != "ok" or (expires != 0 and now >= expires))
 	if stopped or interrupted: return false
+	if now >= watch.refresh and watch.output.is_valid(): watch.publish()
 	var level := music * idle_music.factor(now)
 	if level != gain:
 		if audio.call("music.gain", str(level)) != "ok":
@@ -120,6 +123,7 @@ func running(now: int) -> bool:
 
 # Both transports have closed. Acknowledge only after dropping all partial speech.
 func resume_after_call() -> bool:
+	watch.reset("Paused")
 	pending.clear()
 	rate = 0
 	received = 0
@@ -137,6 +141,7 @@ func resume_after_call() -> bool:
 	return false
 
 func gap(now: int) -> bool:
+	watch.reset("Reconnecting")
 	if expires == 0: expires = now + GAP_MS
 	watching = false
 	return handle(null, "voice.stop", now) and headline("Reconnecting…")
@@ -175,6 +180,7 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 		if origin != "" and running(Time.get_ticks_msec()):
 			read = Relay.new(origin, authorization, last_run, last_seq, relay_voice, relay_sound, headline)
 			read.rejoining = true
+	watch.end()
 	audio.call("end")
 	pending.clear()
 
@@ -206,6 +212,7 @@ func reconnect() -> WebSocketPeer:
 # A false result ends the session. Only transport failures enter recovery.
 func poll_relay(read: Relay) -> bool:
 	read.idle_music = idle_music
+	read.watch = watch
 	watching = true
 	while running(Time.get_ticks_msec()):
 		if not read.step(Time.get_ticks_msec()): return read.retry
@@ -256,7 +263,15 @@ func flush_pcm() -> bool:
 	return ok
 
 func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
+	if packet.begins_with("display "):
+		var flags = JSON.parse_string(packet.substr(8))
+		watch.display(flags[4] if flags is Array and flags.size() == 5 else "")
+		return true
 	if packet == "pong":
+		watch.confirmed = true
+		if watch.status == "Reconnecting":
+			watch.status = "Waiting"
+			watch.publish()
 		idle_music.confirm_mirror(now)
 		var recovering := expires != 0
 		expires = 0
@@ -270,6 +285,7 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 	if packet in ["watching","mixed","unavailable","waiting"]: watching = packet == "watching"
 	if packet in ["reset","waiting","mixed","unavailable"]:
 		idle_music.clear_turns(now)
+		watch.reset()
 		if not headline(""): return false
 	if packet in ["reset","voice.stop","waiting","mixed","unavailable"] or packet.begins_with("voice.start "):
 		rate = 0
@@ -292,6 +308,7 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 	if peer.send_text(item[0]) != OK:
 		ack_failed = true
 		return false
+	watch.direct(item[1], item[2])
 	if item[1] == "progress": return headline(item[2].get("text"))
 	if item[1] is String: idle_music.direct(item[1], item[2], now)
 	var cue := ""

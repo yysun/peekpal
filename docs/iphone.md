@@ -52,7 +52,7 @@ The plane idles at 15% of working speed. When work starts, the view widens sligh
 - a light tap when tilt has its neutral angle and when you reach the greatest height
 - a firm bump when you fly through a cloud. Brushing one with a wing tip gives none
 
-News that arrives together makes one vibration. Tool calls make none, and neither does what was already running when the phone connects. Over the relay you feel headlines and questions, but not how a turn ends. To turn vibrations off, switch off **System Haptics** in the iPhone’s sound settings. PeekPal cannot vibrate while the phone is locked or another app is open.
+News that arrives together makes one vibration. Tool calls make none, and neither does what was already running when the phone connects. Over the relay you feel headlines and questions, but not how a turn ends. To turn vibrations off, switch off **System Haptics** in the iPhone’s sound settings. These foreground vibrations stop while the phone is locked or another app is open. Watch alerts use separate system notifications.
 
 **Fly through a cloud.** A quarter of the drifting clouds sit between 2,400 and 3,200 ft. Look for them around cruise height or dive toward the lower clouds. Both are more common over water. Brush the edge with one wing to pull a curl of vapor from that tip. A direct pass rocks the wings and opens a gap that closes behind the plane. Dive faster for longer wisps and a stronger bump.
 
@@ -233,6 +233,16 @@ sequenceDiagram
     P->>P: Apply local voice, music and effects levels
 ```
 
+### Apple Watch alerts and Live Activities (device trial)
+
+On iOS 16.2 or later, connect to your Mac, enable background playback and raise **Music** above zero. Tap the gear, then **Start Watch alerts**. Allow notifications and lock the phone. **Stop Watch alerts** cancels before locking. Reopening PeekPal or stopping playback ends this session. Start again for the next one.
+
+The Live Activity shows the project name on Wi-Fi or **Relay** remotely, status and the filtered headline. Anyone who can see your Lock Screen, Dynamic Island or paired Watch may read it. On iOS 18 and watchOS 11 or later, look in the Watch Smart Stack. A question takes priority even if another chat finishes. A paused or disconnected feed can leave a delayed card until the system refreshes it.
+
+While listening, new questions and successful turns without an open question can send generic notifications. Check **Watch → Notifications → Mirror iPhone Alerts From** for PeekPal. Wear and unlock your Watch and lock the phone. Apple chooses the receiving device and Focus can silence alerts. Check notification and Live Activity permissions separately in iPhone Settings. Denying either leaves playback available.
+
+No audio session means no monitoring. Missed alerts do not replay. Relay skips incomplete event history and may suppress completions when the visible roster omits a question. There is no standalone Watch app. Physical Watch delivery is still under test.
+
 ### Listen with the screen locked (device trial)
 
 **Background playback is on by default**, including after an upgrade. Tap the sky, then tap the **lock with sound waves** beside the gear to switch between **On** and **Off**. The choice stays on this phone. Background audio can pause another app. Anyone nearby may hear private headlines even in Silent Mode.
@@ -343,6 +353,8 @@ The trial uses private IPv4 on Mac interface `en0`. macOS `dns-sd` advertises `p
 ## Developer setup
 
 Use a Mac with FFmpeg on the PATH, Godot 4.8 and its iOS export templates, Godot installed in Applications, and Xcode with a personal development team provisioned for the demo. Pair the phone with Xcode, enable Developer Mode and unlock it. The build updates the original `com.yysun.peekpal.demo` app in place. Use the same signing team to keep the pairing and sound settings. Keep matching builds for rollback. Phase 2 temporary tickets are ignored.
+
+The export uses the Ruby gem `xcodeproj` (tested with 1.27.0). Install it with `gem install xcodeproj` if missing. The same development team must sign the embedded `com.yysun.peekpal.demo.activity` extension. If signing fails, open the generated project in Xcode and provision both targets.
 
 From the repository root, with the trial viewer closed, substitute your own values.
 

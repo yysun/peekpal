@@ -3,6 +3,7 @@ extends Node
 const Address := preload("res://common/relay_address.gd")
 const Listener := preload("res://common/iphone/relay_listener.gd")
 var stream: Listener
+var watch := preload("res://common/iphone/watch.gd").new()
 var phone
 var origin := ""
 var read_key := ""
@@ -128,7 +129,11 @@ func play(kind: String, bytes: PackedByteArray) -> bool:
 			if phone.voice.opened: phone.voice.sound.append_array(bytes)
 	return true
 
-func clear() -> void:
+func clear(quiet_update := false) -> void:
+	if quiet_update: watch.waiting()
+	else:
+		watch.end()
+		watch.reset()
 	if active:
 		phone.clear_activity()
 		phone.status_bar.live.hide()
@@ -172,7 +177,7 @@ func apply_snapshot(packet) -> bool:
 	var sample = packet.get("snapshot")
 	if packet.has("snapshot") and sample == null:
 		if run == packet.run and packet.seq < sequence: return true
-		if not quiet or run != packet.run: clear()
+		if not quiet or run != packet.run: clear(run == packet.run)
 		run = packet.run
 		sequence = int(packet.seq)
 		active = true
@@ -207,6 +212,7 @@ func apply_snapshot(packet) -> bool:
 	if not active: print("PeekPal remote connected via ", "Sites" if Address.sites(origin) else "Node")
 	active = true
 	quiet = false
+	watch.relay(sample)
 	phone.idle_music.relay(sample, Time.get_ticks_msec())
 	message = "Relay · Watching Mac"
 	phone.status_bar.live.show()

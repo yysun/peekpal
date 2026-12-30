@@ -4,7 +4,7 @@
 set -eu
 godot --headless --dump-gdextension-interface >/dev/null
 xcrun --sdk iphoneos clang -target arm64-apple-ios15.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
-  -fobjc-arc -Os -I. -c ../relay_keychain.m -o relay_keychain.o
+  -DPEEKPAL_WATCH -fobjc-arc -Os -I. -c ../relay_keychain.m -o relay_keychain.o
 xcrun libtool -static -o phone/librelay.a relay_keychain.o
 xcrun clang -fobjc-arc -Os -I. -dynamiclib ../relay_keychain.m -framework Foundation -framework Security -o phone/librelay.dylib
 cat >phone/relay.gdextension <<'EXT'

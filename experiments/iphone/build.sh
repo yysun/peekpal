@@ -13,6 +13,8 @@ sed -i '' 's/Apple Distribution/Apple Development/g' "$app.xcodeproj/project.pbx
 plutil -replace NSLocalNetworkUsageDescription -string 'Connect to your paired Mac to animate Codex activity on this Wi-Fi network.' "$app/PeekPalDemo-Info.plist"
 plutil -replace UIBackgroundModes -json '["audio"]' "$app/PeekPalDemo-Info.plist"
 plutil -replace CFBundleVersion -string '1.0.3' "$app/PeekPalDemo-Info.plist"
+plutil -replace NSSupportsLiveActivities -bool YES "$app/PeekPalDemo-Info.plist"
+ruby ../watch/embed.rb
 # The OS can thin the launcher icon. Give MediaPlayer its own named image.
 cover="$app/Images.xcassets/NowPlaying.imageset"
 mkdir -p "$cover"
@@ -25,7 +27,7 @@ rm -rf "$app/Images.xcassets/"Splash????????.imageset
 mv "$app/Images.xcassets/SplashImage.imageset" "$app/Images.xcassets/$splash.imageset"
 sed -i '' "s/\"SplashImage\"/\"$splash\"/g" "$app/Launch Screen.storyboard"
 xcodebuild -quiet -project "$app.xcodeproj" -scheme PeekPalDemo -configuration Release \
-  -destination "platform=iOS,id=$PHONE" -derivedDataPath device OTHER_LDFLAGS="\$(inherited) -framework Security -framework AVFoundation -framework MediaPlayer -Wl,-u,_peekpal_keychain_init -Wl,-export_dynamic" CODE_SIGN_IDENTITY='Apple Development' >build.log 2>&1
+  -destination "platform=iOS,id=$PHONE" -derivedDataPath device CODE_SIGN_IDENTITY='Apple Development' >build.log 2>&1
 signed=device/Build/Products/Release-iphoneos/PeekPalDemo.app
 codesign --verify --strict "$signed"
 test "$(plutil -extract CFBundleIdentifier raw -o - "$signed/Info.plist")" = com.yysun.peekpal.demo

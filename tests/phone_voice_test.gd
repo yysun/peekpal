@@ -884,7 +884,60 @@ func check_idle_music() -> void:
 	assert(fade.factor(2032000) == 0.5) # An abandoned turn expired.
 	print("Idle thresholds, overlapping agents, reversal and live-turn expiry passed")
 
+func check_watch() -> void:
+	var log := []
+	var card = preload("res://common/iphone/watch.gd").new()
+	card.start(func(cmd, state, project, line): log.append([cmd, state, project, line]))
+	card.background = true
+	for source in ["codex", "claude"]:
+		card.reset("Reconnecting")
+		card.display("/private/project")
+		card.direct("progress", {"text":"Summary", "original":"secret"})
+		assert(log.back() == ["update", "Reconnecting", "", "Summary"])
+		var a := {"turn":"1", "app":source, "outcome":"completed"}
+		var b := {"turn":"2", "app":source, "outcome":"completed"}
+		card.direct("question.asked", a)
+		card.confirmed = true
+		card.direct("question.asked", a)
+		card.direct("turn.finished", a)
+		card.direct("turn.started", b)
+		card.direct("turn.finished", b)
+		assert(card.previous[0] == "Question")
+		card.direct("question.cleared", a)
+		card.direct("question.asked", b)
+		card.direct("turn.finished", {"app":source, "turn":"3", "outcome":"interrupted"})
+	assert(log.count(["question","","",""]) == 2 and log.count(["done","","",""]) == 2)
+	assert(not str(log).contains("secret"))
+	card.reset()
+	log.clear()
+	var flight := {"cursor":5, "crew":[], "recent":[]}
+	var sample := {"ready":true, "flight":flight, "codex":{"active":0, "questions":0}, "claude":{"active":0, "questions":0}}
+	card.relay(sample)
+	card.waiting()
+	flight.cursor = 9
+	flight.recent = [[1,"codex","question.asked","",""], [1,"codex","turn.finished","completed",""],
+		[1,"codex","question.cleared","",""], [2,"claude","turn.finished","completed",""]]
+	card.relay(sample)
+	card.relay(sample)
+	assert(log.count(["question","","",""]) == 1 and log.count(["done","","",""]) == 1)
+	flight.cursor = 50
+	for id in range(1,9): flight.crew.append([id,"codex",false])
+	sample.codex.questions = 1
+	card.relay(sample)
+	assert(card.previous[0] == "Question")
+	flight.cursor = 51
+	flight.recent = [[9,"codex","turn.finished","completed",""]]
+	sample.codex.questions = 0
+	card.relay(sample)
+	flight.cursor = 53
+	flight.recent.append(["bad"])
+	card.relay(sample)
+	assert(log.count(["done","","",""]) == 1 and card.cursor == -1)
+	card.end()
+	assert(log.back()[0] == "end")
+
 func background() -> void:
+	check_watch()
 	check_idle_music()
 	phone.cache = reader.store_home.path_join("phone.json")
 	var out := Output.new()
@@ -946,6 +999,10 @@ func background() -> void:
 	assert(is_equal_approx(phone.settings.gain("effects"), 0.4))
 	mac.headline("First line", [{"name":"Private topic"}], "codex")
 	await until(func(): return not phone.view.live.heads.is_empty() and phone.view.live.heads[-1].name == "First line")
+	var notices := []
+	Engine.set_meta("peekpal_watch", func(cmd, state, project, line): notices.append([cmd, state, project, line]))
+	phone.toggle_alerts()
+	assert(notices.back()[0] == "start" and notices.back()[3] == "First line")
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	assert(phone.socket == null and phone.listener.thread.is_started() and not phone.voice.opened)
 	await create_timer(9.0).timeout
@@ -972,6 +1029,8 @@ func background() -> void:
 	assert(mac.paired)
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	assert(not phone.listener and button.button_pressed)
+	assert(notices.count(["done","","",""]) == 2 and notices.back()[0] == "end")
+	Engine.remove_meta("peekpal_watch")
 	assert(out.calls.count("play") == 1 and out.calls.count("message") == 2 and out.calls.count("commit") == 1)
 	assert(out.calls.find("headline") < out.calls.find("play"))
 	assert(is_equal_approx(out.gains[0], 0.2) and is_equal_approx(out.gains[-1], 0.4))
