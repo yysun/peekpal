@@ -79,7 +79,7 @@ func milestone(p: Dictionary, md: String, x: float, held: bool) -> void:
 	jobs.append(func():
 		var mesh: TextMesh = kit.solid("\n".join(lines), tall, tall * 0.3, kit.font); var box := mesh.get_aabb(); var mid := box.get_center(); var span := Vector2(box.position.x, box.end.x)
 		h.size = Vector2(box.size.x, box.size.y); h.half = h.size * 0.5 + Vector2(1.5, 1.5); h.mid = mid
-		kit.put(mesh, kit.shade("letters", {"span": span, "depth": tall * 0.3, "write": write, "tint": kit.rgb(tint), "sweep": 1.0 if held else 0.0}), root).position = -mid
+		kit.put(mesh, kit.shade("letters", {"face":p.get("face", Vector3(1.0, 0.97, 0.90)), "span": span, "depth": tall * 0.3, "write": write, "tint": kit.rgb(tint), "sweep": 1.0 if held else 0.0}), root).position = -mid
 		if held: for half in 2: jobs.push_front(func():
 			var g: ShaderMaterial = kit.shade("gather", {"born": clock, "write": write, "span": span, "tint": kit.rgb(tint), "wide": box.size.x * 0.62}); var spots: PackedVector3Array = kit.scatter(mesh, 13000)
 			if spots.is_empty(): return

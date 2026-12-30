@@ -8,6 +8,7 @@ extends RefCounted
 var usage := preload("res://common/usage.gd").new()
 var app := ""
 var chat := preload("res://common/story_chat.gd").new()
+var readbacks := false # Private scan metadata only, never in event data or history.
 var messages := false # Let the start of typed messages leave this reader.
 var names := false # The same for tool labels.
 var number: int
@@ -242,7 +243,10 @@ func cue(value, out: Array) -> void:
 	var line := spaces.sub(pasted.sub(value, "", true), " ", true).strip_edges()
 	# Bytes, so that a few Chinese characters count as a real message.
 	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
-	out.append(event("user.words", {"text":clip(line, 160)}))
+	var item := event("user.words", {"text":clip(line, 160)})
+	if readbacks and not initial_end and line.length() <= 2048 and not pasted.search(value):
+		item.readback = line
+	out.append(item)
 
 static func clip(line: String, room: int) -> String:
 	for i in line.length():

@@ -59,6 +59,20 @@ func display_headline(text: String, points := [], excerpt = "") -> void:
 	if pops == live: previous = {"text":text, "points":points, "excerpt":excerpt}
 	super(text, points, excerpt)
 
+func show_receipt(text: String, points: Array) -> void:
+	original = ""
+	pressed_words = false
+	live.close_original()
+	live.headline({"head":text,"streams":points,"receipt":act.YOU})
+	check_headline = true
+
+func clear_receipt() -> void:
+	for h in live.heads.duplicate():
+		if h.get("receipt", false):
+			h.root.hide()
+			h.root.queue_free()
+			live.heads.erase(h)
+
 func queue_changes(info: Dictionary) -> void:
 	if photo or pops != live or replay.waiting: return
 	info.audible = get_parent().speech.listening()
@@ -100,7 +114,7 @@ func remind() -> void:
 	var voice = host.speech
 	if not voice.listening():
 		for entry in client.reminders: entry.audible = false
-	if voice.busy() or host.delivering() or not host.pending_project.is_empty() or not headline_ready(): return
+	if host.receipt != "" or voice.busy() or host.delivering() or not host.pending_project.is_empty() or not headline_ready(): return
 	if client.reminders.is_empty():
 		restore_headline()
 		return

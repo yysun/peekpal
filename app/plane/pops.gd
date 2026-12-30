@@ -122,7 +122,7 @@ const UMBER := Color("dc803b")
 
 func headline(p: Dictionary) -> void:
 	var notice: bool = p.get("notice", false)
-	if not heads.is_empty() and heads[-1].name == p.head and heads[-1].notice == notice:
+	if not heads.is_empty() and heads[-1].name == p.head and heads[-1].notice == notice and heads[-1].get("receipt", false) == p.has("receipt"):
 		names(heads[-1], p, 0.0)
 		heads[-1].read_until = heads[-1].age + SWEEP + 1.5
 		flash()
@@ -136,9 +136,9 @@ func headline(p: Dictionary) -> void:
 	for i in lines.size():
 		var x := 0.0; wide = maxf(wide, bold.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0)
 		for word in lines[i].split(" ", false):
-			solid(word, bold, tall, UMBER if notice else Color(1.0, 0.96, 0.86), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
+			solid(word, bold, tall, p.get("receipt", UMBER if notice else Color(1.0, 0.96, 0.86)), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-	var h := {"notice":notice, "name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "fit": 1.0, "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
+	var h := {"receipt":p.has("receipt"), "notice":notice, "name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "fit": 1.0, "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
 	# Local Git notices have no agent message to trigger the usual sweep.
 	if notice: flash()
 

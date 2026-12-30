@@ -39,6 +39,7 @@ var count_asked := false
 var telling := "" # The turn whose message is shown.
 var saying := false # While an agent says something new. Else a message shown again is an old one.
 var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
+signal request_received(text: String, session: int, owners: Array)
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
 var messages := "" # Asked for at launch: "on" shows typed messages and tool labels, "off" neither. Otherwise the settings decide.
@@ -117,6 +118,8 @@ func _process(delta: float) -> void:
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
 			for evidence in batch.get("requests", []): evidence_ready.emit(evidence)
+			if words and batch.has("receipt") and not batch.has("requests") and active.has(batch.receipt.turn):
+				request_received.emit(batch.receipt.text, batch.receipt.session, batch.owners)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -377,6 +380,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			if not is_claude: reader.checkout = checkouts.folders[Checkouts.key(info.meta.cwd)]
 			readers[id] = {"reader":reader, "path":info.path, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
+		log_reader.readbacks = epoch >= 0
 		log_reader.messages = words # They can change while it runs.
 		log_reader.names = labels
 		# Preserve the last observed byte boundary when enabling a model.
@@ -415,6 +419,12 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	# Codex joins a story with one verified owner only. Claude chats carry no account, and can make a story alone.
 	if epoch < 0 or withdrawn: return batch
 	var owners: Array = [] if paused else account
+	# File order cannot tell us which chat spoke last. Never guess across competing requests.
+	var candidate := readback_candidate(events, owners)
+	if not candidate.is_empty():
+		batch.receipt = candidate
+		batch.epoch = epoch
+		batch.owners = owners
 	var cache_file := StoryCache.new(project,store_home,uid,owners)
 	if restore:
 		batch.epoch = epoch
@@ -427,6 +437,20 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		for one in requests:
 			batch.requests.append({"cache":cache_file,"owners":owners,"sessions":one.sessions,"by":one.by})
 	return batch
+
+func readback_candidate(events: Array, owners: Array) -> Dictionary:
+	var candidate := {}
+	var starts := 0
+	for item in events:
+		if item.event in ["progress", "question.asked"]: return {}
+		if item.event in ["turn.started", "user.followup"]:
+			starts += 1
+			if starts > 1: return {}
+		if item.event == "user.words":
+			if not candidate.is_empty() or not item.has("readback"): return {}
+			if owners.any(func(id): return item.readback.contains(id)): return {}
+			candidate = {"text":item.readback, "turn":item.data.turn, "session":item.data.session}
+	return candidate
 
 # Everything up to here has been offered for a story.
 func told(entry: Dictionary) -> void:

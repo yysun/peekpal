@@ -17,7 +17,8 @@ var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
 var ui := CanvasLayer.new()
 var picker := OptionButton.new()
-var narrator := preload("res://common/story_server.gd").new()
+const Server := preload("res://common/story_server.gd")
+var narrator := Server.new()
 var models := preload("res://common/model_picker.gd").new()
 var iphone
 var sites
@@ -49,6 +50,8 @@ var headlines: Array[Dictionary] = []
 var showing := {}
 var switch_by := 0 # When a waiting project switch no longer waits for headlines.
 var asked := "" # Your last message.
+var receipt_job: Server.Update
+var receipt := ""
 var stale_since := 0 # When that made the headline old.
 
 func arg(key: String, fallback := "") -> String:
@@ -72,8 +75,12 @@ func _ready() -> void:
 	style_picker(ui, models, -470, -256)
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
-	client.evidence_ready.connect(narrator.generate)
+	client.request_received.connect(acknowledge)
+	client.evidence_ready.connect(func(evidence):
+		if receipt_job != null: cancel_receipt()
+		narrator.generate(evidence))
 	narrator.changed.connect(func():
+		cancel_receipt(false)
 		if narrator.story.headline.is_empty():
 			clear_delivery()
 			if not replay.playing: speech.cancel()
@@ -102,6 +109,7 @@ func _ready() -> void:
 		view.switch_view(back)
 		if not back: resume_delivery())
 	replay.note.connect(func(text):
+		if replay.waiting: cancel_receipt()
 		message = text
 		footer())
 	client.follow_project(func(key, fallback):
@@ -140,7 +148,8 @@ func _ready() -> void:
 			client.tracker = ProjectTurns.new(client.project if locked else "")
 			screen.say("Locked to " + project_lock.project_name if locked else "Following new turns across projects"))
 		client.project_started.connect(func(item):
-			pending_project = {} if item.here else item)
+			pending_project = {} if item.here else item
+			if not item.here: cancel_receipt())
 	if OS.get_name() == "macOS" and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
 		iphone = preload("res://common/iphone/button.gd").new()
 		ui.add_child(iphone)
@@ -267,6 +276,7 @@ func load_relay(saved: RelayAccess, start: bool) -> bool:
 func select_view(key: String, force := false) -> void:
 	if not VIEWS.has(key): return
 	if key != selected or force:
+		cancel_receipt(false)
 		var script = load("res://" + SCRIPTS[key] + ".gd")
 		if script == null or not script.can_instantiate():
 			push_error("View unavailable: " + key)
@@ -376,6 +386,7 @@ func footer() -> void:
 	view.foot.text = "  ·  ".join(notes)
 
 func receive(event: String, data: Dictionary) -> void:
+	if event in ["turn.started","user.followup","user.words","question.asked","turn.finished"]: cancel_receipt()
 	if event == "user.words":
 		if not client.words or selected == "kart": return
 	print(event, " failed" if data.get("ok") == false else "")
@@ -406,6 +417,9 @@ func choose_words() -> void:
 	Activity.signs = fixed() or settings.read("messages") != "off"
 	Activity.events = settings.read("events")
 	ToolLabel.on = client.labels
+	if not client.words:
+		if receipt != "": stale_since = 0
+		cancel_receipt()
 	if iphone != null: iphone.share.sync_display()
 	if view == null: return
 	for a in [view.act, view.past]: a.hush()
@@ -580,6 +594,46 @@ func _process(d: float) -> void:
 # One source for the headline: Ollama's story while a model is on, else what agents say.
 func live_text() -> String:
 	return client.visible_text if narrator.model == "" else narrator.story.headline
+
+# A readback borrows the local headline. It never enters delivery, sharing or speech streaming.
+func can_acknowledge(receipt_chat := 0) -> bool:
+	if not client.words or narrator.model == "" or selected == "kart" or not pending_project.is_empty(): return false
+	if replay.playing or replay.waiting or not ui.visible or not view.act.questions.is_empty(): return false
+	if narrator.pending != null or not narrator.queue.is_empty() or not headlines.is_empty() or speech.busy(): return false
+	if selected == "plane" and view.notice: return false
+	if Chat.question(live_text()) != "" and source().get("session", 0) != receipt_chat: return false
+	return showing.is_empty() or showing.yours
+
+func acknowledge(text: String, chat: int, owners: Array) -> void:
+	if not can_acknowledge(chat): return
+	var job := Server.Update.new()
+	receipt_job = job
+	get_tree().create_timer(8.0).timeout.connect(func():
+		if receipt_job == job: cancel_receipt())
+	var line := await narrator.acknowledge(job, text, owners)
+	if receipt_job != job: return
+	receipt_job = null
+	if line == "" or not can_acknowledge(chat): return
+	receipt = line
+	showing = {}
+	tell("")
+	if selected == "live-type": view.show_message(line, narrator.story.points())
+	else: view.show_receipt(line, narrator.story.points())
+	if speech.listening() and speech.engine() != "": speech.read_line(line, false, chat)
+
+func cancel_receipt(restore := true) -> void:
+	if receipt_job != null:
+		receipt_job.cancel()
+		receipt_job = null
+	if receipt == "": return
+	if not speech.live and speech.last == receipt: speech.cancel()
+	receipt = ""
+	if selected == "live-type":
+		# Discard in-flight glyph samples as well as both halves of the transition.
+		if restore: select_view(selected, true)
+	else:
+		view.clear_receipt()
+		if restore: draw_headline(live_text(), narrator.story.points(), source().get("original",""))
 
 # In Living Type your message is the headline, until something newer than it arrives.
 func ask(text: String) -> void:

@@ -55,6 +55,19 @@ func display_headline(text: String, points := []) -> void:
 		if not road.heads.is_empty(): road.begin(road.s)
 	else: queue.append(preload("res://common/story.gd").markdown(text, points))
 
+func show_receipt(text: String, points: Array) -> void:
+	road.release()
+	road.milestone({"head":text,"streams":points,"face":kit.rgb(act.YOU)}, "", road.s + 250.0, true)
+	idle = 0.0
+
+func clear_receipt() -> void:
+	# Remove it from the trail immediately. Let queued mesh work finish before freeing its root.
+	for h in live.heads.duplicate():
+		if h.story.has("face"):
+			h.root.hide()
+			live.heads.erase(h)
+			live.jobs.append(h.root.queue_free)
+
 func switch_view(back: bool) -> void:
 	above_left = 0.0
 	act.visible = not back
