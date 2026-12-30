@@ -89,46 +89,21 @@ func report(project: String, previous: String, tip: String, count: int, events: 
 	events.append({"event":"git.changed","data":{"commits":count,"committed":committed,
 		"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}})
 
-# A completed turn is a reason to check, never proof that a chat owns the edits.
-# Track the first dirty observation per eligible reader so a withdrawal can only
-# remove its own trigger. Neither a new completion nor a commit restarts the clock.
+# A completion asks once, even when two turns arrive in the same scan.
+# Only a local number and display label leave the worker, never Git paths.
 const Checkouts := preload("res://common/checkouts.gd")
-const DELAY := 300000
-const RECHECK := 10000
-var pending := {}
-var serial := 0
+var checkout_numbers := {}
 
-func reminders(checkouts: RefCounted, readers: Dictionary, tick: int) -> Dictionary:
-	var eligible := {}
+func reminders(checkouts: Checkouts, readers: Dictionary) -> Array:
+	var results := []
 	for entry in readers.values():
 		var reader = entry.reader
-		eligible[reader.number] = true
 		for folder in reader.completed_in:
-			if not pending.has(folder):
-				serial += 1
-				pending[folder] = {"id":serial, "since":{}, "next":0, "git_dir":""}
-			var item: Dictionary = pending[folder]
-			if not item.since.has(reader.number): item.since[reader.number] = tick
-			item.next = 0
+			if not checkouts.has(folder) or not DirAccess.dir_exists_absolute(folder): continue
+			var info := {"reader":reader.number}
+			if dirty(checkouts, folder, info): results.append(info)
 		reader.completed_in.clear()
-	var due := {}
-	for folder in pending.keys():
-		var item: Dictionary = pending[folder]
-		for number in item.since.keys():
-			if not eligible.has(number): item.since.erase(number)
-		if item.since.is_empty() or not checkouts.has(folder) or not DirAccess.dir_exists_absolute(folder):
-			pending.erase(folder)
-			continue
-		var start: int = item.since.values().min()
-		if tick >= item.next:
-			if not dirty(checkouts, folder, item):
-				pending.erase(folder)
-				continue
-			item.next = tick + RECHECK
-			if tick < start + DELAY: item.next = mini(item.next, start + DELAY)
-		if tick >= start + DELAY:
-			due[item.id] = {"label":item.label, "files":item.files, "minutes":floori((tick - start) / 60000.0)}
-	return due
+	return results
 
 # Check the common directory again before reading status. A removed worktree
 # may have been replaced by an unrelated clone or a nested repository.
@@ -138,8 +113,8 @@ func dirty(checkouts: RefCounted, folder: String, item: Dictionary) -> bool:
 	if identity.size() != 3 or identity[0] != checkouts.repository: return false
 	var expected := identity[2] if checkouts.inside == "" else identity[2].path_join(checkouts.inside)
 	if Checkouts.key(expected) != Checkouts.key(folder): return false
-	if item.git_dir != "" and item.git_dir != identity[1]: return false
-	item.git_dir = identity[1]
+	if not checkout_numbers.has(identity[1]): checkout_numbers[identity[1]] = checkout_numbers.size() + 1
+	item.id = checkout_numbers[identity[1]]
 	# Porcelain has one line per path even when the index and worktree edits cancel.
 	var rows := git(folder, ["status","--porcelain=v1","--branch","--untracked-files=all","--ignore-submodules=dirty"]).split("\n", false)
 	if rows.size() < 2 or not rows[0].begins_with("## "): return false

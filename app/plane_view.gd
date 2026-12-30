@@ -12,6 +12,7 @@ func make_replay() -> Node:
 func connect_stream() -> void:
 	client = get_parent().client
 	if client != null: # The phone sends its own request to the paired Mac.
+		client.worktree_checked.connect(queue_changes)
 		sky_tapped.connect(func(at):
 			if not client.up or replay.waiting: return
 			live.offer(from_star(at))
@@ -29,7 +30,7 @@ var last_edit := ""
 var hdr := preload("res://plane/hdr.gd").new()
 
 func show_changes(counts: Dictionary) -> void:
-	if live.gift.is_empty() or live.gift.has("reminder"): return
+	if live.gift.is_empty(): return
 	if counts.is_empty():
 		live.fill("no Git here")
 		return
@@ -46,59 +47,66 @@ func show_changes(counts: Dictionary) -> void:
 func update_count() -> void:
 	get_parent().footer()
 
-# One balloon, even when several checkouts are waiting. Opening it gives
-# the next checkout its turn. A manual sky request always owns its full slot.
-var last_opened := 0
+# A local notice borrows the headline position, never the shared story.
+# A new agent message replaces it immediately, including while it is speaking.
+var previous := {}
+var notice := false
+
+func display_headline(text: String, points := [], excerpt = "") -> void:
+	notice = false
+	if pops == live: previous = {"text":text, "points":points, "excerpt":excerpt}
+	super(text, points, excerpt)
+
+func queue_changes(info: Dictionary) -> void:
+	if photo or pops != live or replay.waiting: return
+	info.audible = get_parent().speech.listening()
+	client.reminders.append(info)
+
+func restore_headline() -> void:
+	notice = false
+	display_headline(previous.get("text",""), previous.get("points",[]), previous.get("excerpt",""))
+
+func set_photo(active: bool) -> void:
+	if active and client != null:
+		client.reminders.clear()
+		if notice: restore_headline()
+	super(active)
 
 func remind() -> void:
-	if client == null or pops != live or photo: return
-	var due: Dictionary = client.reminders
-	var id: int = live.gift.get("reminder", 0)
-	if id and not due.has(id):
-		live.take_back()
-		id = 0
-	if due.is_empty(): return
-	announce_changes(due)
-	var keys := due.keys()
-	if live.gift.is_empty():
-		id = keys[(keys.find(last_opened) + 1) % keys.size()]
-		live.offer(Vector3.UP, id)
-	elif not id: return
-	if live.gift.words != null: last_opened = id
-	var info: Dictionary = due[id]
-	var label: String = info.label
-	if keys.size() > 1: label += " · %d/%d" % [keys.find(id) + 1, keys.size()]
-	var text := "%s\n%d uncommitted %s · %d min" % [label, info.files, "file" if info.files == 1 else "files", info.minutes]
-	if text != live.gift.text:
-		live.gift.text = text
-		if live.gift.words != null: live.color_changes()
-
-# Read from the current scan instead of queuing a snapshot behind a headline.
-# A muted arrival is finished too, so unmuting never plays a backlog.
-func announce_changes(due: Dictionary) -> void:
+	if client == null or photo: return
+	if pops != live or replay.waiting:
+		client.reminders.clear()
+		notice = false
+		return
+	if not notice and client.reminders.is_empty(): return
 	var host := get_parent()
 	var voice = host.speech
-	for id in due:
-		if client.announced.has(id): continue
-		if not voice.listening():
-			client.announced[id] = true
-			continue
-		if voice.busy() or host.delivering() or replay.waiting or not host.pending_project.is_empty(): return
-		# Relay paces its last chunks independently of local playback.
-		if host.sites != null and not host.sites.voice.line.is_empty() and host.sites.voice.listening(): return
-		if not live.gift.is_empty() and not live.gift.has("reminder"): return
-		var info: Dictionary = due[id]
-		var branch: String = info.label
-		if branch.begins_with("detached ") or "…" in branch or client.pattern.search(branch):
-			branch = ""
-		var line := "You have %d uncommitted %s" % [info.files, "file" if info.files == 1 else "files"]
-		if branch != "": line += " on " + branch
-		if host.narrator.language == "zh" or voice.han.search(branch):
-			line = ("在 " + branch + " 上，" if branch != "" else "") + "有 %d 个文件尚未提交。" % info.files
-		else: line += "."
-		client.announced[id] = true
-		voice.remind(line)
+	if not voice.listening():
+		for entry in client.reminders: entry.audible = false
+	if voice.busy() or host.delivering() or not host.pending_project.is_empty() or not headline_ready(): return
+	if client.reminders.is_empty():
+		restore_headline()
 		return
+	# Relay may still be sending the last audio from a finished headline.
+	if host.sites != null and not host.sites.voice.line.is_empty() and host.sites.voice.listening(): return
+	var info: Dictionary = client.reminders.pop_front()
+	var branch: String = info.label
+	if branch.begins_with("detached ") or "…" in branch or client.pattern.search(branch): branch = ""
+	var chinese: bool = host.narrator.language == "zh" or voice.han.search(branch) != null
+	var label := branch if branch != "" else ("工作树 %d" if chinese else "worktree %d") % info.id
+	var count := "%d uncommitted %s" % [info.files, "file" if info.files == 1 else "files"]
+	var spoken := "You have " + count + (" on " + branch if branch != "" else "") + "."
+	if chinese:
+		count = "%d 个文件尚未提交" % info.files
+		spoken = ("在 " + branch + " 上，" if branch != "" else "") + "有 " + count + "。"
+	original = ""
+	pressed_words = false
+	live.close_original()
+	var title := label + " · " + count if chinese else count + " on " + label
+	live.headline({"head":title, "streams":[], "notice":true})
+	check_headline = true
+	notice = true
+	if info.audible: voice.remind(spoken)
 
 const Countries := preload("res://plane/countries.tres")
 var country := ""
@@ -169,7 +177,7 @@ var dashes := preload("res://plane/speaker.gd").new()
 
 # With one plane there is nothing to tell apart. Far away and in a photo it would only be in the way.
 func speaking() -> Node3D:
-	if speaker == "" or photo or away > 0.2 or pops.heads.is_empty() or not pops.heads[-1].held or pops.heads[-1].age > TELL: return null
+	if notice or speaker == "" or photo or away > 0.2 or pops.heads.is_empty() or not pops.heads[-1].held or pops.heads[-1].age > TELL: return null
 	if planes.filter(func(p): return p.visible and p.turn != null).size() < 2: return null
 	return pilot(speaker)
 

@@ -33,8 +33,8 @@ var headlines := {}
 var active := {}
 var visible_text := ""
 var speaker := "" # The agent that spoke last.
-var reminders := {} # Display data for desktop Plane only.
-var announced := {} # Dirty worktree IDs already handled in this window, across view changes.
+signal worktree_checked(info: Dictionary) # Local desktop only. Never a shared activity.
+var reminders := [] # Undelivered notices survive a reader refresh for other chats.
 var count_asked := false
 var telling := "" # The turn whose message is shown.
 var saying := false # While an agent says something new. Else a message shown again is an old one.
@@ -145,16 +145,16 @@ func count_changes() -> void:
 	wait = 0.0
 
 func dispatch(batch: Dictionary) -> void:
-	reminders = batch.get("reminders", {})
-	# A reader withdrawal can temporarily hide a due checkout without cleaning it.
-	# Dispatch owns the worker state until the next scan starts.
-	for id in announced.keys():
-		if not commits.pending.values().any(func(item): return item.id == id): announced.erase(id)
+	if batch.get("withdrawn", false):
+		var kept := readers.values().map(func(entry): return entry.reader.number)
+		reminders = reminders.filter(func(info): return info.reader in kept)
+	if not worktree_checked.has_connections(): reminders.clear()
 	up = batch.state == "watching" or batch.count > 0 # Two Codex accounts do not stop Claude chats.
 	if batch.get("withdrawn", false):
 		show("")
 		invalidate.emit()
 	if not up:
+		reminders.clear()
 		since = 0.0
 		active.clear()
 		headlines.clear()
@@ -189,6 +189,7 @@ func dispatch(batch: Dictionary) -> void:
 				show("")
 	passing = false
 	saying = false
+	for info in batch.get("reminders", []): worktree_checked.emit(info)
 
 func show(text: String, again := false) -> void:
 	if visible_text == text and not again: return
@@ -229,7 +230,6 @@ func matches_project(folder: String) -> bool:
 	return WindowsLogs.matches(folder,project) if windows else folder == project
 
 func blocked(reason: String) -> Dictionary:
-	commits.pending.clear()
 	commits.reset()
 	readers.clear()
 	codex_baseline = true
@@ -290,7 +290,7 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
-func scan(epoch: int, restore: bool, watch: RefCounted, tick := -1) -> Dictionary:
+func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
 	if claude_home != "": checkouts.refresh(commits)
@@ -408,7 +408,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted, tick := -1) -> Dictionar
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"tracker":watch,"started":started,"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
-	batch.reminders = commits.reminders(checkouts, readers, Time.get_ticks_msec() if tick < 0 else tick)
+	batch.reminders = commits.reminders(checkouts, readers)
 	if commits.ask:
 		commits.ask = false
 		batch.changes = commits.now(project)

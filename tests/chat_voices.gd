@@ -70,12 +70,14 @@ func run():
 		relay.voice.host = host
 		relay.voice.until = Time.get_ticks_msec() + 5000
 		relay.voice.line = {"end":false}
-		host.view.announce_changes({100:{"files":2, "label":"main"}})
-		assert(host.client.announced.is_empty() and speech.qwen.saying == 0)
+		host.view.queue_changes({"files":2, "label":"main", "id":100})
+		host.view.remind()
+		assert(host.client.reminders.size() == 1 and speech.qwen.saying == 0)
 		relay.voice.line.clear()
 		host.sites = null
 		relay.free()
-	host.view.announce_changes({100:{"files":2, "label":"main"}})
+	else: host.view.queue_changes({"files":2, "label":"main", "id":100})
+	host.view.remind()
 	if host.iphone != null:
 		assert(host.iphone.share.waiting == ["voice.end"])
 		host.iphone.share.waiting.clear()

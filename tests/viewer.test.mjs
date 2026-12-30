@@ -176,7 +176,7 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   assert.match(output,/final balloons 6/)
 })
 
-test('gold reminder follows live completions in the right dirty worktrees', {timeout:60000}, async t => {
+test('turn-end headlines check each worktree once per live completion', {timeout:60000}, async t => {
   const {home, project, env, chat, event, claudeChat, claudeUser, claudeSays} = storyHome(t)
   configureHome(app, env)
   const git = (cwd, ...args) => execFileSync(process.platform === 'win32' ? 'git' : '/usr/bin/git',
@@ -197,7 +197,7 @@ test('gold reminder follows live completions in the right dirty worktrees', {tim
   const finish = event('task_started')+event('task_complete')
   const steps = {
     live() { old.append(finish); other.append(claudeSays('done')); clean.append(event('task_complete')) },
-    again() { old.append(finish) },
+    again() { writeFileSync(join(a,'second'),'extra'); old.append(finish + finish) },
     partial() { git(a,'commit','-m','staged only'); unlinkSync(join(b,'new')) },
     removed() { git(project,'worktree','remove','--force',a) },
     restart() {
@@ -208,7 +208,7 @@ test('gold reminder follows live completions in the right dirty worktrees', {tim
       clean.append(finish)
     },
     conflict() { chat(event('task_complete'),project,'another-account') },
-    clear() { unlinkSync(join(b,'new')) },
+    clear() { unlinkSync(join(b,'new')); other.append(claudeUser('check',{cwd:b})+claudeSays('done')) },
   }
   const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'reminder_test.gd'),'--',
     ...fixtureArgs(env),'--project='+slashes(project)],{env,timeout:50000})
