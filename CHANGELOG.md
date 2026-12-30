@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Both `nemotron-3.5-bolt:e4b` and `nemotron-3.5-bolt:e4b-nvfp4` now use the same headline prompt to preserve timing and conditions in English and Chinese.
+
 - Windows Qwen TTS can now run on the CPU with [OpenVINO](docs/guide.md#windows-qwen). It falls back to CUDA if CPU synthesis fails.
 
 - PeekPal now always uses `~/.peekpal` for the current OS user. It no longer reads `PEEKPAL_HOME`. Files in a custom folder stay there. If you paired an iPhone using that folder, pair it again.

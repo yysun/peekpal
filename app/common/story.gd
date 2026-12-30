@@ -4,7 +4,7 @@ extends RefCounted
 const PICKED := {
 	"en":["English","Now answer in English. The headline, name, changed and open must all be in English. Translate anything else. Only quote stays verbatim."],
 	"zh":["Simplified Chinese","现在用简体中文回答。标题（headline）、名称（name）、进展（changed）和待办（open）都必须是中文，英文内容要翻译。只有引用（quote）保留原文。"]}
-const NEMOTRON := "nemotron-3.5-bolt:e4b-nvfp4"
+const NEMOTRON_MODELS := ["nemotron-3.5-bolt:e4b", "nemotron-3.5-bolt:e4b-nvfp4"]
 const HEADLINE := 'For the headline only, use the latest agent message marked "appended": true in Chats. Say what the agent did, or is doing, in that message, including any unresolved problem. Never take the headline from On screen now.'
 const NEMOTRON_EN := 'For the headline, use only the latest agent message marked "appended": true in Chats, never On screen now. Pick one complete fact you can say plainly. Keep its subject, action and qualifiers together. Prefer a clear result over a next step. If unsure, describe the check. Preserve “earlier”, “so far”, “I’ll” and “I’d” when they matter.'
 const NEMOTRON_ZH := """标题只取自 Chats 中最后一条标有 "appended": true 的助手消息，不能取自 On screen now。用自然的中文只说一件事，优先说已确认的结果。按上下文理解整组词，保留动作的对象和必要条件。术语难译时，选另一条清楚的事实。分清“之前”“目前”“正在”“打算”和“建议”。原因未明就只说正在查什么。
@@ -68,9 +68,10 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 		content += "\n\n## On screen now\n\n" + JSON.stringify(previous,"",false)
 	var text := {"type":"string"}
 	var fields := {"meaningful":{"type":"boolean"},"headline":text}
-	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions, model == NEMOTRON)
+	var nemotron := model in NEMOTRON_MODELS
+	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions, nemotron)
 	var reminder := HEADLINE
-	if model == NEMOTRON:
+	if nemotron:
 		reminder = NEMOTRON_ZH if language == "zh" or hint == AUTO_ZH else NEMOTRON_EN
 	content += "\n\n" + reminder
 	if hint != "": content += "\n\n" + hint

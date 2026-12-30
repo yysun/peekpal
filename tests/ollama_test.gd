@@ -84,7 +84,9 @@ func languages(stub) -> bool:
 	var evidence := {"sessions":[{"messages":messages}]}
 	var prompt := func(lang: String) -> String:
 		stub.language = lang
-		return stub.story.request(stub.story.NEMOTRON,evidence).messages[1].content
+		var plain: String = stub.story.request("nemotron-3.5-bolt:e4b",evidence).messages[1].content
+		var nvfp4: String = stub.story.request("nemotron-3.5-bolt:e4b-nvfp4",evidence).messages[1].content
+		return plain if plain == nvfp4 else ""
 	var zh: String = prompt.call("auto")
 	for example in ["备份校验失败了，我会查看日志", "我正在对比两组设置改动", "镜头跟着卡丁车过弯"]:
 		if not zh.contains(example): return bad.call(81)
