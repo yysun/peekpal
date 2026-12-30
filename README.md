@@ -6,7 +6,7 @@
 
 Keep PeekPal beside your editor or on a second screen. Each plane represents one task and reacts in real time to what your agent does.
 
-[Try the browser demo with sample data](https://yysun.github.io/peekpal/). Open it online first. Offline playback depends on the browser keeping a cached copy.
+[Try the browser demo with sample data](https://yysun.github.io/peekpal/).
 
 ![An orange plane and two blue planes fly past a hot-air balloon over the Mediterranean.](docs/plane.jpg)
 
@@ -14,103 +14,80 @@ Keep PeekPal beside your editor or on a second screen. Each plane represents one
 
 ## Quick start
 
-**Already sharing over Relay?** From 6.0.0, the Mac sends filtered changes, including visible replies, even when nobody is watching. To pause uploads, choose **Settings → Relay → Stop** before upgrading. [Update your relay first](web/README.md#upgrading-relay).
+PeekPal runs on macOS and 64-bit Windows 10 and 11 (preview). On Windows, use a local folder outside WSL.
 
-In the project you want to watch, ask Codex or Claude Code on your computer.
+**Already using Relay?** [Update your relay first](web/README.md#upgrading-relay). Your Mac uploads filtered activity, including visible replies, even when nobody is watching. To pause uploads before upgrading, choose **Settings → Relay → Stop**.
+
+Open the project you want to watch in Codex Desktop or Claude Code and ask your agent to set up PeekPal.
 
 > Set up PeekPal using the skill from GitHub yysun/peekpal.
 
-The agent can read the PeekPal skill directly. It checks your computer, starts the viewer, then offers summaries, voice and remote viewing. If it can’t find the skill, paste `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` into the chat.
+The agent checks your computer, opens PeekPal and offers to set up summaries, voice and remote viewing. In Codex Desktop, accept the toolbar shortcut to reopen PeekPal from the same project with one click.
 
-**Codex Desktop toolbar** · During setup, the skill offers to add **PeekPal** to your project’s [local environment](https://learn.chatgpt.com/docs/environments/local-environment). Accept to save the action under `.codex/environments/`. Next time, choose **PeekPal** in the top bar to launch the latest release in a separate window or reuse the running viewer.
-
-If you open the PeekPal repository itself, **PeekPal**, **PeekPal Voyage** and **PeekPal Kart** run the code in your checkout.
-
-Prefer the terminal? Install Node.js 18 or later and Git on macOS or [Windows x64 (preview)](docs/guide.md#windows-x64). Run one command in the project folder.
-
-**Latest release (recommended)** — [`#semver:*`](docs/guide.md#from-a-terminal) picks the version for you.
+**Prefer the terminal?** Install Node.js 18 or later and Git. Run this command in your project folder to start the latest release. Approve the download when prompted.
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
 
-**Development version** — runs the latest code from `main`, including unreleased changes.
+## Follow your work
 
-```sh
-npx "github:yysun/peekpal"
-```
+Start a task and watch its plane. A solid trail in the plane’s color means the agent is working. A dashed trail means it’s waiting for a helper. **Yellow means the agent has a question for you.** Red signals an error or usage limit.
 
-PeekPal stores settings, stories and pairing data in [`~/.peekpal`](docs/guide.md#storage) for your OS account. Settings apply across projects.
+Press **Q** for an airshow or **H** to fly home. Click the genre or track beside **LIVE** to change the music. Music fades when work stops and returns when a task starts.
 
-## Follow multiple projects
+Use the bottom-right menu to switch between Plane, Voyage, Kart and Living Type without leaving your project.
 
-PeekPal follows new tasks across projects. Click the **padlock** at the bottom left to keep this window on one project. **The lock includes all linked Git worktrees.** Messages from any of them can appear on screen, on a paired iPhone and in a connected browser.
+## Choose what to share
 
-To share just that project over Relay, close other PeekPal windows. After 15 seconds without an update, another authorized window can share its project even while this window stays locked.
+PeekPal follows new tasks across projects. Click the **padlock** at the bottom left to keep this window on one project. **The lock includes all linked Git worktrees.** To share only that project over Relay, close other PeekPal windows. Another authorized window can take over after 15 seconds without an update.
 
-## Plane controls and wing trails
+Before sharing your screen, check **Settings → Messages**. The start of your messages and agent replies can appear on your screen, a paired iPhone or a connected browser. Agent headlines always appear.
 
-In Plane, a solid trail in the plane’s color means work is underway. Dashes mean the agent is waiting for a helper. Yellow means it has a question for you. Red marks an error or usage limit for five seconds.
-
-Press **Q** for an airshow or **H** to fly home. Click the genre or track beside **LIVE** to skip to the next of seven shuffled music sets.
-
-On Mac and in the private live web viewer, music fades to half its usual volume after two minutes without active tasks and to 5% after five minutes. When Codex or Claude Code starts work, the music returns to its usual volume. Each fade takes five seconds. Manual airshows play at normal volume.
+PeekPal saves settings, stories and pairing data in `~/.peekpal` for your OS account. All projects share the same settings.
 
 ## Voice and summaries
 
-Turn on **Settings → Voice → Play on this Mac** to hear updates in English or Mandarin.
+Turn on **Settings → Voice → Play on this Mac** to hear updates in English or Mandarin. Each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
 
-**Qwen TTS** runs locally on Apple silicon Macs and in the [Windows preview](docs/guide.md#windows-qwen). Windows uses Qwen 1.7B on NVIDIA CUDA when installed. Existing 0.6B installations still work on CUDA or OpenVINO. [Switch models](docs/guide.md#windows-qwen) by renaming one folder. The Mac model download is about 2 GB. To set up Qwen on a Mac, send this request to Codex.
+**Local speech.** Qwen TTS runs on Apple silicon Macs and in the Windows preview. On a Mac, the model download is about 2 GB. To install it, ask Codex.
 
 > Set up Qwen TTS for PeekPal on this Mac. Follow the Qwen TTS section in `docs/guide.md` in the GitHub repository `yysun/peekpal`. Use the exact model version linked there and verify the installation.
 
-Restart PeekPal, select **Settings → Voice → Engine → Qwen**, then pick an English or Mandarin voice to hear a sample.
+Restart PeekPal, select **Qwen** under **Settings → Voice → Engine** and choose a voice to hear a sample.
 
-**Local summaries** shorten updates before PeekPal reads them aloud. In **Settings → Headlines**, the OpenAI-compatible server defaults to Ollama. For Magnitude, change port `11434` to `10100` and click **Apply and check**. Both work locally with the API key blank.
-
-Choose a model under **Headline source** to send it chat excerpts for all projects you follow. [Replay](docs/guide.md#replay) uses the same model to summarize each filtered agent update as you reach it. Choose **Agent messages** to stop model requests in both modes. [Server settings and privacy](docs/guide.md#local-headlines)
-
-To set up Ollama, ask Codex for help.
+**Shorter updates.** To summarize messages locally before they’re read aloud, ask Codex to set up Ollama.
 
 > Set up local summaries for PeekPal on this Mac. Reuse an installed Ollama model if available. Follow `yysun/peekpal/docs/guide.md` on GitHub.
 
+In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from every project you follow to the configured server. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
+
 ## Watch on iPhone
 
-The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex to build and install it.
+The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex to install it.
 
 > Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 
-On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect** on your iPhone. Confirm the pairing only if both codes match.
+On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect** on your iPhone. Confirm only if the codes match. To hear updates, choose **Kokoro** or **Qwen** on your Mac and raise **Voice** on your phone.
 
-To hear live headlines on iPhone, select **Kokoro** or **Qwen** on your Mac and raise **Voice** on the phone. Over Relay, short speech clips pass through your private relay.
+**Background playback is on by default.** With a live connection and **Music** above zero, playback continues when you switch apps or lock your phone. Private headlines can appear on the Lock Screen even when **Voice** is muted. To disable background playback, tap the sky, then the lock beside the gear. **Stop** ends only the current session.
 
-**Background playback is on by default.** With a live connection and **Music** above zero, music and spoken updates continue when you switch apps or lock your phone. Relay can use mobile data. Even with **Voice** muted, private headlines can appear on the Lock Screen. Tap the sky, then the lock beside the gear to turn [background playback](docs/iphone.md#listen-with-the-screen-locked-device-trial) off. **Stop** ends only the current session.
+## Watch remotely with ChatGPT Sites
 
-When the last Codex or Claude Code task ends, music fades to 50% of your **Music** setting after two minutes and 5% after five. When work resumes, the music returns to your chosen level. Each fade takes five seconds, even with the screen locked. **Voice** stays at its own level.
+Use a private Site to watch in a browser or on your iPhone away from home. Your Mac sends filtered updates from every project the window follows, even when nobody is watching. If you listen remotely, speech clips also pass through the relay.
 
-If the connection drops, the music on your phone keeps playing for up to five minutes while PeekPal reconnects. It can switch to your authorized Relay over mobile data. Voice resumes with new headlines and skips missed ones.
+> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
-Calls pause playback. When iOS allows it, the same track resumes and PeekPal reconnects for new spoken headlines. **Stop** or unplugging headphones cancels automatic resumption.
+Check that **Settings → Relay** shows **Sites live**. Keep your Mac awake and PeekPal running.
 
-## Deploy a relay server to ChatGPT Sites
+- **Browser** — Open the link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust music, voice and effects.
+- **iPhone** — Connect your paired phone to your Mac once over Wi-Fi after setup. When you leave that network, PeekPal switches to Relay and may use mobile data.
 
-Use ChatGPT Sites as a relay server so you can watch your agents work over the internet from your iPhone or a browser.
-
-1. **Connect the desktop app.** Ask Codex to configure PeekPal on your Mac to send agent updates to the relay. This covers every project the window follows.
-
-   > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
-
-   Check that **Settings → Relay** shows **Sites live**. Keep your Mac awake and PeekPal running. To save GPU, minimize the window.
-
-2. **Watch in a browser.** Open the Site link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust [Music, Voice and Effects](web/README.md#audio) independently. This browser remembers each level for the site. Drag to 0% to mute or tap the icon to restore the previous volume. Muting **Voice** stops speech requests. You can also [install Plane from your browser](web/README.md#install-plane).
-
-3. **Watch on iPhone away from Wi-Fi.** After setup, connect your paired iPhone to your Mac once over Wi-Fi. When you leave that network, the app automatically switches to the relay.
-
-Relay requires WebSockets even with **Voice** off. Each viewer receives activity and optional speech over one secure connection. The Mac skips periodic uploads. After ten seconds without a change, **Waiting for updates** replaces the last headline. Music keeps playing. Closing the viewer leaves sharing on. Choose **Settings → Relay → Stop** on the Mac to end uploads.
+**Closing the viewer leaves sharing on.** To stop uploads, choose **Settings → Relay → Stop** on your Mac.
 
 ## Guides
 
-[Setup and controls](docs/guide.md) · [iPhone](docs/iphone.md) · [Technical reference](docs/reference.md) · [Changelog](CHANGELOG.md)
+[Setup and controls](docs/guide.md) · [iPhone setup and troubleshooting](docs/iphone.md)
 
 ## License
 
