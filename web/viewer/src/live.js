@@ -21,6 +21,7 @@ export function update(now, previous) {
       const story = prior.story
       return { title: story.text, story, detail: 'Last update', badge: 'WAITING', pilot: (story.app ?? prior.lead) === 'claude' ? 1 : 0 }
     }
+    if (now.headline) return { title: now.headline, detail: 'Last update', badge: 'WAITING', pilot: 0 }
     return { title: 'Waiting for updates', detail: 'Waiting for updates', badge: 'WAITING', pilot: 0 }
   }
   if (!now?.snapshot)
@@ -90,8 +91,12 @@ export function update(now, previous) {
 // Validate the entire frame before handing any of it to the player.
 function decodeFrame(data, listening) {
   if (typeof data === 'string') {
-    const { event, audio } = JSON.parse(data)
+    const { event, audio, headline } = JSON.parse(data)
     if (audio !== 0 || (event !== null && !packet(event)) || event?.snapshot?.voice?.line) throw Error()
+    if (headline !== undefined) {
+      if (event?.snapshot !== null || typeof headline !== 'string' || !headline.length) throw Error()
+      event.headline = headline
+    }
     return event
   }
   if (!listening || !(data instanceof ArrayBuffer) || data.byteLength < 4) throw Error()

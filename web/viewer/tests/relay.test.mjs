@@ -10,7 +10,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import { godot, install } from '../../../tests/app.js'
-import worker, { flight, sendUpdate } from '../../relay/src/worker.mjs'
+import worker, { flight, sendUpdate, subscribe } from '../../relay/src/worker.mjs'
 import { capturePoses } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
 import { summary } from '../src/changes.js'
@@ -975,6 +975,67 @@ function quietSite(t) {
   t.mock.method(Date, 'now', () => now)
   return clock
 }
+
+test('a reopened Site receives only the last generated headline until a replacement or Stop', async t => {
+  const site = quietSite(t)
+  site.events = true
+  const { data, db } = site
+  const snapshot = data.snapshot
+  snapshot.story = { text: 'Build passed', original: 'Private original', points: [{ name: 'Private topic' }] }
+  await site.publish()
+  await site.advance(30000)
+  // The first idle read can be from an older phone.
+  assert.deepEqual(await site.muted(), { run: data.run, seq: data.seq, snapshot: null })
+  const stored = () => JSON.parse(db.prepare('SELECT snapshot FROM flight').bind().first().snapshot)
+  assert.deepEqual(stored(), { onChange: 1, listenUntil: null, headline: 'Build passed' })
+
+  const page = new EventTarget(), sockets = [], seen = []
+  page.documentElement = { hasAttribute: () => true }
+  const before = globalThis.WebSocket
+  globalThis.document = page
+  globalThis.location = { href: 'https://example.test/' }
+  globalThis.WebSocket = class {
+    constructor(url) { this.url = url; sockets.push(this) }
+    close() {}
+  }
+  t.after(() => {
+    page.hidden = true
+    page.dispatchEvent(new Event('visibilitychange'))
+    globalThis.WebSocket = before
+    delete globalThis.document
+    delete globalThis.location
+  })
+  const read = (native = false) => new Promise((resolve, reject) => {
+    const server = new EventTarget()
+    server.readyState = 1
+    server.send = frame => resolve(JSON.parse(frame))
+    server.close = () => reject(Error('stream closed'))
+    subscribe(server, sockets.at(-1).url, db, native)
+    t.after(() => server.dispatchEvent(new Event('close')))
+  })
+  watch(event => seen.push(event))
+  assert.equal(seen.length, 0)
+  assert.equal((await read(true)).headline, undefined)
+  const receive = async () => sockets.at(-1).onmessage({ data: JSON.stringify(await read()) })
+  await receive()
+  assert.deepEqual(seen.at(-1), { title: 'Build passed', detail: 'Last update', badge: 'WAITING', pilot: 0, run: data.run })
+  snapshot.story = { text: 'Plain agent message', points: [] }
+  await site.publish()
+  await site.advance(30000)
+  await receive()
+  assert.equal(seen.at(-1).title, 'Waiting for updates')
+  assert.equal(stored().headline, undefined)
+  snapshot.story = { text: 'New headline', points: [], original: 'Another private message' }
+  await site.publish()
+  await site.advance(30000)
+  await receive()
+  assert.equal(seen.at(-1).title, 'New headline')
+  data.snapshot = null
+  await site.publish()
+  await receive()
+  assert.equal(seen.at(-1).badge, 'OFFLINE')
+  assert.equal(stored(), null)
+})
 
 test('event-only sharing stays quiet, forgets private content and delivers the first new voice line', async t => {
   const site = quietSite(t)

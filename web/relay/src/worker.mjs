@@ -26,18 +26,24 @@ async function renew(db, row, snapshot, now, voice) {
   }
 }
 
-// Never return an old headline just because an event-only publisher is silent.
-async function readFlight(db, now, viewer, cursor) {
+// Keep a generated title on Sites only. With summaries off, story.text can
+// itself be the original message, so don't retain unmarked plain updates.
+async function readFlight(db, now, viewer, cursor, site) {
   const row = await db.prepare("SELECT * FROM flight WHERE id=1 AND (received>? OR json_extract(snapshot,'$.onChange'))").bind(now - lifetime).first()
   if (!row || row.snapshot === 'null') return null
   const snapshot = JSON.parse(row.snapshot)
   const quiet = snapshot.onChange && (now >= row.received + 10000 || !snapshot.ready)
   if (quiet && snapshot.ready) {
-    // Retain only the cursor and live demand. Never erase a concurrent update or Stop.
+    const story = snapshot.story
+    const headline = site && (story?.original || story?.points.length) ? story.text : null
+    // Replace the entire payload, preserving concurrent voice demand. A newer
+    // snapshot or Stop wins even when it arrives between the read and cleanup.
     await db.prepare(
-      "UPDATE flight SET snapshot=json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')",
-    ).bind(row.run, row.seq).run()
+      "UPDATE flight SET snapshot=json_patch(json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')),json_object('headline',?)) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')",
+    ).bind(headline, row.run, row.seq).run()
+    snapshot.headline = headline
   }
+  if (quiet && snapshot.headline) site?.onHeadline?.(snapshot.headline)
   if (viewer) await renew(db, row, snapshot, now, cursor)
   return { row, snapshot: quiet ? null : snapshot }
 }
@@ -65,14 +71,14 @@ async function changes(db, key, now) {
 
 // The private Sites gateway authenticates viewers and consumes service credentials.
 // Never accept writes from a browser, even from the signed-in viewer.
-export async function flight(request, db, now = Date.now(), viewer = true) {
+export async function flight(request, db, now = Date.now(), viewer = true, site = null) {
   if (request.method === 'GET') {
     const key = request.headers.get('X-PeekPal-Changes')
     if (viewer && key) return changes(db, key, now)
     const params = new URL(request.url).searchParams
     const version = params.get('events')
     const cursor = version === '5' && /^(\d{1,9})[.](\d{1,9})$/.exec(request.headers.get('X-PeekPal-Voice'))
-    const result = await readFlight(db, now, viewer, cursor)
+    const result = await readFlight(db, now, viewer, cursor, site)
     if (!result) return reply(200)
     const { row } = result
     let { snapshot } = result
@@ -187,26 +193,29 @@ function stream(request, db) {
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reply(426)
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
-  if (request.headers.get('X-PeekPal-Original') === '1') url.searchParams.set('activity', '4')
-  subscribe(server, url, db)
+  const native = request.headers.get('X-PeekPal-Original') === '1'
+  if (native) url.searchParams.set('activity', '4')
+  subscribe(server, url, db, native)
   return new Response(null, { status: 101, webSocket: client })
 }
 
 // Socket reads use the existing filtered snapshot and short voice grant.
-export async function notification(read, db) {
-  const event = await (await flight(read, db)).json()
+export async function notification(read, db, site = false) {
+  let headline
+  const options = site ? { onHeadline(text) { headline = text } } : null
+  const event = await (await flight(read, db, Date.now(), true, options)).json()
   const voice = event?.snapshot?.voice
   const line = voice?.line
   if (voice) delete voice.line
-  return { event, line }
+  return { event, line, headline }
 }
 
 // One atomic frame ties the exact headline to its audio. The first four
 // bytes give the UTF-8 header length, followed by up to five raw PCM chunks.
 // Keep only offsets per listener. A new socket can overlap the previous one.
-export function sendUpdate(socket, state, { event, line }) {
+export function sendUpdate(socket, state, { event, line, headline }) {
   const audio = line?.id ?? 0
-  const value = JSON.stringify(state.notify ? { event, audio } : event)
+  const value = JSON.stringify(state.notify ? { event, audio, headline } : event)
   if (value === state.previous && Date.now() - state.sent < 8000) return
   if (socket.bufferedAmount > 128 * 1024) {
     if (socket.terminate) socket.terminate()
@@ -234,7 +243,7 @@ export function sendUpdate(socket, state, { event, line }) {
   state.sent = Date.now()
 }
 
-export function subscribe(server, url, db) {
+export function subscribe(server, url, db, native = false) {
   const wants = url.searchParams.get('activity')
   const notify = url.searchParams.get('notify') === '1'
   const binary = notify && url.searchParams.get('voice') === '2'
@@ -252,7 +261,8 @@ export function subscribe(server, url, db) {
   async function next() {
     try {
       if (server.readyState !== 1) return
-      const update = await notification(read, db)
+      const update = await notification(read, db, true)
+      if (native || wants !== '4') delete update.headline
       if (server.readyState !== 1) return
       sendUpdate(server, state, update)
       if (++reads >= 40) return server.close(1000, 'Renew')
@@ -272,7 +282,7 @@ export default {
       // Sites authenticates the reader before dispatch. Only the Mac has
       // the additional publishing key. A missing verifier must fail closed.
       if (request.method !== 'POST')
-        return flight(request, env.DB)
+        return flight(request, env.DB, Date.now(), true, {})
       const key = request.headers.get('X-PeekPal-Publisher')
       if (!key || !/^[a-f0-9]{64}$/.test(key)) return reply(403)
       const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
