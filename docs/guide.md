@@ -79,7 +79,7 @@ Use **Settings → Sound → Play on this Mac** for music, engine and effects. *
 
 Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
 
-When a turn finishes successfully, desktop Plane checks that worktree once. If files are uncommitted, a **light umber headline** shows the count after the chat update. It counts staged, unstaged and nonignored new files across the checkout, including edits from other chats. The count is a snapshot at turn end. The previous headline returns after the reminder unless a new message replaces it.
+When a turn finishes successfully, desktop Plane checks that worktree once. If files are uncommitted, an **umber headline** shows the count after the chat update. A highlight sweeps across the text once. It counts staged, unstaged and nonignored new files across the checkout, including edits from other chats. The count is a snapshot at turn end. The previous headline returns after the reminder unless a new message replaces it.
 
 With desktop **Voice** on, you’ll hear the reminder once after the current spoken updates. Muted reminders stay silent when you turn Voice back on. For detached worktrees and shortened or filtered branch names, the headline uses a local worktree number and the voice reads only the count. Reminders stay on the desktop.
 

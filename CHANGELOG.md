@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Desktop Plane checks the worktree once when a turn finishes. If changes remain, a light umber headline shows the file count and an optional voice reminder follows the latest chat update.
+- Desktop Plane checks the worktree once when a turn finishes. If changes remain, an umber headline shows the file count and an optional voice reminder follows the latest chat update.
 
 - Reopen your private PeekPal Site on another device to see the last generated headline while the Mac is quiet. The saved headline is replaced on the next update and cleared when you stop sharing.
 

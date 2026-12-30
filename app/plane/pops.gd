@@ -118,7 +118,7 @@ func fold(text: String, tall: float, wide: float) -> PackedStringArray:
 	return out
 
 # Words pop in one after another, then the parts of the story beside them.
-const UMBER := Color("efba88")
+const UMBER := Color("dc803b")
 
 func headline(p: Dictionary) -> void:
 	var notice: bool = p.get("notice", false)
@@ -139,6 +139,8 @@ func headline(p: Dictionary) -> void:
 			solid(word, bold, tall, UMBER if notice else Color(1.0, 0.96, 0.86), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
 	var h := {"notice":notice, "name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "fit": 1.0, "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
+	# Local Git notices have no agent message to trigger the usual sweep.
+	if notice: flash()
 
 # Both faces stay on the same moving root. Only the visible words are tappable.
 func hit_words(eye: Camera3D, at: Vector2) -> bool:

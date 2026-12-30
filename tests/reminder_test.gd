@@ -73,6 +73,12 @@ func run() -> void:
 	if not first.notice or not first.name.contains("1 uncommitted file") or view.original != "": return quit(5)
 	var face = first.words.get_child(0).material_override.get_shader_parameter("face")
 	if not face.is_equal_approx(Vector3(view.live.UMBER.r,view.live.UMBER.g,view.live.UMBER.b)): return quit(6)
+	if not is_finite(first.beam) or first.beam >= 0: return quit(34)
+	var material = first.words.get_child(0).material_override
+	view.live.shine(first, -first.beam)
+	var start = material.get_shader_parameter("beam")
+	view.live.shine(first, view.live.SWEEP / 2.0)
+	if material.get_shader_parameter("beam") <= start: return quit(35)
 	advance()
 	if lines.size() != 3 or lines[-1] != one or not forwarded.is_empty(): return quit(7)
 	if first.name == view.live.heads[-1].name or not view.live.gift.is_empty(): return quit(8)
