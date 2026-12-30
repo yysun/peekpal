@@ -1,13 +1,13 @@
 ---
 name: peekpal
-description: Set up, launch or troubleshoot the PeekPal desktop viewer for a project, including Ollama summaries, Qwen TTS, iPhone pairing and private ChatGPT Sites viewing. Use for requests to run or configure PeekPal, not to develop its source code.
+description: Set up, launch or troubleshoot the PeekPal desktop viewer for a project, including a Codex toolbar action, Ollama summaries, Qwen TTS, iPhone pairing and private ChatGPT Sites viewing. Use for requests to run or configure PeekPal, not to develop its source code.
 ---
 
 # PeekPal
 
-Follow this file directly from GitHub or an installed copy. No skill installation is required. For a specific feature or problem, go straight to the relevant step and reuse the running viewer. For “run”, launch only. For “set up”, launch, then ask about Ollama and Qwen one at a time.
+Follow this file directly from GitHub or an installed copy. No skill installation is required. For a specific feature or problem, go straight to the relevant step and reuse the running viewer. For “run”, launch only. For “set up”, launch, then offer the Codex toolbar action where applicable, Ollama and Qwen one at a time.
 
-Work on the user's desktop in the exact folder of their agent session. Read linked files from GitHub in `yysun/peekpal`, even when the current project has files with the same names. Keep PeekPal out of the project's dependencies and working tree. Use the user's language.
+Work on the user's desktop in the exact folder of their agent session. Read linked PeekPal guides from GitHub in `yysun/peekpal`, even when the current project has files with the same names. Keep PeekPal out of the project's dependencies and working tree except for an explicitly requested toolbar action. Use the user's language.
 
 ## Get the viewer running first
 
@@ -42,6 +42,33 @@ Work on the user's desktop in the exact folder of their agent session. Read link
    ```
 
 4. The command exits after printing `PeekPal watching`, and the window stays open. Check that line against the requested folder. Report the view, eligible session count and any pause warning. PeekPal shows Claude Code chats and Codex Desktop sessions, not Codex CLI sessions. If the user works in Codex CLI, tell them to open this project in Codex Desktop, since a new CLI turn will not appear. Otherwise, with zero sessions, verify the folder and try a new turn there before claiming live activity. If no agent data is found, check CODEX_HOME and CLAUDE_CONFIG_DIR or ask the user to start a local desktop session. For a startup timeout, inspect only launcher diagnostics and retry after fixing the cause. Never bypass account checks or print chat logs.
+
+## Offer a Codex toolbar action
+
+During setup in Codex Desktop, check the project's [local environment](https://learn.chatgpt.com/docs/environments/local-environment) under `.codex/environments/` at the project root. Skip this offer in other clients unless requested. If a PeekPal launcher already exists, point it out and skip the offer.
+
+Ask “Add PeekPal to this project's Codex toolbar? This saves a project file that can be shared through Git. Clicking it opens the latest release in a separate window or reuses the running viewer.” Wait for a yes before writing anything. A direct request to add the action counts as yes.
+
+In the active environment, append only this action. Preserve existing actions, setup scripts and platform overrides. If the active environment is unclear, ask which to use. If the name is taken by a different command, resolve the conflict with the user first.
+
+```toml
+[[actions]]
+name = "PeekPal"
+icon = "run"
+command = 'npx --yes "github:yysun/peekpal#semver:*"'
+```
+
+If there is no environment, create `.codex/environments/environment.toml` with the following header followed by the action above. Use the project folder name for `name`.
+
+```toml
+version = 1
+name = "My project"
+
+[setup]
+script = ""
+```
+
+Keep setup empty in a new file so creating a worktree won't launch PeekPal. Check the saved TOML and confirm the action appears once. Leave the file uncommitted. Tell the user to choose **PeekPal** in the Codex top bar and say if toolbar visibility could not be verified.
 
 ## Ask about Ollama, then Qwen
 

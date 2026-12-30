@@ -1,0 +1,20 @@
+version = 1
+name = "PeekPal"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "PeekPal"
+icon = "run"
+command = "node app/scripts/live.mjs"
+
+[[actions]]
+name = "PeekPal Voyage"
+icon = "run"
+command = "node app/scripts/live.mjs voyage"
+
+[[actions]]
+name = "PeekPal Kart"
+icon = "run"
+command = "node app/scripts/live.mjs kart"

@@ -22,6 +22,10 @@
 
 助手可以直接读取 PeekPal 技能，检查运行环境并启动窗口，再询问你是否需要摘要、语音或远程观看。如果助手找不到技能，把 `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` 发给它即可。
 
+**Codex Desktop 工具栏** · 设置时，助手会询问是否将 **PeekPal** 添加到当前项目的[本地环境](https://learn.chatgpt.com/docs/environments/local-environment)。同意后，助手会把这项操作保存到 `.codex/environments/` 目录下。下次在顶部工具栏选择 **PeekPal**，即可在独立窗口中启动最新发布版。如果窗口已打开，PeekPal 会沿用该窗口。
+
+如果打开的是 PeekPal 仓库本身，工具栏中的 **PeekPal**、**PeekPal Voyage** 和 **PeekPal Kart** 都会运行本地检出的代码。
+
 也可以在 macOS 或 [Windows x64（预览版）](docs/guide.md#windows-x64) 上安装 Node.js 18 或更高版本和 Git，进入项目文件夹，在终端任选一条命令运行。
 
 **最新发布版（推荐）** [`#semver:*`](docs/guide.md#from-a-terminal) 会自动选择版本，无需手动填写版本号。

@@ -22,6 +22,10 @@ In the project you want to watch, ask Codex or Claude Code on your computer.
 
 The agent can read the PeekPal skill directly. It checks your computer, starts the viewer, then offers summaries, voice and remote viewing. If it can’t find the skill, paste `https://github.com/yysun/peekpal/blob/main/skills/peekpal/SKILL.md` into the chat.
 
+**Codex Desktop toolbar** · During setup, the skill offers to add **PeekPal** to your project’s [local environment](https://learn.chatgpt.com/docs/environments/local-environment). Accept to save the action under `.codex/environments/`. Next time, choose **PeekPal** in the top bar to launch the latest release in a separate window or reuse the running viewer.
+
+If you open the PeekPal repository itself, **PeekPal**, **PeekPal Voyage** and **PeekPal Kart** run the code in your checkout.
+
 Prefer the terminal? Install Node.js 18 or later and Git on macOS or [Windows x64 (preview)](docs/guide.md#windows-x64). Run one command in the project folder.
 
 **Latest release (recommended)** — [`#semver:*`](docs/guide.md#from-a-terminal) picks the version for you.

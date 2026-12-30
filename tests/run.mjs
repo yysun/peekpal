@@ -21,6 +21,7 @@ const RELAY = [...tests('web/relay/tests'), ...LINK]
 
 // The first matching row decides. A file that matches none runs every app test.
 export const rules = [
+  ['Codex toolbar', /^\.codex\/environments\/.*\.toml$/, own('launch')],
   ['app package', /^(package\.json|app\/(icon.*|splash)\.png|app\/LICENSE|app\/common\/local-update\.md)$/, own('package')],
   ['docs and design', /\.md$|^(\.docs|docs|design|skills|tools)\/|(^|\/)(LICENSE|\.gitignore)$/, []],
 
