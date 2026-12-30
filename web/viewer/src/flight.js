@@ -177,21 +177,19 @@ function start() {
     banner.classList.toggle('story', !!story)
     banner.classList.toggle('long', text.length > 62)
     $('headline').disabled = !story
-    if (!story) $('reading').close()
-    $('reading').scrollTop = 0
-    $('fullTitle').textContent = text
-    for (const [id, tag] of [
-      ['topics', 'span'],
-      ['fullTopics', 'li'],
-    ]) {
-      $(id).replaceChildren(
-        ...names.map((name) => {
-          const node = document.createElement(tag)
-          node.textContent = name
-          return node
-        }),
-      )
-    }
+    $('topics').replaceChildren(
+      ...names.map((name) => {
+        const node = document.createElement('span')
+        node.textContent = name
+        return node
+      }),
+    )
+    if ($('audioNote').textContent === unavailable) output.report('')
+  }
+
+  const unavailable = 'Original message unavailable'
+  function toggleStory() {
+    if (!words.toggle()) output.report(unavailable)
   }
 
   function display(event) {
@@ -214,9 +212,7 @@ function start() {
   let busy = false,
     flightTime = 0
   if (HOSTED) {
-    $('headline').onclick = () => {
-      if (!words.toggle()) $('reading').showModal()
-    }
+    $('headline').onclick = toggleStory
     const badge = document.querySelector('.badge')
     commit.group.visible = false
     $('next').hidden = true
@@ -352,7 +348,7 @@ function start() {
       e.target.matches?.('.audio input') ||
       (e.key === ' ' && e.target.closest?.('.audio button, #audioToggle, #resumeAudio')) ||
       (!HOSTED && ($('destination').open || (e.target === $('watch') && e.key === ' '))) ||
-      (HOSTED && ($('reading').open || (e.target === $('headline') && e.key === ' '))) ||
+      (HOSTED && e.target === $('headline') && e.key === ' ') ||
       e.ctrlKey ||
       e.metaKey ||
       e.altKey ||
@@ -394,7 +390,7 @@ function start() {
   }
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
-    pressedStory = HOSTED && pick(e) === 'toggle' ? shown : null
+    pressedStory = HOSTED && pick(e) === 'headline' ? shown : null
     start = point(e)
     fingers.set(e.pointerId, start)
     dragged = fingers.size > 1
@@ -422,7 +418,7 @@ function start() {
     fingers.delete(e.pointerId)
     if (dragged) return
     if (pressedStory) {
-      if (pressedStory === shown && start.distanceTo(point(e)) <= 5) words.toggle()
+      if (pressedStory === shown && start.distanceTo(point(e)) <= 5) toggleStory()
       return
     }
     const id = pick(e)
@@ -438,7 +434,7 @@ function start() {
       sound.cue('pop')
       return gift.open()
     }
-    if (id === 'headline') return $('reading').showModal()
+    if (id === 'headline') return // The press started outside this story.
     pause(false)
     if (id === 'balloon') {
       sound.cue('pop')

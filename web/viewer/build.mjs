@@ -88,15 +88,6 @@ if (!hosted) {
       '<h1 id="title"></h1>',
       '<h1><button id="headline" title="Read message" disabled><span id="title"></span><span id="topics"></span></button></h1>',
     )
-    .replace(
-      '</dialog>',
-      `</dialog>
-<dialog id="reading" aria-labelledby="fullTitle">
-  <h2 id="fullTitle" tabindex="-1" autofocus></h2>
-  <ul id="fullTopics"></ul>
-  <form method="dialog"><button>Back to flight</button></form>
-</dialog>`,
-    )
     .replace('Formation roll (A)', 'Airshow (A)')
     .replace('starts a formation roll.', 'toggles the airshow.')
     .replace('>DEMO<', '>LINKING<')

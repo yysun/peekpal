@@ -219,7 +219,7 @@ export function headlines(scene, camera, button) {
       const at = local.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3())
       const { wide, side, high } = root.userData
       if (!at || Math.abs(at.x) >= (wide + side) / 2 + 1 || Math.abs(at.y) >= high / 2 + 1) return false
-      return original ? 'toggle' : 'headline'
+      return 'headline'
     },
     step(dt, time, resize, home) {
       if (dirty || resize) {

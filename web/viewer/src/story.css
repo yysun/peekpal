@@ -23,11 +23,7 @@
   text-shadow:0 1px 4px #002968; font-weight:900;
 }
 #topics span { max-width:46%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
-#topics span::before,#fullTopics li::marker { content:"✦ "; color:#ffdb68 }
-#reading { width:min(570px,92vw); overflow-wrap:anywhere; user-select:text }
-#fullTitle { outline:none; font-size:clamp(18px,3vw,26px); line-height:1.3; letter-spacing:-.02em; white-space:pre-wrap }
-#fullTopics { padding-left:1.2em; line-height:1.55 }
-#fullTopics:empty { display:none }
+#topics span::before { content:"✦ "; color:#ffdb68 }
 @media(min-width:761px) and (min-height:621px) {
   #topics span { max-width:22% }
 }
