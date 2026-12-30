@@ -5,9 +5,12 @@ from pathlib import Path
 import struct
 import sys
 import threading
+from time import monotonic
 
 FAILED = 0xFFFFFFFF
 RATE = 24000
+SAMPLES = 1920  # One 12.5 Hz CustomVoice codec frame.
+CONTEXT = 25  # Same left context as Qwen's chunked_decode.
 
 
 def load_cpu(folder):
@@ -34,25 +37,77 @@ def load_cuda(folder):
     return generator(model)
 
 
-def generator(model):
-    speakers = set(model.get_supported_speakers())
+def pcm(audio, rate):
+    import numpy as np
+    if rate != RATE or not len(audio) or not np.isfinite(audio).all():
+        raise ValueError("Invalid audio")
+    return (np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
 
-    def generate(job, stale):
-        import numpy as np
+
+def generator(model):
+    import torch
+    speakers = set(model.get_supported_speakers())
+    talker = model.model.talker
+    tokenizer = model.model.speech_tokenizer
+
+    def generate(job, stale, emit):
+        codes = []
+        sent = 0
+        next_chunk = 5
+        started = None
+
         # qwen-tts 0.1.1 does not pass stopping_criteria through to the talker.
         def check_cancel(module, inputs):
             if stale():
                 raise InterruptedError()
 
+        def stream(module, inputs, output):
+            nonlocal sent, next_chunk, started
+            # Qwen 0.1.1 returns one complete set of codebooks per talker step.
+            frame = output.hidden_states[-1]
+            if frame is None:  # Prompt prefill
+                return
+            codes.append(frame)
+            if len(codes) == 12:
+                # Time seven steps after the first packet, excluding cold start.
+                # Buffer enough audio to cover the expected synthesis deficit
+                # plus one decoder window before crossing the player's 0.7 s.
+                seconds = len(job["text"]) / (14 if job["language"] == "en" else 4)
+                elapsed = max(0.001, monotonic() - started)
+                speed = 7 * SAMPLES / RATE / elapsed
+                lead = seconds * max(0, 1 - speed)
+                # Allow half a second for decoding and pipe writes when behind.
+                if speed < 1:
+                    lead += 0.5
+                # A brief slowdown should not defer the second packet to the end.
+                lead = min(lead, seconds * 0.4)
+                next_chunk = min(100, 12 + round(lead * RATE / SAMPLES))
+            if len(codes) < next_chunk:
+                return
+            batch = torch.cat(codes[max(0, sent - CONTEXT):], dim=0)
+            if (batch[:, 0] == talker.config.codec_eos_token_id).any():
+                return
+            audio, rate = tokenizer.decode([{"audio_codes": batch}])
+            fresh = len(codes) - sent
+            if len(audio[0]) != len(batch) * SAMPLES:
+                raise ValueError("Unexpected Qwen frame length")
+            emit(pcm(audio[0][-fresh * SAMPLES:], rate))
+            if not sent:
+                started = monotonic()
+                next_chunk = 12
+            else:
+                next_chunk = len(codes) + 12
+            sent = len(codes)
+
         language, default = {"en": ("English", "ryan"), "zh": ("Chinese", "vivian")}[job["language"]]
         voice = job.get("voice")
-        with model.model.talker.register_forward_pre_hook(check_cancel):
+        with talker.register_forward_pre_hook(check_cancel), talker.register_forward_hook(stream):
             audio, rate = model.generate_custom_voice(
                 text=job["text"], language=language, speaker=voice if voice in speakers else default,
                 max_new_tokens=1024)
-        if rate != RATE or not len(audio[0]) or not np.isfinite(audio[0]).all():
-            raise ValueError("Invalid audio")
-        return (np.clip(audio[0], -1, 1) * 32767).astype("<i2").tobytes()
+        # Qwen decodes the final waveform itself. Only send the unsent tail.
+        if not sent or len(audio[0]) > sent * SAMPLES:
+            emit(pcm(audio[0][sent * SAMPLES:], rate))
 
     return generate
 
@@ -65,22 +120,31 @@ def prefer_cpu(cpu, cuda):
         return cuda()
     fallback = None
 
-    def speak(job, stale):
+    def speak(job, stale, emit):
         nonlocal generate, fallback
+        played = False
+
+        def forward(data):
+            nonlocal played
+            played = True
+            emit(data)
+
         if generate is not None:
             try:
-                return generate(job, stale)
+                return generate(job, stale, forward)
             except InterruptedError:
                 raise
             except Exception:
                 if stale():
                     raise InterruptedError() from None
                 generate = None
+                if played:  # Never repeat a prefix that has already played.
+                    raise
         if stale():
             raise InterruptedError()
         if fallback is None:
             fallback = cuda()
-        return fallback(job, stale)
+        return fallback(job, stale, emit)
 
     return speak
 
@@ -131,17 +195,20 @@ def serve(reader, writer, factory=load):
         if not previous.get("text"):
             continue
         number = previous["id"]
+
+        def emit(audio):
+            for start in range(0, len(audio), 16384):
+                if latest is not previous:
+                    raise InterruptedError()
+                frame(number, audio[start:start + 16384])
+
         try:
-            audio = generate(previous, lambda: latest is not previous)
+            generate(previous, lambda: latest is not previous, emit)
         except Exception:
             if latest is previous:
                 frame(number, None)
             continue
-        for start in range(0, len(audio), 16384):
-            if latest is not previous:
-                break
-            frame(number, audio[start:start + 16384])
-        else:
+        if latest is previous:
             frame(number)
 
 

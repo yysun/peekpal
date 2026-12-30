@@ -140,7 +140,9 @@ For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.l
 
 #### Windows Qwen
 
-Windows Qwen uses OpenVINO on the CPU when installed. If the CPU model fails to load or generate audio, the worker tries CUDA and stays on it until the worker closes. CUDA requires an NVIDIA GPU with BF16 support and a CUDA 12.8 compatible driver. Existing CUDA setups keep working without OpenVINO. Each window loads its own model and generates each line locally before playback. Choose **System** to use the Windows voices instead.
+Windows Qwen uses OpenVINO on the CPU when installed. CUDA requires an NVIDIA GPU with BF16 support and a CUDA 12.8 compatible driver. Existing CUDA setups keep working without OpenVINO. Choose **System** to use the Windows voices instead.
+
+Each window generates speech locally and streams audio to the player as it becomes available. Playback waits for a buffer based on synthesis speed and estimated line length. Short lines may finish generating before playback starts. If OpenVINO fails before sending audio, the worker retries the line on CUDA. If part of the line has already been sent, the worker stops that line and uses CUDA for subsequent lines until the worker closes.
 
 For a new installation, run these commands once in PowerShell with Python 3.12. Allow several GB for PyTorch and its dependencies plus about 2.5 GB for the model. For CPU only, replace `cu128` with `cpu` in the PyTorch command.
 
