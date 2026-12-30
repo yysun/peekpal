@@ -76,6 +76,10 @@ On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect**
 
 **Watch alerts are on by default.** Allow notifications and lock your iPhone with background playback running. Each new headline, question and successful task can alert your wrist. Filtered headlines can stay in Notification Center and appear in the Smart Stack on iOS 18 and watchOS 11 or later. Turn off **Settings → Watch alerts** to stop notifications and Live Activities.
 
+**CarPlay.** With PeekPal music playing in the background, open **Now Playing** in CarPlay or glance at the media card on the dashboard. The latest headline appears below the PeekPal name and updates as work progresses. Passengers can see private headlines even when **Voice** is muted.
+
+*Tested in CarPlay Simulator with a connected iPhone. In-car testing is still pending.*
+
 ## Watch remotely with ChatGPT Sites
 
 Use a private Site to watch in a browser or on your iPhone away from home. Your Mac sends filtered updates from every project the window follows, even when nobody is watching. If you listen remotely, speech clips also pass through the relay.

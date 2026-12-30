@@ -13,4 +13,6 @@ Base `b26630bc84f56b93ca3488475311cbdd2cab0f65`. Existing uncommitted iPhone aud
 
 - [x] Reuse tests/story-home.js and tests/app.js in tests/carplay.mjs. Use disposable session, project, history and settings. A test-only SceneTree observes the normal phone share snapshot. Run interactively with a disposable pairing or rehearse headlessly without pairing. Bound runtime and clean up on errors, cancellation and normal exit.
 - [x] Rehearse both distinct updates through the real reader, check early exit and cleanup, and run npm test with tests/carplay.test.mjs. This covers the Mac feed only. The user deferred physical testing until they reconnect.
-- [ ] Run .docs/tests/test-carplay-headlines.md with an isolated feed and record visible results against both confirmed artist values in one uninterrupted session. Do not extrapolate from the Lock Screen or a blank simulator surface.
+- [ ] Run .docs/tests/test-carplay-headlines.md with the approved live feed because the existing viewer owns the port. Compare both confirmed artist values in one uninterrupted session. Do not extrapolate from the Lock Screen or a blank simulator surface.
+
+Milestone `a4bcdb3` passed the headless rehearsal, terminal walkthrough and cancellation check. Device observation deferred until the user reconnects.

@@ -6,4 +6,4 @@ A listener leaves PeekPal playing with the iPhone locked. The app publishes a he
 - [x] Establish whether the iOS media metadata changes between two sample headlines during playback.
 - [ ] Determine by direct observation whether CarPlay Now Playing shows the current headline and refreshes on the next update while locked. Record a negative result if absent or stale. An unavailable display leaves this open.
 
-Use synthetic activity only. Keep message filters and pairing intact. No new app, entitlement, playback policy, hardware claims or production changes. No living docs change or supersession. No product decision pending.
+Use synthetic activity for rehearsal. For this device check the user approved two live updates from the current chat through the existing pairing. Keep message filters and pairing intact. No new app, entitlement, playback policy, hardware claims or production changes. No living docs change or supersession. No product decision pending.
