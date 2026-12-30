@@ -69,9 +69,11 @@ func run() -> void:
 	check(not v.dashes.visible, "dashes in a photo")
 	v.set_photo(false); await fly(v, 0.5)
 	check(v.dashes.visible, "no dashes after the photo")
-	v.pops.cue(v.pilot("a"), "Hello"); await fly(v, 0.5)
-	check(not v.dashes.visible, "the dashes cover the words above the plane")
-	for l in v.pilot("a").get_children(): if l.has_meta("cue"): l.free()
+	var cue = v.pops.cue(v.pilot("a"), "Hello")
+	# Give the dashes half a second without letting the accelerated clock expire the words.
+	for i in 10: v._process(0.05)
+	check(cue.visible and not v.dashes.visible, "the dashes cover the words above the plane")
+	cue.free()
 	await fly(v, 0.7)
 	check(v.dashes.visible, "the dashes did not come back")
 	# Ollama writes about Claude's message while Codex speaks. Then about Codex's while Claude does.

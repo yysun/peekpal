@@ -144,6 +144,7 @@ func run():
 	host.screen.voice_playback[false].pressed.emit()
 	assert(not host.speech.listening() and not k.on)
 	await create_timer(0.2).timeout
+	await process_frame # Godot runs the mute fade after timers in the same frame.
 	assert(not k.playing and not k.on)
 	host.screen.voice_playback[true].pressed.emit()
 	var replay = host.replay
