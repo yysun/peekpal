@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Windows Qwen TTS can now run on the CPU with [OpenVINO](docs/guide.md#windows-qwen). It falls back to CUDA if CPU synthesis fails.
+
 - PeekPal now always uses `~/.peekpal` for the current OS user. It no longer reads `PEEKPAL_HOME`. Files in a custom folder stay there. If you paired an iPhone using that folder, pair it again.
 
 ## 6.0.0 - 2026-12-29

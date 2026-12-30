@@ -10,16 +10,31 @@ FAILED = 0xFFFFFFFF
 RATE = 24000
 
 
-def load():
-    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+def load_cpu(folder):
+    import torch
+    from optimum.intel.openvino import OVModelForTextToSpeechSeq2Seq
+
+    torch.set_num_threads(min(4, os.cpu_count() or 1))
+    model = OVModelForTextToSpeechSeq2Seq.from_pretrained(
+        str(folder), device="CPU", ov_config={"INFERENCE_NUM_THREADS": min(6, os.cpu_count() or 1)},
+        local_files_only=True)
+    # Optimum 2.4.1 patches Qwen's pipeline in place, so both backends
+    # can use the same talker cancellation hook and speaker list.
+    return generator(model._pipeline)
+
+
+def load_cuda(folder):
     import torch
     from qwen_tts import Qwen3TTSModel
 
-    folder = Path(sys.prefix).parent / "model"
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA unavailable")
     model = Qwen3TTSModel.from_pretrained(
         str(folder), device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+    return generator(model)
+
+
+def generator(model):
     speakers = set(model.get_supported_speakers())
 
     def generate(job, stale):
@@ -40,6 +55,45 @@ def load():
         return (np.clip(audio[0], -1, 1) * 32767).astype("<i2").tobytes()
 
     return generate
+
+
+def prefer_cpu(cpu, cuda):
+    """Switch once per worker. A superseded line isn't a backend failure."""
+    try:
+        generate = cpu()
+    except Exception:
+        return cuda()
+    fallback = None
+
+    def speak(job, stale):
+        nonlocal generate, fallback
+        if generate is not None:
+            try:
+                return generate(job, stale)
+            except InterruptedError:
+                raise
+            except Exception:
+                if stale():
+                    raise InterruptedError() from None
+                generate = None
+        if stale():
+            raise InterruptedError()
+        if fallback is None:
+            fallback = cuda()
+        return fallback(job, stale)
+
+    return speak
+
+
+def load():
+    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
+                      OPENVINO_TELEMETRY_DISABLED="1")
+    home = Path(sys.prefix).parent
+    cpu = home / "openvino"
+    if not (cpu / "model").is_dir():
+        return load_cuda(home / "model")
+    sys.path.insert(0, str(cpu / "lib"))
+    return prefer_cpu(lambda: load_cpu(cpu / "model"), lambda: load_cuda(home / "model"))
 
 
 def serve(reader, writer, factory=load):

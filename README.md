@@ -60,7 +60,7 @@ On Mac and in the private live web viewer, music fades to half its usual volume 
 
 Turn on **Settings → Voice → Play on this Mac** to hear updates in English or Mandarin.
 
-**Qwen TTS** runs locally on Macs with Apple silicon. The model download is about 2 GB. To set up Qwen, send this request to Codex.
+**Qwen TTS** runs locally on Apple silicon Macs and in the [Windows preview](docs/guide.md#windows-qwen). Windows prefers OpenVINO on the CPU when installed and falls back to CUDA on supported NVIDIA GPUs. The Mac model download is about 2 GB. To set up Qwen on a Mac, send this request to Codex.
 
 > Set up Qwen TTS for PeekPal on this Mac. Follow the Qwen TTS section in `docs/guide.md` in the GitHub repository `yysun/peekpal`. Use the exact model version linked there and verify the installation.
 

@@ -6,7 +6,45 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { godot, install } from './app.js'
 
-// Opt in: this exercises the installed Qwen model and needs a CUDA device.
+const python = process.platform === 'win32' ? 'python' : 'python3'
+test('Windows Qwen prefers CPU, preserves cancellation and retries once on CUDA', {
+  skip: spawnSync(python, ['--version']).status !== 0
+}, () => {
+  const result = spawnSync(python, ['-I', '-c', `
+import runpy, sys
+from unittest.mock import Mock
+prefer = runpy.run_path(sys.argv[1])['prefer_cpu']
+current = lambda: False
+cpu = Mock(side_effect=[b'first', InterruptedError(), b'second', ValueError('bad audio')])
+cuda = Mock(return_value=b'retried')
+factory = Mock(return_value=cuda)
+say = prefer(lambda: cpu, factory)
+assert say(1, current) == b'first'
+try:
+    say(2, current)
+    raise AssertionError('lost cancellation')
+except InterruptedError:
+    pass
+assert say(3, current) == b'second'
+factory.assert_not_called()
+assert say(4, current) == b'retried'
+cuda.assert_called_once_with(4, current)
+assert say(5, current) == b'retried'
+factory.assert_called_once_with()
+assert cpu.call_count == 4
+assert prefer(Mock(side_effect=ImportError()), factory) is cuda
+cuda.side_effect = RuntimeError('CUDA failed')
+try:
+    say(6, current)
+    raise AssertionError('lost CUDA error')
+except RuntimeError:
+    pass
+assert cuda.call_count == 3
+`, join(import.meta.dirname, '../app/scripts/qwen_windows.py')], {encoding:'utf8', windowsHide:true})
+  assert.equal(result.status, 0, result.stderr)
+})
+
+// Opt in: this exercises the installed Qwen model with the available backend.
 test('Windows Qwen reads English and Mandarin through the Godot audio player', {
   skip: process.platform !== 'win32' || process.env.PEEKPAL_TEST_QWEN !== '1'
 }, t => {
