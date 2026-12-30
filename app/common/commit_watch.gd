@@ -63,9 +63,13 @@ func poll(project: String, events: Array) -> void:
 
 # What is not committed yet, in the whole checkout. Only read when asked. Empty without a commit to compare with.
 func now(project: String) -> Dictionary:
-	if git(project, ["rev-parse", "--verify", "HEAD"]) == "": return {}
+	var branch := git(project, ["rev-parse", "--abbrev-ref", "--verify", "HEAD"])
+	if branch.is_empty(): return {}
+	if branch == "HEAD": branch = "detached"
+	if branch.length() > 20: branch = branch.left(9) + "…" + branch.right(10)
+	var worktrees := snapshot(project).size()
 	var stats := git(project, ["diff", "--shortstat", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "HEAD", "--"])
-	return {"uncommitted":counted(stats), "untracked":git(project, ["ls-files", "--others", "--exclude-standard", "--", ":/"]).split("\n",false).size()}
+	return {"branch":branch, "worktrees":worktrees, "uncommitted":counted(stats), "untracked":git(project, ["ls-files", "--others", "--exclude-standard", "--", ":/"]).split("\n",false).size()}
 
 static func counted(stats: String) -> Dictionary:
 	var result := {"files":0,"added":0,"deleted":0}

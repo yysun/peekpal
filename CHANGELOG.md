@@ -4,6 +4,8 @@
 
 - All four desktop views show open questions alongside ongoing work. The latest interruption, early stop or usage limit stays visible for 90 seconds even if another chat finishes successfully.
 
+- In Plane, double-click the sky and pop the changes balloon to see the current branch and worktree count above uncommitted changes. An updated iPhone or live web viewer can request the same details, including the branch name. Relay needs an update too.
+
 - PeekPal remembers which windows you minimized when you quit. Windows for separate session homes keep their own state even in the same folder.
 
 - Live chats [cycle through the available voices](docs/guide.md#spoken-headlines) in English and Mandarin before repeating, then reuse idle voices first. Live headlines no longer show or say session numbers.

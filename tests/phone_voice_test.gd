@@ -540,7 +540,7 @@ func run() -> void:
 	await until(func(): return phone.view.act.turns.is_empty())
 	tap.call(sky)
 	assert(air.gift.is_empty())
-	for one in [[{"uncommitted":{"files":3,"added":120,"deleted":45},"untracked":2,"path":"private"}, "3 files +120 −45  ·  2 new\nlast edit wings.gd"],
+	for one in [[{"uncommitted":{"files":3,"added":120,"deleted":45},"untracked":2,"path":"private","worktrees":2,"branch":"main"}, "main · 2 worktrees\n3 files +120 −45  ·  2 new\nlast edit wings.gd"],
 			[{"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}, "all committed"], [{}, "no Git here"]]:
 		reader.now = one[0]
 		phone.view.eye.turn(Vector2(20, 0))
@@ -549,12 +549,12 @@ func run() -> void:
 		assert(not phone.view.eye.moved) # Two taps also bring the camera back here.
 		assert(not air.gift.is_empty() and air.gift.words == null)
 		await until(func(): return air.gift.text == one[1])
-		assert(air.gift.size == (0.52 if one[1].begins_with("3") else 0.4))
+		assert(air.gift.size == (0.52 if one[0].get("uncommitted", {}).get("added", 0) == 120 else 0.4))
 		var gift_at = phone.view.eye.unproject_position(air.gift.node.global_position + air.gift.node.global_basis.y * 1.8 * air.gift.size)
 		tap.call(gift_at, false, Vector2(45, 0))
 		assert(air.gift.words == null)
 		tap.call(gift_at, false, Vector2(12, 0))
-		assert(air.gift.words != null and air.gift.words.text == one[1])
+		assert(air.gift.words != null and air.gift.words.text == one[1] and not air.gift.has("panel"))
 	assert(phone.state == "watching" and mac.paired)
 	air.gift.left = 0.0
 	await until(func(): return air.gift.is_empty())

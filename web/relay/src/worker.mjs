@@ -1,5 +1,5 @@
 // The Sites gateway authenticates live viewers. Share the fixed install paths with Node.
-import { forPage, lifetime, packet } from './schema.mjs'
+import { forPage, lifetime, packet, validChanges } from './schema.mjs'
 
 // Ordinary snapshots remain capped at 64 KiB. Only a validated five-chunk
 // voice window can use the extra room (24 kHz, mono 16-bit, base64).
@@ -42,10 +42,33 @@ async function readFlight(db, now, viewer, cursor) {
   return { row, snapshot: quiet ? null : snapshot }
 }
 
+// The viewer supplies only a random request ID. A quiet publisher sees demand
+// on its next ordinary upload. Never put a branch on the broadcast stream.
+async function changes(db, key, now) {
+  const match = /^([a-f0-9]{32})[.]([a-f0-9]{32})$/.exec(key)
+  if (!match) return reply(400)
+  const [, run, id] = match
+  const row = await db.prepare("SELECT json_extract(snapshot,'$.git') AS job FROM flight WHERE id=1 AND run=? AND json_extract(snapshot,'$.ready') AND received>?")
+    .bind(run, now - 10000).first()
+  if (!row) return reply(409)
+  const job = JSON.parse(row.job ?? 'null')
+  if (job?.expires > now) {
+    if (job.id !== id) return reply(409)
+    if (!job.result) return reply(202)
+    await db.prepare("UPDATE flight SET snapshot=json_remove(snapshot,'$.git') WHERE id=1 AND run=? AND json_extract(snapshot,'$.git.id')=?").bind(run, id).run()
+    return reply(200, job.result)
+  }
+  const added = await db.prepare("UPDATE flight SET snapshot=json_set(snapshot,'$.git',json_object('id',?,'expires',?)) WHERE id=1 AND run=? AND json_extract(snapshot,'$.ready') AND coalesce(json_extract(snapshot,'$.git.expires'),0)<=? RETURNING seq")
+    .bind(id, now + 12000, run, now).first()
+  return reply(added ? 202 : 409)
+}
+
 // The private Sites gateway authenticates viewers and consumes service credentials.
 // Never accept writes from a browser, even from the signed-in viewer.
 export async function flight(request, db, now = Date.now(), viewer = true) {
   if (request.method === 'GET') {
+    const key = request.headers.get('X-PeekPal-Changes')
+    if (viewer && key) return changes(db, key, now)
     const params = new URL(request.url).searchParams
     const version = params.get('events')
     const cursor = version === '5' && /^(\d{1,9})[.](\d{1,9})$/.exec(request.headers.get('X-PeekPal-Voice'))
@@ -54,6 +77,7 @@ export async function flight(request, db, now = Date.now(), viewer = true) {
     const { row } = result
     let { snapshot } = result
     if (!snapshot) return reply(200, { run: row.run, seq: row.seq, snapshot: null })
+    delete snapshot.git
     delete snapshot.onChange
     // A snapshot from the previous deployment can survive for one heartbeat.
     delete snapshot.voice?.volume
@@ -102,6 +126,12 @@ export async function flight(request, db, now = Date.now(), viewer = true) {
   // Discard an older Mac's percentage before validation and storage.
   const oldLevel = input?.snapshot?.voice?.volume
   if (Number.isInteger(oldLevel) && oldLevel >= 0 && oldLevel <= 100) delete input.snapshot.voice.volume
+  const answer = input?.changes
+  if (answer !== undefined) {
+    if (!input.snapshot?.ready || typeof answer?.id !== 'string' || !/^[0-9a-f]{32}$/.test(answer.id) ||
+        Object.keys(answer).length !== 2 || !(validChanges(answer.data) || JSON.stringify(answer.data) === '{}')) return reply(400)
+    delete input.changes
+  }
   if (!packet(input)) return reply(400)
   if (length > eventLimit && length - input.snapshot.voice.line.chunks.reduce((n, c) => n + c.length, 0) > eventLimit)
     return reply(413)
@@ -120,6 +150,8 @@ export async function flight(request, db, now = Date.now(), viewer = true) {
     received=excluded.received,snapshot=CASE
       WHEN excluded.snapshot='null' THEN 'null'
       WHEN flight.run=excluded.run THEN json_patch(excluded.snapshot,json_object(
+        'git',CASE WHEN json_extract(flight.snapshot,'$.git.expires')>excluded.received
+          AND json_extract(excluded.snapshot,'$.ready') THEN json_extract(flight.snapshot,'$.git') END,
         'listenUntil',CASE WHEN json_extract(flight.snapshot,'$.listenUntil')>excluded.received
           THEN json_extract(flight.snapshot,'$.listenUntil') END))
       ELSE excluded.snapshot END
@@ -127,12 +159,19 @@ export async function flight(request, db, now = Date.now(), viewer = true) {
        OR (flight.run=excluded.run AND (flight.seq<excluded.seq OR
           (flight.seq=excluded.seq AND excluded.snapshot='null' AND flight.snapshot!='null')))
        OR (flight.run!=excluded.run AND flight.snapshot='null' AND excluded.snapshot!='null')
-    RETURNING json_extract(snapshot,'$.listenUntil') AS until_ms`,
+    RETURNING json_extract(snapshot,'$.listenUntil') AS until_ms, json_extract(snapshot,'$.git') AS job`,
     )
     .bind(run, seq, now, run, now, raw, raw, now - lifetime)
     .first()
   if (!result) return reply(409)
   const response = reply(200, result.until_ms ? result.until_ms - now : null)
+  const job = JSON.parse(result.job ?? 'null')
+  if (job && !job.result) {
+    if (answer?.id === job.id) {
+      await db.prepare("UPDATE flight SET snapshot=json_set(snapshot,'$.git.result',json(?)) WHERE id=1 AND run=? AND json_extract(snapshot,'$.git.id')=?")
+        .bind(JSON.stringify(answer.data), run, job.id).run()
+    } else response.headers.set('X-PeekPal-Changes', job.id)
+  }
   response.headers.set('X-PeekPal-Activity', '1')
   response.headers.set('X-PeekPal-Status', '2')
   return response

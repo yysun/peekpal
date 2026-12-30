@@ -132,7 +132,7 @@ export function openStore(file) {
     },
     forget() {
       db.exec(`DELETE FROM viewers; DELETE FROM access WHERE role='pair';
-        UPDATE flight SET snapshot=json_remove(snapshot,'$.listenUntil','$.voice.line') WHERE snapshot!='null'`)
+        UPDATE flight SET snapshot=json_remove(snapshot,'$.listenUntil','$.voice.line','$.git') WHERE snapshot!='null'`)
     },
     expire() {
       const now = Date.now()

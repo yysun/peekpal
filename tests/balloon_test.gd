@@ -39,6 +39,11 @@ func check_changes(view, expected: String) -> bool:
 	if gift.words != null or not view.eye.moved: return false
 	click(point)
 	if gift.words == null or gift.words.text != expected: return false
+	if expected.begins_with("main"):
+		var colors := {}
+		for word in gift.words.get_children(): colors[word.text] = word.material_override.get_shader_parameter("face")
+		if not colors.has("main") or colors.main == colors.get("·"): return false
+		if "+1" in expected and (not colors.has("+1") or colors["+1"] == colors.get("−1")): return false
 	view.live.take_back()
 	return true
 
@@ -75,8 +80,10 @@ func run() -> void:
 	for i in 60: view._process(1.0 / 30.0)
 	for step in ["start", "advance", "amend", "other", "linked", "sync", "detach", "detached", "switch", "sibling", "rewrite", "replay", "idle"]:
 		if step in ["start", "advance", "amend"]:
-			var expected = {"start":"no Git here", "advance":"1 file +1 −1  ·  1 new", "amend":"all committed"}
+			var expected = {"start":"no Git here", "advance":"main · 1 worktree\n1 file +1 −1  ·  1 new", "amend":"main · 1 worktree\nall committed"}
 			if not await check_changes(scene.view, expected[step]): return quit(4)
+		if step in ["linked", "detached"]:
+			if not await check_changes(view, "main · 2 worktrees\nall committed"): return quit(10)
 		if step == "replay":
 			scene.view.controls.back[0].pressed.emit()
 			while scene.replay.waiting: await process_frame

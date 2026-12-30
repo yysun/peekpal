@@ -187,6 +187,14 @@ export async function start(options = {}) {
         const cursor = req.headers['x-peekpal-voice']
         const wantsVoice = req.url === '/api/flight?events=5' && /^\d{1,9}\.\d{1,9}$/.test(cursor)
         if (!db.isPublisher(grant.publisher)) reject(401)
+        const key = req.headers['x-peekpal-changes']
+        if (key) {
+          if (!key.startsWith(grant.run + '.')) reject(401)
+          const response = await flight(new Request('https://relay.invalid/api/flight', { headers: { 'X-PeekPal-Changes': key } }), db)
+          if (grant !== phoneGrant) reject(401)
+          res.writeHead(response.status, { 'Content-Type': 'application/json' })
+          return res.end(await response.text())
+        }
         const read = wantsVoice
           ? new Request('https://relay.invalid/api/flight?events=5', { headers: { 'X-PeekPal-Voice': cursor } })
           : latest
@@ -210,6 +218,8 @@ export async function start(options = {}) {
     const request = new Request(origin + req.url, { method: req.method, headers: req.headers, body: input })
     const response = await flight(request, db)
     if (input && response.ok) {
+      const requestId = response.headers.get('X-PeekPal-Changes')
+      if (requestId) res.setHeader('X-PeekPal-Changes', requestId)
       res.setHeader('X-PeekPal-Activity', '1')
       res.setHeader('X-PeekPal-Status', '2')
       const digest = req.headers['x-peekpal-phone']

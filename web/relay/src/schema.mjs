@@ -183,3 +183,12 @@ export function packet(value) {
     (value.snapshot === null || valid(value.snapshot))
   )
 }
+
+// A one-shot reply is separate from the shared activity snapshot.
+export function validChanges(data) {
+  return keys(data, 'branch worktrees uncommitted untracked') &&
+    typeof data.branch === 'string' && Array.from(data.branch).length <= 20 &&
+    /^[^\s\x00-\x1f\x7f]+$/u.test(data.branch) && !data.branch.startsWith('/') &&
+    count(data.worktrees) && data.worktrees > 0 && count(data.untracked) &&
+    keys(data.uncommitted, 'files added deleted') && Object.values(data.uncommitted).every(count)
+}

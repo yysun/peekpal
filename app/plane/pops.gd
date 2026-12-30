@@ -309,7 +309,9 @@ func take_back() -> void:
 func fill(text: String, lines := 0.0) -> void:
 	if gift.is_empty(): return
 	gift.text = text
-	if gift.words != null: gift.words.text = text; return
+	if gift.words != null:
+		color_changes()
+		return
 	gift.size = 0.4 if lines < 40.0 else 0.52 if lines < 200.0 else 0.66
 	gift.bag.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(gift.bag, "scale", Vector3.ONE * gift.size, 0.5).set_delay(0.55)
 
@@ -321,8 +323,51 @@ func holds(origin: Vector3, ray: Vector3) -> bool:
 func open() -> void:
 	burst(gift.node.position + gift.node.basis.y * 1.8 * gift.size, GOLD, Color(1.0, 0.45, 0.80), 50, 6.0, paper())
 	gift.bag.queue_free(); gift.left = 7.0
-	var l := Solid.new(); l.layers = Solid.TEXT_LAYER; l.font = bold; l.text = gift.text; l.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); l.fit(0.46)
-	gift.node.add_child(l); gift.words = l; pop(l, 0.0)
+	var l := Solid.new()
+	gift.node.add_child(l)
+	gift.words = l
+	color_changes()
+	pop(l, 0.0)
+
+# One camera-facing anchor keeps every colored part on the same baseline.
+func color_changes() -> void:
+	var anchor: Solid = gift.words
+	for child in anchor.get_children():
+		anchor.remove_child(child)
+		child.queue_free()
+	anchor.font = bold
+	anchor.text = gift.text
+	anchor.mesh = null
+	var rows: PackedStringArray = gift.text.split("\n")
+	var height := 0.46
+	var unit := height / Solid.EM
+	for index in rows.size():
+		var row := rows[index]
+		var header := index == 0 and row.contains(" · ") and (row.ends_with(" worktree") or row.ends_with(" worktrees"))
+		var parts := row.split(" ") if header or row.contains(" +") else PackedStringArray([row])
+		var x := -bold.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, Solid.EM).x * unit / 2
+		var gap := bold.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, Solid.EM).x * unit
+		for i in parts.size():
+			var part := parts[i]
+			if part == "":
+				x += gap
+				continue
+			var color := Color.WHITE
+			if header: color = Color("ffdf65") if i == 0 else Color("89f3ff")
+			elif not row.begins_with("last edit "):
+				if part.begins_with("+") or part == "all committed": color = Color("78ffad")
+				elif part.begins_with("−"): color = Color("ff9990")
+			var width := bold.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, Solid.EM).x * unit
+			var word := Solid.new()
+			word.layers = Solid.TEXT_LAYER
+			word.font = bold
+			word.tall = height
+			word.text = part
+			word.paint(color, Color("182859"))
+			anchor.add_child(word)
+			word.set_process(false)
+			word.position = Vector3(x + width / 2, (0.5 * (rows.size() - 1) - index) * height * 1.2, 0)
+			x += width + gap
 
 func carry(d: float, clock: float, star: Node3D) -> void:
 	if gift.is_empty(): return
@@ -331,7 +376,8 @@ func carry(d: float, clock: float, star: Node3D) -> void:
 	var way: Basis = earth.frame(star.s); var size: float = star.scale.x
 	gift.node.basis = way.scaled(Vector3.ONE * size)
 	gift.node.position = star.position + way * (gift.at + Vector3.UP * (sin(clock * 1.4) * 0.15 - (1.8 * gift.size if gift.words == null else 0.0))) * size
-	if gift.words != null: gift.words.alpha = clampf(gift.left / 0.5, 0.0, 1.0)
+	if gift.words != null and gift.left < 0.5:
+		for word in gift.words.get_children(): word.alpha = gift.left / 0.5
 
 # The planes flew on during a replay, so what was ahead of them is behind them now.
 func sweep() -> void:

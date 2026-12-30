@@ -108,7 +108,7 @@ export function watch(receive, voice) {
   function show(data) {
     const same = last && data?.run === last.run
     if (same && (data.seq < last.seq || (data.seq === last.seq && (quiet || data.snapshot)))) return
-    receive(update(data, last))
+    receive({ ...update(data, last), run: data?.run })
     quiet = data?.snapshot === null
     // Keep only counters across a quiet transition so the first fresh cue still plays.
     if (quiet && same && last.seq === data.seq && last.snapshot?.flight) {

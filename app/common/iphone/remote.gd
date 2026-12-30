@@ -83,6 +83,32 @@ func configure(info, save := true) -> bool:
 func authorization() -> String:
 	return ("OAI-Sites-Authorization: Bearer " if Address.sites(origin) else "Authorization: PeekPalRead ") + read_key
 
+# Only an explicit sky tap asks for Git data. The normal stream never carries it.
+func changes() -> void:
+	if not active or quiet or not available() or not run.is_valid_hex_number(false): return
+	var gift: Dictionary = phone.view.live.gift
+	var id := run + "." + Crypto.new().generate_random_bytes(16).hex_encode()
+	var headers := PackedStringArray([authorization(), "X-PeekPal-Changes: " + id])
+	var http := HTTPRequest.new()
+	http.max_redirects = 0
+	http.body_size_limit = 1024
+	http.timeout = 3
+	add_child(http)
+	var until := Time.get_ticks_msec() + 11000
+	while active and available() and is_same(gift, phone.view.live.gift) and Time.get_ticks_msec() < until:
+		if http.request(origin + "/api/flight", headers) != OK: break
+		var result: Array = await http.request_completed
+		if not active or not is_same(gift, phone.view.live.gift): break
+		if result[1] == 200:
+			if phone.tell_changes(JSON.parse_string(result[3].get_string_from_utf8())):
+				http.queue_free()
+				return
+			break
+		if result[1] != 202: break
+		await get_tree().create_timer(0.7).timeout
+	http.queue_free()
+	if is_same(gift, phone.view.live.gift): phone.view.live.fill("Git unavailable")
+
 func close_stream() -> void:
 	if stream: stream.close()
 	stream = null

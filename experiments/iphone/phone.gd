@@ -85,6 +85,10 @@ func _ready() -> void:
 	view.home_stay = STAY
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
 	view.sky_tapped.connect(func(at):
+		if remote.active and not remote.quiet:
+			view.live.offer(view.from_star(at))
+			remote.changes()
+			return
 		if state != "watching" or not can_count: return
 		view.live.offer(view.from_star(at))
 		socket.send_text("changes"))
@@ -893,6 +897,9 @@ func update_project() -> void:
 func tell_changes(now) -> bool:
 	if not now is Dictionary: return false
 	if not now.is_empty():
+		if now.has("branch") or now.has("worktrees"):
+			if not now.get("branch") is String or now.branch.length() > 20 or now.branch.contains("\n"): return false
+			if not now.get("worktrees") is float or now.worktrees < 1 or now.worktrees > 1e9 or now.worktrees != floor(now.worktrees): return false
 		var u = now.get("uncommitted")
 		if not u is Dictionary or not [u.get("files"),u.get("added"),u.get("deleted"),now.get("untracked")].all(func(n): return n is float and n >= 0): return false
 	view.show_changes(now)

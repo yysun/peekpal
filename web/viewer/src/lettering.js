@@ -48,7 +48,7 @@ function simplify(points) {
   return path
 }
 
-export function solid(letters, face = 0xfff5dc, edge = 0x191f4d, weight = 800) {
+export function solid(letters, face = 0xfff5dc, edge = 0x191f4d, weight = 800, rim = false) {
   const ctx = context(weight)
   const width = measure(letters, weight)
   const w = Math.min(ctx.canvas.width, Math.ceil(width * em) + 24),
@@ -69,7 +69,10 @@ export function solid(letters, face = 0xfff5dc, edge = 0x191f4d, weight = 800) {
     }
     shapes.push(shape)
   }
-  const geo = new T.ExtrudeGeometry(shapes, { depth: 0.3, bevelEnabled: false })
+  // A narrow dark bevel keeps the small Git figures legible against snow and clouds.
+  const geo = new T.ExtrudeGeometry(shapes, {
+    depth: 0.3, bevelEnabled: rim, bevelSize: 0.052, bevelThickness: 0.08, bevelSegments: 1,
+  })
   geo.translate(-width / 2, -0.34, -0.15)
   const material = new T.ShaderMaterial({
     uniforms: {

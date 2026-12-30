@@ -13,6 +13,7 @@ import { godot, install } from '../../../tests/app.js'
 import worker, { flight, sendUpdate } from '../../relay/src/worker.mjs'
 import { capturePoses } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
+import { summary } from '../src/changes.js'
 import { update, watch } from '../src/live.js'
 import { valid, lifetime } from '../../relay/src/schema.mjs'
 
@@ -427,7 +428,7 @@ test(
       if (result.status === 409) offset += lifetime
       const seen = await (await flight(new Request(url + '?events=4'), db, Date.now() + offset)).json()
       history.push({ raw: seen?.snapshot, view: update(seen, history.at(-1)?.packet), packet: seen })
-      res.writeHead(result.status, { 'Content-Type': 'application/json' }).end(await result.text())
+      res.writeHead(result.status, Object.fromEntries(result.headers)).end(await result.text())
     })
     t.after(async () => {
       await close()
@@ -465,6 +466,10 @@ test(
         input: 'fixture-only\n',
       },
     )
+    const git = (...args) => execFileSync('/usr/bin/git', args, { cwd: project, env, stdio: 'pipe' })
+    git('init', '-b', 'topic/test')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '--allow-empty', '-m', 'start')
+    git('worktree', 'add', '--detach', join(home.home, 'second-checkout'))
     launch()
     async function eventually(check) {
       for (let i = 0; i < 220; i++) {
@@ -479,7 +484,10 @@ test(
       await eventually(found)
       return found()
     }
-    await until((s) => s.codex.active === 1 && s.claude.active === 1)
+    const current = await until((s) => s.codex.active === 1 && s.claude.active === 1)
+    const ask = () => flight(new Request(url, { headers: { 'X-PeekPal-Changes': current.packet.run + '.' + 'b'.repeat(32) } }), db, Date.now() + offset)
+    assert.equal((await ask()).status, 202)
+    writeFileSync(join(project, 'secret-file'), 'not shared')
     for (const [key, pilot] of [
       ['codex', 0],
       ['claude', 1],
@@ -505,6 +513,14 @@ test(
         assert.equal(result.view.crew.find((row) => row[0] === cue[0])[1], key)
       }
     }
+    let reply
+    for (let i = 0; i < 50; i++) {
+      reply = await ask()
+      if (reply.status !== 202) break
+      await wait(100)
+    }
+    assert.equal(reply.status, 200)
+    assert.deepEqual(summary(await reply.json()), ['topic/test · 2 worktrees', '1 new'])
     cx.append(event('task_complete'))
     await until((s, view) => s.story?.app === 'codex' && view.title.includes('Flight controls ready'))
     cl.append(claudeSays('Route updated'))
@@ -986,4 +1002,22 @@ test('event-only sharing stays quiet, forgets private content and delivers the f
   data.snapshot = null
   await site.publish()
   assert.equal(await site.get(), null)
+})
+
+test('only the requesting viewer gets the current branch and worktree count, once', async t => {
+  const db = database(t), source = message(), id = 'b'.repeat(32)
+  const request = (key = id) => new Request(url, { headers: { 'X-PeekPal-Changes': source.run + '.' + key } })
+  const data = { branch: 'topic/test', worktrees: 2, untracked: 1, uncommitted: { files: 1, added: 20, deleted: 0 } }
+  await flight(write(source), db, 1)
+  assert.equal((await flight(request(), db, 2)).status, 202)
+  const next = await flight(write({ ...source, seq: 2 }), db, 3)
+  assert.equal(next.headers.get('X-PeekPal-Changes'), id)
+  const send = data => flight(write({ ...source, seq: 3, changes: { id, data } }), db, 4)
+  assert.equal((await send({ ...data, path: 'private' })).status, 400)
+  assert.equal((await send(data)).status, 200)
+  assert.deepEqual((await (await flight(new Request(url), db, 5)).json()).snapshot, source.snapshot)
+  assert.equal((await flight(request('c'.repeat(32)), db, 6)).status, 409)
+  assert.deepEqual(await (await flight(request(), db, 7)).json(), data)
+  assert.equal((await flight(request(), db, 8)).status, 202)
+  assert.equal((await flight(write({ ...source, seq: 4 }), db, 13000)).headers.get('X-PeekPal-Changes'), null)
 })

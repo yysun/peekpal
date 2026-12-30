@@ -23,6 +23,7 @@ var offered := false # A phone has the candidate. If it leaves, the next one get
 var paired := false
 var display_requested := false
 var mirror := false
+var asked_changes := false
 var local_controls := false # A phone with its own playback controls.
 var listening := false # It has explicitly requested voice on this connection.
 var speech: Node
@@ -57,6 +58,8 @@ func attach(reader: Node) -> void:
 	store = Pairing.new(reader.store_home,reader.uid)
 	reader.invalidate.connect(reset)
 	reader.changes.connect(func(now):
+		if not asked_changes: return
+		asked_changes = false
 		if paired and mirror and state == "watching" and current(): socket.send_text("changes " + JSON.stringify(filter.changes(now))))
 	var saved := store.load_pair()
 	if saved.is_empty(): return
@@ -130,6 +133,7 @@ func forget() -> void:
 	changed.emit()
 
 func drop() -> void:
+	asked_changes = false
 	sent_relay = ""
 	if paired: print("iPhone disconnected")
 	paired = false
@@ -295,7 +299,10 @@ func _process(_dt: float) -> void:
 		elif mirror and local_controls and packet in ["voice.on", "voice.off"]:
 			listening = packet == "voice.on"
 			if not listening: stop_voice()
-		elif packet == "changes" and mirror: source.count_changes()
+		elif packet == "changes" and mirror:
+			if state == "watching":
+				asked_changes = true
+				source.count_changes()
 		elif pending.has(packet):
 			var item: Array = pending[packet]
 			print("Drawn ",item[0]," ",now - item[1]," ms")
@@ -314,6 +321,7 @@ func _process(_dt: float) -> void:
 	send_voice()
 
 func reset() -> void:
+	asked_changes = false
 	stop_voice()
 	snapshot = {}
 	questions.clear()
@@ -327,6 +335,7 @@ func status(value: String, count: int) -> void:
 	# The desktop reader already excludes unavailable sessions.
 	if value == "mixed" and count > 0: state = "watching"
 	if state != "watching":
+		asked_changes = false
 		questions.clear()
 		running.clear()
 		stop_voice()

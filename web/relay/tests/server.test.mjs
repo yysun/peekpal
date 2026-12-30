@@ -177,7 +177,11 @@ test(
     const phoneSocket = new WebSocket(socketUrl(), { headers: mobile })
     assert.equal((await next(phoneSocket)).event.seq, 4)
     const denied = once(phoneSocket, 'close')
-    await post({ ...sample, seq: 5 })
+    const demand = { 'X-PeekPal-Changes': sample.run + '.' + 'd'.repeat(32) }
+    assert.equal((await get(demand)).status, 401)
+    assert.equal((await get({ ...mobile, ...demand })).status, 202)
+    const requested = await post({ ...sample, seq: 5 })
+    assert.equal(requested.headers.get('X-PeekPal-Changes'), 'd'.repeat(32))
     assert.equal((await denied)[0], 1008)
     assert.equal((await get(mobile)).status, 401)
     assert.equal((await fresh).seq, 4)

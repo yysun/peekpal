@@ -36,7 +36,11 @@ func show_changes(counts: Dictionary) -> void:
 	var u: Dictionary = counts.uncommitted
 	var text := files({"uncommitted":u, "committed":u, "untracked":counts.untracked})
 	if text != "" and ToolLabel.on and last_edit != "": text += "\nlast edit " + last_edit
-	live.fill(text if text != "" else "all committed", u.added + u.deleted)
+	if text == "": text = "all committed"
+	var total := int(counts.get("worktrees", 0))
+	if total > 0 and counts.has("branch"):
+		text = "%s · %d worktree%s\n" % [counts.branch, total, "" if total == 1 else "s"] + text
+	live.fill(text, u.added + u.deleted)
 
 # The host writes the bottom line. It asks for this at its end.
 func update_count() -> void:

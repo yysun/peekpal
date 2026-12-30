@@ -35,6 +35,9 @@ var lead := "codex"
 var kinds := {}
 var counts := {}
 var commits := 0
+var changes_id := ""
+var answer := {}
+var changes_due := 0
 var last := ""
 
 const Access := preload("res://common/relay_access.gd")
@@ -149,6 +152,8 @@ func show_note(text: String) -> void:
 		if host.screen.cover.visible: host.screen.sync()
 
 func reset() -> void:
+	changes_id = ""
+	answer = {}
 	voice.reset()
 	finished = {}
 	filter.turns.clear()
@@ -323,6 +328,18 @@ func stop(forget := false) -> void:
 	due = 0
 	status("stopping")
 
+# Only answer a request from the current run, and never put Git details on the shared stream.
+func ask_changes(id: String) -> void:
+	if not host.client.up or id == changes_id or id.length() != 32 or not id.is_valid_hex_number(false): return
+	changes_id = id
+	changes_due = posted_at + 12000
+	var reader = host.client
+	reader.changes.connect(func(data):
+		if id == changes_id and is_instance_valid(host) and host.client == reader and reader.up and not stopping:
+			answer = {"id":id, "data":filter.changes(data)}
+			due = 0, CONNECT_ONE_SHOT)
+	reader.count_changes()
+
 # Coalesce each scan, retry the latest state, and never replay a queue after reconnect.
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
@@ -344,7 +361,8 @@ func _process(_delta: float) -> void:
 	var read_key: String = "" if clear or destination != "Relay" else phone_access().get("read","")
 	var grant := read_key.sha256_text() if read_key != "" else ""
 	sent_offer = voice.pending_id(sample.get("story",{})) if not clear and sample.has("voice") else 0
-	if body == last and grant == phone_id and not clear and not sent_offer:
+	if clear or not host.client.up or now >= changes_due: answer = {}
+	if answer.is_empty() and body == last and grant == phone_id and not clear and not sent_offer:
 		if not sample.has("voice") or not voice.needs_check(now, sample.get("story",{})): return
 	phone_id = grant
 	last = body
@@ -353,7 +371,11 @@ func _process(_delta: float) -> void:
 	var headers := ["Content-Type: application/json","X-PeekPal-Events: 1",auth_header + ": Bearer " + token]
 	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
 	if grant != "": headers.append("X-PeekPal-Phone: " + grant)
-	var packet := JSON.stringify({"run":run,"seq":seq,"snapshot":sample})
+	var payload := {"run":run,"seq":seq,"snapshot":sample}
+	if not answer.is_empty():
+		payload.changes = answer
+		answer = {}
+	var packet := JSON.stringify(payload)
 	posted_at = now
 	sent_clear = clear
 	sent_voice = not clear and sample.has("voice")
@@ -392,6 +414,7 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 			var field: String = header.to_lower().strip_edges()
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
+			if field.begins_with("x-peekpal-changes: "): ask_changes(field.get_slice(": ",1))
 			if field == "x-peekpal-status: 2": supports_status = true
 		if sent_voice:
 			voice_retry_at = 0

@@ -12,6 +12,7 @@ import { maneuver, shuffle } from './motion.js'
 import { playback } from './playback.js'
 import { narration } from './voice.js'
 import { fetchTrack, idleMusic, soundtrack } from './music.js'
+import { changes } from './changes.js'
 import { watch } from './live.js'
 import { activityStrip } from './status.js'
 import { agents, formation } from './demo.js'
@@ -103,6 +104,7 @@ function start() {
   let remaining = 0,
     showing = false
   const commit = balloon(scene)
+  const gift = HOSTED ? changes(sky, camera) : null
   const dialog = document.querySelector('dialog')
   const banner = document.querySelector('.banner')
   const dock = document.querySelector('nav')
@@ -223,6 +225,7 @@ function start() {
       busy = !!event.busy
       idle.update(event, performance.now())
       if (event.badge !== 'LIVE') commit.group.visible = false
+      if (event.run !== state.run || event.badge !== 'LIVE') gift.reset()
       const crew = event.crew ?? []
       const cues = event.cues ?? []
       const live = new Set(crew.map((row) => row[0]))
@@ -368,6 +371,7 @@ function start() {
       new T.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2),
       camera,
     )
+    if (gift?.group.visible && ray.intersectObject(gift.group).length) return 'changes'
     const targets = planes.map((craft) => craft.plane).filter((plane) => plane.visible)
     if (commit.group.visible) targets.push(commit.group)
     let hit = ray.intersectObjects(targets)[0]?.object
@@ -415,7 +419,18 @@ function start() {
     fingers.delete(e.pointerId)
     if (dragged) return
     const id = pick(e)
-    if (id === -1) return
+    if (id === -1) {
+      if (HOSTED && state.badge === 'LIVE') {
+        const rect = canvas.getBoundingClientRect()
+        const ndc = new T.Vector2(2 * (e.clientX - rect.left) / rect.width - 1, 1 - 2 * (e.clientY - rect.top) / rect.height)
+        if (gift.tap(point(e), ndc, state.run)) pause(false)
+      }
+      return
+    }
+    if (id === 'changes') {
+      sound.cue('pop')
+      return gift.open()
+    }
     if (id === 'headline') return $('reading').showModal()
     pause(false)
     if (id === 'balloon') {
@@ -564,6 +579,7 @@ function start() {
     commit.group.rotation.set(0.03 * sin(t), t * 0.23, 0.08 * cos(t * 0.51))
     commit.group.scale.setScalar(1.43 * Math.max(0.53, width))
     commit.update(dt)
+    gift?.step(dt)
     words.step(delta, t, resized, framing)
     words.drawMask(renderer)
     const speaking = HOSTED ? state.story?.turn : state.pilot
