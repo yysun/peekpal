@@ -69,8 +69,10 @@ func aside(md: String, x: float) -> void: milestone(kit.parse(md), md, x, false)
 
 func milestone(p: Dictionary, md: String, x: float, held: bool) -> void:
 	var tint: Color = kit.PALETTE[absi(hash(p.head)) % 4]; var tall := 8.6; var lines: PackedStringArray
+	# Leave space for the opening acknowledgment at the left edge of a 16:10 window.
+	var width := 50.0 if p.has("face") else 62.0
 	for size in [8.6, 7.2, 6.0]: # Long headlines get smaller letters before they get cut.
-		tall = size; lines = kit.wrap(p.head, kit.font, tall, 62.0, 4)
+		tall = size; lines = kit.wrap(p.head, kit.font, tall, width, 4)
 		if lines.size() <= 2 or (tall < 7.5 and lines.size() <= 3): break
 	var root := Node3D.new(); bin.add_child(root); root.position = kit.beside(x, SIDE if held or x < s else LOW); root.basis = kit.along(x)
 	var write := clock + 2.6 if held else -100.0

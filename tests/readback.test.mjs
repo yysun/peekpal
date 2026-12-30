@@ -28,7 +28,7 @@ test('live user readbacks are private, interruptible and independent of agent de
     const receipt = request.response_format.json_schema.name === 'receipt'
     const input = request.messages[1].content
     const reply = receipt ? { receipt: input.includes('Invalid') ? 'I finished.' : 'Roger. Inspect the build without deploying.' }
-      : { headline: 'Build checked', meaningful: false }
+      : { headline: input.includes('rejected') ? '' : 'Build checked', meaningful: false }
     const send = () => res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }))
     if (input.includes('Delayed')) setTimeout(send, 350)
     else send()

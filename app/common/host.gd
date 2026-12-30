@@ -76,9 +76,8 @@ func _ready() -> void:
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
 	client.request_received.connect(acknowledge)
-	client.evidence_ready.connect(func(evidence):
-		if receipt_job != null: cancel_receipt()
-		narrator.generate(evidence))
+	client.evidence_ready.connect(func(_evidence): cancel_receipt())
+	client.evidence_ready.connect(narrator.generate)
 	narrator.changed.connect(func():
 		cancel_receipt(false)
 		if narrator.story.headline.is_empty():
@@ -417,9 +416,7 @@ func choose_words() -> void:
 	Activity.signs = fixed() or settings.read("messages") != "off"
 	Activity.events = settings.read("events")
 	ToolLabel.on = client.labels
-	if not client.words:
-		if receipt != "": stale_since = 0
-		cancel_receipt()
+	if not client.words: cancel_receipt()
 	if iphone != null: iphone.share.sync_display()
 	if view == null: return
 	for a in [view.act, view.past]: a.hush()
@@ -615,6 +612,7 @@ func acknowledge(text: String, chat: int, owners: Array) -> void:
 	receipt_job = null
 	if line == "" or not can_acknowledge(chat): return
 	receipt = line
+	stale_since = 0
 	showing = {}
 	tell("")
 	if selected == "live-type": view.show_message(line, narrator.story.points())

@@ -61,6 +61,10 @@ func run():
 	assert(host.receipt == "")
 	await host.acknowledge("Inspect the build", 1, [])
 	assert(host.view.asked_story.contains(RECEIPT))
+	c.evidence_ready.emit({"sessions":[{"messages":[{"kind":"progress","text":"Delayed rejected","appended":true}]}]})
+	assert(host.receipt == "" and not host.view.asked_story.contains(RECEIPT))
+	while n.pending != null: await process_frame
+	assert(n.story.headline == "")
 	host.select_view("kart")
 	assert(not host.can_acknowledge())
 	host.select_view("plane")
