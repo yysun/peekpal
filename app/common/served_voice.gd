@@ -90,7 +90,9 @@ func fail(why: String) -> void:
 	available = false
 
 func speak(text: String, language: String, voice: String) -> void:
-	cancel()
+	# A local reminder starts only when idle. A redundant stop here would
+	# discard the previous headline still buffered on a paired phone.
+	if saying != 0: cancel()
 	open()
 	line += 1
 	saying = line

@@ -84,6 +84,8 @@ func announce_changes(due: Dictionary) -> void:
 			client.announced[id] = true
 			continue
 		if voice.busy() or host.delivering() or replay.waiting or not host.pending_project.is_empty(): return
+		# Relay paces its last chunks independently of local playback.
+		if host.sites != null and not host.sites.voice.line.is_empty() and host.sites.voice.listening(): return
 		if not live.gift.is_empty() and not live.gift.has("reminder"): return
 		var info: Dictionary = due[id]
 		var branch: String = info.label

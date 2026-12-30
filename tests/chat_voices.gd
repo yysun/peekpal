@@ -60,7 +60,25 @@ func run():
 	speech.line_started.connect(func(rate): sent.append(rate))
 	speech.line_sound.connect(func(bytes): sent.append(bytes))
 	speech.line_ended.connect(func(): sent.append("end"))
-	speech.remind("You have 2 uncommitted files on main.")
+	speech.line_stopped.connect(func(): sent.append("stopped"))
+	if host.iphone != null:
+		host.iphone.share.waiting.append("voice.end")
+		host.iphone.share.state = "watching"
+		host.client.up = true
+		var relay = preload("res://common/sites.gd").new()
+		host.sites = relay
+		relay.voice.host = host
+		relay.voice.until = Time.get_ticks_msec() + 5000
+		relay.voice.line = {"end":false}
+		host.view.announce_changes({100:{"files":2, "label":"main"}})
+		assert(host.client.announced.is_empty() and speech.qwen.saying == 0)
+		relay.voice.line.clear()
+		host.sites = null
+		relay.free()
+	host.view.announce_changes({100:{"files":2, "label":"main"}})
+	if host.iphone != null:
+		assert(host.iphone.share.waiting == ["voice.end"])
+		host.iphone.share.waiting.clear()
 	assert(speech.qwen.job.text == "You have 2 uncommitted files on main." and speech.qwen.job.voice == "aiden")
 	speech.qwen.line_started.emit(24000)
 	speech.qwen.line_sound.emit(PackedByteArray([1, 2]))
