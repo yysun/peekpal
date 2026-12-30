@@ -6,4 +6,12 @@ Base e4dc4560b9153dc58326abceb81efe22f3a9019c. Reversible desktop change. No mig
 - [ ] Reuse story_server model validation and HTTP transport with independent prompt, strict short receipt validation and cancellation. Use isolated stub responses for deterministic tests, no live AI service.
 - [ ] In host use transient local presentation and desktop-only speech with chat voice. Cancel on invalidation and priority changes. Use existing Plane, Voyage and Living Type headline renderers and gold user color. Clear outgoing private visuals on withdrawal.
 - [ ] Update guides, READMEs and changelog. Run npm test and the isolated story scenarios. No public contract changes.
+
 Skip ambiguous batches instead of reconstructing order across logs. Keep only a single eligible start or follow-up and no competing progress.
+
+
+The restart fixture assumed that follow-ups could never call a model. Check the new separate receipt call, retaining the startup, tool-only, agent context and cache guarantees. A stale acknowledgment must disappear when progress arrives even if the agent summary fails. A 960 × 600 viewer check exposed Voyage clipping the acknowledgment, so limit its line width.
+
+## Local milestones
+- acbd348 added readbacks. Focused fixture passed. Selected tests found restart assumptions and a signal connection regression.
+- 3d7ae29 restored the signal connection and interrupted visible receipts on progress. All four choice/readback checks passed. The Voyage recheck showed the full line.

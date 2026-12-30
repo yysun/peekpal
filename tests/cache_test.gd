@@ -15,6 +15,8 @@ class Stub extends "res://common/story_server.gd":
 		if route == "tags": return {"models":[{"name":DEFAULT}]}
 		if route == "show": return {"capabilities":["completion"],"model_info":{"size":42}}
 		prompt = _data.messages[-1].content
+		if _data.response_format.json_schema.name == "receipt":
+			return {"choices":[{"message":{"content":JSON.stringify({"receipt":"Roger. Check the replay controls too."})}}]}
 		if burst:
 			if busy: overlap = true
 			busy = true
@@ -58,7 +60,10 @@ func run() -> void:
 		var probe = JSON.parse_string(FileAccess.get_file_as_string(host.arg("probe")))
 		append(probe.file,probe.followup)
 		await create_timer(1.6).timeout
-		if not n.calls.is_empty() or host.live_text() != host.arg("expected"): return quit(15)
+		if n.calls != ["tags","show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
+		if JSON.parse_string(n.prompt) != {"request":"Check the replay controls too."}: return quit(20)
+		if host.receipt != "Roger. Check the replay controls too." or n.story.streams.size() != 2: return quit(21)
+		n.calls.clear()
 		append(probe.file,probe.tool)
 		await create_timer(1.6).timeout
 		if not n.calls.is_empty(): return quit(5)
@@ -66,7 +71,7 @@ func run() -> void:
 		for tick in 50:
 			if not n.calls.is_empty(): break
 			await create_timer(0.1).timeout
-		if n.calls != ["tags","show","chat/completions"]: return quit(6)
+		if n.calls != ["show","chat/completions"] or host.receipt != "": return quit(6)
 		if not n.prompt.contains(host.arg("expected")) or not n.prompt.contains("Check the replay controls too."): return quit(7)
 		if host.live_text() != "Checking playback" or host.view.pops.heads[-1].name != "Checking playback": return quit(11)
 		if n.story.streams.size() != host.arg("points").to_int(): return quit(14)
