@@ -2,6 +2,14 @@
 
 Treat Codex and Claude Code as equal sources of workspace activity. Translate differences in their log formats at the reader boundary. After translation, use one path for display, message settings, privacy, pairing and streaming. Preserve the reader’s existing workspace and account checks. Test the same user-visible behavior with fixtures from both sources.
 
+## Reviewing the desktop experience
+
+PeekPal is primarily a personal companion. Start with someone glancing back at the window after working elsewhere. Can they tell which project and chat they’re watching, what changed, whether anything needs an answer and what finished?
+
+Check an ordinary turn, overlapping chats, a question while another chat keeps working, and a return after idle or an automatic project switch. Judge readability at the size people actually use. For visual claims, inspect the running viewer with sample activity.
+
+Rank findings by how often they interrupt everyday use and what the viewer could miss or misunderstand. Give occasional screen-sharing and multi-window edge cases less weight unless the task involves them or there’s evidence of serious exposure. Preserve existing privacy controls and workspace and account boundaries.
+
 ## Writing the READMEs
 
 Keep `README.md` and `README.zh-CN.md` aligned. Before adding anything, ask whether leaving it out would make PeekPal harder to understand, start or use. If the answer is no, leave it out.
