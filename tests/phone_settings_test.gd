@@ -801,9 +801,14 @@ func swipes() -> void:
 		else:
 			assert((controls.lift - height) * direction.y > 1.0)
 			assert(-star.body.basis.z.y * direction.y > 0.8)
-		# A banked plane passes through inverted before the halfway point.
-		fly(0.35 * duration, func(): return star.body.basis.y.y < -0.9)
-		assert(star.body.basis.y.y < -0.9)
+		# An outside loop keeps the route's bank. At the top the nose points
+		# backwards and the canopy faces down, even with the wings tilted.
+		var inverted := func() -> bool:
+			var pose: Basis = star.body.basis
+			if direction.x != 0.0: return pose.y.y < -0.9
+			return pose.z.z < -0.9 and pose.y.y < 0.0
+		fly(0.35 * duration, inverted)
+		assert(inverted.call())
 		if direction == Vector2.LEFT:
 			fly(duration, func(): return star.stunt == "")
 			# Hold through the cooldown and turn back without lifting. Neither starts a second roll.

@@ -12,13 +12,18 @@ const [, , , script, engine, path] = process.argv
 if (!script.endsWith('voice_server.py')) process.exit(1)
 const note = text => appendFileSync(process.env.HOME + '/' + engine, text + '\\n')
 const leave = code => { rmSync(path, {force:true}); process.exit(code) }
-let windows = 0, timer = setTimeout(leave, 15000, 0) // As the real one, when no window ever comes.
+// Match voice_server.py's grace period even when a project switch is slow.
+const idle = () => setTimeout(leave, 15000, 0)
+let windows = 0, timer = idle()
+// All windows in a fixture belong to one Godot process. Leave when it exits.
+const viewer = process.ppid
+setInterval(() => { if (process.ppid !== viewer) leave(0) }, 250).unref()
 mkdirSync(dirname(path), {recursive:true, mode:0o700}); rmSync(path, {force:true}); note('start')
 require('node:net').createServer(link => {
   windows++; clearTimeout(timer)
   const send = (id, sound = Buffer.alloc(0), count = sound.length) => { const head = Buffer.alloc(8); head.writeUInt32LE(id, 0); head.writeUInt32LE(count, 4); link.write(Buffer.concat([head, sound])) }
   const rate = Buffer.alloc(4); rate.writeUInt32LE(24000); send(0, rate)
-  link.on('error', () => {}).on('close', () => { if (!--windows) timer = setTimeout(leave, 2000, 0) })
+  link.on('error', () => {}).on('close', () => { if (!--windows) timer = idle() })
   require('node:readline').createInterface({ input: link }).on('line', row => {
     const { id, language, voice, text } = JSON.parse(row)
     if (!text) return
