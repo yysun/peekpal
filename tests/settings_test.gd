@@ -160,6 +160,9 @@ func run() -> void:
 			screen.show_page(i); await process_frame; await process_frame
 			if screen.tabs.filter(func(tab): return tab.button_pressed) != [screen.tabs[i]]: return fail(24, i)
 			if not window.encloses(screen.cover.get_child(0).get_child(0).get_global_rect()): return fail(8, "%d %s %s" % [i, window, screen.cover.get_child(0).get_child(0).get_global_rect()])
+		# The layout check includes hidden pages. Reopen on a focusable tab
+		# when the last page (Relay) isn't available on this platform.
+		if not screen.tabs[-1].visible: screen.show_page(0)
 		press(KEY_ESCAPE)
 		if screen.cover.visible: return fail(9)
 		await process_frame

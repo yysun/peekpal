@@ -59,6 +59,10 @@ func formation(scene) -> bool:
 	scene.act.receive("turn.started", {"turn":"lead", "app":scene.star.app})
 	scene.act.receive("turn.started", {"turn":"one", "app":"claude"})
 	scene.act.receive("turn.started", {"turn":"two", "app":"codex"})
+	# Isolate the first bank. A random route can also cross a drifting
+	# cloud before the bank. Test that layer separately below.
+	var low_radius = clouds.low.outer_radius
+	clouds.low.outer_radius = 0.0
 	var entries := {}
 	var overlapping := false
 	var exits := 0
@@ -94,6 +98,7 @@ func formation(scene) -> bool:
 			peak = maxf(peak, scene.streaks.speed)
 	assert(peak > 0.9 and not scene.streaks.visible)
 
+	clouds.low.outer_radius = low_radius
 	var lead = scene.star
 	var wing = scene.pilot("one")
 	var here: Transform3D = scene.earth.low_clouds.global_transform * scene.earth.low_puffs[2].orthonormalized()

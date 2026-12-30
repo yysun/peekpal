@@ -4,6 +4,7 @@
 //   npm test -- --list          show the choice without running it
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -112,7 +113,10 @@ function main() {
     process.exit(1)
   }
   if (chosen.some(name => name.startsWith('web/viewer/'))) run(process.execPath, ['web/viewer/build.mjs', '--pages'])
-  run(process.execPath, ['--test', ...chosen])
+  // Each Windows viewer also starts inventory processes. Leave room for the
+  // audio mixer and loopback servers when many Godot imports start together.
+  const limit = process.platform === 'win32' && availableParallelism() > 7 ? ['--test-concurrency=6'] : []
+  run(process.execPath, ['--test', ...limit, ...chosen])
 }
 
 if (process.argv[1] === import.meta.filename) main()

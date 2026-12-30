@@ -2,16 +2,18 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
 import {join} from 'node:path'
-import {existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync, statSync} from 'node:fs'
+import {existsSync, linkSync, readdirSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {storyHome} from './story-home.js'
-import {godot, install} from './app.js'
+import { godot } from './app.js'
+import { assertPrivate, installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 import {merged, requests as recorded} from './expected.js'
 
 // The viewer gets synthetic logs. The expected requests and merged story are recorded.
 test('stories send the recorded request, merge, and come back after a restart', {timeout:155000}, async t => {
   const {home, env, project, chat, event, agent, user, claudeChat, claudeRow, claudeUser} = storyHome(t)
   const app = join(home,'peekpal')
-  install(app)
+  installForTest(app, env)
   writeFileSync(join(project,'README.md'),'Private README marker.\n')
   const ask = 'Keep replay controls aligned when resizing the window.'
   const answer = 'The replay controls and view picker now stay aligned in all four views.'
@@ -38,8 +40,13 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const requests = recorded('codex',[initial,initial+later])
   assert.doesNotMatch(JSON.stringify(requests),/Private/)
   const updates = [['One','Two'],['Three','Four'],['one'],['One','Five']].map(names=>({meaningful:true,headline:'Now '+names.at(-1)+'.',workstreams:names.map(name=>({name,changed:name+' changed',open:'Check it',quote:'Fixture'}))}))
-  const store = join(home,'saved')
+  const store = slashes(join(home,'saved'))
   mkdirSync(store)
+  if (process.platform === 'win32') {
+    const shared = join(store, 'shared.json')
+    writeFileSync(shared, JSON.stringify({ version: 1, headline: 'Shared', workstreams: [] }))
+    linkSync(shared, join(store, 'alias.json'))
+  }
   const realTurn = event('task_started',{turn_id:'real-turn'}) + user('Fix the login timeout.','real-turn') +
     agent('The login timeout is fixed. All twelve login tests passed.','final_answer','real-turn') +
     event('task_complete',{turn_id:'real-turn'})
@@ -48,7 +55,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const options = {env,timeout:135000,encoding:'utf8'}
   execFileSync(godot,['--headless','--path',app,'--import'],options)
   const real = process.env.PEEKPAL_TEST_OLLAMA === '1'
-  const run = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'ollama_test.gd'),'--','--project='+project,'--oracle='+oracle,...real ? ['--real'] : []],options)
+  const run = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'ollama_test.gd'),'--','--project=' + slashes(project),'--oracle='+oracle,...real ? ['--real'] : []],options)
   const result = run.stdout + run.stderr
   assert.equal(run.status,0,result)
   assert.doesNotMatch(result,/SCRIPT ERROR|ERROR:/)
@@ -61,14 +68,14 @@ test('stories send the recorded request, merge, and come back after a restart', 
   assert.equal(files.length,1)
   assert.match(files[0],/^[a-f0-9]{64}\.json$/)
   const cache = join(folder,files[0])
-  assert.equal(statSync(folder).mode & 0o777,0o700)
-  assert.equal(statSync(cache).mode & 0o777,0o600)
+  assertPrivate(env, folder)
+  assertPrivate(env, cache)
   const body = readFileSync(cache,'utf8')
   assert.doesNotMatch(body,/Private|account|user|Checking the layout|quote|messages/)
   assert.equal(JSON.parse(body).headline,replies[1].headline)
   assert.deepEqual(Object.keys(JSON.parse(body)).sort(), ['headline','version','workstreams'])
   function restart(title,points,workspace=project,probe="") {
-    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project='+workspace,'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
+    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--','--project=' + slashes(workspace),'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
     assert.equal(result.status,0,result.stdout+result.stderr)
     assert.match(result.stdout,/cache restart passed/)
   }

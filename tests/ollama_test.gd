@@ -177,7 +177,11 @@ func run() -> void:
 	new_tool.payload.turn_id = "next-turn"
 	append(oracle.file.replace(original_id,other),header+JSON.stringify(new_tool)+"\n")
 	append(oracle.file,header+oracle.later.replace("test-turn","next-turn"))
-	await create_timer(1.6).timeout
+	# Wait for this scan's model check and request before reading the digest.
+	for tick in 45:
+		if stub.calls.size() >= count+14: break
+		await create_timer(0.1).timeout
+	if stub.calls.size() != count+14: return quit(24)
 	var mixed = JSON.parse_string(stub.calls.back()[1].messages[1].content.split("\n\n")[1]).sessions
 	if mixed.size() != 2 or not mixed.any(func(s): return s.commands.passed == 1 and s.messages.all(func(m): return not m.appended)): return quit(24)
 	# The latest user request sets the display language, even on a later answer.
@@ -233,9 +237,16 @@ func run() -> void:
 	if not cache.save(JSON.stringify({"version":1,"headline":oracle.expected.headline,"context":"Legacy description","workstreams":oracle.expected.streams})): return quit(47)
 	var legacy = cache.read_story()
 	if legacy.is_empty() or legacy.contains("Legacy description") or n.story.restore("bad story",[]): return quit(26)
-	FileAccess.set_unix_permissions(cache.path,420)
-	if cache.read_story() != "": return quit(27)
-	FileAccess.set_unix_permissions(cache.path,384)
+	if OS.get_name() == "Windows":
+		# The Windows scanner must reject a file with another hard link.
+		var original = cache.path
+		cache.path = oracle.store.path_join("shared.json")
+		if not FileAccess.file_exists(cache.path) or cache.read_story() != "": return quit(27)
+		cache.path = original
+	else:
+		FileAccess.set_unix_permissions(cache.path,420)
+		if cache.read_story() != "": return quit(27)
+		FileAccess.set_unix_permissions(cache.path,384)
 	n.models.assign([model])
 	n.choose(model)
 	for tick in 40:

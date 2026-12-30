@@ -11,7 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from '../../../tests/story-home.js'
 import { godot, install } from '../../../tests/app.js'
 import worker, { flight, sendUpdate } from '../../relay/src/worker.mjs'
-import { capture } from '../capture.mjs'
+import { capturePoses } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
 import { update, watch } from '../src/live.js'
 import { valid, lifetime } from '../../relay/src/schema.mjs'
@@ -193,7 +193,7 @@ test('the headline follows the pilot waiting for an answer', () => {
 })
 
 test('the hosted build uses native pose tracks, cooldown, loop priority and gust timing', () => {
-  const data = capture(),
+  const data = capturePoses(),
     deck = shuffle(data)
   assert.equal(deck.reset(), 32)
   const moves = new Set(Array.from({ length: 32 }, () => deck.draw(0, true)))
@@ -234,7 +234,7 @@ test('the hosted build uses native pose tracks, cooldown, loop priority and gust
 })
 
 test('the trail shows how a turn stands, and labels what happened', () => {
-  const data = capture()
+  const data = capturePoses()
   const m = maneuver(data, shuffle(data))
   const cue = (event, kind = '', action = '') => m.cue([1, 'codex', event, kind, action])
   const now = (dt = 0.01) => m.step(dt)
@@ -301,7 +301,7 @@ test('a page opened late sees a helper on a plane the status line does not follo
   }
   const event = update(late, null)
   assert.deepEqual(event.cues, [])
-  const data = capture()
+  const data = capturePoses()
   const look = (turn, doing) => {
     const m = maneuver(data, shuffle(data))
     m.turn(true)

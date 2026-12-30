@@ -3,21 +3,26 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, symlinkSync, unlinkSync, renameSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, basename } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from './story-home.js'
-import { godot, install } from './app.js'
+import { godot } from './app.js'
+import { installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 
 for (const custom of [true, false]) test('project sessions with ' + (custom ? 'CODEX_HOME' : 'default home'), {timeout:60000}, async t => {
+  let viewer, closed
+  t.after(async () => { viewer?.kill(); await closed })
   const { home, project, env, chat, event, user, agent } = storyHome(t)
   if (!custom) delete env.CODEX_HOME
   const app = join(home, 'installed peekpal')
-  install(app)
+  installForTest(app, env)
+  if (process.platform === 'win32') execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 60000 })
   const target = join(project,'my web')
   mkdirSync(target)
   const alias = join(home,'alias')
-  symlinkSync(target, alias)
-  const first = chat(user('private request'), alias)
+  if (process.platform !== 'win32') symlinkSync(target, alias)
+  const first = chat(user('private request'), process.platform === 'win32' ? target.toUpperCase() : alias)
   chat(user('other'), join(home,'my web'))
   chat(user('nested'), join(target,'nested'))
   for (const fields of [{thread_source:'subagent'}, {source:{subagent:'review'}}, {creator_account_id:null}, {originator:'ChatGPT'}]) {
@@ -28,12 +33,12 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
     lines[0] = JSON.stringify(header)
     writeFileSync(skipped.file,lines.join('\n'))
   }
-  const viewer = spawn(godot,
-    ['--headless','--path',app,'--log-file',join(home,'viewer.log'),'--','--project='+target],{env})
-  const closed = new Promise(resolve => viewer.on('close',resolve))
-  t.after(async () => { viewer.kill(); await closed })
+  viewer = spawn(godot,
+    ['--headless','--path',app,'--log-file',join(home,'viewer.log'),'--','--project=' + slashes(target)],{env})
+  closed = new Promise(resolve => viewer.on('close',resolve))
+
   let out = ''
-  for (const stream of [viewer.stdout,viewer.stderr]) stream.on('data', data => out += data)
+  for (const stream of [viewer.stdout,viewer.stderr]) stream.on('data', data => out += data.toString().replaceAll('\r', ''))
   async function until(re) {
     const limit = Date.now()+12000
     while (!re.test(out)) {
@@ -54,7 +59,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
   const second = chat(user('other task')+say('Working on the wings.'),target)
   const newDir = join(dirname(second.file),'new')
   mkdirSync(newDir)
-  const newFile = join(newDir,second.file.split('/').pop())
+  const newFile = join(newDir,basename(second.file))
   renameSync(second.file,newFile)
   await until(/^active 2$/m)
   first.append(command('retry',0)+event('task_complete'))
@@ -76,7 +81,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
 test('packaged replay controls filter time and workspace', {timeout:30000}, async t => {
   const {home, project, env, chat, event, agent} = storyHome(t)
   const app = join(home, 'peekpal')
-  install(app)
+  installForTest(app, env)
   const context = JSON.stringify({type:'turn_context',payload:{model:'gpt-6.3-astra'}})+'\n'
   const usage = event('token_count',{turn_id:undefined,info:{
     total_token_usage:{total_tokens:15000},
@@ -91,7 +96,7 @@ test('packaged replay controls filter time and workspace', {timeout:30000}, asyn
   chat(agent('Elsewhere')+event('task_complete'),join(project,'nested'))
   execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
   const viewer = spawn(godot,
-    ['--headless','--path',app,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--','--project='+project],
+    ['--headless','--path',app,'--log-file',join(home,'replay.log'),'--script',join(import.meta.dirname,'replay_test.gd'),'--','--project=' + slashes(project)],
     {env,timeout:20000})
   let output = ''
   viewer.stdout.on('data', bytes => {
@@ -117,8 +122,8 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   mkdirSync(watched)
   chat(agent('Checking the flight path.'),watched)
   const app = join(home, 'peekpal')
-  install(app)
-  const git = (cwd, ...args) => execFileSync('/usr/bin/git', ['-c','user.name=Fixture','-c','user.email=fixture@example.org', ...args], {cwd,env,stdio:'pipe'})
+  installForTest(app, env)
+  const git = (cwd, ...args) => execFileSync(process.platform === 'win32' ? 'git' : '/usr/bin/git', ['-c','user.name=Fixture','-c','user.email=fixture@example.org', ...args], {cwd,env,stdio:'pipe'})
   const commit = (cwd, name, ...args) => {
     writeFileSync(join(cwd,'file'),name+'\n')
     git(cwd,'add','file')
@@ -127,7 +132,7 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   git(project,'init','-b','main')
   const other = join(home,'linked worktree')
   execFileSync(godot,['--headless','--path',app,'--import'],{env,stdio:'pipe',timeout:30000})
-  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project='+watched],{env,timeout:75000})
+  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--','--project=' + slashes(watched)],{env,timeout:75000})
   t.after(() => viewer.kill())
   let output = ''
   viewer.stdout.on('data', bytes => {

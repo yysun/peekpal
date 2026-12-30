@@ -1,24 +1,31 @@
 // One Codex log, row by row, through the real viewer. Once with commentary and once without.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from './story-home.js'
-import { godot, install } from './app.js'
+import { godot } from './app.js'
+import { installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 
 // Tool, and whether it failed.
 const WORK = [['Edit'], ['Bash', true], ['Edit'], ['Bash']]
 
 for (const stories of [true, false]) test('a log plays once, ' + (stories ? 'with' : 'without') + ' commentary', { timeout: 60000 }, async t => {
+  let viewer, closed
+  t.after(async () => { viewer?.kill(); await closed })
   const { home, project, env, chat, event, agent, user } = storyHome(t), app = join(home, 'app')
-  install(app)
+  installForTest(app, env)
+  if (process.platform === 'win32') execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 60000 })
   let out = ''
   const output = () => out
   const session = chat(user('private prompt'))
-  const viewer = spawn(godot, ['--headless', '--path', app, '--', '--project=' + project, '--session=' + session.file], { env })
-  const closed = new Promise(resolve => viewer.on('close', resolve))
-  t.after(async () => { viewer.kill(); await closed })
+  // Windows scans the isolated home and validates ownership through inventory.exe.
+  const args = process.platform === 'win32' ? [] : ['--session=' + session.file]
+  viewer = spawn(godot, ['--headless', '--path', app, '--', '--project=' + slashes(project), ...args], { env })
+  closed = new Promise(resolve => viewer.on('close', resolve))
+
   for (const stream of [viewer.stdout, viewer.stderr]) stream.on('data', data => { out += data })
   const until = async (done, seconds, what) => {
     for (const end = Date.now() + seconds * 1000; !done(); await wait(50)) assert.ok(Date.now() < end && viewer.exitCode === null, `no ${what}\n${out}`)

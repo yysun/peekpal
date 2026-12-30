@@ -7,13 +7,15 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
 import { signature, storyHome } from './story-home.js'
-import { godot, install, source } from './app.js'
+import { godot, source } from './app.js'
+import { installForTest, configureHome } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 
 let built, app
 before(() => {
   built = mkdtempSync(join(tmpdir(), 'peekpal-reader-test-'))
   app = join(built, 'peekpal')
-  install(app)
+  installForTest(app)
   cpSync(join(import.meta.dirname, 'reader_test.gd'), join(app, 'reader_test.gd'))
 })
 after(() => rmSync(built, { recursive: true, force: true }))
@@ -23,7 +25,8 @@ const ago = (minutes, rows) => rows.replace(/"timestamp":"[^"]+"/g,
   `"timestamp":"${new Date(Date.now() - minutes * 60000).toISOString()}"`)
 
 function reader(t, { env, project }, ...args) {
-  const child = spawn(godot, ['--headless', '--path', app, '--script', 'res://reader_test.gd', '--', '--project=' + project, ...args], { env })
+  configureHome(app, env)
+  const child = spawn(godot, ['--headless', '--path', app, '--script', 'res://reader_test.gd', '--', '--project=' + slashes(project), ...args], { env })
   const closed = new Promise(resolve => child.on('close', resolve))
   t.after(async () => { child.kill(); await closed })
   let out = ''
@@ -124,7 +127,11 @@ test('moving files do no harm, and an unreadable folder is an error', async t =>
     for (const file of files) renameSync(join(busy, file), join(archive, file))
   }
   assert.ok(!r.seen().some(([name, data]) => name === 'status' && data[0] === 'unavailable'), r.out())
-  chmodSync(busy, 0)
+  // A file in place of the inventory root also makes the scan fail on Windows.
+  if (process.platform === 'win32') {
+    renameSync(sessions, join(root, 'away'))
+    writeFileSync(sessions, '')
+  } else chmodSync(busy, 0)
   await r.until(status('unavailable', 0), 'error')
 })
 
@@ -144,11 +151,11 @@ test('only accounts used in the last day conflict, and an earlier account stays 
 
 test('a folder name is never run as a command', async t => {
   const home = storyHome(t), { chat, user } = home
-  const project = join(home.project, 'a "$(touch pwned)" `touch pwned`')
+  const project = join(home.project, process.platform === 'win32' ? 'a & mkdir pwned & rem' : 'a "$(touch pwned)" `touch pwned`')
   mkdirSync(project)
-  chat(user('go'), project + '/.')
+  chat(user('go'), process.platform === 'win32' ? project : project + '/.')
   chat(user('go'), join(home.home, '$(touch ' + join(home.home, 'pwned') + ')'))
-  const git = (...args) => execFileSync('/usr/bin/git', ['-c', 'user.name=T', '-c', 'user.email=t@example.org', ...args], { cwd: project, env: home.env, stdio: 'pipe' })
+  const git = (...args) => execFileSync(process.platform === 'win32' ? 'git' : '/usr/bin/git', ['-c', 'user.name=T', '-c', 'user.email=t@example.org', ...args], { cwd: project, env: home.env, stdio: 'pipe' })
   git('init', '-q')
   git('commit', '-q', '--allow-empty', '-m', 'first')
   const r = reader(t, { ...home, project })
@@ -164,7 +171,7 @@ test('a folder name is never run as a command', async t => {
 test('what is not committed yet is counted when asked, without names', async t => {
   const home = storyHome(t), { chat, user, project } = home
   chat(user('go'))
-  const git = (...args) => execFileSync('/usr/bin/git', ['-c', 'user.name=T', '-c', 'user.email=t@example.org', ...args], { cwd: project, env: home.env, stdio: 'pipe' })
+  const git = (...args) => execFileSync(process.platform === 'win32' ? 'git' : '/usr/bin/git', ['-c', 'user.name=T', '-c', 'user.email=t@example.org', ...args], { cwd: project, env: home.env, stdio: 'pipe' })
   const changes = async () => { const r = reader(t, home, '--count=on'); return [await r.until(name => name === 'changes', 'counts'), r] }
   assert.deepEqual((await changes())[0], {}) // No Git here.
   git('init', '-q')

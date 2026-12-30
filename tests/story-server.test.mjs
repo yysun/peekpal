@@ -7,11 +7,13 @@ import { promisify } from 'node:util'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome } from './story-home.js'
-import { godot, install } from './app.js'
+import { godot } from './app.js'
+import { installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 
 test('OpenAI-compatible local headlines, API key, model checks and restart', async t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app')
-  install(app)
+  installForTest(app, env)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const model = { id: 'hf:owner/model/chat.gguf', owned_by: 'magnitude', reasoning: { supported_efforts: ['none', 'low'] },
     architecture: { output_modalities: ['text'] }, supported_parameters: ['structured_outputs', 'response_format'] }
@@ -37,7 +39,7 @@ test('OpenAI-compatible local headlines, API key, model checks and restart', asy
   const base = 'http://127.0.0.1:' + server.address().port + '/inference/v1'
   const launch = async restart => {
     const { stdout, stderr } = await promisify(execFile)(godot, ['--headless', '--path', app, '--script',
-      join(import.meta.dirname, 'story_server_test.gd'), '--', '--project=' + project, '--base=' + base, '--restart=' + restart],
+      join(import.meta.dirname, 'story_server_test.gd'), '--', '--project=' + slashes(project), '--base=' + base, '--restart=' + restart],
     { env, timeout: 25000, killSignal: 'SIGKILL' })
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:|fixture-key/)
   }

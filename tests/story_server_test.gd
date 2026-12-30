@@ -6,6 +6,8 @@ func _initialize() -> void: run.call_deferred()
 func run() -> void:
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
+	# Finish the initial inventory before starting the timed HTTP checks.
+	while not host.client.up: await process_frame
 	var s = host.screen
 	var n = host.narrator
 	var base: String = host.arg("base")
@@ -29,7 +31,9 @@ func run() -> void:
 	if n.configure(base,"test\r\nother"): return quit(8)
 	s.headline_url.text = base
 	await s.apply_server()
-	if not s.headline_note.text.contains("Access denied") or not n.models.is_empty(): return quit(9)
+	if not s.headline_note.text.contains("Access denied") or not n.models.is_empty():
+		print(s.headline_note.text)
+		return quit(9)
 	s.headline_key.text = "fixture-key"
 	s.headline_apply.pressed.emit()
 	while n.discovering: await process_frame

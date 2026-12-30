@@ -14,11 +14,19 @@ func press(code: Key, echo := false) -> void:
 	root.push_input(key, true)
 
 func peak(seconds := 0.12) -> float:
-	await create_timer(0.18).timeout
+	# Scene timers can advance a whole frame after a blocking settings save.
+	# Let the mixer drain the old sound, then measure a full window of samples.
+	var rate := AudioServer.get_mix_rate()
+	var deadline := Time.get_ticks_msec() + 3000
 	capture.clear_buffer()
-	await create_timer(seconds).timeout
+	while capture.get_frames_available() < 0.18 * rate:
+		if Time.get_ticks_msec() >= deadline: return -1
+		await process_frame
+	capture.clear_buffer()
+	while capture.get_frames_available() < seconds * rate:
+		if Time.get_ticks_msec() >= deadline: return -1
+		await process_frame
 	var samples := capture.get_frames_available()
-	if not samples: return -1
 	var result := 0.0
 	for pair in capture.get_buffer(samples): result = maxf(result, absf(pair.x))
 	return result
@@ -71,7 +79,10 @@ func check_rotation(music, working: bool, gain: float) -> bool:
 			# Capture each loop seam once. The second cycle checks the shuffle wrap.
 			if cycle == 0:
 				music.seek(music.tracks.get_sync_stream(index).get_length() - 0.4)
-				if await peak(0.6) < 0.0005: return false
+				var level := await peak(0.6)
+				if level < 0.0005:
+					print("Loop peak ", music.NAMES[index], " ", level)
+					return false
 			print("Rotation ", mood, " ", music.NAMES[index])
 			# Sample just before the join, halfway through it, and at the
 			# old loop boundary. An unrelated track must never fade to silence.
@@ -330,7 +341,12 @@ func run() -> void:
 		if music.volume_linear != 0.0: quit(32); return
 		host.view.switch_view(false)
 	host.screen.sound_playback[false].pressed.emit()
-	if await peak() != 0.0: quit(33); return
+	host._process(0.1)
+	var muted_peak := await peak()
+	if music.volume_linear != 0.0 or muted_peak != 0.0:
+		print("Muted volume ", music.volume_linear, " peak ", muted_peak)
+		quit(33)
+		return
 	host.queue_free()
 	# Give the audio thread time to release the stopped playbacks.
 	await create_timer(0.25).timeout

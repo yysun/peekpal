@@ -2,15 +2,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { signature, storyHome } from './story-home.js'
-import { godot, install } from './app.js'
+import { godot } from './app.js'
+import { assertPrivate, installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 import { requests as recorded } from './expected.js'
 
 for (const long of [false, true]) test('a Claude Code chat makes a story by itself' + (long ? ', also when screenshots push its prompt out' : ''), { timeout: 60000 }, async t => {
   const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
-  install(app)
+  installForTest(app, env)
   writeFileSync(join(project, 'README.md'), 'Private README marker.\n')
   const say = (id, parts, stop_reason = 'tool_use', fields) => parts.map(part => claudeRow('assistant', [part], fields, { id, stop_reason })).join('')
   const text = value => ({ type: 'text', text: value })
@@ -32,7 +34,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later: later.map(part => [part]), tool: result('c') }))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
-  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', '--project=' + project, '--oracle=' + oracle],
+  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 40000 })
   const sent = [...stdout.matchAll(/^request (.*)$/gm)].map(([, json]) => JSON.parse(json))
   const evidence = request => JSON.parse(request.messages[1].content.split('\n\n')[1])
@@ -50,7 +52,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
   assert.ok(evidence(sent[2]).sessions[0].messages.every(message => message.text !== 'Also steady the tail.')) // Follow-up came after this progress message.
   // Saved without a Codex account, as privately as any other story.
   const folder = join(home, '.peekpal/skills'), [saved] = readdirSync(folder).filter(name => !/^(model|view|agent)-/.test(name)) // The last agent is saved beside it.
-  assert.equal(statSync(join(folder, saved)).mode & 0o777, 0o600)
+  assertPrivate(env, join(folder, saved))
   const story = JSON.parse(readFileSync(join(folder, saved)))
   assert.equal(story.headline, replies[2].headline)
   assert.deepEqual(Object.keys(story).sort(), ['headline', 'version', 'workstreams'])
@@ -60,7 +62,7 @@ for (const slash of [false, true]) test(slash
   ? 'a Claude Code session starting with a slash command produces progress and answer headlines'
   : 'an answer after a thinking row, and work without a new message, belong to the story', { timeout: 60000 }, async t => {
   const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
-  install(app)
+  installForTest(app, env)
   const row = (id, part, stop_reason) => claudeRow('assistant', [part], {}, { id, stop_reason })
   const think = id => row(id, { type: 'thinking', thinking: 'Private thought' }, 'end_turn')
   const text = (id, value, stop = 'end_turn') => row(id, { type: 'text', text: value }, stop)
@@ -77,7 +79,7 @@ for (const slash of [false, true]) test(slash
   const oracle = join(home, 'oracle.json')
   writeFileSync(oracle, JSON.stringify({ file, replies, later, tool: bash('m5', 'd') }))
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
-  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', '--project=' + project, '--oracle=' + oracle],
+  const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'claude_story_test.gd'), '--', '--project=' + slashes(project), '--oracle=' + oracle],
     { env, encoding: 'utf8', timeout: 50000 })
   assert.equal(status, 0, stdout.replace(/^request.*$/gm, '') + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)

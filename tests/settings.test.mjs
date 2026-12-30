@@ -2,20 +2,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome } from './story-home.js'
-import { godot, install } from './app.js'
+import { godot } from './app.js'
+import { assertPrivate, installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 
 test('settings work in every view, last for all projects and survive a damaged file', { timeout: 90000 }, t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills'), file = join(folder, 'settings.json')
-  // Keep the no-voices fixture independent of any installed Windows Qwen worker.
-  if (process.platform === 'win32') env.USERPROFILE = home
-  install(app)
+  installForTest(app, env)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const launch = (step, workspace = project, ...more) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'settings_test.gd'), '--',
-      '--project=' + workspace, '--view=plane', '--step=' + step, ...more], { env, encoding: 'utf8', timeout: 30000 })
+      '--project=' + slashes(workspace), '--view=plane', '--step=' + step, ...more], { env, encoding: 'utf8', timeout: 30000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return stdout.match(/^(start|end|not saved|fixed|language|voice).*$/gm).join(' · ')
@@ -25,7 +25,7 @@ test('settings work in every view, last for all projects and survive a damaged f
   assert.throws(() => readdirSync(folder), 'nothing is saved without a change')
   assert.equal(launch('use'), fresh + ' · end ' + changed)
   assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1, main: 60, music: 80, effects: 90, muted: false, play_voice: true, home: 'city', city: 'Montreal, Canada', messages: 'on', labels: false, events: true, headline_language: 'zh' })
-  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
+  assertPrivate(env, file)
   const other = join(home, 'elsewhere')
   mkdirSync(other)
   assert.equal(launch('read', other), 'start ' + changed)

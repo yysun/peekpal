@@ -41,7 +41,7 @@ func run() -> void:
 	press()
 	scene._process(0.03)
 	if scene.homing or scene.star.stunt != "" or earth.city != Vector3.ZERO or not scene.foot.text.begins_with("Choose a home city"): quit(1); return
-	scene.city.zone = "Asia/Tokyo"
+	scene.city.zone = "Tokyo Standard Time" if OS.get_name() == "Windows" else "Asia/Tokyo"
 	scene._process(0.03)
 	if scene.home_warning > 0.0 or scene.foot.text.contains("Choose a home city") or scene.homing: return quit(48)
 	scene.city.zone = "UTC"

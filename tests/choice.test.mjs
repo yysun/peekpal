@@ -2,19 +2,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome } from './story-home.js'
-import { godot, install } from './app.js'
+import { godot } from './app.js'
+import { assertPrivate, installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
 
 test('the last model picked comes back after a restart', { timeout: 90000 }, t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills')
-  install(app)
+  installForTest(app, env)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const both = 'gemma4:e4b,other:1b'
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
-      '--project=' + workspace, ...args], { env, encoding: 'utf8', timeout: 15000 })
+      '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return stdout.match(/^(started|message|picked) .*$/gm).join(' · ')
@@ -23,7 +25,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   assert.throws(() => readdirSync(folder), 'nothing is saved without a pick')
   assert.equal(launch(['--has=' + both, '--pick=other:1b']), 'started none · picked other:1b menu other:1b')
   const [file] = readdirSync(folder)
-  assert.equal(statSync(join(folder, file)).mode & 0o777, 0o600)
+  assertPrivate(env, join(folder, file))
   assert.equal(launch(['--has=' + both]), 'started other:1b')
   // An explicit --ollama asks for the default, for that window only.
   assert.equal(launch(['--has=' + both, '--ollama=on']), 'started gemma4:e4b')
@@ -53,11 +55,11 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
 
 test('the view last picked in the menu opens after a restart', { timeout: 60000 }, t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills')
-  install(app)
+  installForTest(app, env)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
-      '--project=' + workspace, ...args], { env, encoding: 'utf8', timeout: 15000 })
+      '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return [...stdout.matchAll(/^view (.*)$/gm)].map(([, view]) => view).join(' ')
@@ -66,7 +68,7 @@ test('the view last picked in the menu opens after a restart', { timeout: 60000 
   assert.throws(() => readdirSync(folder), 'nothing is saved without a pick')
   assert.equal(launch(['--view=', '--show=voyage']), 'plane voyage')
   const [file] = readdirSync(folder)
-  assert.equal(statSync(join(folder, file)).mode & 0o777, 0o600)
+  assertPrivate(env, join(folder, file))
   assert.equal(launch([]), 'voyage')
   // A view asked for by name is for that window only.
   assert.equal(launch(['--view=kart']), 'kart')
@@ -80,11 +82,11 @@ test('the view last picked in the menu opens after a restart', { timeout: 60000 
 
 test('the first plane has the color of the agent that worked last', { timeout: 60000 }, t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app')
-  install(app)
+  installForTest(app, env)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
-      '--project=' + workspace, '--view=plane', ...args], { env, encoding: 'utf8', timeout: 15000 })
+      '--project=' + slashes(workspace), '--view=plane', ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     return [...stdout.matchAll(/^(?:first|lead) (.*)$/gm)].map(([, agent]) => agent).join(' ')

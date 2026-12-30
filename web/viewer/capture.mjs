@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { godot } from '../../tests/app.js'
 
 // Godot only runs in a disposable directory during a hosted build.
-export function capture(source = join(import.meta.dirname, '../../app/plane')) {
+export function capturePoses(source = join(import.meta.dirname, '../../app/plane')) {
   const root = mkdtempSync(join(tmpdir(), 'peekpal-poses-'))
   try {
     for (const file of ['crosswind.gd', 'stunts.gd', 'engine.gd', 'cues.gd'])
@@ -17,30 +17,34 @@ export function capture(source = join(import.meta.dirname, '../../app/plane')) {
       ['--headless', '--path', root, '--log-file', join(root, 'capture.log'), '--script', 'capture.gd'],
       { env: { PATH: process.env.PATH, HOME: root, TMPDIR: root }, timeout: 15000, stdio: 'pipe' },
     )
-    const data = JSON.parse(readFileSync(join(root, 'poses.json')))
-    // Bake mono PCM so the phone doesn't need an Ogg decoder or a network request.
-    for (const name of ['Message', 'Whoosh', 'Rush', 'Commit', 'Pop']) {
-      data.audio[name.toLowerCase()] = execFileSync(
-        'ffmpeg',
-        [
-          '-v',
-          'error',
-          '-nostdin',
-          '-i',
-          join(source, name + '.ogg'),
-          '-ac',
-          '1',
-          '-ar',
-          '22050',
-          '-f',
-          's16le',
-          'pipe:1',
-        ],
-        { timeout: 10000 },
-      ).toString('base64')
-    }
-    return data
+    return JSON.parse(readFileSync(join(root, 'poses.json')))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+}
+
+export function capture(source = join(import.meta.dirname, '../../app/plane')) {
+  const data = capturePoses(source)
+  // Bake mono PCM so the phone doesn't need an Ogg decoder or a network request.
+  for (const name of ['Message', 'Whoosh', 'Rush', 'Commit', 'Pop']) {
+    data.audio[name.toLowerCase()] = execFileSync(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-nostdin',
+        '-i',
+        join(source, name + '.ogg'),
+        '-ac',
+        '1',
+        '-ar',
+        '22050',
+        '-f',
+        's16le',
+        'pipe:1',
+      ],
+      { timeout: 10000 },
+    ).toString('base64')
+  }
+  return data
 }
