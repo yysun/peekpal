@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replay now uses the selected local model and headline language. It summarizes filtered agent updates as you reach them and leaves the saved live story unchanged. Choose **Agent messages** for the original wording.
+
 - All local models now use the same headline prompt to preserve timing and conditions in English and Chinese.
 
 - Windows Qwen TTS now prefers [1.7B on NVIDIA CUDA](docs/guide.md#windows-qwen) when installed. The 0.6B installation stays available. Playback adjusts its buffer to synthesis speed and message length to reduce mid-sentence pauses.

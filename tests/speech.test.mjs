@@ -57,6 +57,16 @@ test('live and replay speech follow the displayed headline, pause, seek and mute
   install(app)
   standIn(home)
   writeFileSync(join(app, 'check.gd'), `extends SceneTree
+class Narrator extends "res://common/story_server.gd":
+	func fetch(route: String, data: Dictionary, http: HTTPRequest) -> Dictionary:
+		http.queue_free()
+		if route == "tags": return {"models":[{"name":"fixture"}]}
+		if route == "show": return {"capabilities":["completion"], "model_info":{"size":42}}
+		var input: String = data.messages[1].content
+		assert(not input.contains("Skipped while seeking."))
+		var title := "First replay line" if input.contains("First agent update.") else "重播。"
+		return {"choices":[{"message":{"content":JSON.stringify({"headline":title})}}]}
+
 class FakeSystem extends RefCounted:
 	var said := []
 	var calls := []
@@ -84,6 +94,8 @@ func wait_for_read(language):
 	assert(false, "No speech for " + language)
 func run():
 	var host = preload("res://common/host.gd").new()
+	host.narrator.free()
+	host.narrator = Narrator.new()
 	root.add_child(host)
 	var k = host.speech.kokoro
 	assert(host.speech.muted and not k.on)
@@ -151,13 +163,13 @@ func run():
 	host.client.up = true
 	replay.waiting = true
 	replay.load_rows([
-		{"at":1, "event":"progress", "data":{"session":1,"turn":"a","text":"First replay line."}},
+		{"at":1, "event":"progress", "data":{"session":1,"turn":"a","text":"First agent update."}},
 		{"at":2, "event":"progress", "data":{"session":1,"turn":"a","text":"Skipped while seeking."}},
-		{"at":3, "event":"progress", "data":{"session":1,"turn":"a","text":"重播。"}}
+		{"at":3, "event":"progress", "data":{"session":1,"turn":"a","text":"Last agent update."}}
 	], false)
 	await until(func(): return k.playing)
 	replay._process(6.0)
-	assert(replay.current == "First replay line.")
+	assert(replay.current == "First replay line")
 	host.view.controls.play.pressed.emit()
 	assert(k.stream_paused)
 	replay.seek(replay.queue[2][0])
@@ -372,5 +384,5 @@ func run():
   for (const [i, row] of qwen.entries()) {
     if (i === qwen.indexOf('en Half.') || row === 'en Last.' || row === 'en Die.') assert.equal(qwen[i + 1], 'start')
   }
-  assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line.\nzh 重播。\n')
+  assert.equal(readFileSync(join(home, 'kokoro'), 'utf8'), 'start\nzh Codex 发现了一个 API 兼容性问题。\nen The tests passed.\nen First replay line\nzh 重播。\n')
 })

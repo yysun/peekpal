@@ -68,7 +68,7 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 [`~/.pee
 
 **本地摘要**可以让 PeekPal 先概括进展再朗读。打开 **Settings → Headlines**，兼容 OpenAI API 的本地服务默认为 Ollama。使用 Magnitude 时，把端口从 `11434` 改成 `10100`，点击 **Apply and check**。这两个服务在本机使用时都可以留空 API key。
 
-在 **Headline source** 中选择模型后，PeekPal 会把当前窗口跟随的所有项目的聊天片段发送给该服务。选择 **Agent messages** 即可停止。[服务设置与隐私](docs/guide.md#local-headlines)
+在 **Headline source** 中选择模型后，PeekPal 会把当前窗口跟随的所有项目的聊天片段发送给该服务。[回放](docs/guide.md#replay)时，每播到一条经过过滤的助手消息，PeekPal 就用同一个模型生成标题。选择 **Agent messages** 即可停止实时和回放模式下的模型请求。[服务设置与隐私](docs/guide.md#local-headlines)
 
 需要设置 Ollama 时，可以把下面这段话发给 Codex。
 

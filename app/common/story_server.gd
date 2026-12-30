@@ -24,7 +24,22 @@ var revision := 0
 var restore_pending := false
 var asked_at := 0 # When the story was asked for.
 var by := {"turn":"","app":""} # Whose message the headline is about. Others may have spoken since. The server never gets this.
-var pending: HTTPRequest
+# Live and replay use the same server checks, but can cancel their own requests.
+class Update:
+	var http: HTTPRequest
+	var cancelled := false
+
+	func start() -> HTTPRequest:
+		http = HTTPRequest.new()
+		return http
+
+	func cancel() -> void:
+		cancelled = true
+		if is_instance_valid(http):
+			http.cancel_request()
+			http.queue_free()
+
+var pending: Update
 var writer := Thread.new()
 var unsafe: RegEx:
 	set(value):
@@ -170,8 +185,7 @@ func reset() -> void:
 	asked_at = 0
 	by = {"turn":"","app":""}
 	if pending != null:
-		pending.cancel_request()
-		pending.queue_free()
+		pending.cancel()
 		pending = null
 	story = Story.new()
 	story.unsafe = unsafe
@@ -187,58 +201,70 @@ func generate(evidence: Dictionary) -> void:
 		await generate_one(queue.pop_front())
 
 func generate_one(evidence: Dictionary) -> void:
-	var version := revision
 	var asked := Time.get_ticks_msec()
+	var job := Update.new()
+	pending = job
+	var accepted := await update(job, story, evidence)
+	if job.cancelled: return
+	pending = null
+	if not accepted: return
+	asked_at = asked
+	by = evidence.get("by", {"turn":"","app":""})
+	if evidence.has("cache"):
+		var points := story.streams.duplicate(true)
+		for point in points:
+			for key in point: point[key] = Story.redact(point[key],evidence.owners)
+		var data := JSON.stringify({"version":1,"headline":Story.redact(story.headline,evidence.owners),"workstreams":points})
+		finish_write()
+		if writer.start(evidence.cache.save.bind(data)) != OK: push_warning("Could not save the local story.")
+	print("local story ", story.streams.size(), " workstreams")
+	changed.emit()
+
+# A replay line has no live context, topics, delivery queue or saved story.
+func replay_headline(job: Update, text: String) -> String:
+	var line := Story.new()
+	line.unsafe = unsafe
+	line.language = language
+	var message := {"kind":"progress","appended":true,"text":text}
+	var evidence := {"sessions":[{"messages":[message]}]}
+	await update(job, line, evidence, true)
+	return line.headline
+
+func update(job: Update, target: Story, evidence: Dictionary, headline_only := false) -> bool:
+	var version := revision
 	# A remembered name has not yet passed local model discovery.
 	if base_url == OLLAMA and model not in models:
-		pending = HTTPRequest.new()
-		var tags := await fetch("tags", {}, pending)
-		if version != revision: return
-		pending = null
-		if model not in local_names(tags): return
-	pending = HTTPRequest.new()
+		var tags := await fetch("tags", {}, job.start())
+		if job.cancelled or version != revision or model not in local_names(tags): return false
 	var native := base_url == OLLAMA
-	var info := await fetch("show" if native else "models", {"model":model} if native else {}, pending)
-	if version != revision: return
-	pending = null
-	var payload := story.request(model,evidence)
+	var info := await fetch("show" if native else "models", {"model":model} if native else {}, job.start())
+	if job.cancelled or version != revision: return false
+	var payload := target.request(model,evidence,headline_only)
 	if native:
-		if not eligible(info): return
+		if not eligible(info): return false
 		payload.keep_alive = "10m"
 		payload.reasoning_effort = "none"
 	else:
 		var entry = chat_models(info).get(model)
-		if entry == null: return
+		if entry == null: return false
 		var reasoning = entry.get("reasoning")
 		if reasoning is Dictionary and reasoning.get("supported_efforts") is Array and "none" in reasoning.supported_efforts:
 			payload.reasoning_effort = "none"
 	if model not in models: models.append(model)
 	print("story input ", evidence.sessions.size(), " sessions")
-	if payload.messages[0].content.is_empty(): return
-	pending = HTTPRequest.new()
-	var answer := await fetch("chat/completions", payload, pending)
-	if version != revision: return
-	pending = null
+	if payload.messages[0].content.is_empty(): return false
+	var answer := await fetch("chat/completions", payload, job.start())
+	if job.cancelled or version != revision: return false
 	var choices = answer.get("choices")
-	if not choices is Array or choices.is_empty() or not choices[0] is Dictionary: return
+	if not choices is Array or choices.is_empty() or not choices[0] is Dictionary: return false
 	var message = choices[0].get("message")
-	if not message is Dictionary or not message.get("content") is String: return
+	if not message is Dictionary or not message.get("content") is String: return false
 	var parsed := JSON.new()
 	var reply: Dictionary = parsed.data if parsed.parse(message.content) == OK and parsed.data is Dictionary else {}
 	var open: Array = evidence.sessions.filter(func(s): return s.has("asks"))
-	if story.merge(reply, "" if open.is_empty() else open[0].asks):
-		asked_at = asked
-		by = evidence.get("by", {"turn":"","app":""})
-		if evidence.has("cache"):
-			var points := story.streams.duplicate(true)
-			for point in points:
-				for key in point: point[key] = Story.redact(point[key],evidence.owners)
-			var data := JSON.stringify({"version":1,"headline":Story.redact(story.headline,evidence.owners),"workstreams":points})
-			finish_write()
-			if writer.start(evidence.cache.save.bind(data)) != OK: push_warning("Could not save the local story.")
-		print("local story ", story.streams.size(), " workstreams")
-		changed.emit()
-	else: print("headline rejected: invalid or unsafe response")
+	if target.merge(reply, "" if open.is_empty() else open[0].asks): return true
+	print("headline rejected: invalid or unsafe response")
+	return false
 
 func finish_write() -> void:
 	if writer.is_started() and not writer.wait_to_finish():

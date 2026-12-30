@@ -54,7 +54,7 @@ static func text_hint(text: String) -> String:
 	if latin > han: return "Write the headline, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
 	return ""
 
-func request(model: String, evidence: Dictionary) -> Dictionary:
+func request(model: String, evidence: Dictionary, headline_only := false) -> Dictionary:
 	var content := "## Chats\n\n" + JSON.stringify({"sessions":evidence.sessions},"",false)
 	if not streams.is_empty():
 		var owners: Array = evidence.get("owners",[])
@@ -70,13 +70,18 @@ func request(model: String, evidence: Dictionary) -> Dictionary:
 	var reminder := HEADLINE_ZH if language == "zh" or hint == AUTO_ZH else HEADLINE_EN
 	content += "\n\n" + reminder
 	if hint != "": content += "\n\n" + hint
-	var parts := {"quote":text,"name":text,"changed":text,"open":text}
-	if not streams.is_empty(): parts = {"quote":text,"updates":{"type":"integer","enum":range(streams.size() + 1)},"name":text,"changed":text,"open":text}
-	fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
+	var prompt := instructions()
+	if headline_only:
+		fields = {"headline":text}
+		if prompt != "": prompt += "\nFor replay, return only the headline. Omit meaningful and workstreams."
+	else:
+		var parts := {"quote":text,"name":text,"changed":text,"open":text}
+		if not streams.is_empty(): parts = {"quote":text,"updates":{"type":"integer","enum":range(streams.size() + 1)},"name":text,"changed":text,"open":text}
+		fields.workstreams = {"type":"array","maxItems":2,"items":{"type":"object","properties":parts,"required":parts.keys()}}
 	var schema := {"type":"object","properties":fields,"required":fields.keys()}
 	return {"model":model,"stream":false,"temperature":0,"max_tokens":900,
 		"response_format":{"type":"json_schema","json_schema":{"name":"story","schema":schema}},
-		"messages":[{"role":"system","content":instructions()},{"role":"user","content":content}]}
+		"messages":[{"role":"system","content":prompt},{"role":"user","content":content}]}
 
 func tidy(text: String) -> String: return RegEx.create_from_string(r"[\p{Cc}\p{Cf}\s]+").sub(text," ",true).replace("**","").lstrip("# ").strip_edges()
 

@@ -68,7 +68,7 @@ Restart PeekPal, select **Settings → Voice → Engine → Qwen**, then pick an
 
 **Local summaries** shorten updates before PeekPal reads them aloud. In **Settings → Headlines**, the OpenAI-compatible server defaults to Ollama. For Magnitude, change port `11434` to `10100` and click **Apply and check**. Both work locally with the API key blank.
 
-Choose a model under **Headline source** to send it chat excerpts for all projects you follow. Choose **Agent messages** to stop. [Server settings and privacy](docs/guide.md#local-headlines)
+Choose a model under **Headline source** to send it chat excerpts for all projects you follow. [Replay](docs/guide.md#replay) uses the same model to summarize each filtered agent update as you reach it. Choose **Agent messages** to stop model requests in both modes. [Server settings and privacy](docs/guide.md#local-headlines)
 
 To set up Ollama, ask Codex for help.
 

@@ -291,10 +291,11 @@ func run() -> void:
 	tell.call("turn.finished","codex")
 	tell.call("turn.started","codex")
 	if not leads.call(headline): return quit(34)
+	# Replay has already generated its headline. Live activity waits behind it.
 	host.replay.playing = true
-	host.replay.headline.emit("Original")
+	host.replay.headline.emit("Replay summary")
 	tell.call("progress","claude","Painting the tail")
-	if host.view.pops.heads[-1].name != "Original": return quit(35)
+	if host.view.pops.heads[-1].name != "Replay summary": return quit(35)
 	host.replay.go_live()
 	if not leads.call(headline): return quit(36)
 	# Without a model it is what agents say, at once.
@@ -338,8 +339,8 @@ func run() -> void:
 		if index == 0 and host.view.pops.heads[-1].parts.get_child_count() == 0: return quit(17)
 		if host.live_text() == "" or n.asked_at != version: return quit(18)
 	host.replay.playing = true
-	host.replay.headline.emit("Original")
-	if host.view.pops.heads[-1].name != "Original": return quit(19)
+	host.replay.headline.emit("Replay summary")
+	if host.view.pops.heads[-1].name != "Replay summary": return quit(19)
 	host.replay.go_live()
 	if host.view.pops.heads[-1].name != n.story.headline or n.asked_at != version: return quit(20)
 	menu.item_selected.emit(0)
