@@ -32,6 +32,7 @@ var sending := PackedByteArray()
 var unsent := {} # Waits until the line before has gone out.
 var bytes := PackedByteArray()
 var spent := 0.0
+var requested_at := 0
 
 func _init(name: String) -> void:
 	engine = name
@@ -44,16 +45,21 @@ func _init(name: String) -> void:
 func look(user: String, checker: RefCounted) -> void:
 	if windows:
 		if engine != "qwen" or not installation.is_absolute_path(): return
-		available = FileAccess.file_exists(python) and FileAccess.file_exists(WINDOWS_SCRIPT)
-		for item in ["venv/Lib/site-packages/qwen_tts/__init__.py", "model/config.json",
-				"model/model.safetensors", "model/speech_tokenizer/model.safetensors"]:
-			available = available and FileAccess.file_exists(installation.path_join(item))
+		available = (FileAccess.file_exists(python) and FileAccess.file_exists(WINDOWS_SCRIPT)
+			and FileAccess.file_exists(installation.path_join("venv/Lib/site-packages/qwen_tts/__init__.py"))
+			and (has_model("model-1.7b") or has_model("model")))
 		return
 	guard = checker
 	available = OS.get_name() == "macOS" and user != "" and FileAccess.file_exists(python)
 	# Another version of our files or another installation gets its own server. A socket path must be short.
 	var version := python + FileAccess.get_file_as_string(SCRIPT) + FileAccess.get_file_as_string(WORDS)
 	path = "/tmp/peekpal-%s/%s-%s.sock" % [user, engine, version.sha256_text().left(16)]
+
+func has_model(folder: String) -> bool:
+	var base := installation.path_join(folder)
+	for item in ["config.json", "model.safetensors", "speech_tokenizer/model.safetensors"]:
+		if not FileAccess.file_exists(base.path_join(item)): return false
+	return true
 
 func open() -> void:
 	if not available or on: return
@@ -89,6 +95,7 @@ func speak(text: String, language: String, voice: String) -> void:
 	line += 1
 	saying = line
 	begin(rate)
+	requested_at = Time.get_ticks_msec()
 	spent = 0.0
 	job = {"id":line, "language":language, "voice":voice, "text":text}
 	send(job)
@@ -122,7 +129,19 @@ func _process(delta: float) -> void:
 	if not on or saying == 0 or held: return
 	if not complete: spent += delta # Since the last new sound.
 	if spent > (180.0 if windows and not loaded else 90.0): fail("The %s voice timed out." % engine)
-	else: play_on()
+	elif not windows or complete or started or can_stream(Time.get_ticks_msec() - requested_at):
+		play_on()
+
+# Allow for decoder and pipe delays. Near real time, also cover the expected
+# deficit over the rest of the line. Keep buffering very slow synthesis.
+func can_stream(elapsed_ms: int) -> bool:
+	var seconds := sound.size() / (2.0 * rate)
+	if seconds < 2.0: return false
+	var cost := elapsed_ms / (1000.0 * seconds)
+	if cost <= 0.8: return true
+	if cost > 1.5: return false
+	var duration: float = job.text.length() / (3.0 if job.language == "zh" else 11.0)
+	return seconds >= 3.5 + maxf(0.0, cost - 0.95) * maxf(0.0, duration - seconds)
 
 # Now and then a server or a line fails. A voice that keeps failing is as good as missing.
 func trouble() -> void:

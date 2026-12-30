@@ -140,11 +140,11 @@ For the optional Kokoro setup, create a Python 3.12 virtual environment at `~/.l
 
 #### Windows Qwen
 
-Windows Qwen uses OpenVINO on the CPU when installed. CUDA requires an NVIDIA GPU with BF16 support and a CUDA 12.8 compatible driver. Existing CUDA setups keep working without OpenVINO. Choose **System** to use the Windows voices instead.
+Windows prefers **Qwen 1.7B CustomVoice on CUDA** when installed. Use an NVIDIA GPU with BF16 support and a CUDA 12.8 compatible driver. Allow roughly 5 GB of free GPU memory per viewer, plus headroom for other apps. Choose **System** for Windows voices.
 
-Each window generates speech locally and streams audio to the player as it becomes available. Playback waits for a buffer based on synthesis speed and estimated line length. Short lines may finish generating before playback starts. If OpenVINO fails before sending audio, the worker retries the line on CUDA. If part of the line has already been sent, the worker stops that line and uses CUDA for subsequent lines until the worker closes.
+Each window generates speech locally. Playback can start with two seconds of audio when synthesis is fast. Near real time, PeekPal buffers extra audio based on the measured speed and remaining message length. When generation is much slower than playback, it waits for the whole message to avoid pauses.
 
-For a new installation, run these commands once in PowerShell with Python 3.12. Allow several GB for PyTorch and its dependencies plus about 2.5 GB for the model. For CPU only, replace `cu128` with `cpu` in the PyTorch command.
+For a new installation, run these commands once in PowerShell with Python 3.12. Allow several GB for PyTorch and its dependencies plus about 4.5 GB for 1.7B. For CPU only, replace `cu128` with `cpu` and skip the 1.7B download.
 
 ```powershell
 $q = Join-Path $HOME '.local/share/peekpal/qwen'
@@ -152,14 +152,30 @@ py -3.12 -m venv "$q/venv"
 $python = "$q/venv/Scripts/python.exe"
 & $python -m pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.8.0 torchaudio==2.8.0
 & $python -m pip install qwen-tts==0.1.1 transformers==4.57.3 'numpy<2.4'
+```
+
+**Install 1.7B on CUDA.** If you already have a CUDA installation, run only this block. It keeps your existing model.
+
+```powershell
+$q = Join-Path $HOME '.local/share/peekpal/qwen'
+& "$q/venv/Scripts/python.exe" -c "from huggingface_hub import snapshot_download; import sys; snapshot_download('Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice', revision='0c0e3051f131929182e2c023b9537f8b1c68adfe', local_dir=sys.argv[1])" "$q/model-1.7b"
+```
+
+**Switch back to 0.6B.** Close PeekPal. In `~/.local/share/peekpal/qwen`, rename `model-1.7b` to `model-1.7b.off` and reopen PeekPal. To restore 1.7B, close PeekPal and rename the folder back. If you don't have the original `model` folder, install 0.6B first (about 2.5 GB).
+
+```powershell
+$q = Join-Path $HOME '.local/share/peekpal/qwen'
+$python = "$q/venv/Scripts/python.exe"
 & $python -c "from huggingface_hub import snapshot_download; import sys; snapshot_download('Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice', revision='85e237c12c027371202489a0ec509ded67b5e4b5', local_dir=sys.argv[1])" "$q/model"
 ```
 
-To add OpenVINO to a new or existing Qwen installation, run this once from the repository root. It downloads the CPU libraries and converts the local model into a separate `qwen/openvino` folder. Allow about 3 GB extra. To return to CUDA, rename that folder with the viewer closed.
+**Optional CPU playback.** To convert 0.6B to OpenVINO, run this once from the repository root. Allow about 3 GB extra.
 
 ```powershell
 & "$HOME/.local/share/peekpal/qwen/venv/Scripts/python.exe" -I app/scripts/qwen_openvino.py
 ```
+
+With 1.7B enabled, PeekPal uses the installed OpenVINO model as a fallback if CUDA fails. With 1.7B disabled, it prefers OpenVINO and falls back to 0.6B on CUDA. If playback already started, the fallback takes effect on the next message to avoid repeating speech. To use 0.6B on CUDA directly, close PeekPal and rename `openvino` to `openvino.off` as well.
 
 Close any older viewer for the folder you want to watch. From that folder run `node "$HOME/Projects/peekpal/app/scripts/live.mjs"` (adjust the clone path if needed). In **Settings → Voice**, select **Qwen**, turn on **Play on this PC**, and choose a different voice to hear a sample. People nearby may hear project details. The settings are shared across projects.
 

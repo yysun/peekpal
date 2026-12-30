@@ -4,7 +4,7 @@
 
 - All local models now use the same headline prompt to preserve timing and conditions in English and Chinese.
 
-- Windows Qwen TTS can start playing a headline while it is still generating speech on OpenVINO or CUDA.
+- Windows Qwen TTS now prefers [1.7B on NVIDIA CUDA](docs/guide.md#windows-qwen) when installed. The 0.6B installation stays available. Playback adjusts its buffer to synthesis speed and message length to reduce mid-sentence pauses.
 
 - Windows Qwen TTS can now run on the CPU with [OpenVINO](docs/guide.md#windows-qwen). It falls back to CUDA if CPU synthesis fails.
 

@@ -5,7 +5,6 @@ from pathlib import Path
 import struct
 import sys
 import threading
-from time import monotonic
 
 FAILED = 0xFFFFFFFF
 RATE = 24000
@@ -26,6 +25,65 @@ def load_cpu(folder):
     return generator(model._pipeline)
 
 
+def capture_predictor(talker, predictor):
+    import torch
+    from types import SimpleNamespace
+    buf = torch.zeros(1, 2, talker.config.hidden_size, device="cuda", dtype=torch.bfloat16)
+
+    # Each 80 ms frame needs the same 15 dependent predictions. Capture
+    # them together to avoid 15 calls through Transformers per audio frame.
+    def run():
+        tokens = []
+        past = None
+        for step in range(len(predictor.lm_head)):
+            result = predictor(inputs_embeds=buf if not step else None,
+                               input_ids=tokens[-1] if step else None,
+                               generation_steps=step, past_key_values=past, use_cache=True)
+            past = result.past_key_values
+            values, ids = result.logits[:, -1].float().topk(50)
+            # Exponential sampling keeps the draw on device during capture.
+            probs = (values / 0.9).softmax(-1)
+            index = (probs / torch.empty_like(probs).exponential_()).argmax(-1, keepdim=True)
+            tokens.append(ids.gather(-1, index))
+        return torch.cat(tokens, dim=1)
+
+    with torch.no_grad():
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(stream):
+            for _ in range(3):
+                run()
+        torch.cuda.current_stream().wait_stream(stream)
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            output = run()
+
+    def predict(inputs_embeds):
+        buf.copy_(inputs_embeds)
+        graph.replay()
+        return SimpleNamespace(sequences=output.to(inputs_embeds.device, copy=True))
+
+    return predict
+
+
+def install_predictor(original, predict):
+    standard = original.generate
+
+    def generate(inputs_embeds, **kwargs):
+        # Only replay the exact sampling configuration captured above.
+        if (inputs_embeds.shape[:2] == (1, 2) and kwargs.get("max_new_tokens") == 15
+                and kwargs.get("do_sample") and kwargs.get("top_k") == 50
+                and kwargs.get("top_p") == 1.0 and kwargs.get("temperature") == 0.9):
+            try:
+                return predict(inputs_embeds)
+            except RuntimeError:
+                # Retry just this frame without repeating any audio.
+                original.generate = standard
+        return standard(inputs_embeds=inputs_embeds, **kwargs)
+
+    original.generate = generate
+
+
 def load_cuda(folder):
     import torch
     from qwen_tts import Qwen3TTSModel
@@ -34,6 +92,11 @@ def load_cuda(folder):
         raise RuntimeError("CUDA unavailable")
     model = Qwen3TTSModel.from_pretrained(
         str(folder), device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+    talker = model.model.talker
+    try:
+        install_predictor(talker.code_predictor, capture_predictor(talker, talker.code_predictor))
+    except Exception:
+        pass
     return generator(model)
 
 
@@ -54,7 +117,6 @@ def generator(model):
         codes = []
         sent = 0
         next_chunk = 5
-        started = None
 
         # qwen-tts 0.1.1 does not pass stopping_criteria through to the talker.
         def check_cancel(module, inputs):
@@ -62,26 +124,12 @@ def generator(model):
                 raise InterruptedError()
 
         def stream(module, inputs, output):
-            nonlocal sent, next_chunk, started
+            nonlocal sent, next_chunk
             # Qwen 0.1.1 returns one complete set of codebooks per talker step.
             frame = output.hidden_states[-1]
             if frame is None:  # Prompt prefill
                 return
             codes.append(frame)
-            if len(codes) == 12:
-                # Time seven steps after the first packet, excluding cold start.
-                # Buffer enough audio to cover the expected synthesis deficit
-                # plus one decoder window before crossing the player's 0.7 s.
-                seconds = len(job["text"]) / (14 if job["language"] == "en" else 4)
-                elapsed = max(0.001, monotonic() - started)
-                speed = 7 * SAMPLES / RATE / elapsed
-                lead = seconds * max(0, 1 - speed)
-                # Allow half a second for decoding and pipe writes when behind.
-                if speed < 1:
-                    lead += 0.5
-                # A brief slowdown should not defer the second packet to the end.
-                lead = min(lead, seconds * 0.4)
-                next_chunk = min(100, 12 + round(lead * RATE / SAMPLES))
             if len(codes) < next_chunk:
                 return
             batch = torch.cat(codes[max(0, sent - CONTEXT):], dim=0)
@@ -92,11 +140,7 @@ def generator(model):
             if len(audio[0]) != len(batch) * SAMPLES:
                 raise ValueError("Unexpected Qwen frame length")
             emit(pcm(audio[0][-fresh * SAMPLES:], rate))
-            if not sent:
-                started = monotonic()
-                next_chunk = 12
-            else:
-                next_chunk = len(codes) + 12
+            next_chunk = 12 if not sent else len(codes) + 12
             sent = len(codes)
 
         language, default = {"en": ("English", "ryan"), "zh": ("Chinese", "vivian")}[job["language"]]
@@ -112,12 +156,12 @@ def generator(model):
     return generate
 
 
-def prefer_cpu(cpu, cuda):
+def prefer(primary, backup):
     """Switch once per worker. A superseded line isn't a backend failure."""
     try:
-        generate = cpu()
+        generate = primary()
     except Exception:
-        return cuda()
+        return backup()
     fallback = None
 
     def speak(job, stale, emit):
@@ -143,7 +187,7 @@ def prefer_cpu(cpu, cuda):
         if stale():
             raise InterruptedError()
         if fallback is None:
-            fallback = cuda()
+            fallback = backup()
         return fallback(job, stale, emit)
 
     return speak
@@ -152,12 +196,26 @@ def prefer_cpu(cpu, cuda):
 def load():
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                       OPENVINO_TELEMETRY_DISABLED="1")
-    home = Path(sys.prefix).parent
+    return load_installed(Path(sys.prefix).parent)
+
+
+def load_installed(home):
+    large = home / "model-1.7b"
     cpu = home / "openvino"
-    if not (cpu / "model").is_dir():
-        return load_cuda(home / "model")
-    sys.path.insert(0, str(cpu / "lib"))
-    return prefer_cpu(lambda: load_cpu(cpu / "model"), lambda: load_cuda(home / "model"))
+
+    def openvino():
+        sys.path.insert(0, str(cpu / "lib"))
+        return load_cpu(cpu / "model")
+
+    # A separate installation leaves the previous model and CPU export intact.
+    if all((large / name).is_file() for name in
+           ("config.json", "model.safetensors", "speech_tokenizer/model.safetensors")):
+        if (cpu / "model").is_dir():
+            return prefer(lambda: load_cuda(large), openvino)
+        return load_cuda(large)
+    if (cpu / "model").is_dir():
+        return prefer(openvino, lambda: load_cuda(home / "model"))
+    return load_cuda(home / "model")
 
 
 def serve(reader, writer, factory=load):

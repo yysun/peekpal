@@ -60,7 +60,7 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 [`~/.pee
 
 打开 **Settings → Voice → Play on this Mac**，用普通话或英语收听进展。
 
-**Qwen TTS** 可在搭载 Apple 芯片的 Mac 和 [Windows 预览版](docs/guide.md#windows-qwen)上本地运行。Windows 会优先使用已安装的 OpenVINO 在 CPU 上合成语音，失败时会尝试在支持的 NVIDIA 显卡上使用 CUDA。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可在 Mac 上配置 Qwen。
+**Qwen TTS** 可在搭载 Apple 芯片的 Mac 和 [Windows 预览版](docs/guide.md#windows-qwen)上本地运行。Windows 安装了 Qwen 1.7B 后会优先使用 NVIDIA CUDA 运行该模型。原有的 0.6B 模型仍可通过 CUDA 或 OpenVINO 运行。重命名一个文件夹即可[切换模型](docs/guide.md#windows-qwen)。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可在 Mac 上配置 Qwen。
 
 > 请在这台 Mac 上为 PeekPal 配置 Qwen TTS。按 GitHub 仓库 `yysun/peekpal` 中 `docs/guide.md` 的 Qwen TTS 一节操作，使用文中链接指定的模型版本，并验证安装结果。
 
