@@ -93,7 +93,7 @@ By default, PeekPal shows progress and final answers directly from local Codex a
 
 Open **Settings → Headlines**. **Agent messages** shows original updates and makes no model requests. To shorten them, choose a chat model under **Headline source**. The menu beside the view picker controls the same choice. Choose **Agent messages** in either menu to stop.
 
-In Plane, tap a generated headline to read the filtered agent message (up to 300 characters). Tap again to return. Each new update starts with its headline. Saved headlines have no original message to show. This works in desktop replay and in live views on desktop, iPhone and the web. The Mac sends the excerpt with the live headline to paired phones and updated relays. Tapping changes only your own view and leaves voice playback alone.
+In Plane, tap a generated headline or topic to read the filtered agent message (up to 300 characters). Tap again to return. Each new update starts with its headline. Saved headlines have no original message to show. This works in desktop replay and in live views on desktop, iPhone and the web. The Mac sends the excerpt with the live headline to paired phones and updated relays. Tapping changes only your own view and leaves voice playback alone.
 
 | Local server | Base URL | API key |
 |---|---|---|

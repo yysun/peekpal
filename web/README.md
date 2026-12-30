@@ -86,7 +86,7 @@ The Mac viewer sends updates directly over HTTPS in any desktop view, even while
 
 **To share one project, close other PeekPal windows and lock the remaining window.** The padlock keeps that window on one project, including all linked Git worktrees. A second authorized window shows **Another window is sharing** and retries every five seconds. It can take over when the current window clears the feed or after 15 seconds without an upload, even if the first window stays open and locked.
 
-When the Mac window moves to another project, the feed continues with that project. After ten seconds without a change the browser shows **Waiting for updates**. It cannot tell whether the Mac is quiet or disconnected.
+When the Mac window moves to another project, the feed continues with that project. After ten seconds without a change the open tab keeps the last headline and marks it **WAITING**. You can still tap to read the message. A fresh tab waits for the next update if the relay has already cleared the snapshot.
 
 **LIVE** means the reader is available. Standing by means no active work. **PAUSED** means the reader is unavailable. Each active task or unanswered question keeps its own plane, up to eight planes. A single agent can have two tasks in flight. During standby, a single plane cruises.
 
@@ -96,7 +96,7 @@ The agent and activity stay fixed on the left and follow the same turn as Godot,
 
 While **Live**, double-tap the sky and pop the balloon within 12 seconds. **main · 2 worktrees** shows the Mac’s current branch and the number of checkouts, including detached ones. The next line counts uncommitted changes in that checkout. Update both the Mac and relay first. The Mac receives the request with its next activity update. If it stays quiet, try again during activity.
 
-The current headline comes from the same display snapshot as the iPhone, even without a paired phone. When a local summary is available, the browser shows its headline and up to four topic names. With summaries off, the Mac sends the visible agent update. Tap a generated headline to see the original filtered message (up to 300 characters). Tap again to return. Each viewer switches independently. Tap a topic to open the reading panel. When there is no separate original, tapping the headline opens that panel. While there is no headline, the browser shows activity status. Reopening the page restores the current update. Brief intermediate updates between snapshots may be skipped.
+The current headline comes from the same display snapshot as the iPhone, even without a paired phone. When a local summary is available, the browser shows its headline and up to four topic names. With summaries off, the Mac sends the visible agent update. Tap a generated headline or topic to see the filtered message as plain text (up to 300 characters). Tap again to return. Each viewer switches independently. When there is no separate original, either tap opens the reading panel. While there is no headline, the browser shows activity status. Reopening the page restores the current update. Brief intermediate updates between snapshots may be skipped.
 
 The lettering uses solid WebGL meshes made from fonts available on the viewer. The headline and topics approach along the flight path and scale together to fit the screen. When several tasks fly, four pulsing dashes mark the plane that spoke the current headline for up to six seconds. A question or another label takes priority. The speaker uses the existing temporary task number.
 

@@ -374,9 +374,12 @@ test('every message shows, for both agents and with the answer, unless it could 
   const r = reader(t, home)
   await r.until(status('watching', 2), 'chats')
   const long = 'Steady wings. '.repeat(200).trim(), output = 'Private output. '.repeat(200).trim()
-  const shown = ['Windows\r\nlines and a family 👩‍👧', 'Run `npm test` in "server/src", then read ~/notes.md', 'First line\n\n- a list, with C:\\tail', 'prompt: it is done', long, 'The last one']
-  const hidden = ['Private sk-abcdefgh12345', 'Private password is hunter2', 'Private someone@example.com', output]
-  const texts = [...hidden, ...shown], expected = shown.map(text => text.replace(/\r?\n/g, ' ')).map(text => text.length > 300 ? text.slice(0, 299) + '…' : text)
+  const shown = ['Windows\r\nlines and a family 👩‍👧', 'Run `npm test` in "server/src", then read ~/notes.md', 'First line\n\n- a list, with C:\\tail', 'prompt: it is done', '## **Ready**\n- [x] [View](https://example.org/a) _file_name_ with `test_run`', '**' + long + '**', 'The last one']
+  const hidden = ['Private sk-abcdefgh12345', 'Private password is hunter2', 'Private someone@example.com', '[Private](https://someone@example.com)', 'Private **pass**word', output]
+  const texts = [...hidden, ...shown], expected = [
+    'Windows lines and a family 👩‍👧', 'Run npm test in "server/src", then read ~/notes.md',
+    'First line a list, with C:\\tail', 'prompt: it is done', 'Ready View file_name with test_run', long.slice(0, 299) + '…', 'The last one',
+  ]
   let n = 0
   const claude = text => claudeRow('assistant', [{ type: 'text', text }], {}, { id: 'r' + ++n, stop_reason: 'tool_use' })
   const agent = text => event('item_completed', { item: { type: 'AgentMessage', id: 'a' + ++n, phase: 'commentary', content: [{ type: 'Text', text }] } })

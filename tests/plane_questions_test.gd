@@ -88,19 +88,22 @@ func same_color(host) -> void:
 
 func toggle_headline(host) -> void:
 	var v = host.view
-	host.present_headline("Ready", [{"name":"Build"}], "codex", "3-t", "The build passed.")
+	host.present_headline("Ready", [{"name":"Build"},{"name":"Test"},{"name":"Fix"},{"name":"Ship"}], "codex", "3-t", "The build passed.")
 	for frame in 40: v._process(0.05)
 	var h: Dictionary = v.pops.heads[-1]
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	for i in 2:
-		click.position = v.eye.unproject_position(h.root.global_position if i else h.words.to_global(Vector3.RIGHT * h.wide / 2))
+	for i in 4:
+		var target: Vector3 = h.root.global_position
+		if i == 0: target = h.words.to_global(Vector3.RIGHT * h.wide / 2)
+		if i == 2: target = h.parts.get_child(-1).global_position
+		click.position = v.eye.unproject_position(target)
 		click.pressed = true
 		v._unhandled_input(click)
 		click.pressed = false
 		v._unhandled_input(click)
-		assert(h.words.visible == bool(i) and h.parts.visible == bool(i))
-		if not i: assert(h.copy.get_child(0).mesh.text == "The build passed.")
+		assert(h.words.visible == bool(i % 2) and h.parts.visible == bool(i % 2))
+		if i % 2 == 0: assert(h.copy.get_child(0).mesh.text == "The build passed.")
 	click.position = v.eye.unproject_position(h.words.to_global(Vector3.RIGHT * h.wide / 2))
 	click.pressed = true
 	v._unhandled_input(click)

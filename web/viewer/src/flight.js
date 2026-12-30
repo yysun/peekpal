@@ -214,7 +214,9 @@ function start() {
   let busy = false,
     flightTime = 0
   if (HOSTED) {
-    $('headline').onclick = () => $('reading').showModal()
+    $('headline').onclick = () => {
+      if (!words.toggle()) $('reading').showModal()
+    }
     const badge = document.querySelector('.badge')
     commit.group.visible = false
     $('next').hidden = true

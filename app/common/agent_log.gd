@@ -203,7 +203,7 @@ func record(row: Dictionary, out: Array) -> void:
 		skipped_until = history[999].at
 		history = history.slice(1000)
 
-func plain(value) -> String:
+func plain(value, multiline := false) -> String:
 	if value is Array:
 		var parts := PackedStringArray()
 		for part in value:
@@ -211,7 +211,8 @@ func plain(value) -> String:
 			parts.append(part.text)
 		value = " ".join(parts)
 	if not value is String: return ""
-	return value.strip_edges().replace("\r\n"," ").replace("\r"," ").replace("\n"," ").replace("\t"," ")
+	var lines: String = value.strip_edges().replace("\r\n","\n").replace("\r","\n").replace("\t"," ")
+	return lines if multiline else lines.replace("\n"," ")
 
 # Prompts, tool inputs and tool outputs of this turn, as hashes. Progress never repeats one of them.
 func exclude(value) -> void:
@@ -274,9 +275,24 @@ func tool(id: String, kind: String, ok: bool, out: Array) -> void:
 	labels.erase(id)
 
 # What the agent says, while it works and as its answer. An empty text takes back what the same message said before.
+# Keep the model input intact. Check both the full source (including hidden link
+# targets) and the visible wording before shortening the display copy.
+static var md_blocks := RegEx.create_from_string(r"(?m)^ *(?:```[^\n]*|~~~[^\n]*|(?:> *)+|#{1,6} +|(?:[-+*]|\d+[.)]) +(?:\[[ xX]\] +)?)")
+static var links := RegEx.create_from_string(r"!?\[([^\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)")
+static var underscores := RegEx.create_from_string(r"(?<!\w)(_{1,3})(?!\s)([^\n]+?)(?<!\s)\1(?!\w)")
+static var emphasis := RegEx.create_from_string(r"(\*{2,3}|~~|`+|\*(?!\s))([^\n]+?)(?<!\s)\1(?!_)")
+
 func filtered(content) -> String:
-	var text := plain(content)
-	return "" if held(text) or echoes.has(text.sha256_text()) else text
+	var lines := plain(content, true)
+	var text := lines.replace("\n", " ")
+	if held(text) or echoes.has(text.sha256_text()): return ""
+	var copy := md_blocks.sub(lines, "", true)
+	copy = links.sub(copy, "$1", true)
+	copy = emphasis.sub(copy, "$2", true)
+	copy = underscores.sub(copy, "$2", true)
+	if copy == lines: return text
+	copy = spaces.sub(copy, " ", true).strip_edges()
+	return "" if held(copy) or echoes.has(copy.sha256_text()) else copy
 
 func excerpt(text: String) -> String:
 	return text if text.length() <= 300 else text.left(299) + "…"

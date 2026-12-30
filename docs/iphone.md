@@ -23,7 +23,7 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Drag diagonally | Turn while climbing or diving. |
 | Drag with two fingers | Look around without steering. |
 | Pinch or spread two fingers | Zoom out or in. |
-| Tap a generated headline | Read the filtered agent message (up to 300 characters). Tap the text again to return. |
+| Tap a generated headline or topic | Read the filtered agent message (up to 300 characters). Tap the text again to return. |
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
 | Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
 

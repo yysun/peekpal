@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- In Plane, tap a generated headline to see the filtered agent message, then tap again to return. This works on desktop (Live and Replay), iPhone and the live web viewer. Updated iPhone and relay builds receive up to 300 characters of the original update alongside each live summary.
+- In Plane, tap a generated headline or topic to see the filtered agent message, then tap again to return. This works on desktop (Live and Replay), iPhone and the live web viewer. Updated iPhone and relay builds receive up to 300 characters of the original update alongside each live summary.
 
 - All four desktop views show open questions alongside ongoing work. The latest interruption, early stop or usage limit stays visible for 90 seconds even if another chat finishes successfully.
 

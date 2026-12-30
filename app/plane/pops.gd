@@ -145,9 +145,7 @@ func hit_words(eye: Camera3D, at: Vector2) -> bool:
 	var local: Transform3D = h.root.global_transform.affine_inverse()
 	var hit = Plane(Vector3.BACK, 0.0).intersects_ray(local * eye.project_ray_origin(at), local.basis * eye.project_ray_normal(at))
 	if hit == null: return false
-	var left: float = -h.half.x
-	var width: float = h.wide if h.words.visible else h.half.x * 2.0
-	return absf(hit.y) <= h.half.y and hit.x >= left and hit.x <= left + width
+	return absf(hit.y) <= h.half.y and absf(hit.x) <= h.half.x
 
 func close_original() -> void:
 	if heads.is_empty() or not heads[-1].has("copy"): return
@@ -211,6 +209,8 @@ func names(h: Dictionary, p: Dictionary, late: float) -> void:
 		if news != "": label.create_tween().tween_method(func(x): label.material_override.set_shader_parameter("beam", x), -8.0, long + 8.0, SWEEP).set_delay(late + i * 0.3 + 0.5)
 		side = maxf(side, LABEL_X + long)
 	var all: float = h.wide + (5.0 + side if side > 0.0 else 0.0); h.words.position.x = -all / 2; h.half.x = all / 2; g.position.x = -all / 2 + h.wide + 5.0
+	if not h.has("title_height"): h.title_height = h.half.y
+	h.half.y = maxf(h.title_height, row.size() * 1.75)
 
 # The newest headline floats ahead in the world, so the planes move below it and it does not shake with the camera.
 # An older one stays where it was let go. The next waits far away until that has been passed.

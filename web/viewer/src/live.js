@@ -14,8 +14,15 @@ const activities = {
 // The last 32 cues repeat across snapshots. Only consume the suffix after
 // the previous cursor. Opening a tab starts from the current roster.
 export function update(now, previous) {
-  if (now?.snapshot === null)
+  if (now?.snapshot === null) {
+    // Expiry repeats the last packet's identity. A clear or another publisher must drop the story.
+    const prior = previous?.snapshot
+    if (prior?.ready && prior.story && previous.run === now.run && previous.seq === now.seq) {
+      const story = prior.story
+      return { title: story.text, story, detail: 'Last update', badge: 'WAITING', pilot: (story.app ?? prior.lead) === 'claude' ? 1 : 0 }
+    }
     return { title: 'Waiting for updates', detail: 'Waiting for updates', badge: 'WAITING', pilot: 0 }
+  }
   if (!now?.snapshot)
     return { title: 'Waiting for Mac', detail: 'Start sharing on your Mac', badge: 'OFFLINE', pilot: 0 }
   const s = now.snapshot
