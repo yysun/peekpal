@@ -256,7 +256,9 @@ When Claude’s app keeps a plan, every view shows the current step under the ac
 
 ### Questions in Plane
 
-When Codex Desktop or Claude Code opens a question form, **? → ?? → ???** appears in gold above its plane. One smaller **?** keeps pulsing there, even when another plane speaks or takes the lead. Codex can keep working or finish its turn while the question stays open. Claude waits for its form. The status line in every view says “waiting for you” while an agent waits, or when a question is still open after all work has ended.
+When Codex Desktop or Claude Code opens a question form, **? → ?? → ???** appears in gold above its plane. One smaller **?** keeps pulsing there, even when another plane speaks or takes the lead. Codex can keep working or finish its turn while the question stays open. Claude waits for its form. In every live desktop view, the status line keeps showing active work. A second line names the chat provider that needs an answer or counts the chats with open questions. When no other work is running, the status says “waiting for you”.
+
+The latest interruption, early stop or usage limit stays visible for 90 seconds in the same project, even if you switch views or another chat finishes successfully. A newer stop replaces it.
 
 - **Answer in the form** to clear the questions you answered. The mark stays until you answer or cancel the remaining questions.
 - **Send a message in the same chat** to clear the mark for that chat. Any message counts, even with previews off. PeekPal doesn’t interpret your words. Other chats keep their marks.

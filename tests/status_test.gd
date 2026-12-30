@@ -52,9 +52,11 @@ func run() -> void:
 	act.reset()
 	act._process(0.01)
 	assert(act.meter.text == "")
+	host.client.set_process(false)
+	await attention(host, cx, cl, total)
 	phone(host)
 	host.queue_free()
-	await process_frame
+	await create_timer(0.25).timeout
 	print("Status line passed")
 	quit()
 
@@ -82,3 +84,72 @@ func phone(host) -> void:
 	assert(limit.outcome == "stopped" and limit.reason == "limit")
 	assert(not share.filter.project("turn.finished", cl.merged({"outcome":"stopped","reason":"private"}), true).has("reason"))
 	share.free()
+
+# The chat doing work, the one asking and the one that stopped can all differ.
+func attention(host, cx: Dictionary, cl: Dictionary, total: Dictionary) -> void:
+	var act = host.view.act
+	var done := {"outcome":"completed","total":total}
+	host.receive("turn.started", cx)
+	host.receive("question.asked", cx)
+	act._process(0.1)
+	assert("Codex is working" in act.status.text and "Codex needs an answer" in act.step.text)
+	host.receive("turn.started", cl)
+	host.receive("tool.started", cl.merged({"kind":"edit","tool":"e"}))
+	host.receive("turn.finished", cx.merged(done))
+	for key in host.VIEWS:
+		host.select_view(key)
+		await process_frame # Kart attaches its controls on the next frame.
+		act = host.view.act
+		act._process(0.1)
+		assert("Claude is editing" in act.status.text and "Codex needs an answer" in act.step.text)
+	host.receive("question.asked", cl.merged({"blocks":true}))
+	act._process(0.1)
+	assert("waiting for you" in act.status.text and "2 chats need answers" in act.step.text)
+	host.receive("question.cleared", cx)
+	act._process(0.1)
+	assert("waiting for you" in act.status.text and act.step.text == "")
+	host.receive("question.cleared", cl)
+	act._process(0.1)
+	assert("Claude is editing" in act.status.text and act.step.text == "")
+
+	act.reset()
+	host.receive("turn.started", cx)
+	host.receive("tool.started", cx.merged({"kind":"edit","tool":"e"}))
+	host.receive("plan.changed", cx.merged({"steps":[{"state":"current","text":"Check totals"}]}))
+	act._process(0.1)
+	host.receive("turn.started", cl)
+	act._process(3.0)
+	assert("Claude is thinking" in act.status.text)
+	host.receive("question.asked", cl.merged({"blocks":true}))
+	for delta in [0.1, 3.0]:
+		act._process(delta)
+		assert("Codex is editing" in act.status.text and "Claude needs an answer" in act.step.text)
+	host.receive("question.cleared", cl)
+	host.receive("question.asked", cx)
+	host.receive("turn.finished", cl.merged({"outcome":"stopped","reason":"limit","total":total}))
+	act._process(1.0)
+	assert("Codex needs an answer" in act.step.text and "Claude hit its usage limit" in act.step.text and "Check totals" in act.step.text)
+	host.replay.waiting = true
+	host.replay.load_rows([{"event":"turn.started","data":cx,"at":1.0}], false)
+	host.view.past._process(0.1)
+	assert(host.view.past.visible and not act.visible and host.view.past.step.text == "")
+	host.replay.go_live()
+	assert(act.visible and "Claude hit its usage limit" in act.step.text)
+	host.receive("question.cleared", cx)
+	host.receive("turn.finished", cx.merged(done))
+	act._process(60.0)
+	assert("Codex finished" in act.step.text and "Claude hit its usage limit" in act.step.text)
+	host.select_view("plane")
+	act = host.view.act
+	act._process(28.0)
+	assert(act.step.text == "Claude hit its usage limit")
+	act._process(2.0)
+	assert(act.step.text == "")
+	for ending in ["interrupted","stopped","unknown","completed"]:
+		host.receive("turn.started", cx)
+		host.receive("turn.finished", cx.merged({"outcome":ending,"total":total}))
+		act._process(0.1)
+		assert(act.step.text.count("Codex was interrupted" if ending == "interrupted" else "Codex stopped early") == 1)
+	act.clear()
+	act._process(0.1)
+	assert(act.step.text == "")

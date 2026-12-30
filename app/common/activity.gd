@@ -36,6 +36,10 @@ const GO := "go!" # Stands for a message, unless its words are to show. They com
 static var signs := true # Whether "go!" shows.
 static var events := true # Whether what happened is told in words.
 const YOU := Color(1.0, 0.94, 0.42) # Your messages look the same in every view.
+# Only the desktop live view carries the latest exceptional ending across scene changes.
+var desktop_live := false
+var stop_note := ""
+var stop_until := 0.0
 var rest := "" # The line that stays after a turn ends.
 var rest_until := 0.0
 var shown := "" # Whose line it is, or the resting line itself.
@@ -98,7 +102,7 @@ func hush() -> void:
 	words.clear()
 
 func reset() -> void:
-	turns.clear(); questions.clear(); rest = ""
+	turns.clear(); questions.clear(); rest = ""; stop_note = ""; stop_until = 0.0
 
 func clear() -> void:
 	reset(); prefix = ""; shown = ""
@@ -153,6 +157,9 @@ func receive(event: String, d: Dictionary) -> void:
 			if d.get("reason") == "limit": ending = "hit its usage limit"
 			rest = "%s %s  ·  %s  ·  %d tool%s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0), n, "" if n == 1 else "s"]
 			rest_until = clock + 90.0
+			if desktop_live and d.outcome in ["interrupted", "stopped"]:
+				stop_note = d.app.capitalize() + " " + ending
+				stop_until = rest_until
 			if endings: flow_in("%s %s  %s" % [d.app.capitalize(), ending, span(d.total.elapsedMs / 1000.0)], APP.get(d.app, PLAIN), false)
 			show_meter(d.total)
 
@@ -214,9 +221,14 @@ func _process(d: float) -> void:
 	clock += d
 	var current = null
 	var live := live_turns()
-	for t in live:
+	# A form can take the most recent turn out of the running, even mid-hold.
+	var candidates := live
+	if desktop_live and not questions.is_empty():
+		var working := live.filter(func(t): return not questions.get(t.id, {}).get("blocks", false))
+		if not working.is_empty(): candidates = working
+	for t in candidates:
 		if current == null or t.touched >= current.touched: current = t
-	var holding: bool = clock < held_until and live.any(func(t): return is_same(t, held))
+	var holding: bool = clock < held_until and candidates.any(func(t): return is_same(t, held))
 	if holding: current = held
 	var line := rest if clock < rest_until else ""
 	# Work is over, but not for you. An open question outlasts the result.
@@ -226,6 +238,7 @@ func _process(d: float) -> void:
 		# Tools sent together are logged as started at once, but mostly run in turn. The oldest is at work.
 		var word_now: String = NOW.get(current.running.values()[0], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
 		if questions.get(current.id, {}).get("blocks", false): word_now = WAITING
+		if desktop_live and (word_now == WAITING) != (held_doing == WAITING): holding = false
 		if holding: word_now = held_doing
 		elif not is_same(current, held) or word_now != held_doing: held = current; held_doing = word_now; held_until = clock + HOLD
 		subject = current.app
@@ -241,6 +254,18 @@ func _process(d: float) -> void:
 			detail = line # Keep the last turn's result below the project.
 			line = idle_project
 			subject = "idle"
+	if desktop_live:
+		var notices := PackedStringArray()
+		if questions.size() > 1:
+			notices.append("%d chats need answers" % questions.size())
+		elif questions.size() == 1 and current != null and held_doing != WAITING:
+			notices.append(questions.values()[0].app.capitalize() + " needs an answer")
+		var showing_result := current == null and questions.is_empty() and clock < rest_until
+		if clock < stop_until and not (showing_result and rest.begins_with(stop_note)):
+			notices.append(stop_note)
+		if not notices.is_empty():
+			if detail != "": notices.append(detail)
+			detail = "  ·  ".join(notices)
 	if prefix != "": line = prefix + ("  ·  " + line if line != "" else "")
 	if subject != shown:
 		# Letters arrive for a new line, not for each new word in it. A replay changes too fast even for that, so they arrive once.

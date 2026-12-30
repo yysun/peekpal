@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- All four desktop views show open questions alongside ongoing work. The latest interruption, early stop or usage limit stays visible for 90 seconds even if another chat finishes successfully.
+
 - PeekPal remembers which windows you minimized when you quit. Windows for separate session homes keep their own state even in the same folder.
 
 - Live chats [cycle through the available voices](docs/guide.md#spoken-headlines) in English and Mandarin before repeating, then reuse idle voices first. Live headlines no longer show or say session numbers.

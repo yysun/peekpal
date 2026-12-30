@@ -273,8 +273,12 @@ func select_view(key: String, force := false) -> void:
 			return
 		var previous := {}
 		var questions := {}
+		var stop_note := ""
+		var stop_left := 0.0
 		if view != null:
 			questions = view.act.questions
+			stop_note = view.act.stop_note
+			stop_left = view.act.stop_until - view.act.clock
 			previous = view.act.turns.duplicate(true)
 			for t in previous.values():
 				t.since -= view.act.clock
@@ -305,6 +309,9 @@ func select_view(key: String, force := false) -> void:
 				activity.project_header(project_lock.project_name,room)
 		view.act.turns.assign(previous)
 		view.act.questions.assign(questions)
+		view.act.desktop_live = true
+		view.act.stop_note = stop_note
+		view.act.stop_until = view.act.clock + stop_left
 		view.awake_to = 1.0 if client.up else 0.0
 		replay.past = view.past
 		if replay.playing: replay.seek(replay.spot)
