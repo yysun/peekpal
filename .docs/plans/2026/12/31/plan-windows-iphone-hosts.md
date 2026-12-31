@@ -2,6 +2,7 @@
 Base 107e3f5cc63eeddef7fed98164ee524da8a6ef33. Exclude concurrent Echo/cache work.
 9547552 — Windows Node multicast loopback received and socket closed. Both pairing tests passed, including encrypted reconnect. LAN/device pending.
 81d4cff — iPhone selection, per-computer storage, scoped credentials and platform guards. Windows headless settings and encrypted two-host flow passed. Native iOS build and device trial outstanding.
+1798dc5 — Scoped retries by pin and address and prioritized the last Mac including the legacy service. All three pairing tests and the settings test passed on targeted Windows reruns. 04ea638 — Guide and changelog hunks isolated from concurrent edits.
 ## Phased Tasks
 ### 1. Discoverable desktop
 Windows blocked execution of the disposable native DNS-SD probe. Abandon DnsServiceRegister, keep OS protections and avoid adding packages (offline npx contract). The native callback remains unverified and is no longer a dependency.
@@ -13,4 +14,5 @@ Windows blocked execution of the disposable native DNS-SD probe. Abandon DnsServ
 - [x] Update guides, READMEs, index and changelog.
 ### 3. Verification
 - [x] Extend headless pairing fixtures and selection, run npm test for affected files. Verify Windows loopback code, reconnect, save, cancel, revocation and both agent sources. Exercise discovery decisions using injected service results, persistence, manual and automatic selection, isolation and forget.
-- [ ] Execute .docs/tests/test-windows-iphone-hosts.md. Track device-only coverage separately. No Apple toolchain in Windows workspace.
+- [x] Execute scenarios 1–2 in .docs/tests/test-windows-iphone-hosts.md using Windows Godot 4.8 and injected Bonjour results.
+- [ ] Execute scenario 3 on trusted Wi-Fi with a signed iPhone, Mac and Windows. No Apple toolchain in Windows workspace.
