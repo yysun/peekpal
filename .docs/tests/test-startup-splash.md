@@ -1,0 +1,7 @@
+# Startup splash checks
+
+1. From a clean local fixture, open a new window via the packaged launcher and dev. Keep setup busy. Expect animated PeekPal feedback while blocked, true engine phases (exercise clean download separately in GodotPal), graphics until frame then usable controls. Repeat warm, no download. Launch again for same active project, expect focus without a helper.
+2. Start dev with a slow frame and pending local Ollama and enabled installed Qwen. Check concurrent labels, frame handoff while still loading and nonblocking viewer status clearing on success or failure. Turn off Ollama mid-load. Only Qwen remains and a late response cannot revive the label. Repeat disabled, unavailable and individually enabled. No private content. Exercise state transitions with fixtures.
+3. Fail setup or close before first frame, restart on save, interrupt owner and simulate unavailable helper. Expect cleanup, no stale updates and original diagnostics. Headless must create no splash.
+4. On Windows x64 PC run npm ci then node --test tests/splash.test.mjs and repeat the above using npm run dev:godot and node app/scripts/live.mjs plane in an isolated workspace. Check animation during import, no console flash from helper, Unicode paths, focus and cleanup. No CI.
+5. Reopen minimized or minimize before drawing in live and dev, including restart. Expect prompt dismissal with drawing suspended, normal confirmation and no forced raise. Restore and check controls and current status with no stale splash.

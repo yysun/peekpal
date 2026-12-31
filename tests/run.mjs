@@ -23,6 +23,7 @@ const RELAY = [...tests('web/relay/tests'), ...LINK]
 export const rules = [
   ['Codex toolbar', /^\.codex\/environments\/.*\.toml$/, own('launch')],
   ['app package', /^(package(-lock)?\.json|app\/(icon.*|splash)\.png|app\/LICENSE|app\/common\/local-update\.md)$/, own('package')],
+  ['startup', /^(app\/scripts\/(splash\.(mjs|js|ps1)|live\.mjs)|tools\/restart\.mjs)$/, own('splash launch package dev windows')],
   ['docs and design', /\.md$|^(\.docs|docs|design|skills|tools)\/|(^|\/)(LICENSE|\.gitignore)$/, []],
 
   ['phone discovery', /^app\/common\/iphone\/advertise\.mjs$/, own('pairing package')],
