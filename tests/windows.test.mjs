@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, cpSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { godot, install } from './app.js'
@@ -23,7 +23,7 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     const { home, root, chat, user, event, claudeChat, claudeUser, claudeHome } = storyHome({after: fn => cleanup.push(fn)})
     const project = join(home,'my project')
     mkdirSync(project)
-    const app = join(home,'installed app')
+    let app = join(home,'installed app')
     install(app)
     cpSync(join(import.meta.dirname, '../node_modules/godotpal'), join(home, 'node_modules/godotpal'), { recursive: true })
     // Seed the old cache so this test also exercises offline adoption.
@@ -45,9 +45,14 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
       cleanup.forEach(fn => fn())
     })
     assert.match(launch(),/0 eligible sessions · plane/)
-    assert.ok(readdirSync(join(home, 'GodotPal/imports')).length)
+    assert.equal(readdirSync(join(cache, 'apps')).length, 1)
+    assert.ok(!readdirSync(home).includes('GodotPal'))
     assert.ok(readdirSync(join(home, 'Pal/runtimes/godot/4.8-stable')).length)
     const first = pid()
+    // The running viewer must load later views even after npm removes this installation.
+    rmSync(app, { recursive: true, maxRetries: 5 })
+    app = join(home, 'second install')
+    install(app)
     const until = async pattern => {
       for (let i=0; i<100; i++) {
         if (pattern.test(log())) return

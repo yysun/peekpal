@@ -240,7 +240,7 @@ Install [Node.js](https://nodejs.org/) 22 or later and [Git](https://git-scm.com
 npx "github:yysun/peekpal#semver:*"
 ```
 
-On first use, approve the download when prompted. npm caches PeekPal outside your project. [GodotPal](https://github.com/yysun/godotpal) shares a verified Godot 4.8 installation with GitPal and can reuse an older PeekPal download. It imports each app separately under `GodotPal/imports` in the local cache. PeekPal opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
+On first use, approve the download when prompted. npm caches PeekPal outside your project. [GodotPal](https://github.com/yysun/godotpal) shares a verified Godot 4.8 installation with GitPal and can reuse an older PeekPal download. PeekPal runs from its own copy so clearing npm’s cache won’t interrupt open windows. All projects share one copy per distinct build (about 38 MB each). To reclaim space, close all PeekPal windows and clear `~/Library/Caches/PeekPal/apps` on Mac or `%LOCALAPPDATA%\PeekPal\apps` on Windows. PeekPal opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
 
 The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#6.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
@@ -376,6 +376,8 @@ To edit with restart on save, run `npm run dev:godot` from the repo root. It ope
 On macOS and Windows, the launcher reuses imported assets across script edits and later launches. Changing an asset, project settings or Godot version triggers a fresh import. To force one, close the watcher and clear `~/Library/Caches/PeekPal/dev` or `%LOCALAPPDATA%\PeekPal\dev`.
 
 Plane ships its land mesh in `app/plane/terrain.res`. After changing terrain shapes, heights or colors, run `node tests/bake-terrain.mjs` with Godot 4.8 and commit the updated mesh with the source.
+
+Kart ships two self-contained scenes alongside the original GLBs. After editing the models or their color map, run `node tests/bake-karts.mjs` with Godot 4.8 and commit both `.scn` files. Voyage reads its JPEGs directly.
 
 Run the checks with:
 

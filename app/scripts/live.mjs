@@ -2,13 +2,13 @@
 // Launch or reuse one viewer per physical workspace and session home, on macOS and Windows x64.
 import { spawn, spawnSync } from 'node:child_process'
 import { splash } from './splash.mjs'
-import { prepare } from 'godotpal'
+import { resolveEngine } from 'godotpal'
+import { viewerCopy } from './viewer-copy.mjs'
 import { closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 import { cache, equip, slashes, windowId } from './runtime.mjs'
 
 const windows = process.platform === 'win32'
@@ -144,7 +144,8 @@ async function main() {
     if (pid) await ask(at, view, pid)
     else {
       ui = splash()
-      const { engine, path } = await prepare({ onProgress: ui.update, project: dirname(dirname(fileURLToPath(import.meta.url))) })
+      const engine = await resolveEngine(undefined, ui.update)
+      const path = viewerCopy(dirname(import.meta.dirname), join(cache(), 'apps'))
       ui.update('graphics')
       start(engine, path, at, view, ollama)
       ui.graphics(at.log)

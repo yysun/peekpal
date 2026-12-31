@@ -1,3 +1,4 @@
+// Platform cache, window identity and native helpers for PeekPal launchers.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -27,7 +28,7 @@ export function windowId(project, codex, claude) {
 export function equip(folder, dir = folder) {
   if (!win) return {}
   const { SystemRoot, ProgramFiles, LOCALAPPDATA } = process.env
-  // The imported app is shared. Build under the window lock, outside that copy.
+  // The app copy is shared. Build under the window lock, outside that copy.
   const source = join(folder, 'inventory.cs')
   const hash = createHash('sha256').update(readFileSync(source)).digest('hex')
   const helper = join(dir, 'inventory-' + hash + '.exe')
