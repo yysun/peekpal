@@ -329,7 +329,7 @@ func project_cues():
 			assert(h.project == repo and h.name == line and speech.last == line)
 			assert(h.words.get_child(-1).mesh.text == repo)
 			var named: bool = line in ["Proceed?", "Finished."] or (switched and line == "Checking.")
-			assert(speech.tts.said[-1][0] == ("For " + repo + ", " + line if named else line))
+			assert(speech.tts.said[-1][0] == (line + " From " + repo + "." if named else line))
 		other.working = false
 		other.asking = true
 	next()
@@ -339,7 +339,7 @@ func project_cues():
 	next()
 	speech.set_muted(false)
 	host.enqueue_headline("Resumed.")
-	assert(speech.tts.said[-1][0] == "For claude-project, Resumed.")
+	assert(speech.tts.said[-1][0] == "Resumed. From claude-project.")
 	next()
 	host.narrator.model = "fixture"
 	host.narrator.asked_at = 1
@@ -350,11 +350,11 @@ func project_cues():
 	assert(speech.tts.said[-1][0] == "Progress.")
 	next()
 	host.narrator.by.answer = true
-	host.narrator.story.headline = "Summary."
+	host.narrator.story.headline = "Summary"
 	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
-	assert(speech.tts.said[-1][0] == "For claude-project, Summary.")
-	if host.iphone != null: assert(host.iphone.share.snapshot.text == "Summary.")
+	assert(speech.tts.said[-1][0] == "Summary. From claude-project.")
+	if host.iphone != null: assert(host.iphone.share.snapshot.text == "Summary")
 	host.select_view("kart")
 	assert(host.view.title.text.begins_with("claude-project · "))
 	host.select_view("plane")
@@ -365,7 +365,7 @@ func project_cues():
 	host.switch_from = "Other"
 	for text in ["正在检查播放设置。", "正在检查音量。", "继续吗？"]:
 		host.enqueue_headline(text)
-		assert(speech.qwen.job.text == (text if text == "正在检查音量。" else "claude-project 项目，" + text) and speech.last == text)
+		assert(speech.qwen.job.text == (text if text == "正在检查音量。" else text + "来自 claude-project 项目。") and speech.last == text)
 		if host.iphone != null: assert(host.iphone.share.snapshot.text == text)
 		next()
 	host.settings.write("speaker", "system")

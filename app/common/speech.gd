@@ -202,7 +202,9 @@ func read_line(text: String, now: bool, session: int, project := "") -> void:
 	# Select the language and match listeners using the unmodified message.
 	var spoken := text
 	if project != "" and now and listening():
-		spoken = (project + " 项目，" if language == "zh" else "For " + project + ", ") + text
+		spoken = text.strip_edges()
+		if spoken.right(1) not in ".!?。！？…": spoken += "。" if language == "zh" else "."
+		spoken += "来自 " + project + " 项目。" if language == "zh" else " From " + project + "."
 	if engine() == "system":
 		speak_system(spoken, voice)
 		return
