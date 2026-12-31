@@ -25,7 +25,10 @@ test('the viewer stops drawing while minimized and remembers its state across re
       env: profile, encoding: 'utf8', timeout: 40000, killSignal: 'SIGKILL' })
     t.diagnostic(stdout.match(/^draws .*$/gm)?.join(' · ') ?? 'no draws reported')
     assert.match(stdout, /^startup workspace\r?$[\s\S]*^startup graphics\r?$[\s\S]*^view /m)
-    assert.match(stdout, step === 'restore' ? /^startup minimized\r?$/m : /^startup ready\r?$/m)
+    // macOS may deliver the first frame before the Dock animation suspends drawing.
+    // The scene test separately requires zero draws after minimization and a usable restore.
+    if (step === 'restore') assert.match(stdout, /^startup (minimized|ready)\r?$[\s\S]*^draws reopened minimized 0\r?$/m)
+    else assert.match(stdout, /^startup ready\r?$/m)
     assert.equal(status, 0, step + '\n' + stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     if (step === 'restore') assert.equal((stdout + stderr).match(/Could not save the window state/g)?.length, 1)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New desktop windows show progress during Godot setup and graphics loading. Ollama and Qwen can finish starting while you use the viewer.
+
 - Plane’s HUD now shows PT (PeekPal speed) instead of knots. Normal working speed reads 620 PT. Flight speeds are unchanged.
 
 - The desktop header briefly shows “Codex is compacting context” or “Claude is compacting context” when the chat log reports that compaction finished.

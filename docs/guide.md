@@ -240,7 +240,9 @@ On first use, approve the download when prompted. npm caches PeekPal outside you
 
 The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#6.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
-On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/Pal/runtimes/godot/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
+When opening a new window, PeekPal shows startup progress while Godot downloads or prepares graphics. You can use the viewer as soon as it draws. If Ollama or Qwen is still starting, the status bar shows which one. On systems where the native progress window is unavailable, startup continues without it.
+
+On a Mac, GodotPal keeps its runtime separate from the editor in Applications. If needed, it downloads the official Mac build into `~/Library/Caches/Pal/runtimes/godot/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
 
 ### Windows x64
 
