@@ -79,7 +79,7 @@ export function openStore(file) {
         const request = db.prepare('SELECT * FROM access WHERE role=? AND expires>?').get(role, Date.now())
         if (!request) return 'Unknown or expired request. Check the code and PEEKPAL_DB.'
         if (!replace && db.prepare("SELECT 1 FROM access WHERE role='grant' AND expires>?").get(Date.now()))
-          return 'Another Mac is approved. Wait for its request to expire or repeat with --replace.'
+          return 'Another computer is approved. Wait for its request to expire or repeat with --replace.'
         if (!replace && db.prepare("SELECT 1 FROM access WHERE role='publisher'").get())
           return 'A publisher exists. To disconnect it and clear the feed, repeat with --replace.'
         db.prepare("UPDATE OR REPLACE access SET role='grant' WHERE role=?").run(role)

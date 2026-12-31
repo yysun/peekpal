@@ -1,3 +1,4 @@
+// Show Git details only for the current flight's on-demand request.
 import * as T from 'three'
 import { validChanges } from '../../relay/src/schema.mjs'
 import { balloon } from './models.js'
@@ -83,7 +84,7 @@ export function changes(sky, camera) {
       at.copy(ndc).clampScalar(-0.64, 0.64)
       age = 0
       gift.group.visible = true
-      lines = ['Waiting for Mac…']
+      lines = ['Waiting for computer…']
       ask(run)
       return true
     },
@@ -95,7 +96,7 @@ export function changes(sky, camera) {
       gift.update(dt)
       if (!job) return
       age += dt
-      if (age > (gift.group.visible || lines[0] === 'Waiting for Mac…' ? 12 : 7)) return reset()
+      if (age > (gift.group.visible || lines[0] === 'Waiting for computer…' ? 12 : 7)) return reset()
       const h = 16 * Math.tan(camera.fov * Math.PI / 360), w = h * camera.aspect
       const unit = h * 2 / innerHeight
       const object = gift.group.visible ? gift.group : words

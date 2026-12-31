@@ -43,7 +43,7 @@ export function narration(button, note, duck, output = playback(note)) {
     stop()
     fresh = true
     id = next = 0
-    tell(active() ? 'Connecting to Mac voice…' : '')
+    tell(active() ? 'Connecting to live voice…' : '')
   }
   function schedule(bytes) {
     const buf = ctx.createBuffer(1, bytes.length / 2, 24000)
@@ -91,7 +91,7 @@ export function narration(button, note, duck, output = playback(note)) {
         stop()
         fresh = true
         id = next = 0
-        tell('Waiting for Mac voice')
+        tell('Waiting for live voice')
         return
       }
       if (run !== data.run) {
@@ -103,10 +103,10 @@ export function narration(button, note, duck, output = playback(note)) {
       const line = voice.line
       tell(
         {
-          off: 'Voice unavailable on the Mac',
-          system: 'Choose Kokoro or Qwen on the Mac',
+          off: 'Voice unavailable on the computer',
+          system: 'Choose Qwen or Kokoro on the computer',
           muted: 'Voice muted by the publisher',
-          ready: 'Connecting to Mac voice…',
+          ready: 'Connecting to live voice…',
           listening: 'Listening for the next headline',
         }[voice.state],
       )

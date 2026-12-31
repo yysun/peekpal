@@ -54,7 +54,7 @@ func needs_check(now: int, story: Dictionary) -> bool:
 	if not listening() or until - now > 2000 or until <= checked_until: return false
 	var speech = host.speech
 	if not speech.live or speech.last == "" or speech.last != story.get("text",""): return false
-	if speech.engine() not in ["kokoro","qwen"] or not line.is_empty(): return false
+	if speech.engine() not in ["kokoro","qwen"] or (not line.is_empty() and not line.chunks.is_empty()): return false
 	var engine = speech.served()
 	if not engine.saying or engine.complete or engine.spent >= 12.0: return false
 	checked_until = now + 2500
@@ -118,19 +118,26 @@ func state() -> String:
 	if host.speech.engine() not in ["kokoro","qwen"]: return "system"
 	return "listening" if listening() else "ready"
 
-func sample(story: Dictionary) -> Dictionary:
+func sample(story: Dictionary, now := Time.get_ticks_msec()) -> Dictionary:
 	var out := {"state":state()}
 	if offer != "":
 		if pending_id(story) == 0: cancel()
 		else: return {"state":"ready"}
 	if line.is_empty(): return out
-	var now := Time.get_ticks_msec()
 	if out.state != "listening" or story.get("text","") != title or not host.speech.live or (retire > 0 and now >= retire):
 		cancel()
 		return out
 	# Mono signed little-endian PCM, 24 kHz as in both local voice servers.
-	# A half-second chunk is 24,000 bytes. Prime with up to one second.
-	if now >= next and not line.end:
+	# Qwen on Windows produces uneven bursts. Wait for the desktop's adaptive
+	# buffer (also used when muted), or send the whole short line once complete.
+	var windows := OS.get_name() == "Windows"
+	if windows and line.chunks.is_empty():
+		if not complete and not host.speech.served().started: return out
+		next = now
+	# Stay three half-second chunks ahead on Windows, with two more slots
+	# for overlap. A late poll can still recover the beginning of the line.
+	var lead := 1000 if windows else 0
+	if now + lead >= next and not line.end:
 		var sent := 0
 		while pending.size() >= 24000 or (complete and not pending.is_empty()):
 			var n := mini(pending.size(),24000)
@@ -141,7 +148,9 @@ func sample(story: Dictionary) -> Dictionary:
 				line.first += 1
 			next = maxi(next,now - 500) + n / 48
 			sent += 1
-			if sent == 2 or next > now + 500: break
+			if windows:
+				if sent == 3 or next > now + lead: break
+			elif sent == 2 or next > now + 500: break
 	if complete and pending.is_empty() and not line.end:
 		line.end = true
 		retire = maxi(next,now) + 2500

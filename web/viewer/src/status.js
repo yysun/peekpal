@@ -1,3 +1,4 @@
+// Format the current activity without assuming which desktop is publishing.
 const short = (n) => n >= 999500 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n)
 const pad = (n) => String(n).padStart(2, '0')
 function span(s) {
@@ -12,7 +13,7 @@ export function statusText(event, seconds = 0) {
   const { activity: a, active, asking, statusApp } = event
   if (event.badge !== 'LIVE' && event.badge !== 'DEMO') return ['PeekPal', event.detail]
   const name = statusApp === 'claude' ? 'Claude' : 'Codex'
-  if (!a && !event.busy) return ['Mac', event.detail]
+  if (!a && !event.busy) return ['PeekPal', event.detail]
   if (asking && !active) return [name + ' is waiting for you', 'Question waiting']
   const action = a?.doing ?? (statusApp === 'claude' ? 'thinking' : 'working')
   const ending = endings[action]

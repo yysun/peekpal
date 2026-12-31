@@ -125,7 +125,7 @@ export async function start(options = {}) {
       const viewer = code && db.accept(code)
       if (!viewer) {
         res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' })
-        return res.end(pair.replace('<!-- error -->', 'Invalid or expired code. Choose Pair browser on the Mac for a new code.'))
+        return res.end(pair.replace('<!-- error -->', 'Invalid or expired code. Choose Pair browser on the computer for a new code.'))
       }
       res.writeHead(303, {
         Location: '/',
@@ -270,7 +270,7 @@ export async function start(options = {}) {
         client.alive = true
       })
       client.on('message', () => client.close(1008))
-      // Supply the baseline immediately, including null when no Mac is active.
+      // Supply the baseline immediately, including null when no publisher is active.
       if (modern) notify(client).catch(() => client.terminate())
       else send(client)
     })

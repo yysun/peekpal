@@ -28,7 +28,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     if (code) {
       const problem = validCode(code) ? approve(code) : 'Invalid code format.'
       if (problem) console.warn('PEEKPAL_APPROVE ignored. Check the code, expiry and database. Only the CLI can replace a publisher.')
-      else console.log('First Mac approved. Remove PEEKPAL_APPROVE after connecting.')
+      else console.log('First computer approved. Remove PEEKPAL_APPROVE after connecting.')
     }
     console.log('PeekPal relay listening at ' + relay.origin)
     for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => relay.close())
@@ -43,7 +43,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       if (problem) {
         console.error(problem)
         process.exitCode = 1
-      } else console.log('Approved. Keep Settings open on the Mac until it connects.')
+      } else console.log('Approved. Keep Settings open on the computer until it connects.')
     }
   } else if (['publisher', 'pair', 'forget'].includes(command)) {
     const db = openStore(defaults.file)

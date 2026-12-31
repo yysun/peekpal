@@ -93,7 +93,7 @@ if (!hosted) {
     .replace('>DEMO<', '>LINKING<')
     .replace(
       'All activity is simulated offline.',
-      'The Mac shares activity, elapsed time, token counts, estimated cost, headlines and topic names here. Updates can include up to 300 characters of the agent reply. Tap a headline or topic to see the original wording. Tap again to return. Tap the speaker to adjust Effects, Music and Voice. Drag to 0% to turn a channel off. Any higher level turns it on. Tap its icon to mute or restore the last volume. This browser remembers the switches and levels. The waveform turns green during speech. At 0%, Voice stops requesting speech.',
+      'The computer shares activity, elapsed time, token counts, estimated cost, headlines and topic names here. Updates can include up to 300 characters of the agent reply. Tap a headline or topic to see the original wording. Tap again to return. Tap the speaker to adjust Effects, Music and Voice. Drag to 0% to turn a channel off. Any higher level turns it on. Tap its icon to mute or restore the last volume. This browser remembers the switches and levels. The waveform turns green during speech. At 0%, Voice stops requesting speech.',
     )
     .replace(
       'Tap a plane to give it the lead and watch it roll.',

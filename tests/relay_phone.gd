@@ -15,7 +15,7 @@ func _initialize() -> void:
 		return
 	root.content_scale_size = Vector2i(2596,1200)
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
-	create_timer(51.0).timeout.connect(quit.bind(1))
+	create_timer(80.0).timeout.connect(quit.bind(1))
 	run.call_deferred()
 
 func wait_for(condition: Callable, seconds := 8, label := "Relay transition") -> void:
@@ -33,8 +33,10 @@ func run() -> void:
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	await wait_for(func(): return host.client.up)
+	if OS.get_name() == "Windows": check_windows_pacing(host)
 	var screen = host.screen
 	screen.open()
+	assert(screen.tabs[6].visible)
 	screen.show_page(screen.PAGES.find("Relay"))
 	assert(not screen.relay_url.is_visible_in_tree())
 	screen.relay_advanced.button_pressed = true
@@ -120,6 +122,7 @@ func run() -> void:
 	await wait_for(func(): return phone.is_processing() and mac.address != "")
 	phone.token = "a".repeat(64)
 	phone.pem = mac.pem
+	phone.platform = "Windows" if OS.get_name() == "Windows" else "Mac"
 	phone.cache = host.client.store_home.path_join("test-phone.json")
 	assert(phone.save_pair())
 	phone.retry = 0
@@ -135,11 +138,19 @@ func run() -> void:
 	phone.remote.restore()
 	assert(phone.remote.origin == "https://relay.example.org")
 	phone.remote.due = 1
-	host.present_headline("Remote flight",[],"codex","","Both planes took off.")
-	await wait_for(func(): return phone.remote.active and phone.view.act.turns.size() == 2)
+	host.view.crew()
+	var desktop = host.view.planes.filter(func(p): return p.app == "codex" and p.turn != null)
+	assert(desktop.size() == 2 and desktop[0].turn != desktop[1].turn)
+	host.present_headline("Remote flight",[],"codex",desktop[1].turn,"Both planes took off.")
+	await wait_for(func(): return host.view.speaking() == desktop[1], 5, "Desktop speaker")
+	await wait_for(func(): return phone.remote.active and phone.view.act.turns.size() == 3)
 	var agents := {}
 	for row in phone.remote.roster: agents[row[1]] = true
 	assert(agents.has("codex") and agents.has("claude"))
+	phone.view.crew()
+	var pilots = phone.view.planes.filter(func(p): return p.app == "codex" and p.turn != null)
+	assert(pilots.size() == 2 and pilots[0].turn != pilots[1].turn)
+	print("Two Codex chats assigned distinct planes")
 	assert(phone.idle_music.idle_since == -1)
 	await wait_for(func(): return phone.remote.headline.get("text") == "Remote flight")
 	assert(phone.view.original == "Both planes took off.")
@@ -154,7 +165,7 @@ func run() -> void:
 	phone.lost()
 	assert(phone.status_bar.live.visible)
 	host.sites.commits += 1
-	await wait_for(func(): return phone.view.act.live_turns().size() == 2)
+	await wait_for(func(): return phone.view.act.live_turns().size() == 3)
 	var current = phone.remote.sequence
 	assert(phone.remote.apply_snapshot({"run":phone.remote.run,"seq":float(current),"snapshot":null}))
 	assert(phone.remote.active and phone.remote.quiet and phone.remote.headline.is_empty())
@@ -166,6 +177,7 @@ func run() -> void:
 	phone._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active)
+	assert(phone.link_text() == "Relay · Watching " + phone.platform)
 	print("Node fallback showed both agents and a headline")
 	phone.wifi = true
 	phone.retry = 0
@@ -187,9 +199,9 @@ func run() -> void:
 	assert(phone.remote.read_key == site.sites)
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active)
-	assert(not phone.panel.open_relay.visible and phone.remote.roster.size() == 2)
+	assert(not phone.panel.open_relay.visible and phone.remote.roster.size() == 3)
 	await wait_for(func(): return phone.route.text == "Relay" and not phone.gear.visible)
-	assert(phone.link_text() == "Relay · Watching Mac")
+	assert(phone.link_text() == "Relay · Watching Site")
 	await relay_audio(phone, host, "claude")
 	phone.remote.stop()
 	phone.remote.due = 1
@@ -204,8 +216,8 @@ func run() -> void:
 	assert(phone.query == -1)
 	# Let the next socket restore the flight without a manual reconnect.
 	phone.remote.due = 1
-	await wait_for(func(): return phone.remote.active and phone.remote.roster.size() == 2)
-	assert(phone.link_text() == "Relay · Watching Mac")
+	await wait_for(func(): return phone.remote.active and phone.remote.roster.size() == 3)
+	assert(phone.link_text() == "Relay · Watching Site")
 	# A restarted Mac does not know yet whether it may share the key. The phone keeps its own.
 	mac.relay_info = func(): return null
 	phone.wifi = true
@@ -248,8 +260,16 @@ func run() -> void:
 		assert(screen.relay_copy.visible and screen.relay_error.text.contains("Codex") and screen.relay_instruction.text.contains("fixture.owner.chatgpt.site"))
 		assert(screen.relay_instruction.text.contains("web/relay/SITES.md") and screen.relay_instruction.text.contains(screen.approval.code))
 		var request_id = screen.approval.code
-		var handoff := """cd "$1" && printf '%s\n' test-site-access-token | /bin/sh "$TEST_AUTHORIZE" "$2" "$3" --history-home "$4" """
-		assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.project,target,request_id,host.client.store_home]) == 0)
+		if OS.get_name() == "Windows":
+			var delivered: bool = shell.run(OS.get_environment("TEST_NODE"),[OS.get_environment("TEST_HANDOFF"),host.client.project,target,request_id,host.client.store_home]) == 0
+			if target.contains("wrong"):
+				assert(not delivered and screen.approval != null and host.sites == original and original.access.current())
+				screen.cancel_approval()
+				continue
+			assert(delivered)
+		else:
+			var handoff := """cd "$1" && printf '%s\n' test-site-access-token | /bin/sh "$TEST_AUTHORIZE" "$2" "$3" --history-home "$4" """
+			assert(shell.run("/bin/sh",["-c",handoff,"peekpal",host.client.project,target,request_id,host.client.store_home]) == 0)
 		await wait_for(func(): return screen.approval == null)
 		if target.contains("wrong"):
 			assert(host.sites == original and original.access.current() and screen.relay_error.text.contains("match"))
@@ -324,8 +344,8 @@ func emit_line(host, app: String, text: String, pcm: PackedByteArray, kind := ""
 	assert(not host.sites.voice.line.is_empty())
 
 func fallback(phone, host, mac) -> void:
-	host.speech.kokoro.available = true
-	host.speech.wanted = "kokoro"
+	host.speech.wanted = "qwen" if OS.get_name() == "Windows" else "kokoro"
+	host.speech.get(host.speech.wanted).available = true
 	var out := Sink.new()
 	phone.audio_output = out.play
 	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
@@ -352,6 +372,8 @@ func fallback(phone, host, mac) -> void:
 	host.sites.commits += 1
 	await wait_for(func(): return out.recovered.try_wait(), 12, "Fresh Relay after gap")
 	assert(not mac.paired)
+	host.sites.commits += 1
+	await wait_for(func(): return host.sites.voice.listening(), 8, "Relay listener lease")
 	var pcm := PackedByteArray()
 	pcm.resize(48000)
 	pcm.fill(13)
@@ -367,8 +389,8 @@ func fallback(phone, host, mac) -> void:
 	print("Direct to Relay recovery passed")
 
 func relay_audio(phone, host, app: String) -> void:
-	host.speech.kokoro.available = true
-	host.speech.wanted = "kokoro"
+	host.speech.wanted = "qwen" if OS.get_name() == "Windows" else "kokoro"
+	host.speech.get(host.speech.wanted).available = true
 	host.sites.commits += 1
 	await wait_for(func(): return host.sites.voice.listening() and phone.remote.stream and not phone.remote.stream.decoder.initial)
 	var pcm := PackedByteArray()
@@ -535,6 +557,61 @@ func check_recovery() -> void:
 		assert(not read.failure(code) and not read.retry)
 	for code in [408, 429, 503]:
 		assert(not read.failure(code) and read.retry)
+
+# Exercise the publisher with a delayed Windows engine and irregular polls.
+func check_windows_pacing(host) -> void:
+	var voice := preload("res://common/sites_voice.gd").new()
+	voice.host = host
+	var speech = host.speech
+	var previous := [speech.wanted,speech.qwen.available,speech.muted]
+	speech.wanted = "qwen"
+	speech.qwen.available = true
+	speech.muted = true
+	speech.live = true
+	speech.last = "sample"
+	speech.qwen.saying = 1
+	var story := {"text":"sample"}
+	var saved_story = host.iphone.share.snapshot
+	host.iphone.share.snapshot = story
+	var start := Time.get_ticks_msec()
+	voice.until = start + 12000
+	voice.begin(24000)
+	var chunk := PackedByteArray()
+	chunk.resize(24000)
+	voice.append(chunk)
+	assert(not voice.sample(story,start).has("line"))
+	assert(voice.needs_check(start + 10500,story))
+	for n in range(1,8):
+		chunk.fill(n)
+		voice.append(chunk)
+	assert(not voice.sample(story,start + 500).has("line"))
+	speech.qwen.started = true
+	var now := start + 2000
+	assert(voice.sample(story,now).line.chunks.size() == 3)
+	voice.finish()
+	var seen := []
+	for delay in [270,840,1170,1950,2710]:
+		var line = voice.sample(story,now + delay).line
+		assert(line.chunks.size() <= 5 and line.first <= seen.size())
+		for i in range(seen.size() - line.first,line.chunks.size()):
+			seen.append(Marshalls.base64_to_raw(line.chunks[i])[0])
+		assert(seen.size() * 500 > delay)
+	assert(seen == range(8) and voice.line.end)
+	speech.qwen.started = false
+	voice.begin(24000)
+	voice.append(PackedByteArray([1,2]))
+	voice.finish()
+	assert(voice.sample(story).line.end)
+	voice.cancel()
+	assert(not voice.sample(story).has("line"))
+	host.iphone.share.snapshot = saved_story
+	speech.qwen.saying = 0
+	speech.live = false
+	speech.last = ""
+	speech.wanted = previous[0]
+	speech.qwen.available = previous[1]
+	speech.muted = previous[2]
+	print("Windows Relay voice pacing passed")
 
 func check_cursor() -> void:
 	var sent := []

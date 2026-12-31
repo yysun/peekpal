@@ -61,7 +61,7 @@ test('startup approves only a fresh, unoccupied relay on the same disk', { timeo
   const first = await request()
   const other = await request()
   await boot(first.code)
-  assert.match(log, /First Mac approved/)
+  assert.match(log, /First computer approved/)
   await boot(other.code, true)
   assert.equal(await other.claim(), 202)
   assert.equal(await first.claim(), 200)

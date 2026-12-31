@@ -25,7 +25,7 @@ export function update(now, previous) {
     return { title: 'Waiting for updates', detail: 'Waiting for updates', badge: 'WAITING', pilot: 0 }
   }
   if (!now?.snapshot)
-    return { title: 'Waiting for Mac', detail: 'Start sharing on your Mac', badge: 'OFFLINE', pilot: 0 }
+    return { title: 'Waiting for PeekPal', detail: 'Start sharing on your computer', badge: 'OFFLINE', pilot: 0 }
   const s = now.snapshot
   const before = previous?.run === now.run ? previous.snapshot : null
   const data = s.flight
@@ -53,7 +53,7 @@ export function update(now, previous) {
     detail = 'Waiting for activity'
   if (!s.ready) {
     title = 'Reader paused'
-    detail = 'Check the Mac session'
+    detail = 'Check the desktop session'
   } else if (asking) {
     title = 'Question waiting'
     detail = 'Reply in the chat'

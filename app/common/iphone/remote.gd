@@ -182,8 +182,13 @@ func tick(now: int) -> void:
 	close_stream()
 	clear()
 
-# Only render the bounded, anonymized roster and the visible story. Never run
-# arbitrary Mac protocol commands or open URLs supplied by the remote server.
+func computer() -> String:
+	# A shared Site can be showing a different computer than the one that granted access.
+	if Address.sites(origin): return "Site"
+	var id: String = phone.hosts.active
+	return phone.hosts.saved[id].platform if id in phone.hosts.saved else "Mac"
+
+# Render only the bounded, anonymized roster and the visible story.
 func apply_snapshot(packet) -> bool:
 	if not packet is Dictionary or not packet.get("run") is String or packet.run.length() != 32: return false
 	if not packet.get("seq") is float or packet.seq != floor(packet.seq) or packet.seq < 0 or packet.seq > 1e12: return false
@@ -201,7 +206,7 @@ func apply_snapshot(packet) -> bool:
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
 	if not sample.ready:
 		clear()
-		message = "Relay · Mac paused"
+		message = "Relay · " + computer() + " paused"
 		return true
 	var flight = sample.get("flight")
 	if not flight is Dictionary or not flight.get("crew") is Array or flight.crew.size() > 8: return false
@@ -227,7 +232,7 @@ func apply_snapshot(packet) -> bool:
 	quiet = false
 	watch.relay(sample)
 	phone.idle_music.relay(sample, Time.get_ticks_msec())
-	message = "Relay · Watching Mac"
+	message = "Relay · Watching " + computer()
 	phone.status_bar.live.show()
 	var view = phone.view
 	if roster != flight.crew:

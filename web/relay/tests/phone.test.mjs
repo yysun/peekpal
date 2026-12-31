@@ -10,21 +10,35 @@ import WebSocket, { WebSocketServer } from 'ws'
 import worker, { subscribe } from '../src/worker.mjs'
 import { join } from 'node:path'
 import { mkdirSync, existsSync, mkdtempSync, rmSync, readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
-import { godot, install } from '../../../tests/app.js'
+import { installForTest } from '../../../tests/godot.js'
+import { slashes } from '../../../app/scripts/runtime.mjs'
+import { godot } from '../../../tests/app.js'
 import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import { start } from '../server.mjs'
 import { openStore } from '../src/store.mjs'
 
+const windows = process.platform === 'win32'
 const run = promisify(execFile)
 const root = join(import.meta.dirname, '../../..')
 
 test('Settings to direct iPhone, automatic Node and private Sites fallback', {
-  skip: process.platform !== 'darwin', timeout: 89000,
+  skip: !windows && process.platform !== 'darwin', timeout: 135000,
 }, async t => {
-  const { home, env, project, chat, user, claudeChat, claudeUser } = storyHome(t)
-  const history = mkdtempSync('/tmp/pp-approve-')
+  let removeHome
+  const { home, env, project, chat, user, claudeChat, claudeUser } = storyHome({ after: fn => { removeHome = fn } })
+  if (windows) env.APPDATA = home
+  const history = windows ? join(home, '.peekpal') : mkdtempSync('/tmp/pp-approve-')
+  if (windows) {
+    env.TEST_HANDOFF = join(home, 'handoff.cjs')
+    writeFileSync(env.TEST_HANDOFF, `const [workspace, origin, id, history] = process.argv.slice(2)
+const result = require('node:child_process').spawnSync(${JSON.stringify(godot)}, [
+  '--headless', '--path', ${JSON.stringify(join(home, 'app'))}, '--script', ${JSON.stringify(join(import.meta.dirname, '../provision-sites.gd'))},
+  '--', workspace, origin, 'windows', 'connect', '--request', id, '--history-home', history,
+], { input: 'test-site-access-token\\n', timeout: 12000, windowsHide: true })
+process.exitCode = result.status ?? 1`)
+  }
   env.TEST_AUTHORIZE = join(import.meta.dirname, '../authorize.sh')
-  t.after(async () => {
+  if (!windows) t.after(async () => {
     const dir = join(history, 'plane-web')
     for (const name of existsSync(dir) ? readdirSync(dir) : []) {
       if (name.endsWith('.sock')) await run('/usr/bin/git', ['credential-cache','--socket',join(dir,name),'exit'], { env }).catch(() => {})
@@ -78,7 +92,9 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   // Exercise the background HTTPClient over TLS. Only trust this test's certificate.
   env.TEST_CERT = join(home, 'relay.crt')
   const key = join(home, 'relay.key')
-  await run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', env.TEST_CERT,
+  const openssl = windows ? [process.env.ProgramFiles, join(process.env.LOCALAPPDATA, 'Programs')]
+    .map(folder => join(folder, 'Git/usr/bin/openssl.exe')).find(existsSync) : 'openssl'
+  await run(openssl ?? 'openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', env.TEST_CERT,
     '-days', '1', '-subj', '/CN=localhost'])
   const quiet = openStore(':memory:')
   t.after(() => quiet.close())
@@ -164,8 +180,9 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   })
   await new Promise(done => secure.listen(0, '127.0.0.1', done))
   t.after(() => secure.close())
+  t.after(removeHome)
   env.TEST_TLS_PORT = String(secure.address().port)
-  install(app)
+  installForTest(app, env)
   mkdirSync(join(app, 'listening'))
   for (const item of ['message', 'commit', ...readdirSync(join(app, 'plane')).filter(f => f.endsWith('.ogg')).map(f => f.slice(0, -4))]) writeFileSync(join(app, 'listening', item + '.m4a'), item)
   for (const file of ['phone.gd','fonts']) cpSync(join(root,'experiments/iphone',file),join(app,file),{recursive:true})
@@ -184,7 +201,7 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
   }
   // The helper has its own separate macOS probe. Keep the integration
   // test inside the disposable HOME, including the simulated secret store.
-  substitute('relay_access.gd', '"$helper" "$2"', '/bin/sh "$HOME/helper" "$2"')
+  if (!windows) substitute('relay_access.gd', '"$helper" "$2"', '/bin/sh "$HOME/helper" "$2"')
   writeFileSync(join(home,'helper'), `while IFS='=' read -r key value; do
   case "$key" in username) name=$value ;; password) secret=$value ;; esac
 done
@@ -212,6 +229,7 @@ esac`)
 		assert(cert.load(OS.get_environment("TEST_CERT")) == OK)
 		if socket.connect_to_url("wss://127.0.0.1:" + OS.get_environment("TEST_TLS_PORT") + path, TLSOptions.client(cert,"localhost"))`)
   chat(user('test'))
+  chat(user('another active chat'))
   claudeChat(claudeUser('test'),project.replace(/[^a-zA-Z0-9]/g,'-'))
   const args = ['--headless','--path',app]
   await run(godot,[...args,'--import'],{env,timeout:26000})
@@ -225,10 +243,12 @@ esac`)
   assert.equal(upgrades, 2)
   t.diagnostic('Quiet interval before binary voice in ms: ' + (frames[0].at - began))
   const setup = await run(godot,[...args,'--script',join(root,'web/relay/provision-sites.gd'),'--',
-    project,'https://fixture.owner.chatgpt.site',String(process.getuid()),'prepare','--history-home',history],{env,timeout:9000})
+    slashes(project),'https://fixture.owner.chatgpt.site',windows ? 'windows' : String(process.getuid()),'prepare','--history-home',slashes(history)],{env,timeout:9000})
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
-  const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--',...fixtureArgs(env, history), '--project='+project,'--view=plane'],{env,timeout:54000})
+  const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--',...fixtureArgs(env, history), '--project='+slashes(project),'--view=plane'],{env,timeout:85000})
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
+  if (windows) assert.match(result.stdout, /Windows Relay voice pacing passed/)
+  assert.match(result.stdout, /Two Codex chats assigned distinct planes/)
   assert.match(result.stdout,/Sites fallback restored and direct Wi-Fi resumed/)
   for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))
   assert.match(result.stdout, /Direct to Relay recovery passed/)
