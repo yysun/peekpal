@@ -157,7 +157,7 @@ func accept(packet, now: int) -> bool:
 	# An authenticated quiet cursor is different from JSON null (Stop or outage).
 	if packet.has("snapshot") and sample == null:
 		if run == packet.run and packet.seq < seq: return true
-		if not rejoining and run != "" and run != packet.run: return outage()
+		if watch and run != packet.run: watch.clear_project()
 		run = packet.run
 		seq = int(packet.seq)
 		quiet = true
@@ -183,7 +183,12 @@ func accept(packet, now: int) -> bool:
 		run = packet.run
 		seq = int(packet.seq)
 		return true
-	if packet.run != run: return outage()
+	# A project change on the authenticated connection starts a new viewer
+	# cursor. Revocation and transport failures are handled by the socket.
+	if packet.run != run:
+		if watch: watch.clear_project()
+		run = packet.run
+		seq = -1
 	if packet.seq == seq: return true
 	quiet = false
 	seq = int(packet.seq)

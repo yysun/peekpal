@@ -1307,8 +1307,14 @@ test('Sites publisher only receives its own pending Git ID across quiet cleanup'
   assert.equal((await ask()).status, 409)
   assert.equal((await post(answer)).status, 409)
   assert.equal((await ask(next)).status, 202)
-  assert.equal((await post({ ...source, seq: 3, snapshot: null })).status, 200)
+  db.prepare('UPDATE flight SET received=?').bind(now - lifetime - 1).run()
+  const takeover = { ...headers, 'X-PeekPal-Publisher': other, 'X-PeekPal-Project': '8'.repeat(32) }
+  assert.equal((await post(source, takeover)).status, 200)
   assert.equal((await ask(next)).status, 409)
+  assert.equal((await post(answer, { ...headers, 'X-PeekPal-Project': next })).status, 409)
+  assert.equal((await ask(takeover['X-PeekPal-Project'])).status, 202)
+  assert.equal((await post({ ...source, seq: 3, snapshot: null }, takeover)).status, 200)
+  assert.equal((await ask(takeover['X-PeekPal-Project'])).status, 409)
   assert.equal(await get(now), null)
 })
 

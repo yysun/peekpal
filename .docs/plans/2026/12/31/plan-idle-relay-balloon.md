@@ -14,3 +14,5 @@ Expose the new random project generation as the viewer run for upgraded publishe
 Phone recall uses only the last safe displayed summary in memory on Wi-Fi or Relay. Preserve it through same-run idle only. Clear on disconnect, project change, reset and explicit removal. A fresh connection with no observed summary has nothing to recall.
 
 AR round 2 and independent SA passed after binding viewer retries to the project. Milestone b365d18 passed the isolated Node/Godot disconnect test and Sites fixture checks. Project-selected tests pending.
+
+CR found that reusing the project identity for phone authorization could end locked listening. Keep the original lease for Node grant continuity. Reset the locked listener's project cursor on authorized project changes without dropping the stream. Test grant loss separately and include pending requests during dual-publisher takeover.

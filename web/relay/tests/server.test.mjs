@@ -274,10 +274,11 @@ for (const site of [false, true]) test((site ? 'Site' : 'Node') + ' streams raw 
   const next = socket => once(socket, site ? 'frame' : 'message')
   const voice = { state: 'ready' }
   let seq = 0
-  async function publish(grant = true) {
+  async function publish(grant = true, project) {
     const body = JSON.stringify({ ...sample, seq: ++seq, snapshot: { ...snapshot, voice } })
     const request = new Request(origin + '/api/flight', { method: 'POST', body, headers: {
       authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Content-Length': String(body.length),
+      ...(project ? { 'X-PeekPal-Project': project, 'X-PeekPal-Events': '1' } : {}),
       'X-PeekPal-Phone': grant ? createHash('sha256').update(phone).digest('hex') : '',
     } })
     const response = site ? await flight(request, db) : await fetch(request)
@@ -313,6 +314,14 @@ for (const site of [false, true]) test((site ? 'Site' : 'Node') + ' streams raw 
   b.close()
   await send([a], 2, 0, [full, short], true, 1, [short])
   if (!site) {
+    // Switching projects changes the Git request scope but keeps a paired listener.
+    voice.state = 'ready'
+    delete voice.line
+    for (const project of ['a'.repeat(32), 'b'.repeat(32)]) {
+      const frame = next(a)
+      await publish(true, project)
+      assert.equal(JSON.parse((await frame)[0]).event.run, project)
+    }
     const closed = once(a, 'close')
     await publish(false)
     assert.equal((await closed)[0], 1008)

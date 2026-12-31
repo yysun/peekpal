@@ -219,6 +219,8 @@ esac`)
 # The phone's owner`)
   substitute('relay_approval.gd','request(url + path,','request(OS.get_environment("TEST_SITES" if Address.sites(url) or path.ends_with("/claim") else "TEST_HTTP") + path,')
   substitute('settings_screen.gd','pair_request.request(pair_owner.origin() +','pair_request.request(OS.get_environment("TEST_HTTP") +')
+  // These fixture origins only route activity uploads through the mock gateways.
+  substitute('sites.gd','headers.append("X-PeekPal-Project: " + project_id)','pass')
   substitute('sites.gd','http.request(endpoint,','http.request(OS.get_environment("TEST_SITES" if destination == "Sites" else "TEST_HTTP") + "/api/flight",')
   substitute('iphone/relay_listener.gd', 'if client.connect_to_host(host.get_slice(":",0), port, TLSOptions.client())',
     `var cert := X509Certificate.new()

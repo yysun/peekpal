@@ -355,7 +355,9 @@ func close_requests() -> void:
 	retry = 0
 
 func credentials() -> PackedStringArray:
-	var headers := PackedStringArray([auth_header + ": Bearer " + token,"X-PeekPal-Project: " + project_id])
+	var headers := PackedStringArray([auth_header + ": Bearer " + token])
+	# Legacy Sites credentials have no publisher key for the upgrade.
+	if destination == "Relay" or writer != "": headers.append("X-PeekPal-Project: " + project_id)
 	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
 	return headers
 

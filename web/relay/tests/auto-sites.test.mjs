@@ -69,6 +69,8 @@ test('Codex connects a live desktop, respects Stop and keeps credentials out of 
     if (req.headers['oai-sites-authorization'] !== 'Bearer ' + token) return res.writeHead(401).end()
     const origin = 'https://' + req.url.slice(1)
     const data = databases.get(origin)
+    // This HTTP-only setup gateway has no publisher socket.
+    delete req.headers['x-peekpal-project']
     const request = new Request(origin + '/api/flight', { method: 'POST', headers: req.headers, body: req, duplex: 'half' })
     const result = await worker.fetch(request, { DB: data, PEEKPAL_PUBLISHER_SHA256: writers.get(origin) })
     if (result.status === 400 && pendingStop) {

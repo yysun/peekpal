@@ -553,6 +553,10 @@ func check_recovery() -> void:
 	assert(not resume.accept({"run":packet.run,"seq":packet.seq}, start+12010))
 	packet.seq += 1.0
 	assert(resume.accept(packet, start+12020) and output.headlines[-1] == "fresh")
+	packet.run = "c".repeat(32)
+	packet.snapshot.story.text = "Next project"
+	assert(resume.accept(packet, start+12030) and output.headlines[-1] == "Next project")
+	assert(resume.accept(quiet, start+12040) and resume.run == quiet.run and not resume.retry)
 	for code in [301, 302, 401, 403, 404]:
 		assert(not read.failure(code) and not read.retry)
 	for code in [408, 429, 503]:

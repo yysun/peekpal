@@ -76,7 +76,7 @@ export async function start(options = {}) {
   }
   function authorized(client) {
     if (!client.grant) return db.viewer(client.session)
-    return client.grant.digest === phoneGrant?.digest && client.grant.run === phoneGrant.run &&
+    return client.grant.digest === phoneGrant?.digest && client.grant.lease === phoneGrant.lease &&
       client.grant.publisher === phoneGrant.publisher && db.isPublisher(phoneGrant.publisher)
   }
   async function notify(client) {
@@ -232,7 +232,7 @@ export async function start(options = {}) {
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
       phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest)
-        ? { run: project || run, seq, digest, publisher: createHash('sha256').update(token).digest('hex') }
+        ? { lease: run, run: project || run, seq, digest, publisher: createHash('sha256').update(token).digest('hex') }
         : undefined
       await broadcast()
     }
