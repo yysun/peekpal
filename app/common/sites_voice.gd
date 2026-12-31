@@ -128,16 +128,14 @@ func sample(story: Dictionary, now := Time.get_ticks_msec()) -> Dictionary:
 		cancel()
 		return out
 	# Mono signed little-endian PCM, 24 kHz as in both local voice servers.
-	# Qwen on Windows produces uneven bursts. Wait for the desktop's adaptive
+	# Both engines produce uneven bursts. Wait for the desktop's adaptive
 	# buffer (also used when muted), or send the whole short line once complete.
-	var windows := OS.get_name() == "Windows"
-	if windows and line.chunks.is_empty():
+	if line.chunks.is_empty():
 		if not complete and not host.speech.served().started: return out
 		next = now
-	# Stay three half-second chunks ahead on Windows, with two more slots
+	# Stay three half-second chunks ahead, with two more slots
 	# for overlap. A late poll can still recover the beginning of the line.
-	var lead := 1000 if windows else 0
-	if now + lead >= next and not line.end:
+	if now + 1000 >= next and not line.end:
 		var sent := 0
 		while pending.size() >= 24000 or (complete and not pending.is_empty()):
 			var n := mini(pending.size(),24000)
@@ -148,9 +146,7 @@ func sample(story: Dictionary, now := Time.get_ticks_msec()) -> Dictionary:
 				line.first += 1
 			next = maxi(next,now - 500) + n / 48
 			sent += 1
-			if windows:
-				if sent == 3 or next > now + lead: break
-			elif sent == 2 or next > now + 500: break
+			if sent == 3 or next > now + 1000: break
 	if complete and pending.is_empty() and not line.end:
 		line.end = true
 		retire = maxi(next,now) + 2500

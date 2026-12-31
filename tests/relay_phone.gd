@@ -33,7 +33,7 @@ func run() -> void:
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	await wait_for(func(): return host.client.up)
-	if OS.get_name() == "Windows": check_windows_pacing(host)
+	for engine in ["qwen", "kokoro"]: check_pacing(host, engine)
 	var screen = host.screen
 	screen.open()
 	assert(screen.tabs[6].visible)
@@ -389,7 +389,7 @@ func fallback(phone, host, mac) -> void:
 	print("Direct to Relay recovery passed")
 
 func relay_audio(phone, host, app: String) -> void:
-	host.speech.wanted = "qwen" if OS.get_name() == "Windows" else "kokoro"
+	host.speech.wanted = "qwen" if app == "codex" else "kokoro"
 	host.speech.get(host.speech.wanted).available = true
 	host.sites.commits += 1
 	await wait_for(func(): return host.sites.voice.listening() and phone.remote.stream and not phone.remote.stream.decoder.initial)
@@ -558,22 +558,25 @@ func check_recovery() -> void:
 	for code in [408, 429, 503]:
 		assert(not read.failure(code) and read.retry)
 
-# Exercise the publisher with a delayed Windows engine and irregular polls.
-func check_windows_pacing(host) -> void:
+# Exercise the publisher with a delayed engine and irregular polls.
+func check_pacing(host, engine: String) -> void:
 	var voice := preload("res://common/sites_voice.gd").new()
 	voice.host = host
 	var speech = host.speech
-	var previous := [speech.wanted,speech.qwen.available,speech.muted]
-	speech.wanted = "qwen"
-	speech.qwen.available = true
+	var player = speech.get(engine)
+	var previous := [speech.wanted,player.available,speech.muted]
+	speech.wanted = engine
+	player.available = true
 	speech.muted = true
 	speech.live = true
 	speech.last = "sample"
-	speech.qwen.saying = 1
+	player.saying = 1
 	var story := {"text":"sample"}
 	var saved_story = host.iphone.share.snapshot
 	host.iphone.share.snapshot = story
 	var start := Time.get_ticks_msec()
+	voice.begin(24000)
+	assert(voice.line.is_empty())
 	voice.until = start + 12000
 	voice.begin(24000)
 	var chunk := PackedByteArray()
@@ -585,7 +588,7 @@ func check_windows_pacing(host) -> void:
 		chunk.fill(n)
 		voice.append(chunk)
 	assert(not voice.sample(story,start + 500).has("line"))
-	speech.qwen.started = true
+	player.started = true
 	var now := start + 2000
 	assert(voice.sample(story,now).line.chunks.size() == 3)
 	voice.finish()
@@ -597,7 +600,7 @@ func check_windows_pacing(host) -> void:
 			seen.append(Marshalls.base64_to_raw(line.chunks[i])[0])
 		assert(seen.size() * 500 > delay)
 	assert(seen == range(8) and voice.line.end)
-	speech.qwen.started = false
+	player.started = false
 	voice.begin(24000)
 	voice.append(PackedByteArray([1,2]))
 	voice.finish()
@@ -605,13 +608,13 @@ func check_windows_pacing(host) -> void:
 	voice.cancel()
 	assert(not voice.sample(story).has("line"))
 	host.iphone.share.snapshot = saved_story
-	speech.qwen.saying = 0
+	player.saying = 0
 	speech.live = false
 	speech.last = ""
 	speech.wanted = previous[0]
-	speech.qwen.available = previous[1]
+	player.available = previous[1]
 	speech.muted = previous[2]
-	print("Windows Relay voice pacing passed")
+	print("Relay voice pacing passed for ", engine)
 
 func check_cursor() -> void:
 	var sent := []

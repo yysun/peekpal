@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 	if not complete: spent += delta # Since the last new sound.
 	if loaded and phase == QUEUED and spent > 90.0: cancel() # A busy server is still usable.
 	elif spent > (180.0 if not loaded else 90.0): fail("The %s voice timed out." % engine)
-	elif not windows or complete or started or can_stream(Time.get_ticks_msec() - requested_at):
+	elif complete or started or can_stream(Time.get_ticks_msec() - requested_at):
 		play_on()
 
 func reset_pace() -> void:
@@ -162,7 +162,7 @@ func reset_pace() -> void:
 	pace_audio_ms = 0
 	fast_intervals = 0
 
-# Qwen can take longer to start than to sustain speech. Measure two
+# A voice can take longer to start than to sustain speech. Measure two
 # substantial intervals after startup, ignoring the small pipe fragments.
 # Retain at least a second beyond Relay's initial 1.5 seconds of sound.
 func steady_stream(audio_ms: int, elapsed_ms: int) -> bool:
@@ -270,6 +270,7 @@ func listen() -> void:
 	if started: cancel()
 	else:
 		sound.clear() # The new server begins again.
+		reset_pace()
 		send(job)
 
 func unpack() -> void:

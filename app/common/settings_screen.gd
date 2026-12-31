@@ -459,7 +459,7 @@ func build_voice(page: Control) -> void:
 	slider(page, "voice", "Volume")
 	page.add_child(text("Voice choices apply to all projects. Samples play only on this computer.", 24, QUIET))
 	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
-	no_kokoro = text("Kokoro is not installed, so the system voice reads. Kokoro sounds more natural and needs a separate setup on macOS.", 22, AMBER); page.add_child(no_kokoro)
+	no_kokoro = text("Kokoro is not installed, so the system voice reads. Install Kokoro separately to use it on this computer.", 22, AMBER); page.add_child(no_kokoro)
 	heavy = text("Qwen uses several GB of memory. The first headline can take a while as the voice loads.", 22, AMBER); page.add_child(heavy)
 	for one in [["en", "English"], ["zh", "Mandarin"]]:
 		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)

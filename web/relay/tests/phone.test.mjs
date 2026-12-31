@@ -247,7 +247,7 @@ esac`)
   verifier = setup.stdout.match(/PEEKPAL_PUBLISHER_SHA256=([a-f0-9]{64})/)[1]
   const result = await run(godot,[...args,'--script',join(root,'tests/relay_phone.gd'),'--',...fixtureArgs(env, history), '--project='+slashes(project),'--view=plane'],{env,timeout:85000})
   assert.doesNotMatch(result.stderr,/SCRIPT ERROR|ERROR:/)
-  if (windows) assert.match(result.stdout, /Windows Relay voice pacing passed/)
+  for (const engine of ['qwen', 'kokoro']) assert.ok(result.stdout.includes('Relay voice pacing passed for ' + engine))
   assert.match(result.stdout, /Two Codex chats assigned distinct planes/)
   assert.match(result.stdout,/Sites fallback restored and direct Wi-Fi resumed/)
   for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))

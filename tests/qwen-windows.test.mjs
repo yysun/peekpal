@@ -379,19 +379,19 @@ func _initialize():
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
 })
 
-test('Windows Qwen buffers slow headlines and streams fast ones from both agents', t => {
+test('Qwen and Kokoro buffer uneven headlines and stream steady ones on both desktops', t => {
   const app = mkdtempSync(join(tmpdir(), 'peekpal-voice-'))
   t.after(() => rmSync(app, {recursive:true, force:true, maxRetries:5}))
   install(app)
   writeFileSync(join(app, 'check.gd'), `extends SceneTree
 class Voice extends "res://common/served_voice.gd":
 	func poll_windows(_delta: float) -> void: pass
+	func connect_up(_delta: float) -> void: pass
 
 func _initialize():
 	run.call_deferred()
 
 func run():
-	var session = preload("res://common/session.gd").new()
 	var speech = preload("res://common/speech.gd").new()
 	root.add_child(speech)
 	speech.qwen.available = true
@@ -428,8 +428,15 @@ func run():
 	speech.qwen.unpack()
 	assert(speech.qwen.phase == 0 and speech.reading())
 	speech.free()
-	var voice := Voice.new("qwen")
-	voice.windows = true
+	for windows in [false, true]:
+		for engine in ["qwen", "kokoro"]:
+			check_player(windows, engine)
+	quit()
+
+func check_player(windows: bool, engine: String):
+	var session = preload("res://common/session.gd").new()
+	var voice := Voice.new(engine)
+	voice.windows = windows
 	voice.available = true
 	root.add_child(voice)
 	session.narration.connect(func(text): voice.speak(text, "en", "ryan"))
@@ -470,7 +477,9 @@ func run():
 			assert(not voice.can_stream(3250 if uneven else 2967))
 			assert(not voice.can_stream(3300))
 			voice.sound.resize(138240)
-			assert(voice.can_stream(3767) == (not uneven))
+			voice.requested_at = Time.get_ticks_msec() - 3767
+			voice._process(0.01)
+			assert(voice.started == (not uneven))
 			voice.cancel()
 		voice.speak("A new line after cancellation.", "en", "ryan")
 		for batch in [1, 2, 3]:
@@ -478,7 +487,7 @@ func run():
 			assert(not voice.can_stream(3800))
 		voice.cancel()
 	session.free()
-	quit()
+	voice.free()
 `)
   const run = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd'],
     {timeout:15000, windowsHide:true, encoding:'utf8'})
