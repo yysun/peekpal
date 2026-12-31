@@ -2,11 +2,12 @@
 extends SceneTree
 var viewer
 
-# Only the first pairing skips discovery and the certificate port.
+# Discovery is injected, while both TCP ports and the phone handshake are real.
 class Phone extends "res://phone.gd":
 	var mac
+	var browsing := false
 	func discover(now: int) -> void:
-		if token != "":
+		if browsing or token != "":
 			super.discover(now)
 			return
 		ip = "127.0.0.1"
@@ -15,7 +16,7 @@ class Phone extends "res://phone.gd":
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(35.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
+	create_timer(55.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
 
 func click(at: Vector2) -> void:
 	for down in [true, false]:
@@ -104,6 +105,7 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	share.set_process(true)
 	var phone = Phone.new()
 	phone.mac = share
+	phone.cache = OS.get_environment("HOME").path_join("test-pair.json")
 	root.add_child(phone)
 	phone.open_settings()
 	await until(func(): return phone.confirm.visible)
@@ -159,3 +161,84 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	assert(share.candidate == "" and not phone.confirm.visible)
 	phone.reconnect.pressed.emit()
 	assert(phone.query == -1 and phone.last_ip == "" and phone.retry == 0)
+	await computers(phone,share)
+
+func computers(phone,share) -> void:
+	phone.go_offline()
+	var first: String = phone.pem.sha256_text()
+	var base: String = phone.cache
+	# The original version has no platform or preference.
+	assert(phone.hosts.write(base,{"version":1,"pem":phone.pem,"key":phone.token}))
+	phone.restore()
+	var vault := {}
+	phone.remote.vault = func(action,scope,key):
+		if action == "set": vault[scope] = key
+		if action == "get": return vault.get(scope,"")
+		if action == "clear": vault.erase(scope)
+		return "ok"
+	var site := "https://example.owner.chatgpt.site"
+	assert(phone.remote.configure({"url":site,"sites":"first-computer-access"}))
+	phone.apply_home(["Toronto",43.6,-79.4])
+	phone.panel.another.pressed.emit()
+	assert(phone.token == "" and phone.remote.origin == "" and phone.view.city.given.is_empty())
+	phone.cancel_pair.pressed.emit()
+	assert(phone.offline and phone.hosts.active == first and phone.remote.read_key == "first-computer-access")
+	assert(phone.view.city.given[0] == "Toronto")
+	share.toggle()
+	assert(not share.store.load_pair().enabled)
+	share.forget()
+	assert(not FileAccess.file_exists(share.store.path))
+	share.toggle()
+	share.next_check = Time.get_ticks_msec() + 3600000
+	assert(share.server.listen(share.Link.PORT,"127.0.0.1") == OK)
+	assert(share.certificates.listen(share.Link.CERT_PORT,"127.0.0.1") == OK)
+	share.address = "127.0.0.1"
+	var second: String = share.pem.sha256_text()
+	var services := {"Windows-"+second.left(16):"127.0.0.1"}
+	phone.hosts.browser = func(_action): return JSON.stringify(services)
+	phone.browsing = true
+	share.relay_info = func(): return null
+	share.preferences = null
+	phone.add_computer()
+	await until(func(): return phone.confirm.visible)
+	assert(phone.hosts.saved.size() == 1)
+	phone.confirm.pressed.emit()
+	await until(func(): return phone.state != "" and share.mirror)
+	assert(phone.hosts.active == second and phone.hosts.saved.size() == 2)
+	assert(phone.remote.configure({"url":site,"sites":"second-computer-access"}))
+	assert(vault.size() == 2 and phone.view.city.given.is_empty())
+	share.status("watching",1)
+	for app in ["codex","claude"]:
+		share.forward("turn.started",{"turn":"private-"+app,"app":app})
+	await until(func(): return phone.view.act.turns.size() == 2)
+	assert(not phone.view.act.turns.has("private-codex"))
+	var registry = phone.hosts.get_script().new()
+	registry.restore(base)
+	assert(registry.active == second and registry.saved.size() == 2)
+	services["Mac-"+first.left(16)] = "192.168.1.9"
+	registry.browser = phone.hosts.browser
+	assert(registry.target(100,false,false).id == second)
+	registry.failed["127.0.0.1"] = 10000
+	assert(registry.target(2200,false,false).id == first)
+	services.erase("Mac-"+first.left(16))
+	phone.open_settings()
+	phone.panel.computers.item_selected.emit(1)
+	assert(phone.hosts.manual == first and phone.token == registry.saved[first].key)
+	assert(phone.view.act.turns.is_empty() and phone.remote.read_key == "first-computer-access")
+	registry.restore(base)
+	assert(registry.manual == first and registry.active == first)
+	assert(phone.hosts.target(3000,false,false).is_empty())
+	phone.choose("")
+	assert(phone.hosts.active == second)
+	# Last success unavailable. Automatic may use a different saved service.
+	phone.hosts.last = first
+	phone.choose("")
+	await until(func(): return phone.state != "" and phone.hosts.active == second)
+	assert(phone.remote.read_key == "second-computer-access")
+	phone.forget_mac()
+	registry.restore(base)
+	assert(registry.saved.keys() == [first] and phone.hosts.active == first)
+	assert(vault.values() == ["first-computer-access"] and phone.remote.read_key == "first-computer-access")
+	phone.go_offline()
+	share.forget()
+	print("Saved computers passed")

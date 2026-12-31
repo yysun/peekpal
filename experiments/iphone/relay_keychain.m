@@ -1,5 +1,4 @@
-// One device-only Keychain item. The account is a digest of the current
-// pairing and HTTPS origin. A new pairing replaces the previous item.
+// One device-only Keychain item per pairing and HTTPS origin. Never mutate other accounts.
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
 #include "gdextension_interface.h"
@@ -8,24 +7,22 @@
 #endif
 
 static NSString *credential(NSString *action, NSString *scope, NSString *token) {
-    NSDictionary *query = @{ (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+    if (scope.length != 64) return @"";
+    NSDictionary *query = @{ (__bridge id)kSecAttrAccount: scope, (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
                               (__bridge id)kSecAttrService: @"com.yysun.peekpal.sites" };
     if ([action isEqual:@"clear"]) {
         OSStatus s = SecItemDelete((__bridge CFDictionaryRef)query);
         return s == errSecSuccess || s == errSecItemNotFound ? @"ok" : @"";
     }
-    if (scope.length != 64) return @"";
     if ([action isEqual:@"get"]) {
         NSMutableDictionary *find = query.mutableCopy;
-        find[(__bridge id)kSecAttrAccount] = scope;
         find[(__bridge id)kSecReturnData] = @YES;
         CFTypeRef data = NULL;
         if (SecItemCopyMatching((__bridge CFDictionaryRef)find, &data) != errSecSuccess) return @"";
         return [[NSString alloc] initWithData:CFBridgingRelease(data) encoding:NSUTF8StringEncoding] ?: @"";
     }
     if (![action isEqual:@"set"] || token.length < 16 || token.length > 2048) return @"";
-    NSDictionary *fields = @{ (__bridge id)kSecAttrAccount: scope,
-                               (__bridge id)kSecValueData: [token dataUsingEncoding:NSUTF8StringEncoding],
+    NSDictionary *fields = @{ (__bridge id)kSecValueData: [token dataUsingEncoding:NSUTF8StringEncoding],
                                (__bridge id)kSecAttrAccessible: (__bridge id)kSecAttrAccessibleWhenUnlockedThisDeviceOnly };
     OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)query, (__bridge CFDictionaryRef)fields);
     if (status == errSecItemNotFound) {
@@ -156,6 +153,70 @@ static void vibrate(void *unused, const void *const *args, GDExtensionInt count,
 
 #if TARGET_OS_IOS
 #include "listening.h"
+#include <arpa/inet.h>
+
+// Keep DNS-SD on the main run loop. Godot polls only while seeking a connection.
+// Service names and addresses are hints, never proof of identity.
+@interface PeekPalBrowser : NSObject <NSNetServiceBrowserDelegate, NSNetServiceDelegate>
+@property(nonatomic,strong) NSNetServiceBrowser *browser;
+@property(nonatomic,strong) NSMutableDictionary<NSString *, NSNetService *> *found;
+@end
+@implementation PeekPalBrowser
+- (instancetype)init {
+    if ((self = [super init])) {
+        _found = [NSMutableDictionary new];
+        _browser = [NSNetServiceBrowser new];
+        _browser.delegate = self;
+        [_browser searchForServicesOfType:@"_peekpal._tcp." inDomain:@"local."];
+    }
+    return self;
+}
+- (void)netServiceBrowser:(NSNetServiceBrowser *)browser didFindService:(NSNetService *)service moreComing:(BOOL)more {
+    if (self.found.count >= 64 || self.found[service.name]) return;
+    if (![service.name isEqual:@"PeekPal"] && ![service.name hasPrefix:@"Windows-"] && ![service.name hasPrefix:@"Mac-"]) return;
+    self.found[service.name] = service;
+    service.delegate = self;
+    [service resolveWithTimeout:5];
+}
+- (void)netServiceBrowser:(NSNetServiceBrowser *)browser didRemoveService:(NSNetService *)service moreComing:(BOOL)more {
+    [self.found[service.name] stop];
+    [self.found removeObjectForKey:service.name];
+}
+- (NSString *)snapshot {
+    NSMutableDictionary *addresses = [NSMutableDictionary new];
+    for (NSNetService *service in self.found.allValues) {
+        if (service.port != 47631) continue;
+        for (NSData *data in service.addresses) {
+            const struct sockaddr_in *addr = data.bytes;
+            if (data.length < sizeof(*addr) || addr->sin_family != AF_INET) continue;
+            char ip[INET_ADDRSTRLEN];
+            if (inet_ntop(AF_INET, &addr->sin_addr, ip, sizeof(ip))) {
+                addresses[service.name] = [NSString stringWithUTF8String:ip];
+                break;
+            }
+        }
+    }
+    NSData *json = [NSJSONSerialization dataWithJSONObject:addresses options:0 error:nil];
+    return [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+}
+- (void)stop {
+    [self.browser stop];
+    for (NSNetService *service in self.found.allValues) [service stop];
+}
+@end
+
+static PeekPalBrowser *nearby;
+static void browse(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
+    @autoreleasepool {
+        if (count == 1 && [argument(args[0]) isEqual:@"stop"]) {
+            [nearby stop];
+            nearby = nil;
+        } else if (!nearby) nearby = [PeekPalBrowser new];
+        FN(VariantDestroy, variant_destroy)(out);
+        string_variant(out, nearby ? nearby.snapshot.UTF8String : "{}");
+        error->error = GDEXTENSION_CALL_OK;
+    }
+}
 #ifdef PEEKPAL_WATCH
 // Swift copies these values before dispatching to the main queue.
 extern void peekpal_watch(const char *, const char *, const char *, const char *);
@@ -171,6 +232,8 @@ static void watchUpdate(void *unused, const void *const *args, GDExtensionInt co
 
 static void register_callbacks(bool add) {
 #if TARGET_OS_IOS
+    if (!add) { [nearby stop]; nearby = nil; }
+    metadata(add, "peekpal_browse", browse);
     metadata(add, "peekpal_listen", listenAudio);
 #ifdef PEEKPAL_WATCH
     if (@available(iOS 16.2, *)) {

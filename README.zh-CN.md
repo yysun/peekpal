@@ -72,7 +72,9 @@ iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 安装应
 
 > 请用 Xcode 构建 PeekPal 并安装到我的 iPhone 上。按 GitHub 仓库 `yysun/peekpal` 中 `docs/iphone.md` 的 Developer setup 一节操作。
 
-让两台设备连上同一个 Wi-Fi，在 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**。两个配对码完全一致时再确认。要收听进展，请在 Mac 上选择 **Kokoro** 或 **Qwen**，并将手机上的 **Voice** 调到零以上。
+让两台设备连上同一个可信的 Wi-Fi，在 Windows 电脑或 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**。两个配对码完全一致时再确认。要收听进展，请在 Windows 上选择 Qwen，在 Mac 上选择 Qwen 或 Kokoro，并将手机上的 **Voice** 调到零以上。
+
+更新后的 iPhone 应用会记住已配对的电脑。点 **Settings → Pair another** 即可添加。**Automatic** 优先连接上次使用的电脑。要固定连接某一台，请在 **Settings → Computer** 下选择它。
 
 **后台播放默认开启。** 其他应用播放音频时，PeekPal 会自动静音音乐和音效，媒体控制仍由其他应用使用。开启 **Voice** 即可收听语音播报。将 **Music** 调到零，其他应用停止播放后，音乐也会保持静音。PeekPal 播放音乐时，在锁屏或控制中心轻点「上一首」或「下一首」即可切换曲风。即使将 **Voice** 调到零，锁屏仍可能显示含有私密信息的标题。轻点天空，打开**设置 → Background playback** 即可关闭后台播放。**Stop** 只结束本次播放。
 

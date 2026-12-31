@@ -566,7 +566,7 @@ func home_text() -> String:
 # --- Open, close and keep up
 
 func sync() -> void:
-	tabs[6].visible = host.iphone != null
+	tabs[6].visible = OS.get_name() == "macOS" and host.iphone != null
 	var relay = host.sites
 	var remembered: bool = relay != null and relay.access != null and relay.access.record != ""
 	var active: bool = relay != null and relay.token != ""

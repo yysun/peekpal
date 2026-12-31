@@ -1,11 +1,15 @@
-# Resolve one Bonjour name, confirm the first connection and retain the approved workspace certificate.
+# One authenticated computer at a time. Discovery and pairing never authorize a switch on their own.
 extends Node
 const Link := preload("res://common/iphone/link.gd")
-const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Mac source unavailable","waiting":"Connected · Waiting for activity"}
+const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Source unavailable","waiting":"Connected · Waiting for activity"}
 const QUIET := 30.0 # Seconds without touch, steering or news until it draws fewer frames.
 const STAY := 30.0 # Seconds at home.
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var remote := preload("res://common/iphone/remote.gd").new()
+var hosts := preload("res://common/iphone/hosts.gd").new()
+var trying := "" # Another saved computer, pending its authenticated greeting.
+var platform := "Mac"
+var cancel_pair := Button.new()
 var query := -1
 var query_until := 0
 var ip := ""
@@ -123,7 +127,7 @@ func _ready() -> void:
 	status_bar.live.move_child(route,1)
 	status_bar.live.hide()
 	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
+	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the computer"
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -154,12 +158,25 @@ func _ready() -> void:
 	warning.borderless = true
 	warning.transparent = true
 	warning.transparent_bg = true # Round corners.
-	warning.dialog_text = "Forget Mac?\n\nThis removes the saved pairing.\nTo pair again, also choose Forget iPhone on the Mac."
+	panel.computers.item_selected.connect(func(index): choose(panel.computers.get_item_metadata(index)))
+	panel.another.pressed.connect(add_computer)
+	layer.add_child(cancel_pair)
+	cancel_pair.theme = panel.theme
+	cancel_pair.text = "Cancel"
+	cancel_pair.custom_minimum_size = Vector2(380,112)
+	cancel_pair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	cancel_pair.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cancel_pair.position.y += 320
+	cancel_pair.hide()
+	cancel_pair.pressed.connect(cancel_add)
 	warning.min_size = Vector2i(1000,440)
 	warning.dialog_autowrap = true
 	warning.get_label().add_theme_font_size_override("font_size",38)
-	warning.ok_button_text = "Forget Mac"
-	forget.pressed.connect(func(): warning.popup_centered())
+	warning.ok_button_text = "Forget"
+	forget.pressed.connect(func():
+		if trying != "" and trying != hosts.active: lost()
+		warning.dialog_text = "Forget " + hosts.label(hosts.active) + "?\n\nTo pair again, also choose Forget iPhone on that computer."
+		warning.popup_centered())
 	warning.confirmed.connect(forget_mac)
 	layer.add_child(row)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -266,29 +283,91 @@ func arrange() -> void:
 	instruments.scale = Vector2.ONE * zoom
 	instruments.margin = Vector2((screen.x - instruments.BOX.x * zoom) / 2 if portrait else edge, margin)
 
-# Only a confirmed pair can be restored. Never use a previous trial ticket or save the Mac address.
 func restore() -> void:
-	if not FileAccess.file_exists(cache): return
-	var file := FileAccess.open(cache,FileAccess.READ)
-	if file == null or file.get_length() > 8192: return
-	var parser := JSON.new()
-	if parser.parse(file.get_as_text()) != OK: return
-	var saved = parser.data
-	if saved is Dictionary and saved.get("version") == 1 and saved.get("pem") is String and saved.get("key") is String and saved.key.length() == 64 and saved.key.is_valid_hex_number():
-		var cert := X509Certificate.new()
-		if cert.load_from_string(saved.pem) == OK and cert.save_to_string() == saved.pem:
-			token = saved.key
-			pem = saved.pem
-			restore_flight()
-			remote.restore()
-			view.foot.text = "Reconnecting to paired Mac…"
-			forget.show()
+	hosts.restore(cache)
+	if hosts.active != "":
+		load_computer(hosts.active)
+		view.foot.text = "Reconnecting to " + hosts.label(hosts.active) + "…"
+
+func pair_path() -> String:
+	return hosts.saved[hosts.active].path if hosts.active in hosts.saved else cache
+
+func refresh_computers() -> void:
+	var menu: OptionButton = panel.computers
+	menu.clear()
+	menu.add_item("Automatic")
+	menu.set_item_metadata(0,"")
+	for id in hosts.saved:
+		menu.add_item(hosts.label(id))
+		menu.set_item_metadata(menu.item_count-1,id)
+		if hosts.manual == id: menu.select(menu.item_count-1)
+	menu.visible = not hosts.saved.is_empty()
+	panel.another.visible = menu.visible
+	panel.another.text = "Cancel pairing" if token == "" else "Pair another"
+
+func load_computer(id: String) -> void:
+	remote.stop()
+	remote.saved_site = ""
+	remote.origin = ""
+	remote.read_key = ""
+	alert = ""
+	if view.homing: view.fly_home()
+	view.city.given = []
+	view.city.reset()
+	last_ip = ""
+	hosts.active = id
+	token = ""
+	pem = ""
+	if id != "":
+		var host: Dictionary = hosts.saved[id]
+		token = host.key
+		pem = host.pem
+		restore_flight()
+		remote.restore()
+	refresh_computers()
+
+func switch_to(id: String) -> void:
+	end_listening()
+	hosts.stop()
+	cancel_lookup()
+	reset_music()
+	lost()
+	hosts.failed.clear()
+	load_computer(id)
+	offline = false
+	retry = 0
+	panel.note = ""
+
+func choose(id: String) -> void:
+	before_add = ""
+	hosts.manual = id
+	switch_to(id if id != "" else (hosts.last if hosts.last in hosts.saved else hosts.saved.keys()[0]))
+	if not hosts.preference(cache): panel.note = "Could not save computer choice."
+
+var before_add := ""
+var was_offline := false
+
+func add_computer() -> void:
+	if token == "":
+		cancel_add()
+		return
+	before_add = hosts.active
+	was_offline = offline
+	switch_to("")
+	panel.close()
+
+func cancel_add() -> void:
+	if before_add in hosts.saved:
+		switch_to(before_add)
+		offline = was_offline
+	else: go_offline()
+	before_add = ""
 
 # Only the home city follows the pairing. Ignore old Mac levels in this cache.
 
 func restore_flight() -> void:
-	if not FileAccess.file_exists(cache + ".flight"): return
-	var file := FileAccess.open(cache + ".flight", FileAccess.READ)
+	if pair_path() == "" or not FileAccess.file_exists(pair_path() + ".flight"): return
+	var file := FileAccess.open(pair_path() + ".flight", FileAccess.READ)
 	if file == null or file.get_length() > 2048: return
 	var saved = JSON.parse_string(file.get_as_text())
 	if not saved is Dictionary or saved.get("pair") != token.sha256_text(): return
@@ -297,9 +376,9 @@ func restore_flight() -> void:
 	view.city.reset()
 
 func save_flight() -> void:
-	if cache == "" or token == "" or not FileAccess.file_exists(cache): return
+	if pair_path() == "" or token == "" or not FileAccess.file_exists(pair_path()): return
 	var saved := {"pair":token.sha256_text(), "home":view.city.given}
-	var file := FileAccess.open(cache + ".flight", FileAccess.WRITE)
+	var file := FileAccess.open(pair_path() + ".flight", FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(saved))
 
 # The levels set on this phone. Unlike the above, they need no Mac.
@@ -361,6 +440,7 @@ func open_settings() -> void:
 	peek = 0
 	listen.get_parent().visible = audio_output.is_valid()
 	alerts.get_parent().visible = Engine.has_meta("peekpal_watch")
+	refresh_computers()
 	panel.open()
 
 func show_buttons() -> void: peek = Time.get_ticks_msec() + 5000
@@ -485,15 +565,9 @@ func draw_links() -> void:
 		pair.draw_polyline(link, Color.WHITE, 7.0, true)
 
 func save_pair() -> bool:
-	if cache == "": return OS.get_name() != "iOS"
-	if DirAccess.make_dir_recursive_absolute(cache.get_base_dir()) != OK: return false
-	var file := FileAccess.open(cache + ".new",FileAccess.WRITE)
-	if file == null: return false
-	var written := file.store_string(JSON.stringify({"version":1,"pem":pem,"key":token}))
-	file.flush()
-	var ok := written and file.get_error() == OK
-	file.close()
-	return ok and DirAccess.rename_absolute(cache + ".new",cache) == OK
+	var ok := hosts.remember(cache,pem,token,platform)
+	refresh_computers()
+	return ok
 
 func approve() -> void:
 	if candidate == "" or socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
@@ -507,6 +581,8 @@ func reset_music() -> void:
 	settings.music_scale = 1.0
 
 func go_offline() -> void:
+	hosts.stop()
+	cancel_lookup()
 	reset_music()
 	remote.stop()
 	lost()
@@ -514,39 +590,42 @@ func go_offline() -> void:
 
 func retry_now() -> void:
 	if candidate != "": return
+	hosts.stop()
 	offline = false
 	cancel_lookup()
 	last_ip = ""
 	lost()
+	hosts.failed.clear()
 	retry = 0
-	view.foot.text = "Searching Wi-Fi… Open Pair iPhone on the Mac." if token == "" else "Reconnecting… Check sharing on the Mac."
+	view.foot.text = "Searching Wi-Fi… Open Pair iPhone on the computer." if token == "" else "Reconnecting… Check desktop sharing."
 
 func forget_mac() -> void:
-	if token == "": return
-	offline = false
+	var id := hosts.active
+	if id == "" or token == "": return
 	if not remote.forget_key():
-		panel.note = "Cannot forget Mac. Unlock the phone and retry."
+		panel.note = "Unlock the phone and retry."
 		return
-	# Keep the pairing available for another attempt if the city cannot be removed.
-	if cache != "":
-		for path in [cache + ".relay", cache + ".relay.new", cache + ".flight", cache + ".sound.new", cache]:
-			if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
-				panel.note = "Cannot forget Mac. Check storage."
+	var path := pair_path()
+	if path != "":
+		for suffix in [".relay", ".relay.new", ".flight", ".new", ""]:
+			if FileAccess.file_exists(path + suffix) and DirAccess.remove_absolute(path + suffix) != OK:
+				panel.note = "Cannot forget computer. Check storage."
 				return
-	remote.configure({},false)
-	if view.homing: view.fly_home()
-	view.city.given = []
-	view.city.reset()
-	settings.own.clear()
-	reset_music()
-	save_sound()
-	set_voice_level()
-	token = ""
-	last_ip = ""
-	lost()
+	hosts.saved.erase(id)
+	hosts.manual = ""
+	if hosts.last == id: hosts.last = ""
+	var paused := offline
+	if hosts.saved.is_empty():
+		settings.own.clear()
+		save_sound()
+		set_voice_level()
+	switch_to("" if hosts.saved.is_empty() else hosts.saved.keys()[0])
+	offline = paused
+	if not hosts.preference(cache): panel.note = "Could not save computer choice."
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and not suspended:
+		hosts.stop()
 		suspended = true
 		alert = ""
 		flight_controls.cancel()
@@ -584,6 +663,8 @@ func _notification(what: int) -> void:
 		retry = 0
 
 func _exit_tree() -> void:
+	hosts.stop()
+	cancel_lookup()
 	end_listening()
 	watch.end()
 	remote.watch.end()
@@ -593,6 +674,9 @@ func cancel_lookup() -> void:
 	query = -1
 
 func lost() -> void:
+	if state == "" and ip != "" and (socket != null or probe != null):
+		hosts.failed[ip] = Time.get_ticks_msec() + 9000
+	trying = ""
 	watch.end()
 	watch.reset()
 	can_count = false
@@ -620,32 +704,47 @@ func lost() -> void:
 	if token.is_empty():
 		pem = ""
 		ip = ""
-		view.foot.text = "Looking for PeekPal · Click Pair iPhone on the Mac"
+		view.foot.text = "Looking for PeekPal · Click Pair iPhone on the computer"
 	else:
-		view.foot.text = "Disconnected · Reconnecting to paired Mac…"
+		view.foot.text = "Disconnected · Reconnecting to computer…"
 	print("Disconnected")
 
 func connect_pinned(now: int) -> void:
 	deadline = now + 6000
-	socket = Link.pinned(ip, pem, Link.LOCAL_PATH)
+	socket = Link.pinned(ip, pem if trying == "" else hosts.saved[trying].pem, Link.LOCAL_PATH)
 	if not socket: lost()
 
 func discover(now: int) -> void:
 	if probe == null:
-		if query < 0:
-			if remote.stream != null and not remote.active: return # The relay's turn.
-			IP.clear_cache(Link.NAME)
-			query = IP.resolve_hostname_queue_item(Link.NAME,IP.TYPE_IPV4)
-			query_until = now + 7000
-		var result := IP.get_resolve_item_status(query) if query >= 0 else IP.RESOLVER_STATUS_ERROR
-		# On a viewer restart the listener can return seconds before Bonjour.
-		# Keep trying the authenticated address while looking for a new one.
-		if result == IP.RESOLVER_STATUS_WAITING and now < query_until:
-			if last_ip == "": return
+		if remote.stream != null and not remote.active: return
+		var hint := hosts.target(now,token == "",remote.active or warning.visible)
+		if not hint.is_empty():
+			cancel_lookup()
+			ip = hint.ip
+			trying = hint.get("id","")
+			platform = hint.get("platform","Mac")
+		elif hosts.browser.is_valid() and hosts.active in hosts.saved and hosts.saved[hosts.active].platform == "Windows":
+			if last_ip == "" or hosts.failed.get(last_ip,0) > now:
+				retry = now + 250
+				return
 			ip = last_ip
 		else:
-			ip = IP.get_resolve_item_address(query) if result == IP.RESOLVER_STATUS_DONE else last_ip
-			cancel_lookup()
+			if query < 0:
+				IP.clear_cache(Link.NAME)
+				query = IP.resolve_hostname_queue_item(Link.NAME,IP.TYPE_IPV4)
+				query_until = now + 7000
+			var result := IP.get_resolve_item_status(query) if query >= 0 else IP.RESOLVER_STATUS_ERROR
+			# Keep trying the authenticated address while looking for a new one.
+			if result == IP.RESOLVER_STATUS_WAITING and now < query_until:
+				if last_ip == "" or hosts.failed.get(last_ip,0) > now: return
+				ip = last_ip
+			else:
+				ip = IP.get_resolve_item_address(query) if result == IP.RESOLVER_STATUS_DONE else last_ip
+				cancel_lookup()
+				platform = "Mac"
+				if hosts.failed.get(ip,0) > now:
+					retry = now + 500
+					return
 		if not Link.local_ip(ip):
 			lost()
 			return
@@ -661,6 +760,9 @@ func discover(now: int) -> void:
 	if count > 0 and count + pem.length() <= 2048:
 		pem += probe.get_string(count)
 		if pem.ends_with("-----END CERTIFICATE-----\n"):
+			if hosts.saved.has(pem.sha256_text()):
+				lost()
+				return
 			probe = null
 			connect_pinned(now)
 			return
@@ -683,16 +785,18 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func link_text() -> String:
 	if remote.message != "": return remote.message
-	if state == "watching": return "Wi-Fi · Watching Mac"
+	var computer := "Mac"
+	if hosts.active in hosts.saved: computer = hosts.saved[hosts.active].platform
+	if state == "watching": return "Wi-Fi · Watching " + computer
 	if state != "": return STATUS[state]
 	if offline: return "Disconnected"
-	return "Not paired yet" if token == "" else "Looking for your Mac…"
+	return "Not paired yet" if token == "" else "Looking for your " + computer + "…"
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
 func show_status(live: bool) -> void:
 	var flight: String = view.flight_note(live)
 	if view.home_warning > 0.0: flight = "cannot find your city"
-	elif go_home.visible and go_home.disabled: flight = "Pick a home city on the Mac"
+	elif go_home.visible and go_home.disabled: flight = "Pick a home city on the computer"
 	var message: String = remote.message if remote.quiet else STATUS.get(state, "")
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
@@ -729,7 +833,10 @@ func _process(dt: float) -> void:
 		elif now >= card.refresh: card.publish()
 	elif card.output.is_valid(): card.end()
 	if panel.visible:
+		if hosts.active in hosts.saved and not panel.computers.get_popup().visible:
+			panel.computers.text = ("Auto · " if hosts.manual == "" else "") + hosts.label(hosts.active)
 		panel.show_link(link_text(), token != "", state != "" or remote.active)
+	cancel_pair.visible = not approved and (candidate != "" or before_add != "")
 	pair.visible = candidate == "" and token == ""
 	gear.visible = candidate == "" and (not live or now < peek)
 	go_home.visible = candidate == "" and now < peek
@@ -752,7 +859,7 @@ func _process(dt: float) -> void:
 	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
 	if live or state != "": show_status(live)
 	elif go_home.visible and go_home.disabled and token != "":
-		view.foot.text = "Offline · Pick a home city on the Mac, then connect"
+		view.foot.text = "Offline · Pick a home city on the computer, then connect"
 	elif remote.message != "" and not view.homing: view.foot.text = remote.message
 	elif offline:
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
@@ -771,7 +878,8 @@ func _process(dt: float) -> void:
 		return
 	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN: return
 	if not sent:
-		socket.send_text("pair3" if token == "" else token)
+		var secret: String = hosts.saved[trying].key if trying != "" else token
+		socket.send_text("pair3" if secret == "" else secret)
 		sent = true
 		ping = now + 2000
 	# Older Macs close the connection on unknown commands. Wait for their capability flag.
@@ -798,6 +906,7 @@ func _process(dt: float) -> void:
 			if not approved or packet != "accepted":
 				lost()
 				return
+			before_add = ""
 			token = candidate
 			candidate = ""
 			pairing.text = ""
@@ -811,8 +920,8 @@ func _process(dt: float) -> void:
 				return
 			candidate = packet.substr(8)
 			var code := Link.code(pem,candidate)
-			pairing.text = "Check the code on your Mac\n%s   %s   %s" % [code.left(4),code.substr(4,4),code.right(4)]
-			view.foot.text = "Tap Codes match only if your Mac shows this same code."
+			pairing.text = "Check the desktop code\n%s   %s   %s" % [code.left(4),code.substr(4,4),code.right(4)]
+			view.foot.text = "Tap Codes match only if the viewer shows this same code."
 			panel.close()
 			confirm.show()
 			deadline = now + 120000
@@ -884,6 +993,15 @@ func _process(dt: float) -> void:
 				catch_up()
 				cancel_lookup()
 				remote.stop()
+				hosts.stop()
+				hosts.failed.clear()
+				if trying != "" and trying != hosts.active:
+					reset_music()
+					load_computer(trying)
+				trying = ""
+				if hosts.last != hosts.active:
+					hosts.last = hosts.active
+					if not hosts.preference(cache): panel.note = "Could not save computer choice."
 				last_ip = ip
 				socket.send_text("mirror1")
 				socket.send_text("ping") # End of the restored turns and questions.

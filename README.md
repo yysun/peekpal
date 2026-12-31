@@ -72,7 +72,9 @@ The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex
 
 > Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 
-On the same Wi-Fi network, click **Pair iPhone** on your Mac and tap **Connect** on your iPhone. Confirm only if the codes match. To hear updates, choose **Kokoro** or **Qwen** on your Mac and raise **Voice** on your phone.
+On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Confirm only if both codes match. For speech, choose Qwen on Windows or Qwen or Kokoro on Mac and raise **Voice** on the phone.
+
+The updated phone app remembers your computers. Use **Settings → Pair another** to add one. **Automatic** tries the last connected computer first. Pick a computer under **Settings → Computer** to stay with it.
 
 **Background playback is on by default.** When another app plays audio, PeekPal automatically silences music and effects and leaves media controls to that app. Keep **Voice** on for spoken updates. Set **Music** to zero to keep it muted after the other app stops. When PeekPal plays music, use **Previous** and **Next** on the Lock Screen or in Control Center to switch music genres. Private headlines can appear on the Lock Screen even when **Voice** is muted. To turn it off, tap the sky and open **Settings → Background playback**. **Stop** ends only the current session.
 

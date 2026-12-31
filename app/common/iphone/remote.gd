@@ -1,4 +1,4 @@
-# The direct Mac socket always wins. Remote reads never participate in pairing.
+# The direct desktop socket always wins. Remote reads never participate in pairing.
 extends Node
 const Address := preload("res://common/relay_address.gd")
 const Listener := preload("res://common/iphone/relay_listener.gd")
@@ -17,6 +17,7 @@ var headline := {}
 var message := ""
 
 var vault: Callable
+var saved_site := "" # Keep the account scope even when Keychain is temporarily locked.
 
 func attach(viewer: Node) -> void:
 	phone = viewer
@@ -27,15 +28,18 @@ func attach(viewer: Node) -> void:
 		if available() and Address.sites(origin) and read_key == "": OS.shell_open(origin))
 
 func forget_key() -> bool:
-	if vault.is_valid(): return vault.call("clear","","") == "ok"
-	return OS.get_name() != "iOS" or not Address.sites(origin)
+	var site := saved_site if saved_site != "" else origin
+	if not Address.sites(site): return true
+	if vault.is_valid(): return vault.call("clear",(phone.token + "\n" + site).sha256_text(),"") == "ok"
+	return OS.get_name() != "iOS"
 
 func available() -> bool:
 	return origin != "" and phone.token != "" and phone.state == "" and not phone.offline and not phone.suspended
 
 func restore() -> void:
-	if phone.cache == "" or phone.token == "": return
-	var file := FileAccess.open(phone.cache + ".relay",FileAccess.READ)
+	saved_site = ""
+	if phone.pair_path() == "" or phone.token == "": return
+	var file := FileAccess.open(phone.pair_path() + ".relay",FileAccess.READ)
 	if not file or file.get_length() > 1024: return
 	var saved = JSON.parse_string(file.get_as_text())
 	if saved is Dictionary and saved.get("pair") == phone.token.sha256_text():
@@ -56,6 +60,7 @@ func configure(info, save := true) -> bool:
 				if save and info.get("sites") is String:
 					key = info.sites
 				elif not save and info.get("keychain") == true:
+					saved_site = url
 					key = vault.call("get",scope,"")
 				else: return false
 				if key.length() < 16 or key.length() > 2048 or key.contains("\n") or not RegEx.create_from_string("^[!-~]+$").search(key): return false
@@ -68,12 +73,13 @@ func configure(info, save := true) -> bool:
 			key = info.read
 			if key.length() != 64 or RegEx.create_from_string("^[a-f0-9]{64}$").search(key) == null: return false
 			stored.read = key
-	if save and not stored.has("keychain") and not forget_key(): return false
+	if save and (url != saved_site or not stored.has("keychain")) and not forget_key(): return false
 	stop()
 	origin = url
+	saved_site = url if Address.sites(url) else ""
 	read_key = key
-	if not save or phone.cache == "" or not FileAccess.file_exists(phone.cache): return true
-	var path: String = phone.cache + ".relay"
+	if not save or phone.pair_path() == "" or not FileAccess.file_exists(phone.pair_path()): return true
+	var path: String = phone.pair_path() + ".relay"
 	if url == "": return not FileAccess.file_exists(path) or DirAccess.remove_absolute(path) == OK
 	var file := FileAccess.open(path + ".new",FileAccess.WRITE)
 	if not file: return false

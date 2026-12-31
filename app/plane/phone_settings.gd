@@ -1,4 +1,4 @@
-# The phone's own settings, over the flight: sound, background playback, Watch alerts and its Mac. The rest is set on the Mac.
+# The phone's own settings, over the flight: sound, background playback, Watch alerts and computer selection.
 # It covers the whole screen, so no touch reaches the plane.
 extends ColorRect
 signal changed
@@ -11,6 +11,8 @@ var listen := Button.new()
 var alerts := Button.new()
 var open_relay := Button.new()
 var reconnect := Button.new()
+var computers := OptionButton.new()
+var another := Button.new()
 var forget := Button.new()
 var done := Button.new()
 var link := Label.new()
@@ -48,7 +50,17 @@ func _init() -> void:
 	for part in TITLES: slider(sound, part)
 	preference(sound, "Background playback", listen)
 	preference(sound, "Watch alerts", alerts)
-	var mac := column(halves, "Mac", 700)
+	var mac := column(halves, "Computer", 700)
+	computers.custom_minimum_size.y = 112
+	computers.fit_to_longest_item = false
+	computers.get_popup().add_theme_font_size_override("font_size", 44)
+	computers.get_popup().add_theme_constant_override("v_separation", 58)
+	mac.add_child(computers)
+	another.text = "Pair another"
+	another.custom_minimum_size.y = 112
+	mac.add_child(another)
+	computers.hide()
+	another.hide()
 	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	link.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	link.custom_minimum_size.y = 112
@@ -56,7 +68,7 @@ func _init() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 20)
 	mac.add_child(buttons)
-	forget.text = "Forget Mac"
+	forget.text = "Forget"
 	for button in [reconnect, forget]:
 		button.custom_minimum_size = Vector2(340, 112)
 		buttons.add_child(button)
@@ -64,9 +76,6 @@ func _init() -> void:
 	open_relay.custom_minimum_size.y = 100
 	open_relay.hide()
 	mac.add_child(open_relay)
-	var rest := text("Messages, headlines and home city are set on your Mac.", 32, QUIET)
-	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mac.add_child(rest)
 	show_link("", false, false)
 
 func arrange(portrait: bool) -> void:

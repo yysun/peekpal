@@ -207,7 +207,7 @@ func _ready() -> void:
 			if not choice.remember(name,url): screen.say("Could not save the headline source.")
 			if screen.cover.visible: screen.sync())
 		menu.refresh()
-	if iphone != null and sites == null:
+	if OS.get_name() == "macOS" and iphone != null and sites == null:
 		var relay := preload("res://common/sites.gd").new()
 		var restored := relay.restore(client)
 		observed_relay = relay.access
@@ -220,7 +220,7 @@ func _ready() -> void:
 		sites.attach(self)
 
 func remember_relay(url: String, secret: String) -> bool:
-	if iphone == null: return false
+	if OS.get_name() != "macOS" or iphone == null: return false
 	var next := preload("res://common/sites.gd").new()
 	if not next.configure(client,url,secret):
 		next.free()

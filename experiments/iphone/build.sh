@@ -10,7 +10,8 @@ bash ../keychain.sh
 sed "s/TEAM_ID/$TEAM/" ../export_presets.cfg >phone/export_presets.cfg
 godot --headless --path phone --export-release iOS "$PWD/$app.ipa" >pack.log 2>&1
 sed -i '' 's/Apple Distribution/Apple Development/g' "$app.xcodeproj/project.pbxproj"
-plutil -replace NSLocalNetworkUsageDescription -string 'Connect to your paired Mac to animate Codex activity on this Wi-Fi network.' "$app/PeekPalDemo-Info.plist"
+plutil -replace NSLocalNetworkUsageDescription -string 'Find PeekPal computers and show your paired computer’s activity on this Wi-Fi network.' "$app/PeekPalDemo-Info.plist"
+plutil -replace NSBonjourServices -json '["_peekpal._tcp"]' "$app/PeekPalDemo-Info.plist"
 plutil -replace UIBackgroundModes -json '["audio"]' "$app/PeekPalDemo-Info.plist"
 plutil -replace CFBundleVersion -string '1.0.3' "$app/PeekPalDemo-Info.plist"
 plutil -replace NSSupportsLiveActivities -bool YES "$app/PeekPalDemo-Info.plist"

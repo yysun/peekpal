@@ -4,14 +4,16 @@ import assert from 'node:assert/strict'
 import { copyFileSync, cpSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
-import { install, godot } from './app.js'
+import { installForTest } from './godot.js'
+import { godot } from './app.js'
 import { storyHome } from './story-home.js'
 
 const phone = join(import.meta.dirname, '../experiments/iphone')
 
-test('the iPhone sets its own sound and manages its Mac', { skip: process.platform !== 'darwin' }, t => {
+test('the iPhone sets its own sound and manages its Mac', { skip: !['darwin','win32'].includes(process.platform) }, t => {
   const { home, env } = storyHome(t), app = join(home, 'app')
-  install(app)
+  env.APPDATA = home
+  installForTest(app, env)
   copyFileSync(join(phone, 'phone.gd'), join(app, 'phone.gd'))
   cpSync(join(phone, 'fonts'), join(app, 'fonts'), { recursive: true })
   copyFileSync(join(import.meta.dirname, 'phone_settings_test.gd'), join(app, 'check.gd'))
