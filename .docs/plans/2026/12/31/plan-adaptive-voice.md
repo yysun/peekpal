@@ -13,4 +13,6 @@ Milestone 5b5ce2a passed. The engine matrix and headless phone scenarios passed.
 ### 3. Explain and verify
 Milestone f74d652 updates only the reviewed voice documentation. The Mac viewer fixture now checks three initial chunks and all four at completion. The same two-second snapshot test passed headlessly on Windows for each engine.
 - [x] Update Settings guidance and living docs named in REQ including optional Windows setup. Preserve other edits.
-- [ ] Run npm test and .docs/tests/test-adaptive-voice.md. Use temporary fixtures for unavailable platforms and report their limits. Remove temporary installs and verify process cleanup.
+- [x] Run npm test and .docs/tests/test-adaptive-voice.md. Use temporary fixtures for unavailable platforms and report their limits. Remove temporary installs and verify process cleanup.
+
+Milestone 0a66764 passed the voice scenarios in the isolated phone and browser run (27 passed, 3 skipped). The 23-file npm test selection passed the voice matrix. Two integration cases were intermittent. Automatic setup timed out at relaunch under load and passed separately. The manual handoff to the local Site also failed on repeat runs after both agents' foreground and locked playback and return to Wi-Fi had passed. The diagnostic copy reported a failed connection to the local approval endpoint. No timeout or guard was relaxed. Both real Windows engines played both languages with zero reported skips. No Mac hardware or signed iPhone playback was available.
