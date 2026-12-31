@@ -136,6 +136,12 @@ test('problems are reported, and nothing half done is kept', { ...mac, timeout: 
   assert.throws(() => readdirSync(join(home, 'Library/Caches/PeekPal/apps')), { code: 'ENOENT' })
   assert.deepEqual(readdirSync(dir()).sort(), ['launch.lock'])
   cpSync(join(source, 'kart/kit/race.scn'), scene)
+  const blockedLog = join(dir(), 'peekpal.log')
+  mkdirSync(blockedLog)
+  assert.match((await launch()).err, /Could not replace the last log/)
+  const root = join(home, 'Library/Caches/PeekPal/apps')
+  assert.deepEqual(readdirSync(join(root, readdirSync(root)[0], '.peekpal-viewers')), [])
+  rmSync(blockedLog, { recursive: true })
   for (const [state, code, message] of [['mixed 0', 1, /two Codex accounts/], ['unavailable 0', 1, /Cannot read/], ['mixed 3', 0, /Codex is paused[^]* 3 eligible/]]) {
     writeFileSync(join(home, 'state'), state)
     const result = await launch()

@@ -71,6 +71,11 @@ export function viewerCopy(source, root) {
   }
 }
 
+// Call only when setup failed before the OS could have started a viewer.
+export function cancelReservation({ path, token }) {
+  try { unlinkSync(join(path, users, token)) } catch {} // Uncertain stays protected.
+}
+
 // Each viewer replaces its own pending token with token.PID. A missing PID,
 // denied probe or reused process number is never proof that a viewer exited.
 function releaseExited(dir) {
@@ -83,6 +88,19 @@ function releaseExited(dir) {
   }
 }
 
+// The marker survives a partial recursive removal. Never recurse into the
+// container itself, or trust a directory solely because it has a familiar name.
+function discard(retired) {
+  const marker = join(retired, '.peekpal-retired')
+  if (!inspect(retired)?.isDirectory() || !inspect(marker)?.isFile()) return
+  const copy = join(retired, 'copy')
+  const info = inspect(copy)
+  if (info && !info.isDirectory()) return
+  if (info) rmSync(copy, { recursive: true })
+  unlinkSync(marker)
+  rmdirSync(retired)
+}
+
 // Run only after a new production window has started. Cleanup is optional.
 export function cleanViewerCopies(current) {
   const root = dirname(current)
@@ -93,7 +111,7 @@ export function cleanViewerCopies(current) {
       if (!entry.isDirectory()) continue
       const path = join(root, entry.name)
       if (/^retired-[a-f0-9]{64}$/.test(entry.name)) {
-        try { rmSync(path, { recursive: true }) } catch {} // Retry a locked file next launch.
+        try { discard(path) } catch {} // Retry a locked file next launch.
         continue
       }
       if (!/^[a-f0-9]{64}$/.test(entry.name)) continue
@@ -112,13 +130,20 @@ export function cleanViewerCopies(current) {
         if (inspect(path)?.mtimeMs !== used) continue
         const retired = join(root, 'retired-' + randomBytes(32).toString('hex'))
         rmdirSync(dir) // Only the winner can move this build. New reservations now fail.
-        try { renameSync(path, retired) } catch {
+        let created = false
+        try {
+          mkdirSync(retired)
+          created = true
+          renameSync(path, join(retired, 'copy'))
+        } catch {
           // Restore the gate after a transient sharing violation.
           mkdirSync(dir)
           utimesSync(path, new Date(), new Date(used))
+          if (created) rmdirSync(retired)
           continue
         }
-        rmSync(retired, { recursive: true })
+        writeFileSync(join(retired, '.peekpal-retired'), '', { flag: 'wx' })
+        discard(retired)
       } catch {} // Still in use, already retired, or inaccessible.
     }
   } catch {} // Never fail a launch because the cache could not be inspected.
