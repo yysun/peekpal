@@ -601,6 +601,14 @@ func check_pacing(host, engine: String) -> void:
 		assert(seen.size() * 500 > delay)
 	assert(seen == range(8) and voice.line.end)
 	player.started = false
+	# The Mac muted-host fixture supplies two seconds in a single burst.
+	voice.begin(24000)
+	for i in 4: voice.append(chunk)
+	voice.finish()
+	var first = voice.sample(story, now).line
+	assert(first.chunks.size() == 3 and not first.end)
+	var last = voice.sample(story, now + 500).line
+	assert(last.first == 0 and last.chunks.size() == 4 and last.end)
 	voice.begin(24000)
 	voice.append(PackedByteArray([1,2]))
 	voice.finish()

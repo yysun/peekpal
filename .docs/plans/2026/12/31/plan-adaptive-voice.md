@@ -9,7 +9,8 @@ Milestone c01f3f1 passed. The temporary Python 3.12.10 environment loaded sherpa
 ### 2. Use one timing policy
 - [x] In served_voice.gd apply the existing pending adaptive timing to both transports. Reset on retry or replacement. Check steady batches after startup, uneven generation, cancellation, queued starts, short complete lines and both agents in Godot. Keep native transports and system voice unchanged.
 - [x] In sites_voice.gd share buffered startup, listener renewal and paced five-chunk overlap across platforms and engines. Exercise realistic sizes, delayed polls, short lines, no demand and cancellation in tests/relay_phone.gd and web/relay/tests/phone.test.mjs.
-The engine matrix and headless phone scenarios passed. Use a disposable local checkout based on aca9250 for the selected tests so the concurrent cross-project work and shared documentation edits stay separate.
+Milestone 5b5ce2a passed. The engine matrix and headless phone scenarios passed. Use a disposable local checkout based on aca9250 for the selected tests so the concurrent cross-project work and shared documentation edits stay separate.
 ### 3. Explain and verify
-- [ ] Update Settings guidance and living docs named in REQ including optional Windows setup. Preserve other edits.
+Milestone f74d652 updates only the reviewed voice documentation. The Mac viewer fixture now checks three initial chunks and all four at completion. The same two-second snapshot test passed headlessly on Windows for each engine.
+- [x] Update Settings guidance and living docs named in REQ including optional Windows setup. Preserve other edits.
 - [ ] Run npm test and .docs/tests/test-adaptive-voice.md. Use temporary fixtures for unavailable platforms and report their limits. Remove temporary installs and verify process cleanup.

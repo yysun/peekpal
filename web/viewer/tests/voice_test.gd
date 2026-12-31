@@ -77,13 +77,14 @@ func run():
 		var job = host.speech.kokoro.job
 		assert(job.text == title and job.voice == ("zf_001" if session == 1 else "zf_002"))
 		var deadline = Time.get_ticks_msec()+4500
-		while sites.voice.total < 96000 and Time.get_ticks_msec()<deadline:
+		while not sites.voice.complete and Time.get_ticks_msec()<deadline:
 			await process_frame
 		assert(sites.voice.total == 96000, str(sites.voice.total))
 		var snap = sites.snapshot()
 		assert(snap.story.text == title and snap.story.app == source)
-		assert(not snap.voice.has("volume") and snap.voice.line.chunks.size() == 2)
-		assert(Marshalls.base64_to_raw(snap.voice.line.chunks[0]).size()==24000)
+		assert(not snap.voice.has("volume") and snap.voice.line.chunks.size() == 3)
+		for chunk in snap.voice.line.chunks:
+			assert(Marshalls.base64_to_raw(chunk).size() == 24000)
 		assert(not snap.voice.line.end)
 		# Local settings must leave the browser's current stream intact.
 		var id = snap.voice.line.id
@@ -122,7 +123,7 @@ func run():
 	sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"12000".to_utf8_buffer())
 	var limit := Time.get_ticks_msec() + 6500
 	while not sites.voice.complete and Time.get_ticks_msec() < limit: await process_frame
-	assert(sites.voice.total == 96000 and sites.snapshot().voice.line.chunks.size() == 2)
+	assert(sites.voice.total == 96000 and sites.snapshot().voice.line.chunks.size() == 3)
 	host.advance_delivery()
 	assert(host.receipt == prompt and host.speech.last == prompt)
 	sites.voice.next = 0
@@ -173,7 +174,7 @@ func run():
 	sites.sent_offer = sites.voice.pending_id(sites.snapshot().story)
 	assert(sites.sent_offer > 0)
 	var deadline = Time.get_ticks_msec()+3500
-	while sites.voice.total < 96000 and Time.get_ticks_msec()<deadline: await process_frame
+	while not sites.voice.complete and Time.get_ticks_msec()<deadline: await process_frame
 	assert(sites.voice.total == 96000 and not sites.snapshot().voice.has("line"))
 	sites.posted_at = Time.get_ticks_msec()
 	sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"12000".to_utf8_buffer())
