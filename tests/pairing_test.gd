@@ -83,7 +83,7 @@ func run() -> void:
 	assert(shown() != first)
 	await pair(share, dialog)
 	print("pairing window passed")
-	OS.kill(OS.get_process_id())
+	quit()
 
 # The code that the Mac shows.
 func shown() -> String:

@@ -155,7 +155,7 @@ func _ready() -> void:
 		client.project_started.connect(func(item):
 			pending_project = {} if item.here else item
 			if not item.here: cancel_receipt())
-	if OS.get_name() == "macOS" and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
+	if OS.get_name() in ["macOS", "Windows"] and client.uid != "" and client.project.is_absolute_path() and arg("session") == "":
 		iphone = preload("res://common/iphone/button.gd").new()
 		ui.add_child(iphone)
 		iphone.attach(client)

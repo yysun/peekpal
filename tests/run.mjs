@@ -25,6 +25,7 @@ export const rules = [
   ['app package', /^(package\.json|app\/(icon.*|splash)\.png|app\/LICENSE|app\/common\/local-update\.md)$/, own('package')],
   ['docs and design', /\.md$|^(\.docs|docs|design|skills|tools)\/|(^|\/)(LICENSE|\.gitignore)$/, []],
 
+  ['phone discovery', /^app\/common\/iphone\/advertise\.mjs$/, own('pairing package')],
   ['launcher', /^app\/scripts\/.*\.mjs$/, own('launch package views windows')],
   ['voice server', /^app\/scripts\//, own('voice-server speech qwen-windows')],
   ['Windows', /^app\/(inventory\.cs|common\/windows\.gd)$/, own('windows reader projects')],

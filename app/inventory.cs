@@ -2,6 +2,7 @@
 // transport so Godot need not guess the console code page for Unicode paths.
 using System;
 using System.IO;
+using System.Net.NetworkInformation;
 using System.Security.AccessControl;
 using System.Text;
 using System.Runtime.InteropServices;
@@ -80,8 +81,29 @@ static class Inventory {
         }
     }
 
+    // Share on one local LAN. Ignore loopback, tunnels and host-only adapters.
+    static int Lan() {
+        foreach (var kind in new[] {NetworkInterfaceType.Wireless80211, NetworkInterfaceType.Ethernet}) {
+            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces()) {
+                if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType != kind) continue;
+                var props = nic.GetIPProperties();
+                if (props.GatewayAddresses.Count == 0) continue;
+                foreach (var entry in props.UnicastAddresses) {
+                    var b = entry.Address.GetAddressBytes();
+                    if (b.Length == 4 && (b[0] == 10 || (b[0] == 192 && b[1] == 168) ||
+                        (b[0] == 172 && b[1] >= 16 && b[1] <= 31))) {
+                        Console.Write(entry.Address);
+                        return 0;
+                    }
+                }
+            }
+        }
+        return 1;
+    }
+
     static int Main(string[] args) {
         try {
+            if (args[0] == "lan") return Lan();
             string mode = args[0], path = Decode(args[1]);
             if (path.Length < 3 || path.Substring(1,2) != ":/" ||
                 new DriveInfo(path.Substring(0,1)).DriveType != DriveType.Fixed) return 1;

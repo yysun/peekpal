@@ -115,5 +115,5 @@ export function equip(folder) {
   // Only an installed Git. The PATH can hold a program from the project.
   const git = [[ProgramFiles, 'Git'], [LOCALAPPDATA, 'Programs/Git']].filter(([root]) => root)
     .map(([root, name]) => join(root, name, 'cmd/git.exe')).find(existsSync)
-  return { LC_ALL: 'C', GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0', PEEKPAL_INVENTORY: helper, PEEKPAL_GIT: git ?? '' }
+  return { LC_ALL: 'C', GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0', PEEKPAL_NODE: process.execPath, PEEKPAL_INVENTORY: helper, PEEKPAL_GIT: git ?? '' }
 }

@@ -1,4 +1,4 @@
-# Share the existing desktop observer. The listener and Bonjour advertisement belong to this window.
+# Share the existing desktop observer. The listener and DNS-SD advertisement belong to this window.
 extends Node
 const Link := preload("res://common/iphone/link.gd")
 const Pairing := preload("res://common/iphone/pairing.gd")
@@ -163,28 +163,44 @@ func shutdown() -> void:
 func _exit_tree() -> void:
 	shutdown()
 
-func listen() -> void:
-	var ip := ""
+func lan_address() -> String:
+	if OS.get_name() == "Windows":
+		var out := []
+		if preload("res://common/windows.gd").run("lan","-",out) and Link.local_ip(out[0]): return out[0]
+		return ""
 	for nic in IP.get_local_interfaces():
 		if nic.name != "en0": continue
 		for value in nic.addresses:
-			if Link.local_ip(value): ip = value
+			if Link.local_ip(value): return value
+	return ""
+
+func advertise(ip: String) -> Dictionary:
+	var id := pem.sha256_text().left(16)
+	if OS.get_name() == "Windows":
+		var node := OS.get_environment("PEEKPAL_NODE")
+		if not node.is_absolute_path(): return {}
+		var script := ProjectSettings.globalize_path("res://common/iphone/advertise.mjs")
+		return OS.execute_with_pipe(node,[script,ip,id],false)
+	# Keep the original alias for older phones. Updated clients browse a unique service.
+	var command := '/usr/bin/dns-sd -P "$4" _peekpal._tcp local "$1" "$5" "$3" >/dev/null 2>&1 & child=$!; /usr/bin/dns-sd -P PeekPal _peekpal._tcp local "$1" "$2" "$3" >/dev/null 2>&1 & legacy=$!; read -r line; kill "$child" "$legacy"'
+	return OS.execute_with_pipe("/bin/sh",["-c",command,"peekpal",str(Link.PORT),Link.NAME,ip,"Mac-"+id,"peekpal-"+id+".local"],false)
+
+func listen() -> void:
+	var ip := lan_address()
 	if address == ip and not ad.is_empty() and OS.is_process_running(ad.pid): return
 	shutdown()
 	if ip == "":
-		problem = "Waiting for Wi-Fi on this Mac."
+		problem = "Waiting for a private network address."
 	elif server.listen(Link.PORT,ip) != OK or certificates.listen(Link.CERT_PORT,ip) != OK:
 		shutdown()
 		problem = "Another window is sharing. This one takes over when it closes."
 	else:
 		address = ip
-		# EOF also arrives on abrupt viewer termination. Never leave a stale Bonjour alias.
-		var advertise := '/usr/bin/dns-sd -P PeekPal _peekpal._tcp local "$1" "$2" "$3" >/dev/null 2>&1 & child=$!; read -r line; kill "$child"'
-		ad = OS.execute_with_pipe("/bin/sh",["-c",advertise,"peekpal",str(Link.PORT),Link.NAME,ip],false)
+		ad = advertise(ip)
 		problem = ""
 		if ad.is_empty():
 			shutdown()
-			problem = "Could not advertise PeekPal with Bonjour."
+			problem = "Could not advertise PeekPal on this network."
 	changed.emit()
 
 # The phone's owner compared the codes and tapped. The user chose this over a second click on the Mac, and accepts that

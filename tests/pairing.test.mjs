@@ -6,11 +6,24 @@ import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { storyHome, fixtureArgs } from './story-home.js'
-import { godot, install } from './app.js'
+import { godot } from './app.js'
+import { installForTest } from './godot.js'
+import { slashes } from '../app/scripts/runtime.mjs'
+import { announcement, asks } from '../app/common/iphone/advertise.mjs'
 
-test('the viewer stays usable while the iPhone pairs with one tap', { skip: process.platform !== 'darwin', timeout: 90000 }, async t => {
+test('Windows advertises only public DNS-SD records for its viewer', () => {
+  const id = '0123456789abcdef', packet = announcement('192.168.1.10', id)
+  const query = Buffer.from('000000000001000000000000085f7065656b70616c045f746370056c6f63616c00000c0001', 'hex')
+  assert.ok(asks(query, id))
+  assert.ok(!asks(packet, id) && !asks(query.subarray(0, 17), id))
+  assert.equal(packet.readUInt16BE(6), 4)
+  assert.ok(packet.includes('Windows-' + id) && packet.includes('peekpal-' + id))
+  assert.deepEqual([...packet.subarray(-4)], [192,168,1,10])
+})
+
+test('the viewer stays usable while the iPhone pairs with one tap', { skip: !['darwin','win32'].includes(process.platform), timeout: 90000 }, async t => {
   const { home, project, env } = storyHome(t), app = join(home, 'app')
-  install(app)
+  installForTest(app, env)
   const phone = join(import.meta.dirname, '../experiments/iphone'), link = join(app, 'common/iphone/link.gd')
   copyFileSync(join(phone, 'phone.gd'), join(app, 'phone.gd'))
   cpSync(join(phone, 'fonts'), join(app, 'fonts'), { recursive: true })
@@ -19,14 +32,17 @@ test('the viewer stays usable while the iPhone pairs with one tap', { skip: proc
   writeFileSync(link, readFileSync(link, 'utf8').replace('47631', port).replace('peekpal-plane.local', `peekpal-test-${port}.local`))
   // Stay off the network: a listener on loopback and no Bonjour.
   const mac = join(app, 'common/iphone/mac.gd'), source = readFileSync(mac, 'utf8')
-  const local = source.replace('var ip := ""', 'var ip := "127.0.0.1"').replace('"en0"', '"none"')
-    .replace('/usr/bin/dns-sd -P PeekPal _peekpal._tcp local "$1" "$2" "$3"', '/bin/sleep 60')
-  assert.ok(local.includes('"none"') && !local.includes('dns-sd'))
+  const local = source.replace(/func lan_address[\s\S]*?func listen\(\)/, `func lan_address() -> String:
+	return "127.0.0.1"
+func advertise(_ip: String) -> Dictionary:
+	return {"pid":OS.get_process_id()}
+func listen()`)
+  assert.ok(!local.includes('dns-sd'))
   writeFileSync(mac, local)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   const { stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'pairing_test.gd'), '--',
-    ...fixtureArgs(env), '--project=' + project, '--view=plane'], { env, encoding: 'utf8', timeout: 45000 })
-  assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:|can't grab focus/)
+    ...fixtureArgs(env), '--project=' + slashes(project), '--view=plane'], { env, encoding: 'utf8', timeout: 45000 })
+  assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:|can't grab focus/, stdout + stderr)
   t.diagnostic(stdout.split('\n').find(line => line.startsWith('Automatic reconnect')))
   assert.match(stdout, /^pairing window passed$/m, stdout + stderr)
 })
