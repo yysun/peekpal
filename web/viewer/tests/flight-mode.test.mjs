@@ -152,7 +152,7 @@ test('each stunt changes both wings together without masking status colors', () 
   assert.notEqual(wings(0.02, ''), next)
 })
 
-test('trails stay bright through steady cruise, turns and stunts, then clear at idle', () => {
+test('trails stay bright through cruise and turns, then clear at idle', () => {
   for (const fps of [30, 60]) {
     const scene = new T.Scene()
     const ship = aircraft(scene, 0x1162fa)
@@ -171,7 +171,7 @@ test('trails stay bright through steady cruise, turns and stunts, then clear at 
       assert.equal(opacity(), 1)
     }
     ship.plane.rotation.z = 0
-    ship.update(dt, modes[1], 'working', true)
+    ship.update(dt, modes[1], 'working')
     assert.equal(opacity(), 1)
     ship.update(0, modes[1], 'working')
     assert.ok(strips.every((strip) => strip.geometry.drawRange.count > 0))
@@ -179,6 +179,29 @@ test('trails stay bright through steady cruise, turns and stunts, then clear at 
     assert.ok(strips.every((strip) => !strip.visible && strip.geometry.drawRange.count === 0))
     ship.update(dt, modes[1], 'working')
     assert.ok(strips.every((strip) => strip.geometry.drawRange.count === 0))
+  }
+})
+
+test('both show trails spread and fade at idle without bridging to new work', () => {
+  for (const fps of [30, 60]) {
+    const scene = new T.Scene()
+    const ship = aircraft(scene, 0x1162fa)
+    const strips = scene.children.filter((part) => part.geometry?.attributes.color)
+    const width = ({ position }, i = 0) => new T.Vector3().fromBufferAttribute(position, i)
+      .distanceTo(new T.Vector3().fromBufferAttribute(position, i + 1))
+    for (const restart of [true, false]) {
+      for (let i = 0; i < fps; i++) ship.update(1 / fps, modes[2], '', true)
+      const initial = width(strips[0].geometry.attributes)
+      for (let i = 0; i < fps; i++) ship.update(1 / fps, modes[0])
+      for (const { geometry: { attributes } } of strips) {
+        assert.ok(width(attributes, 16) > 2 * initial)
+        assert.ok(Math.abs(attributes.color.getW(0) - 0.25) < 0.01)
+        assert.ok(attributes.position.getZ(0) < 0.1)
+      }
+      if (restart) ship.update(1 / fps, modes[1], 'working')
+      else ship.update(1.01, modes[0])
+      assert.ok(strips.every((strip) => strip.geometry.drawRange.count === 0))
+    }
   }
 })
 

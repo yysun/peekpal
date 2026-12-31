@@ -47,7 +47,7 @@ const oval = (parent, material, ...args) => part(parent, sphere, material, ...ar
 
 // Match the status colours and distance along each wing trail in app/plane/plane.gd.
 const dash = 2.05
-const cruiseLength = 6.6, stuntLength = 33
+const cruiseLength = 6.6, stuntLength = 33, dispersal = 2
 const asking = new T.Color().setRGB(1, 0.9, 0.22, T.SRGBColorSpace)
 const stopped = new T.Color().setRGB(1, 0.04, 0.16, T.SRGBColorSpace)
 const stuntColors = [
@@ -97,17 +97,18 @@ function trail(scene, eye) {
   scene.add(strip)
   const history = []
   const out = new T.Vector3(), view = new T.Vector3()
-  return (tip, dt, visible, { color, opacity, wide, dashed, length }, mode, paint) => {
-    strip.visible = visible && opacity > 0
+  return (tip, dt, visible, { color, opacity, wide, dashed, length, spread, restart }, mode, paint) => {
+    strip.visible = visible && (opacity > 0 || spread > 0)
     if (!strip.visible) {
       history.length = 0
       mesh.setDrawRange(0, 0)
       return
     }
     if (!dt) return
+    if (restart) history.length = 0
     for (const old of history) old.z += dt * 7 * mode.speed
-    tip.tint = color ?? paint
-    tip.opacity = opacity
+    tip.tint = spread ? history[0].tint : color ?? paint
+    tip.opacity = opacity || 1
     tip.dashed = dashed
     tip.width = (wide ? 0.11 : 0.075) + 0.035 * mode.show
     // Keep the first point on the wing, sampling the rest by distance even at low frame rates.
@@ -119,9 +120,9 @@ function trail(scene, eye) {
       const point = history[i], next = history[i - 1] ?? point
       distance += point.distanceTo(next)
       const age = distance / length
-      const width = point.width * 1.37 * (1 - 0.58 * T.MathUtils.smoothstep(age, 0, 1))
+      const width = point.width * (1 + 2.5 * spread * T.MathUtils.smoothstep(distance, 0, 3)) * 1.37 * (1 - 0.58 * T.MathUtils.smoothstep(age, 0, 1))
       out.subVectors(next, history[i + 1] ?? point).cross(view.subVectors(eye, point)).setLength(width)
-      let alpha = point.opacity * (1 - T.MathUtils.smoothstep(age, 0.5, 1))
+      let alpha = point.opacity * (1 - spread) ** 2 * (1 - T.MathUtils.smoothstep(age, 0.5, 1))
       if (point.dashed) alpha *= T.MathUtils.smoothstep(Math.abs((distance / dash) % 1 - 0.7), 0.12, 0.28)
       const { r, g, b } = point.tint
       const k = 2 * i
@@ -234,7 +235,7 @@ export function aircraft(scene, color, eye = new T.Vector3(0, 2.5, 9.8)) {
   const streams = [trail(scene, eye), trail(scene, eye)]
   const remainingColors = []
   let stuntTint, previousAge = null
-  let length = cruiseLength
+  let length = cruiseLength, vaporLeft = 0
   return {
     plane,
     repaint: (tint) => enamel.color.setHex(tint),
@@ -251,10 +252,20 @@ export function aircraft(scene, color, eye = new T.Vector3(0, 2.5, 9.8)) {
       previousAge = stuntAge
       const tint = stuntAge === null ? undefined : stuntTint
       const look = dt ? ribbon(status, stunt, tint) : {}
-      // Keep the roll through its finish, then ease back over a second unless we go idle.
-      if (!plane.visible || !look.opacity) length = cruiseLength
-      else if (stunt) length = stuntLength
-      else length = Math.max(cruiseLength, length - dt * (stuntLength - cruiseLength))
+      // Keep feeding the fading arc as the chase camera flies through it.
+      look.spread = 0
+      if (!plane.visible) {
+        vaporLeft = 0
+        length = cruiseLength
+      } else if (look.opacity) {
+        look.restart = vaporLeft > 0 && vaporLeft < dispersal
+        vaporLeft = stunt && (!status || status === 'working') ? dispersal : 0
+        length = stunt ? stuntLength : Math.max(cruiseLength, length - dt * (stuntLength - cruiseLength))
+      } else {
+        vaporLeft = Math.max(0, vaporLeft - dt)
+        if (vaporLeft) look.spread = 1 - vaporLeft / dispersal
+        else length = cruiseLength
+      }
       look.length = length
       if (dt) prop.rotation.z += dt * mode.propeller
       streams.forEach((draw, i) =>

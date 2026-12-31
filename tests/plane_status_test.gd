@@ -77,6 +77,26 @@ func check_roll(p) -> void:
 	assert(p.trail_length > 25.6)
 	p.trail(1.0)
 	assert(p.trail_length == p.TRAIL)
+	# Returning to idle after the show leaves both arcs behind, even as the plane moves.
+	var previous_mode: int = p.profile.current
+	p.status = ""
+	p.profile.current = p.Modes.SHOW
+	p.trail(0.03)
+	var last_color: Color = p.tips[0][-1][1]
+	var before: PackedVector3Array = p.ribbon.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	p.profile.current = p.Modes.IDLE
+	p.position.z -= 4.0
+	p.trail(1.0)
+	for side in 2:
+		var arrays: Array = p.ribbon.surface_get_arrays(side)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		assert(points[2].distance_to(points[3]) > 2.0 * before[0].distance_to(before[1]))
+		assert(absf(arrays[Mesh.ARRAY_COLOR][0].a - 0.25) < 0.01)
+	assert(p.tips[0][-1][1] == last_color)
+	p.trail(1.01)
+	assert(p.ribbon.get_surface_count() == 0 and p.tips[0].is_empty() and p.tips[1].is_empty())
+	p.profile.current = previous_mode
+	p.status = "working"
 	p.position = start
 	p.body.transform = pose
 	p.here = here

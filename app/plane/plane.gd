@@ -7,6 +7,7 @@ const CATCH := 5.0 # Nothing is running, but a new balloon is still ahead.
 const SPRING := 3.4
 const TRAIL := 6.6 # Route units from the wing to the end of the fade in cruise.
 const STUNT_TRAIL := 33.0 # Keep the arc of a whole roll, including the longer path of the outer wing.
+const DISPERSAL := 2.0
 const SPACING := 0.45
 # The trail shows how the turn stands, not what just happened. The web viewer has the same colours in models.js.
 const ASKING := Color(1.0, 0.90, 0.22) # Like the question mark.
@@ -62,6 +63,7 @@ var prop := Node3D.new()
 var smoke: CPUParticles3D
 var ribbon := ImmediateMesh.new()
 var trail_length := TRAIL
+var vapor_left := 0.0
 var tips: Array = [[], []] # Wing position, linear colour, half width and whether it was dashed.
 
 func start(on: Node3D, whose: String, c: Color) -> void:
@@ -326,20 +328,30 @@ func trail(d: float) -> void:
 	halted = maxf(0.0, halted - d)
 	var c := trail_color().srgb_to_linear()
 	ribbon.clear_surfaces()
-	if c.a == 0.0:
-		# Discard old coloured points immediately, even when the plane has stopped moving.
-		for line in tips: line.clear()
-		trail_length = TRAIL
-		return
+	var emitting := c.a > 0.0
+	var performing := stunt != "" or profile.current == Modes.SHOW
+	# Keep feeding the fading arc as the chase camera flies through it.
+	if emitting:
+		if vapor_left > 0.0 and vapor_left < DISPERSAL:
+			for line in tips: line.clear()
+		vapor_left = DISPERSAL if performing and status in ["", "working"] and halted <= 0.0 else 0.0
+		trail_length = STUNT_TRAIL if performing else move_toward(trail_length, TRAIL, (STUNT_TRAIL - TRAIL) * d)
+	else:
+		vapor_left = maxf(0.0, vapor_left - d)
+		if vapor_left <= 0.0 or tips[0].is_empty():
+			for line in tips: line.clear()
+			trail_length = TRAIL
+			return
+	var spread := 0.0 if emitting else 1.0 - vapor_left / DISPERSAL
 	var dashed := status == "helper" and halted <= 0.0
 	var wide: float = (0.11 if status == "asking" or halted > 0.0 else 0.075) + now.show * 0.035
-	# Let the arc grow with the stunt, then ease back over one second if work continues.
-	if stunt != "" or profile.current == Modes.SHOW: trail_length = STUNT_TRAIL
-	else: trail_length = move_toward(trail_length, TRAIL, (STUNT_TRAIL - TRAIL) * d)
-	c.a *= here; var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
+	if emitting: c.a *= here
+	else: c = tips[0][-1][1]
+	var eye: Camera3D = get_viewport().get_camera_3d(); var big := basis.get_scale().x
 	if eye == null: return
 	for side in 2:
-		var line: Array = tips[side]; var tip: Vector3 = body.to_global(Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))
+		var line: Array = tips[side]
+		var tip: Vector3 = body.to_global(Vector3(-2.25 if side == 0 else 2.25, -0.12, -0.2))
 		if line.size() < 2 or line[-2][0].distance_to(tip) > SPACING: line.append([tip, c, wide, dashed])
 		else: line[-1] = [tip, c, wide, dashed] # The newest point stays at the wing.
 		if line.size() < 3: continue
@@ -353,9 +365,11 @@ func trail(d: float) -> void:
 			var age := distance / trail_length
 			var along: Vector3 = next - line[maxi(i - 1, 0)][0]
 			var width: float = line[i][2] * big * 1.37 * (1.0 - 0.58 * smoothstep(0.0, 1.0, age))
+			width *= 1.0 + 2.5 * spread * smoothstep(0.0, 3.0, distance)
 			var out := along.cross(eye.position - at).normalized() * width
 			var shade: Color = line[i][1]
 			shade.a *= 1.0 - smoothstep(0.5, 1.0, age)
+			shade.a *= (1.0 - spread) * (1.0 - spread)
 			if line[i][3]:
 				var gap := absf(fposmod(distance / DASH, 1.0) - 0.7)
 				shade.a *= smoothstep(0.12, 0.28, gap)
