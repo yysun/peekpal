@@ -76,9 +76,10 @@ test('stories send the recorded request, merge, and come back after a restart', 
   assert.equal(JSON.parse(body).headline,replies[1].headline)
   assert.deepEqual(Object.keys(JSON.parse(body)).sort(), ['headline','version','workstreams'])
   function restart(title,points,workspace=project,probe="") {
-    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(workspace),'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:18000})
+    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(workspace),'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:probe ? 30000 : 18000})
     assert.equal(result.status,0,result.stdout+result.stderr)
     assert.match(result.stdout,/cache restart passed/)
+    assert.doesNotMatch(result.stdout + result.stderr, /SCRIPT ERROR/)
   }
   // An unfinished turn is history too, even if the cache predates it.
   const active = chat(user('Check playback after restart.'))

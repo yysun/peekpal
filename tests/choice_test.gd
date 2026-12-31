@@ -9,6 +9,7 @@ class Stub extends "res://common/story_server.gd":
 		http.queue_free()
 		await get_tree().create_timer(0.1).timeout
 		if route == "tags": return {"models":names.map(func(n): return {"name":n})}
+		if route == "generate": return {"done":true}
 		return {"capabilities":["completion"],"remote_host":"elsewhere","model_info":{"size":42}} if remote else {"capabilities":["completion"],"model_info":{"size":42}}
 
 func _initialize() -> void:
@@ -32,9 +33,20 @@ func run() -> void:
 		host.client.speaker = host.arg("says")
 		host.enqueue_headline("A headline")
 		print("lead ", host.view.star.app)
-	while n.discovering: await process_frame
+	while n.discovering or n.loading != null: await process_frame
 	await process_frame
-	if not n.calls.is_empty() or (n.model != "" and host.models.text != n.model): return quit(8)
+	if host.arg("early") == "off":
+		if n.calls != ["tags"]: return quit(8)
+	elif n.model == "":
+		if not n.calls.is_empty(): return quit(8)
+	else:
+		if host.models.text != n.model: return quit(8)
+		var expected := ["tags"]
+		if n.model in n.names:
+			expected.append("show")
+			if not n.remote: expected.append("generate")
+		if n.calls != expected: return quit(8)
+	n.calls.clear()
 	var source = host.screen.headline_source
 	if source.text != ("Agent messages" if n.model == "" else n.model): return quit(9)
 	print("started ", n.model if n.model != "" else "none")
@@ -59,5 +71,7 @@ func run() -> void:
 		if n.calls.count("tags") != 1 or "chat/completions" in n.calls: return quit(12)
 		for i in menu.item_count:
 			if menu.get_item_text(i) == host.arg("pick") and not menu.is_item_disabled(i): menu.item_selected.emit(i)
+		while n.loading != null: await process_frame
+		if n.calls.count("generate") != int(n.model != ""): return quit(13)
 		print("picked ", n.model if n.model != "" else "none", " menu ", host.models.text)
 	quit()

@@ -7,9 +7,8 @@ In: one JSON line per headline, {"id", "language", "voice", "text"}. Only an emp
 A missing speaker ends the line without sound. A newer line, also one without text, replaces the
 window's current one. Out: frames of two little-endian u32, the id and a byte count, then mono 16-bit sound. An empty
 frame ends a headline, and the count FAILED gives it up. The frame of id 0 says that the voice is loaded, and holds the
-sample rate as u32.
+sample rate as u32. Clients asking for status also get header-only QUEUED and SYNTHESIZING frames.
 """
-import fcntl
 import json
 import os
 import re
@@ -29,6 +28,10 @@ GRACE = 15  # Seconds to stay without a window, such as during a restart.
 LOOK = 5  # Seconds between looks at the socket file.
 SECOND = 3  # Exit code when another server has the lock.
 FAILED = 0xFFFFFFFF  # Instead of a byte count: this line could not be read.
+QUEUED = FAILED - 1
+SYNTHESIZING = FAILED - 2
+LOAD_TIMEOUT = 120
+SYNTHESIS_TIMEOUT = 60
 
 
 class Kokoro:
@@ -260,13 +263,105 @@ class Window:
 
 
 class Hub(threading.Thread):
-    """Serves the windows without ever waiting for one of them. The main thread loads and speaks."""
+    """One model, one replaceable line per window, and round-robin scheduling."""
 
-    def __init__(self, path):
+    def __init__(self):
         super().__init__(daemon=True)
-        self.path, self.windows, self.rate = Path(path), [], None
+        self.windows, self.rate = [], None
         self.change = threading.Condition()
-        self.left = time.monotonic()  # When the last window left.
+        self.left = time.monotonic()
+
+    def join_window(self, link):
+        window = Window(link)
+        self.windows.append(window)
+        if self.rate:
+            window.out.append(frame(0, struct.pack("<I", self.rate)))
+        return window
+
+    def leave(self, window):
+        self.windows.remove(window)
+        self.left = time.monotonic()
+        self.change.notify_all()
+
+    def submit(self, window, line):
+        job = json.loads(line)
+        window.job = {"id": int(job["id"]) & 0xFFFFFFFF, "text": str(job["text"]), "language": "zh" if job["language"] == "zh" else "en", "voice": str(job.get("voice", ""))}
+        while len(window.out) > window.cut:  # What waits belongs to the replaced line. Never cut a frame.
+            window.out.pop()
+        if self.rate and window.link is not None:  # May have been among them.
+            window.out.append(frame(0, struct.pack("<I", self.rate)))
+        if job.get("status") is True and window.job["text"]:
+            window.job["status"] = True
+            window.out.append(struct.pack("<II", window.job["id"], QUEUED))
+            self.wake()
+        self.change.notify_all()
+
+    def stale(self, window):
+        with self.change:
+            return window not in self.windows or window.job is not None
+
+    def loaded(self, rate):
+        with self.change:
+            self.rate = rate
+            for window in self.windows:
+                window.out.append(frame(0, struct.pack("<I", rate)))
+        self.wake()
+
+    def post(self, window, data):
+        """False when the window has left or has a newer line."""
+        with self.change:
+            if window not in self.windows or window.job:
+                return False
+            window.out.append(data)
+        self.wake()
+        return True
+
+    def next(self):
+        """Wait for a line. Ends the process when no window has been here for a while."""
+        with self.change:
+            while True:
+                for window in self.windows:
+                    job, window.job = window.job, None
+                    if job and job["text"]:
+                        self.windows.remove(window)  # To the back of the queue.
+                        self.windows.append(window)
+                        if job.get("status"):
+                            self.post(window, struct.pack("<II", job["id"], SYNTHESIZING))
+                        return window, job
+                rest = self.left + GRACE - time.monotonic()
+                if not self.windows and rest <= 0:
+                    self.cleanup()
+                    os._exit(0)  # Holding the condition, so that no window gets in now.
+                self.change.wait(None if self.windows else rest)
+
+    def speak(self, factory, alarm):
+        alarm(LOAD_TIMEOUT)
+        rate, generate = factory()
+        alarm(0)
+        self.loaded(rate)
+        while True:
+            window, job = self.next()
+
+            def emit(audio):
+                alarm(SYNTHESIS_TIMEOUT)
+                if len(audio) and not self.post(window, frame(job["id"], audio)):
+                    raise InterruptedError()
+
+            alarm(SYNTHESIS_TIMEOUT)
+            try:
+                generate(job, lambda: self.stale(window), emit)
+                self.post(window, frame(job["id"]))
+            except Exception:
+                self.post(window, struct.pack("<II", job["id"], FAILED))
+            finally:
+                alarm(0)
+
+
+class SocketHub(Hub):
+    def __init__(self, path):
+        import fcntl
+        super().__init__()
+        self.path = Path(path)
         try:
             self.path.parent.mkdir(mode=0o700)
         except FileExistsError:
@@ -311,10 +406,8 @@ class Hub(threading.Thread):
                         self.welcome()
                 for window in list(self.windows):
                     if (window.link in ready and not self.read(window)) or (window.link in free and not self.write(window)):
-                        self.windows.remove(window)
+                        self.leave(window)
                         window.link.close()
-                        self.left = time.monotonic()
-                        self.change.notify()
 
     def owns(self):
         try:
@@ -340,23 +433,14 @@ class Hub(threading.Thread):
         except OSError:  # Already gone. macOS refuses the option then.
             link.close()
             return
-        window = Window(link)
-        self.windows.append(window)
-        if self.rate:
-            window.out.append(frame(0, struct.pack("<I", self.rate)))
+        self.join_window(link)
 
     def read(self, window):
         try:
             data = window.link.recv(65536)
             *lines, window.rest = (window.rest + data).split(b"\n")
             if lines:
-                job = json.loads(lines[-1])
-                window.job = {"id": int(job["id"]) & 0xFFFFFFFF, "text": str(job["text"]), "language": "zh" if job["language"] == "zh" else "en", "voice": str(job.get("voice", ""))}
-                while len(window.out) > window.cut:  # What waits belongs to the replaced line. Never cut a frame.
-                    window.out.pop()
-                if self.rate:  # May have been among them.
-                    window.out.append(frame(0, struct.pack("<I", self.rate)))
-                self.change.notify()
+                self.submit(window, lines[-1])
         except BlockingIOError:
             return True
         except (OSError, ValueError, KeyError, TypeError):
@@ -384,39 +468,10 @@ class Hub(threading.Thread):
         except BlockingIOError:
             pass
 
-    def loaded(self, rate):
-        with self.change:
-            self.rate = rate
-            for window in self.windows:
-                window.out.append(frame(0, struct.pack("<I", rate)))
-        self.wake()
-
-    def post(self, window, data):
-        """False when the window has left or has a newer line."""
-        with self.change:
-            if window not in self.windows or window.job:
-                return False
-            window.out.append(data)
-        self.wake()
-        return True
-
-    def next(self):
-        """Wait for a line. Ends the process when no window has been here for a while."""
-        with self.change:
-            while True:
-                for window in self.windows:
-                    job, window.job = window.job, None
-                    if job and job["text"]:
-                        self.windows.remove(window)  # To the back of the queue.
-                        self.windows.append(window)
-                        return window, job
-                rest = self.left + GRACE - time.monotonic()
-                if not self.windows and rest <= 0:
-                    signal.alarm(60)
-                    if self.door and self.owns():
-                        self.path.unlink()
-                    os._exit(0)  # Holding the condition, so that no window gets in now.
-                self.change.wait(None if self.windows else rest)
+    def cleanup(self):
+        signal.alarm(60)
+        if self.door and self.owns():
+            self.path.unlink()
 
 
 def frame(line, sound=b""):
@@ -442,26 +497,19 @@ def serve(make, path):
                 pass
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.umask(0o077)
-    hub = Hub(path)  # Before loading, so that other windows wait here.
+    hub = SocketHub(path)  # Before loading, so that other windows wait here.
     hub.start()
-    # The system ends this process at an alarm, also when a library hangs. So no handler here.
-    signal.alarm(120)
-    voice = make()
-    signal.alarm(0)
-    hub.loaded(voice.rate)
-    while True:
-        window, job = hub.next()
-        signal.alarm(60)
-        try:
+
+    def factory():
+        voice = make()
+
+        def generate(job, stale, emit):
             for sound in voice.speak(job["text"], job["language"], job["voice"]):
-                signal.alarm(60)
-                if len(sound) and not hub.post(window, frame(job["id"], sound)):  # An empty one would end the line.
-                    break
-            else:
-                hub.post(window, frame(job["id"]))
-        except Exception:  # This line only. The others may be fine.
-            hub.post(window, struct.pack("<II", job["id"], FAILED))
-        signal.alarm(0)
+                emit(sound)
+
+        return voice.rate, generate
+
+    hub.speak(factory, signal.alarm)
 
 
 if __name__ == "__main__":

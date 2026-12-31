@@ -26,6 +26,7 @@ var asked_at := 0 # When the story was asked for.
 var by := {"turn":"","app":""} # Whose message the headline is about. Others may have spoken since. The server never gets this.
 # Live and replay use the same server checks, but can cancel their own requests.
 class Update:
+	signal prepared(ok: bool)
 	var http: HTTPRequest
 	var cancelled := false
 	var responded := false
@@ -42,6 +43,7 @@ class Update:
 			http.queue_free()
 
 var pending: Update
+var loading: Update
 var writer := Thread.new()
 var unsafe: RegEx:
 	set(value):
@@ -78,12 +80,13 @@ func configure(url: String, key: String) -> bool:
 func fetch(route: String, data: Dictionary, http: HTTPRequest) -> Dictionary:
 	http.max_redirects = 0
 	http.timeout = 120.0 if route == "chat/completions" else 3.0
+	if route == "generate": http.timeout = 45.0
 	http.body_size_limit = 32768 if route == "chat/completions" else 1048576
 	add_child(http)
 	var method := HTTPClient.METHOD_GET if data.is_empty() else HTTPClient.METHOD_POST
 	var body := "" if data.is_empty() else JSON.stringify(data,"",false)
 	var url := base_url + "/" + route
-	if route in ["tags","show"]: url = OLLAMA.trim_suffix("/v1") + "/api/" + route
+	if route in ["tags","show","generate"]: url = OLLAMA.trim_suffix("/v1") + "/api/" + route
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if api_key != "": headers.append("Authorization: Bearer " + api_key)
 	var current := connection
@@ -108,6 +111,27 @@ func eligible(info: Dictionary) -> bool:
 
 func valid_model(name: String) -> bool:
 	return valid_name.search(name) != null and not name.to_lower().contains("cloud")
+
+# Share one cold load between startup and incoming requests. An empty native
+# request also checks actual residency after idle, eviction or a server restart.
+func prepare_model() -> bool:
+	if model == "": return false
+	if base_url != OLLAMA: return true
+	if loading != null: return await loading.prepared
+	var job := Update.new()
+	loading = job
+	var name := model
+	var tags := await fetch("tags", {}, job.start())
+	var ready := false
+	if loading == job and name in local_names(tags):
+		var info := await fetch("show", {"model":name}, job.start())
+		if loading == job and eligible(info):
+			var result := await fetch("generate", {"model":name,"stream":false,"keep_alive":"10m"}, job.start())
+			ready = result.get("done") == true and not result.has("error")
+	if loading != job: return false
+	loading = null
+	job.prepared.emit(ready)
+	return ready
 
 func resume_model(name: String) -> void:
 	if not valid_model(name):
@@ -183,6 +207,11 @@ func restore(md: String, owners: Array) -> void:
 
 func reset() -> void:
 	revision += 1
+	if loading != null:
+		var old := loading
+		loading = null
+		old.cancel()
+		old.prepared.emit(false)
 	restore_pending = false
 	asked_at = 0
 	by = {"turn":"","app":""}
@@ -298,11 +327,22 @@ For Chinese messages use Chinese throughout. 中文用“收到。”“明白�
 	var line = reply.get("receipt")
 	if job.cancelled or reply.size() != 1 or not line is String or line.length() > 120: return ""
 	if unsafe.search(line) or preload("res://common/agent_log.gd").credential.search(line) or Story.redact(line,owners) != line: return ""
-	if RegEx.create_from_string(r"(?i)\b(I|we|started|completed|done|working on)\b|已经|正在|我会|[<>*#·]").search(line): return ""
+	# “Already” can describe the user's expectation. Keep rejecting standalone progress reports.
+	if RegEx.create_from_string(r"(?i)\b(I|we|started|completed|done|working on)\b|我会|[<>*#·]").search(line): return ""
+	var prefix := opening.search(line)
+	if not prefix: return ""
+	var body: String = line.substr(prefix.get_end()).lstrip(".!。！,， ")
+	if RegEx.create_from_string(r"我(?:们)?(?:已|正|在|将|会|刚|马上|这就)").search(body): return ""
+	for clause in RegEx.create_from_string("[。！？!?，,；;]").sub(body, "。", true).split("。"):
+		if ("已经" in clause or "正在" in clause) and not clause.strip_edges().begins_with("你"): return ""
 	return vary_opener(line.strip_edges())
 
 func complete(job: Update, payload: Dictionary) -> Dictionary:
 	var version := revision
+	# A fast agent reply must not start a competing cold load.
+	if loading != null:
+		await loading.prepared
+		if job.cancelled or version != revision: return {}
 	# A remembered name has not yet passed local model discovery.
 	if base_url == OLLAMA and model not in models:
 		var tags := await fetch("tags", {}, job.start())

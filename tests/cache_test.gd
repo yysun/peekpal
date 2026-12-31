@@ -7,13 +7,22 @@ class Stub extends "res://common/story_server.gd":
 	var burst := false
 	var inputs := []
 	var busy := false
+	var cold := false
+	var fault := ""
 	var overlap := false
 	var reply := {"meaningful":false,"headline":"Checking playback","workstreams":[]}
 	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
 		http.queue_free()
 		calls.append(route)
 		if route == "tags": return {"models":[{"name":DEFAULT}]}
-		if route == "show": return {"capabilities":["completion"],"model_info":{"size":42}}
+		if route == "show":
+			if fault == "remote": return {"capabilities":["completion"],"model_info":{"size":42},"cloud":true}
+			return {"capabilities":["embedding" if fault == "embed" else "completion"],"model_info":{"size":42}}
+		if route == "generate":
+			assert(_data == {"model":DEFAULT,"stream":false,"keep_alive":"10m"})
+			if cold: await get_tree().create_timer(8.25).timeout
+			if fault == "load": return {}
+			return {"done":true}
 		prompt = _data.messages[-1].content
 		if _data.response_format.json_schema.name == "receipt":
 			return {"choices":[{"message":{"content":JSON.stringify({"receipt":"Roger. You want the replay controls checked too."})}}]}
@@ -46,7 +55,8 @@ func run() -> void:
 	while not host.client.up: await process_frame
 	if n.restore_pending or n.story.headline != host.arg("expected"): return quit(2)
 	if n.story.streams.size() != host.arg("points").to_int(): return quit(3)
-	if not n.calls.is_empty(): return quit(4)
+	if n.calls != ["tags","show","generate"]: return quit(4)
+	n.calls.clear()
 	if host.live_text() != host.arg("expected"): return quit(8)
 	var heads = host.view.pops.heads
 	if host.live_text().is_empty():
@@ -59,9 +69,19 @@ func run() -> void:
 		if host.view.pops.heads[-1].name != host.arg("expected"): return quit(10)
 		var probe = JSON.parse_string(FileAccess.get_file_as_string(host.arg("probe")))
 		host.settings.write("messages","echo")
+		for fault in ["remote","embed","load"]:
+			n.fault = fault
+			await host.acknowledge("Check readiness", 1, [])
+			assert(host.receipt_job == null and host.headlines.is_empty())
+			assert(n.calls == (["tags","show","generate"] if fault == "load" else ["tags","show"]))
+			n.calls.clear()
+		n.fault = ""
+		n.cold = true
+		n.prepare_model()
 		append(probe.file,probe.followup)
-		await create_timer(1.6).timeout
-		if n.calls != ["tags","show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
+		await create_timer(9.0).timeout
+		n.cold = false
+		if n.calls != ["tags","show","generate","tags","show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
 		if JSON.parse_string(n.prompt) != {"request":"Check the replay controls too."}: return quit(20)
 		if not host.receipt.ends_with(". You want the replay controls checked too.") or n.story.streams.size() != 2: return quit(21)
 		n.calls.clear()

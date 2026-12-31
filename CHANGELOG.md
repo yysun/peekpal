@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Windows viewers can share one Qwen voice model across windows and project switches with Python 3.12.4 or later. On both desktops, spoken headlines wait for their turn across windows and a stuck voice server can restart.
+- PeekPal preloads the selected local Ollama model. Echo allows time for loading after idle and recognizes Chinese questions and observations across greeting punctuation.
+
 - **Your messages → Echo** replaces Cue. All four desktop views show a gold headline and can read it aloud before the next agent reply. **On** uses the filtered start of your message. **Echo** uses the selected model and headline language to acknowledge it. Paired iPhones and Relay viewers receive the headline and can hear it with Qwen or Kokoro. Saved Cue preferences become **Off**. Update iPhone, web and Relay for matching colors.
 - Spoken headlines play in order with a short pause between lines. Questions wait their turn and queued agent updates are read aloud.
 

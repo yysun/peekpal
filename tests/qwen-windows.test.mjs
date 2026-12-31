@@ -8,6 +8,143 @@ import { join } from 'node:path'
 import { godot, install } from './app.js'
 
 const python = process.platform === 'win32' ? 'python' : 'python3'
+test('Windows viewers share one model across reconnects with separate cancellation and audio', {
+  skip: process.platform !== 'win32' || spawnSync(python, ['--version']).status !== 0
+}, () => {
+  const result = spawnSync(python, ['-I', '-c', `
+import json, runpy, struct, subprocess, sys, time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from multiprocessing.connection import Client
+worker = runpy.run_path(sys.argv[1])
+with TemporaryDirectory() as folder:
+    address, key = worker["endpoint"](Path(folder))
+    program = """
+import runpy, sys, time
+from pathlib import Path
+w = runpy.run_path(sys.argv[1])
+w['shared'].GRACE = 1
+def load():
+    count = 0
+    def generate(job, stale, emit):
+        nonlocal count
+        count += 1
+        emit((str(count) + job['text']).encode())
+        if job['text'] == 'cancel':
+            while not stale(): time.sleep(0.01)
+    return generate
+w['server'](*w['endpoint'](Path(sys.argv[2])), load)
+"""
+    child = subprocess.Popen([sys.executable, '-I', '-c', program, sys.argv[1], folder])
+    try:
+        def connect():
+            for _ in range(100):
+                try:
+                    link = Client(address, family="AF_PIPE", authkey=key)
+                    assert link.recv_bytes() == struct.pack("<III", 0, 4, 24000)
+                    return link
+                except FileNotFoundError:
+                    time.sleep(0.02)
+            raise AssertionError("no server")
+        def send(link, text, line=1, status=False):
+            link.send_bytes(json.dumps(dict(id=line, language='en', text=text, status=status)).encode())
+        def expect(link, text, line=1):
+            assert link.poll(3)
+            assert link.recv_bytes() == worker['shared'].frame(line, text.encode())
+        with connect() as a, connect() as b:
+            send(a, 'cancel')
+            expect(a, '1cancel')
+            send(b, 'Claude', status=True)
+            assert b.poll(3) and b.recv_bytes() == struct.pack('<II', 1, worker['shared'].QUEUED)
+            assert not b.poll(0.05)
+            send(a, '', 0)
+            assert b.poll(3) and b.recv_bytes() == struct.pack('<II', 1, worker['shared'].SYNTHESIZING)
+            expect(b, '2Claude')
+            expect(b, '')
+            assert not a.poll(0.05)
+        # Reconnect through the same stdio bridge Godot starts.
+        bridge = """
+import sys, runpy
+from pathlib import Path
+w = runpy.run_path(sys.argv[1])
+w['bridge'](*w['endpoint'](Path(sys.argv[2])), sys.stdin.buffer, sys.stdout.buffer)
+"""
+        with subprocess.Popen([sys.executable, '-I', '-c', bridge, sys.argv[1], folder],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE) as c:
+            try:
+                assert c.stdout.read(12) == struct.pack("<III", 0, 4, 24000)
+                c.stdin.write(b'{"id":1,"text":"Codex","language":"en"}\\n')
+                c.stdin.flush()
+                assert c.stdout.read(22) == worker['shared'].frame(1, b'3Codex') + worker['shared'].frame(1)
+                c.stdin.close()
+                assert c.wait(timeout=3) == 0
+            finally:
+                if c.poll() is None: c.kill()
+        assert child.wait(timeout=5) == 0
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+`, join(import.meta.dirname, '../app/scripts/qwen_windows.py')], { encoding:'utf8', timeout:15000, windowsHide:true })
+  assert.equal(result.status, 0, result.stderr)
+})
+
+test('Windows watchdog releases the same pipe after a native load or synthesis hang', {
+  skip: process.platform !== 'win32' || spawnSync(python, ['--version']).status !== 0
+}, () => {
+  const result = spawnSync(python, ['-I', '-c', `
+import json, runpy, struct, subprocess, sys, time
+from multiprocessing.connection import Client
+from pathlib import Path
+from tempfile import TemporaryDirectory
+w = runpy.run_path(sys.argv[1])
+program = """
+import ctypes, runpy, sys
+from pathlib import Path
+w = runpy.run_path(sys.argv[1])
+w['shared'].LOAD_TIMEOUT = w['shared'].SYNTHESIS_TIMEOUT = w['shared'].GRACE = 1
+def stall():
+    ctypes.PyDLL('kernel32').Sleep(15000)  # Holds the GIL, unlike time.sleep.
+def load():
+    if sys.argv[3] == 'load': stall()
+    def say(job, stale, emit):
+        if sys.argv[3] == 'speech': stall()
+        emit(b'OK')
+    return say
+w['server'](*w['endpoint'](Path(sys.argv[2])), load)
+"""
+with TemporaryDirectory() as home:
+    address, key = w['endpoint'](Path(home))
+    for stage in ['load', 'speech', 'restart']:
+        child = subprocess.Popen([sys.executable, '-I', '-c', program, sys.argv[1], home, stage])
+        try:
+            for _ in range(100):
+                try:
+                    link = Client(address, family='AF_PIPE', authkey=key)
+                    break
+                except FileNotFoundError:
+                    time.sleep(0.02)
+            else:
+                raise AssertionError('pipe unavailable')
+            with link:
+                if stage != 'load':
+                    assert link.poll(3) and link.recv_bytes() == struct.pack('<III', 0, 4, 24000)
+                    link.send_bytes(json.dumps(dict(id=2, text='Speak', language='en', status=True)).encode())
+                    for flag in [w['shared'].QUEUED, w['shared'].SYNTHESIZING]:
+                        assert link.poll(3) and link.recv_bytes() == struct.pack('<II', 2, flag)
+                    if stage == 'restart':
+                        assert link.poll(3) and link.recv_bytes() == w['shared'].frame(2, b'OK')
+                        assert link.recv_bytes() == w['shared'].frame(2)
+            assert child.wait(timeout=5) == (0 if stage == 'restart' else 1)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+`, join(import.meta.dirname, '../app/scripts/qwen_windows.py')], {encoding:'utf8', timeout:25000, windowsHide:true})
+  assert.equal(result.status, 0, result.stderr)
+  assert.doesNotMatch(result.stderr, /Traceback/)
+})
+
 test('Windows Qwen selects 1.7B CUDA, restores the previous installation and preserves cancellation', {
   skip: spawnSync(python, ['--version']).status !== 0
 }, () => {
@@ -214,6 +351,32 @@ func _initialize():
 
 func run():
 	var session = preload("res://common/session.gd").new()
+	var speech = preload("res://common/speech.gd").new()
+	root.add_child(speech)
+	speech.qwen.available = true
+	speech.qwen.windows = true
+	speech.wanted = "qwen"
+	speech.live = true
+	speech.qwen.saying = 1
+	speech.qwen.spent = 15.0
+	assert(speech.reading())
+	speech.qwen.bytes = PackedByteArray([0,0,0,0,4,0,0,0,192,93,0,0])
+	speech.qwen.unpack()
+	assert(speech.qwen.loaded and speech.reading())
+	speech.qwen.spent = 12.0
+	assert(not speech.reading())
+	for flag in [speech.qwen.QUEUED, speech.qwen.SYNTHESIZING]:
+		speech.qwen.bytes.resize(8)
+		speech.qwen.bytes.encode_u32(0, 1)
+		speech.qwen.bytes.encode_u32(4, flag)
+		speech.qwen.unpack()
+		assert(speech.qwen.phase == flag and speech.qwen.spent == 0)
+		speech.qwen.spent = 15.0
+		assert(speech.reading())
+	speech.qwen.bytes = PackedByteArray([1,0,0,0,2,0,0,0,1,2])
+	speech.qwen.unpack()
+	assert(speech.qwen.phase == 0 and speech.reading())
+	speech.free()
 	var voice := Voice.new("qwen")
 	voice.windows = true
 	voice.available = true

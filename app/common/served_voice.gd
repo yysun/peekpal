@@ -10,6 +10,9 @@ const SCRIPT := "res://scripts/voice_server.py"
 const WORDS := "res://scripts/pronunciations.txt"
 const SECOND := 3 # The server left because another one has the lock.
 const FAILED := 0xFFFFFFFF
+const QUEUED := FAILED - 1
+const SYNTHESIZING := FAILED - 2
+var phase := 0 # Header-only server status for the current line, cleared by the first sample.
 const WINDOWS_SCRIPT := "res://scripts/qwen_windows.py"
 var windows := OS.get_name() == "Windows"
 var installation := ""
@@ -76,6 +79,7 @@ func close() -> void:
 	starter.clear()
 
 func lose() -> void:
+	phase = 0
 	if link: link.disconnect_from_host()
 	link = null
 	loaded = false
@@ -96,10 +100,11 @@ func speak(text: String, language: String, voice: String) -> void:
 	open()
 	line += 1
 	saying = line
+	phase = 0
 	begin(rate)
 	requested_at = Time.get_ticks_msec()
 	spent = 0.0
-	job = {"id":line, "language":language, "voice":voice, "text":text}
+	job = {"id":line, "language":language, "voice":voice, "text":text, "status":true}
 	send(job)
 
 # Never wait for the server. Only the newest line matters.
@@ -118,6 +123,7 @@ func push_out() -> void:
 		sending = sending.slice(gone)
 
 func cancel() -> void:
+	phase = 0
 	if saying > 0 and not complete: send({"id":0, "language":"en", "text":""})
 	saying = 0
 	silence()
@@ -130,7 +136,8 @@ func _process(delta: float) -> void:
 	else: connect_up(delta)
 	if not on or saying == 0 or held: return
 	if not complete: spent += delta # Since the last new sound.
-	if spent > (180.0 if windows and not loaded else 90.0): fail("The %s voice timed out." % engine)
+	if phase == QUEUED and spent > 90.0: cancel() # A busy server is still usable.
+	elif spent > (180.0 if not loaded else 90.0): fail("The %s voice timed out." % engine)
 	elif not windows or complete or started or can_stream(Time.get_ticks_msec() - requested_at):
 		play_on()
 
@@ -232,6 +239,13 @@ func unpack() -> void:
 	while bytes.size() - at >= 8:
 		var id := bytes.decode_u32(at)
 		var count := bytes.decode_u32(at + 4)
+		if count in [QUEUED, SYNTHESIZING]:
+			at += 8
+			if id == saying and saying != 0:
+				phase = count
+				spent = 0.0
+				if phase == SYNTHESIZING: requested_at = Time.get_ticks_msec()
+			continue
 		if count == FAILED:
 			at += 8
 			if id != saying: continue
@@ -242,9 +256,11 @@ func unpack() -> void:
 			continue
 		if bytes.size() - at - 8 < count: break
 		if id == 0:
+			if not loaded: spent = 0.0 # Start the synthesis interval after loading.
 			loaded = true
 			rate = bytes.decode_u32(at + 8)
 		elif id == saying:
+			phase = 0
 			spent = 0.0
 			if count == 0:
 				complete = true
@@ -259,6 +275,7 @@ func unpack() -> void:
 	if at > 0: bytes = bytes.slice(at)
 
 func finish() -> void:
+	phase = 0
 	saying = 0
 	super()
 

@@ -1,14 +1,24 @@
-"""One private stdin/stdout worker per Windows viewer. Same frames as voice_server.py.
+"""One shared Windows model, with a private stdin/stdout bridge per viewer. Same frames as voice_server.py.
 A missing speaker ends the line without sound and leaves the current backend in use.
 """
-import json
+import hashlib
+import importlib.util
+from multiprocessing import AuthenticationError
+from multiprocessing.connection import Client, Listener
 import os
 from pathlib import Path
-import struct
+import subprocess
 import sys
+import tempfile
 import threading
+import time
 
-FAILED = 0xFFFFFFFF
+SHARED = Path(__file__).with_name("voice_server.py")
+# Load only the sibling server under isolated Python (-I).
+spec = importlib.util.spec_from_file_location("voice_server", SHARED)
+shared = importlib.util.module_from_spec(spec)
+sys.dont_write_bytecode = True
+spec.loader.exec_module(shared)
 RATE = 24000
 SAMPLES = 1920  # One 12.5 Hz CustomVoice codec frame.
 CONTEXT = 25  # Same left context as Qwen's chunked_decode.
@@ -222,62 +232,211 @@ def load_installed(home):
     return load_cuda(home / "model")
 
 
-def serve(reader, writer, factory=load):
-    changed = threading.Condition()
-    latest = None
+class PipeHub(shared.Hub):
+    """Keep blocking Windows pipe reads and writes off the synthesis thread."""
+
+    def __init__(self, door=None):
+        super().__init__()
+        self.door = door
+
+    def run(self):
+        while True:
+            try:
+                link = self.door.accept()
+            except (AuthenticationError, EOFError, OSError):
+                continue
+            threading.Thread(target=self.connect, args=(link,), daemon=True).start()
+
+    def connect(self, link):
+        with link:
+            self.exchange(iter(lambda: link.recv_bytes(65536), None), link.send_bytes)
+
+    def exchange(self, lines, send):
+        with self.change:
+            window = self.join_window(None)  # The bridge sends jobs only after the ready frame.
+
+        def write():
+            try:
+                while True:
+                    with self.change:
+                        self.change.wait_for(lambda: window.out or window not in self.windows)
+                        if window not in self.windows:
+                            return
+                        data = window.out.popleft()
+                    send(data)
+            except OSError:
+                return
+
+        threading.Thread(target=write, daemon=True).start()
+        try:
+            for line in lines:
+                with self.change:
+                    self.submit(window, line)
+        except (EOFError, OSError, ValueError, KeyError, TypeError):
+            pass
+        finally:
+            with self.change:
+                self.leave(window)
+            if self.door is None:
+                os._exit(0)
+
+    def wake(self):
+        with self.change:
+            self.change.notify_all()
+
+    def cleanup(self):
+        pass
+
+
+def watch(handle):
+    # The model can hold the GIL inside a native library. Wait outside its process.
+    import _winapi
+    import queue
+    deadlines = queue.SimpleQueue()
 
     def read():
-        nonlocal latest
-        try:
-            for line in reader:
-                job = json.loads(line)
-                with changed:
-                    latest = job
-                    changed.notify()
-        finally:
-            # Parent closed or crashed. Do not keep CUDA allocated during generation.
-            os._exit(0)
+        while True:
+            data = sys.stdin.buffer.read(1)
+            if not data:
+                os._exit(0)
+            deadlines.put(data[0])
 
-    def frame(number, data=b""):
-        writer.write(struct.pack("<II", number, FAILED if data is None else len(data)))
-        if data:
-            writer.write(data)
+    threading.Thread(target=read, daemon=True).start()
+    timeout = None
+    try:
+        while True:
+            timeout = deadlines.get(timeout=timeout) or None
+    except queue.Empty:
+        _winapi.TerminateProcess(handle, 1)
+        os._exit(0)
+
+
+def watchdog():
+    if os.name != "nt":  # Standalone generator tests on Unix.
+        import signal
+        return signal.alarm
+    import _winapi
+    me = _winapi.GetCurrentProcess()
+    handle = _winapi.DuplicateHandle(me, me, me, 1, True, 0)  # PROCESS_TERMINATE only.
+    try:
+        # Use the base interpreter directly so a venv launcher cannot drop the handle.
+        monitor = subprocess.Popen(
+            [sys._base_executable, "-I", __file__, "--watch", str(handle)],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            startupinfo=subprocess.STARTUPINFO(lpAttributeList={"handle_list": [handle]}),
+            creationflags=subprocess.CREATE_NO_WINDOW, bufsize=0)
+    finally:
+        _winapi.CloseHandle(handle)
+
+    def alarm(seconds):
+        monitor.stdin.write(bytes([seconds]))
+
+    return alarm
+
+
+def voice(factory):
+    generate = factory()
+
+    def speak(job, stale, emit):
+        def chunk(audio):
+            for start in range(0, len(audio), 16384):
+                emit(audio[start:start + 16384])
+
+        generate(job, stale, chunk)
+
+    return RATE, speak
+
+
+def serve(reader, writer, factory=load):
+    def send(data):
+        writer.write(data)
         writer.flush()
 
-    # Windows CRT imports can wait for a lock held by a blocking stdin read.
-    # No requests are sent until the ready frame.
-    generate = factory()
-    threading.Thread(target=read, daemon=True).start()
-    frame(0, struct.pack("<I", RATE))
-    previous = None
-    while True:
-        with changed:
-            changed.wait_for(lambda: latest is not previous)
-            previous = latest
-        if not previous.get("text"):
-            continue
-        number = previous["id"]
+    hub = PipeHub()
 
-        def emit(audio):
-            for start in range(0, len(audio), 16384):
-                if latest is not previous:
-                    raise InterruptedError()
-                frame(number, audio[start:start + 16384])
+    def start():
+        # Native imports can wait for a Windows CRT lock held by a blocking stdin read.
+        model = voice(factory)
+        threading.Thread(target=hub.exchange, args=(reader, send), daemon=True).start()
+        return model
 
+    hub.speak(start, watchdog())
+
+
+def endpoint(home):
+    # Publish a complete, user-only key directory atomically even on simultaneous launches.
+    folder = home / ".voice-pipe"
+    if not folder.exists():
+        scratch = Path(tempfile.mkdtemp(dir=home))
         try:
-            generate(previous, lambda: latest is not previous, emit)
-        except Exception:
-            if latest is previous:
-                frame(number, None)
-            continue
-        if latest is previous:
-            frame(number)
+            (scratch / "key").write_bytes(os.urandom(32))
+            try:
+                scratch.rename(folder)
+            except FileExistsError:
+                pass
+        finally:
+            if scratch.exists():
+                (scratch / "key").unlink(missing_ok=True)
+                scratch.rmdir()
+    key = (folder / "key").read_bytes()
+    if len(key) != 32:
+        raise ValueError("Invalid voice pipe key")
+    version = hashlib.sha256(key + SHARED.read_bytes() + Path(__file__).read_bytes() + sys.executable.encode()).hexdigest()
+    return r"\\.\pipe\peekpal-qwen-" + version, key
+
+
+def server(address, key, factory=load):
+    # Bind before loading so simultaneous launches elect just one model owner.
+    with Listener(address, family="AF_PIPE", authkey=key) as door:
+        hub = PipeHub(door)
+        hub.start()
+        hub.speak(lambda: voice(factory), watchdog())
+
+
+def bridge(address, key, reader, writer):
+    try:
+        link = Client(address, family="AF_PIPE", authkey=key)
+    except FileNotFoundError:
+        subprocess.Popen([sys.executable, "-I", __file__, "--server"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+        for _ in range(100):
+            time.sleep(0.05)
+            try:
+                link = Client(address, family="AF_PIPE", authkey=key)
+                break
+            except FileNotFoundError:
+                continue
+        else:
+            raise TimeoutError("Voice server did not start")
+
+    def forward():
+        try:
+            for line in reader:
+                link.send_bytes(line)
+        finally:
+            os._exit(0)  # The window left. Release this connection even during synthesis.
+
+    threading.Thread(target=forward, daemon=True).start()
+    try:
+        while True:
+            writer.write(link.recv_bytes(16392))
+            writer.flush()
+    finally:
+        os._exit(1)  # Server lost. The viewer retries with its current line.
 
 
 if __name__ == "__main__":
-    # Native dependencies may print banners. Only framed bytes may reach the viewer.
     os.chdir(sys.prefix)
-    with os.fdopen(os.dup(1), "wb") as output, open(os.devnull, "wb") as quiet:
-        os.dup2(quiet.fileno(), 1)
-        os.dup2(quiet.fileno(), 2)
-        serve(sys.stdin.buffer, output)
+    if sys.argv[1:2] == ["--watch"]:
+        watch(int(sys.argv[2]))
+    elif sys.argv[1:] == ["--server"]:
+        server(*endpoint(Path(sys.prefix)))
+    else:
+        with os.fdopen(os.dup(1), "wb") as output, open(os.devnull, "wb") as quiet:
+            os.dup2(quiet.fileno(), 1)
+            os.dup2(quiet.fileno(), 2)
+            if sys.version_info < (3, 12, 4):
+                serve(sys.stdin.buffer, output)  # No user-only mkdir on older Python.
+            else:
+                bridge(*endpoint(Path(sys.prefix)), sys.stdin.buffer, output)

@@ -28,6 +28,9 @@ test('live user readbacks precede agent replies and keep raw Echo requests priva
     const receipt = request.response_format.json_schema.name === 'receipt'
     const input = request.messages[1].content
     const echo = input.includes('Inspect logs') ? '收到。你想检查日志。'
+      : input.includes('Chinese example ') ? JSON.parse(input).request.slice('Chinese example '.length)
+      : input.includes('Preload') ? '收到。你指出 PeekPal 启动时应该已经预加载了模型。'
+      : input.includes('Progress report') ? '收到。已经加载了模型。'
       : input.includes('Mixed language') ? '收到。You want to inspect logs.'
       : input.includes('Would') ? 'Got it. You want to know whether simpler settings would help.'
       : 'Roger. You want the build checked without deploying.'

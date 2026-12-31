@@ -40,7 +40,7 @@ func run():
 	var fake := Voice.new()
 	s.tts = fake
 	s.system = true
-	s.voices = [{"id":"en","name":"Sam","language":"en-US"}]
+	s.voices = [{"id":"en","name":"Sam","language":"en-US"}, {"id":"zh","name":"Lin","language":"zh-CN"}]
 	host.settings.write("play_voice", true)
 	# On reads the filtered original even when a model is configured.
 	for source in ["codex","claude"]:
@@ -80,6 +80,17 @@ func run():
 			host.settings.write("messages","off")
 			host.settings.write("messages","echo")
 	assert(host.receipt == "")
+	host.screen.languages.zh.pressed.emit()
+	host.settings.write("play_voice", true)
+	for source in ["codex","claude"]:
+		append_log(source, "Preload at startup " + source)
+		while host.receipt == "": await process_frame
+		assert(host.receipt.ends_with("。你指出 PeekPal 启动时应该已经预加载了模型。"))
+		assert(fake.lines[-1] == host.receipt and previews.is_empty())
+		host.settings.write("messages","off")
+		host.settings.write("messages","echo")
+	host.settings.write("play_voice", false)
+	host.screen.languages.auto.pressed.emit()
 	await host.acknowledge("Would simpler settings help?", 1, [])
 	assert(host.receipt.ends_with(". You want to know whether simpler settings would help."))
 	assert(host.view.asked_story.contains(host.receipt))
@@ -162,6 +173,13 @@ func run():
 	assert(n.story.request("fixture", {"sessions":[]}).messages[1].content.ends_with(n.story.PICKED.zh[1]))
 	var zh: String = await n.acknowledge(n.Update.new(), "Inspect logs", [])
 	assert(zh.ends_with("。你想检查日志。"))
+	assert(await n.acknowledge(n.Update.new(), "Progress report", []) == "")
+	for separator in [".", "!", "。", "！", ",", "，", " "]:
+		for clause in ["你想知道模型是否已经加载。", "你发现正在加载模型。"]:
+			var accepted: String = await n.acknowledge(n.Update.new(), "Chinese example 收到" + separator + clause, [])
+			assert(accepted.ends_with(clause))
+	for claim in ["你的请求我已经处理好了。", "你问过了，我正在处理。", "你想查日志。我会检查。", "已经处理。"]:
+		assert(await n.acknowledge(n.Update.new(), "Chinese example 收到，" + claim, []) == "")
 	assert(await n.acknowledge(n.Update.new(), "Wrong language", []) == "")
 	assert(await n.acknowledge(n.Update.new(), "Mixed language", []) == "")
 	host.screen.languages.en.pressed.emit()

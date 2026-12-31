@@ -192,8 +192,10 @@ func _ready() -> void:
 		var saved := choice.selection()
 		var url = saved.get("base_url",narrator.OLLAMA)
 		if url is String and narrator.configure(url,""): narrator.resume_model(saved.get("model",""))
+	narrator.prepare_model()
 	for menu in [models, screen.headline_source]:
 		menu.picked.connect(func(name):
+			narrator.prepare_model()
 			var url := "" if narrator.base_url == narrator.OLLAMA else narrator.base_url
 			if not choice.remember(name,url): screen.say("Could not save the headline source.")
 			if screen.cover.visible: screen.sync())
@@ -645,6 +647,11 @@ func acknowledge(text: String, chat: int, owners: Array) -> void:
 	var job := Server.Update.new()
 	receipt_job = job
 	enqueue_headline("", "user", chat)
+	var ready := await narrator.prepare_model()
+	if receipt_job != job: return
+	if not ready or not can_read_user():
+		cancel_generation()
+		return
 	get_tree().create_timer(8.0).timeout.connect(func():
 		if receipt_job == job: cancel_generation())
 	var line := await narrator.acknowledge(job, text, owners)

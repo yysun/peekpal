@@ -104,7 +104,8 @@ func reading() -> bool:
 	if not live: return false
 	if saying > 0: return true
 	var voice := served()
-	return voice.saying > 0 and (voice.complete or voice.spent < 12.0)
+	# Loading and acknowledged queue waits have their own deadlines in Served.
+	return voice.saying > 0 and (not voice.loaded or voice.phase != 0 or voice.complete or voice.spent < 12.0)
 
 func hold(value: bool) -> void:
 	held = value
