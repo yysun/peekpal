@@ -195,6 +195,7 @@ func _ready() -> void:
 		if not last.remember(key): push_warning("Could not save the view choice."))
 	var start := arg("view") if destination.is_empty() else automatic_view
 	if start == "": start = last.recall()
+	if DisplayServer.get_name() != "headless": print("startup graphics")
 	select_view(start if VIEWS.has(start) else "plane")
 	client.status.connect(status)
 	if client.uid == "": status("unavailable", 0)

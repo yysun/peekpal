@@ -30,7 +30,15 @@ $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 80
 $timer.Add_Tick({
   if ($owner.HasExited -or ![IO.File]::Exists($env:PEEKPAL_PROGRESS)) { $form.Close(); return }
-  try { $line = [IO.File]::ReadAllText($env:PEEKPAL_PROGRESS) } catch { return }
+  # Let the launcher update or remove the file even during a timer tick.
+  try {
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $stream = [IO.File]::Open($env:PEEKPAL_PROGRESS, 'Open', 'Read', $share)
+    try {
+      $reader = [IO.StreamReader]::new($stream)
+      try { $line = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    } finally { $stream.Dispose() }
+  } catch { return }
   if ($line -and $line -ne $status.Text) {
     $status.Text = $line
     $form.Refresh()
