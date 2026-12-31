@@ -370,6 +370,9 @@ func balloon_click(scene) -> bool:
 func manual_moves(host) -> bool:
 	var scene = host.view
 	var plane = scene.star
+	var sparkles := []
+	plane.body.child_entered_tree.connect(func(n):
+		if n is CPUParticles3D: sparkles.append(signf(n.position.x)))
 	var space := InputEventKey.new()
 	space.keycode = KEY_SPACE
 	space.pressed = true
@@ -493,6 +496,8 @@ func manual_moves(host) -> bool:
 				if actual < seconds - 0.001 or actual > seconds + 0.101: return false
 				break
 		if plane.stunt != "": return false
+		if sparkles.size() != (2 if i == total - 1 else 0): return false
+	if sparkles != [-1.0, 1.0]: return false
 	print("Seconds of airflow in the full show: ", airflow_time)
 	if airflow_time <= 1.2 or airflow_time >= 8.0: return false
 	if scene.airshow or scene.music.target != scene.music.AIRSHOW: return false
@@ -507,6 +512,7 @@ func manual_moves(host) -> bool:
 	root.push_input(queue, true)
 	scene._process(0.01)
 	if scene.airshow or scene.queued_stunts != 0 or scene.music.target != scene.music.AIRSHOW: return false
+	if sparkles.size() != 2: return false # Canceling the show skips the finale.
 	root.push_input(queue, true)
 	scene._process(0.01)
 	var active: String = plane.stunt

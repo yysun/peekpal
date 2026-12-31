@@ -202,8 +202,9 @@ func check(app: String) -> void:
 	assert(p.trail_color().a > 0.0)
 	p.stunt = ""
 	# A long turn that is done ends in a loop, also beside the main plane. A short, interrupted or asking one does not.
-	var long := {"elapsedMs":60000,"tools":{"finished":1}}
-	for how in [["completed", long, false, "loop"], ["completed", total, false, ""], ["interrupted", long, false, ""], ["completed", long, true, ""]]:
+	var minute := {"elapsedMs":60000,"tools":{"finished":1}}
+	var long := {"elapsedMs":60001,"tools":{"finished":1}}
+	for how in [["completed", minute, false, "loop"], ["completed", long, false, "loop"], ["completed", total, false, ""], ["interrupted", long, false, ""], ["completed", long, true, ""]]:
 		for beside in [false, true]:
 			var id := "%s-%s-%s" % [app, how, beside]
 			var main := {"app":app, "turn":id + "-main", "session":3}
@@ -215,6 +216,10 @@ func check(app: String) -> void:
 			var one = v.pilot(id)
 			if not beside: v.take_lead(one)
 			one.here = 1.0; one.pending = ""; one.stunt = ""; one.cooldown = 0.0
+			var bursts := []
+			var record := func(n):
+				if n is CPUParticles3D: bursts.append(n.amount)
+			one.body.child_entered_tree.connect(record)
 			if how[2]: host.receive("question.asked", e)
 			host.receive("turn.finished", e.merged({"outcome":how[0],"total":how[1]}))
 			assert(one.pending == how[3] and one.finishing() == (how[3] != ""), str(how, beside, one.pending))
@@ -225,9 +230,15 @@ func check(app: String) -> void:
 					if one.stunt == "loop": assert(one.visible and one.here == 1.0)
 				var lead = v.star
 				v.pick()
-				assert(v.star == lead and one.stunt == "loop")
+				assert(v.star == lead and one.stunt == "loop" and bursts.is_empty())
 				for i in 30: one.step(0.05, 1.0, false, v.star if beside else null, one.Modes.IDLE)
 				assert(not one.finishing() and (one.here < 1.0) == beside)
+			var expected := [6, 6] if how[3] == "loop" and how[1] == long else []
+			assert(bursts == expected, str(how, beside, bursts))
+			one.start_manual("loop")
+			one.aerobatics(4.0, 0.0, false)
+			assert(bursts == expected)
+			one.body.child_entered_tree.disconnect(record)
 			if how[2]: host.receive("question.cleared", e)
 			if beside: host.receive("turn.finished", main.merged({"outcome":"interrupted","total":total}))
 			v.crew()

@@ -51,6 +51,41 @@ func firework(at: Vector3, tint: Color) -> void:
 	spark.rings = 3
 	burst(at, tint, Color.WHITE, 64, 7.5, spark, Vector3.ZERO, 180.0)
 
+# One burst per wing. Stay with the plane through the departure roll.
+const FINALE := {"count": 13, "size": 0.72, "lifetime": 1.35}
+const DEPARTURE := {"count": 8, "size": 0.60, "lifetime": 0.85}
+const COMPLETION := {"count": 6, "size": 0.52, "lifetime": 0.80}
+
+func sparkle(plane: Node3D, burst_style: Dictionary) -> void:
+	var star := QuadMesh.new()
+	star.size = Vector2.ONE * burst_style.size
+	var light := ShaderMaterial.new()
+	light.shader = preload("res://plane/sparkle.gdshader")
+	star.material = light
+	var pulse := Curve.new()
+	for point in [Vector2.ZERO, Vector2(0.22, 1.0), Vector2(0.52, 0.36), Vector2(0.68, 0.65), Vector2(1, 0)]:
+		pulse.add_point(point)
+	for side in [-1.0, 1.0]:
+		var sparks := CPUParticles3D.new()
+		sparks.mesh = star
+		sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sparks.local_coords = true
+		sparks.position = Vector3(2.22 * side, -0.12, -0.2)
+		sparks.one_shot = true
+		sparks.amount = burst_style.count
+		sparks.lifetime = burst_style.lifetime
+		sparks.explosiveness = 0.48
+		sparks.lifetime_randomness = 0.28
+		sparks.direction = Vector3(side, 0.35, 0.75)
+		sparks.spread = 72.0
+		sparks.gravity = Vector3(0, -1.1, 1.1)
+		sparks.initial_velocity_min = 1.3
+		sparks.initial_velocity_max = 3.3
+		sparks.scale_amount_min = 0.45
+		sparks.scale_amount_curve = pulse
+		sparks.finished.connect(sparks.queue_free)
+		plane.body.add_child(sparks)
+
 func paper() -> Mesh: return earth.box(Vector3(0.30, 0.05, 0.20))
 
 # A small label in solid letters that travels above a plane and fades. At most two show at once, and one that stays longer keeps the upper row.

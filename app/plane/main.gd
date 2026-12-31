@@ -386,6 +386,7 @@ func departure() -> void:
 		for p in planes:
 			if p.visible: p.start_stunt("victory_roll", true)
 		flight = Flight.ROLLING
+		pops.sparkle(star, pops.DEPARTURE)
 	elif flight == Flight.ROLLING:
 		var crest: float = show_moves.DURATION.victory_roll * show_moves.ROLL_CREST
 		for p in planes:
@@ -442,6 +443,7 @@ func switch_view(back: bool) -> void:
 		p.combo = 0
 		p.gust.clear()
 		p.pending = ""
+		p.completion_ms = 0
 		p.stunt = ""
 		p.successes = 0
 		p.tips = [[], []]
@@ -459,6 +461,7 @@ signal sky_tapped(at: Vector2) # Twice, beside the planes.
 
 func hire(app: String) -> Node3D:
 	var p: Node3D = load("res://plane/plane.gd").new(); add_child(p); p.show_moves = show_moves
+	p.completion_burst.connect(func(): pops.sparkle(p, pops.COMPLETION))
 	p.gust.warning.connect(func(): pops.warning(p))
 	p.gust.arrived.connect(func():
 		if pops == live: heard.emit("rush"))
@@ -594,7 +597,9 @@ func react(event: String, d: Dictionary) -> void:
 		if end == "spin":
 			p.spin = 1.6
 			p.halted = p.HALT
-		elif end != "": p.perform(end)
+		elif end == "loop":
+			p.perform(end)
+			if p.pending == "loop": p.completion_ms = d.total.elapsedMs
 	crew()
 	if event == "git.changed":
 		commits(d); var text := files(d)
@@ -615,6 +620,7 @@ func react(event: String, d: Dictionary) -> void:
 		p.requested = false
 		p.combo = 0
 		p.pending = ""
+		p.completion_ms = 0
 		p.perform(move)
 	elif event == "user.followup" and not act.desktop_live: pops.launch(p)
 	elif event == "user.words" and not act.desktop_live: pops.cue(p, d.text)
@@ -740,7 +746,9 @@ func _process(d: float) -> void:
 		foot.text = "Choose a home city in Settings → Home"
 	elif homing != was_homing or homing and before != city.label:
 		if homing and not was_homing and away >= 0.9: eye.home()
-		if homing and not was_homing: facing = not eye.moved
+		if homing and not was_homing:
+			facing = not eye.moved
+			if flight == Flight.HOME: pops.sparkle(star, pops.DEPARTURE) # An airshow skips the departure roll.
 		update_count()
 	was_homing = homing
 	if homing: city_at = point * (earth.R + 2.0) if arrival == 0.0 else city_at.slerp(point * (earth.R + 2.0), 1.0 - exp(-d * 3.0))
@@ -776,7 +784,9 @@ func _process(d: float) -> void:
 		if home_stay > 0.0 and stayed >= home_stay: fly_home()
 	if not homing: facing = false
 	# The last move is still flying after the queue empties.
-	if airshow and queued_stunts == 0 and star.stunt == "": airshow = false
+	if airshow and queued_stunts == 0 and star.stunt == "":
+		airshow = false
+		pops.sparkle(star, pops.FINALE)
 	film(d)
 	cities.shine(d, flight == Flight.HOME and lap > 0.0)
 	earth.turn_names(eye, away)

@@ -18,6 +18,9 @@ func run() -> void:
 	root.add_child(host)
 	var scene = host.view
 	var earth = scene.earth
+	var sparkles := []
+	scene.star.body.child_entered_tree.connect(func(n):
+		if n is CPUParticles3D: sparkles.append(scene.star.stunt))
 	assert(earth.cruise_height == 19.0 and scene.chase_pitch == 0.0)
 	# A polygon hole, a mainland, an island and open water.
 	for point in [[-29.5,28.3,"Lesotho"], [-25,135,"Australia"], [36,139,"Japan"], [0,-145,""]]:
@@ -48,6 +51,7 @@ func run() -> void:
 	press()
 	for i in 80: scene._process(STEP)
 	if scene.home_warning > 0.0 or scene.foot.text.contains("Choose a home city"): return quit(49)
+	if not sparkles.is_empty(): return quit(65) # No destination, no departure.
 	scene.city.zone = ""
 	var here_zone := City.zone_city(City.system_zone())
 	print("system zone city ", here_zone)
@@ -81,6 +85,7 @@ func run() -> void:
 	scene.heard.connect(func(kind):
 		if kind == "arrive": fired.append(scene.live.get_children().any(func(n): return n is CPUParticles3D and n.amount == 64 and scene.eye.is_position_in_frustum(n.position))))
 	for toward in [0.02, 0.5, 1.5, 3.1]:
+		sparkles.clear()
 		var plane = scene.star
 		var here: Vector3 = earth.at(plane.s).normalized()
 		var point: Vector3 = here.rotated(earth.frame(plane.s).y.cross(Vector3(0.3, 0.8, 0.5)).normalized(), toward).normalized()
@@ -93,7 +98,7 @@ func run() -> void:
 		if toward == 0.02:
 			plane.start_manual("barrel")
 			scene._process(STEP)
-			if plane.stunt != "barrel" or earth.city != Vector3.ZERO: return quit(40)
+			if not sparkles.is_empty() or plane.stunt != "barrel" or earth.city != Vector3.ZERO: return quit(40)
 		var seconds := 0.0
 		var roll_frames := 0
 		var turning_at := 0.0
@@ -156,6 +161,7 @@ func run() -> void:
 					return quit(61)
 		print("camera turn ", snappedf(turn, 0.1), " degrees a frame at most")
 		if turn > 9.0: print("camera turn ", turn); return quit(62)
+		if sparkles != ["victory_roll", "victory_roll"]: return quit(66)
 		if fired != [true]: print("fireworks ", fired); return quit(59)
 		fired.clear()
 		var radius: float = earth.at(plane.s).normalized().angle_to(point) * (earth.R + earth.cruise_height)
@@ -202,9 +208,10 @@ func run() -> void:
 	scene.city.target = Vector3.UP
 	scene.airshow = true
 	scene.queued_stunts = 2
+	sparkles.clear()
 	press()
 	scene._process(STEP)
-	if earth.city != Vector3.UP or scene.queued_stunts != 1: return quit(45)
+	if sparkles.size() != 2 or earth.city != Vector3.UP or scene.queued_stunts != 1: return quit(45)
 	press()
 	# A replay ends the flight, and H does nothing there.
 	scene.city.flying = true

@@ -51,6 +51,8 @@ var requested := false
 var combo := 0
 var status := "" # "working", "helper" or "asking". Empty without a turn.
 var halted := 0.0 # Counts down after an error or a limit.
+signal completion_burst
+var completion_ms := 0 # Follows the task's loop through the queue and the maneuver.
 signal answered(move: String) # A click or tap gets its stunt now.
 var stunt := ""
 var stunt_tint := Color.TRANSPARENT
@@ -253,6 +255,10 @@ func aerobatics(d: float, cruise: float, wait_for_group: bool) -> void:
 		body.rotation.z = 2.0 * cruise - body.rotation.z
 	if t >= 1.0:
 		print("completed ", stunt)
+		# A phone loop can be in flight while the task's loop is still queued.
+		if stunt == "loop" and drag_stunt == Vector2.ZERO and pending != "loop":
+			if completion_ms > Stunts.LONG_TURN: completion_burst.emit()
+			completion_ms = 0
 		stunt = ""
 		drag_stunt = Vector2.ZERO
 		if not requested: combo = 0
