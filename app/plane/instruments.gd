@@ -1,5 +1,4 @@
 # Green lines, as on a fighter's head-up display, for the plane in focus.
-# The feel of a flight simulator, not a measurement: the scales are made up, so that a small Earth reads like a light plane's flight.
 extends Node2D
 const GREEN := Color(0.42, 1.0, 0.52)
 const INK := Color(0.0, 0.10, 0.07, 0.9) # Around every line, or bright clouds would swallow the green.
@@ -17,7 +16,7 @@ var light := 1.0: # Above 1 it is brighter than white, on an HDR screen.
 		light = value
 		var c := GREEN.srgb_to_linear()
 		line = Color(c.r * light, c.g * light, c.b * light).linear_to_srgb()
-var knots := 0.0
+var speed_pt := 0.0
 var feet := 0.0
 var heading := 0.0 # Degrees clockwise from north.
 var latitude := ""
@@ -40,8 +39,7 @@ func step(d: float, plane: Node3D, ground: float, hidden: bool) -> void:
 	queue_redraw()
 
 func read(plane: Node3D, ground: float) -> void:
-	# About 70 knots idle and 120 at work. Below that it is only getting ready.
-	knots = minf(plane.speed * 80.0, 60.0 + plane.speed * 10.0)
+	speed_pt = plane.speed * 100.0 # 100 PT per Godot unit per second.
 	# The body also flies the stunts, so a loop shows on the altimeter and the ball.
 	var at: Vector3 = plane.body.global_position
 	feet = maxf(at.length() - ground, 0.0) * 100.0
@@ -61,7 +59,7 @@ func read(plane: Node3D, ground: float) -> void:
 
 func _draw() -> void:
 	ball()
-	tape(12, knots, 10, 20, "KT", false)
+	tape(12, speed_pt, 100, 200, "PT", false)
 	tape(BOX.x - 98, feet, 100, 200, "FT", true)
 	compass()
 	words(Vector2(BALL.x - 64, 277), latitude, 20)

@@ -64,7 +64,11 @@ func run() -> void:
 	var level := Basis.looking_at(Vector3.RIGHT, Vector3.BACK)
 	p.basis = level; panel.read(p, v.earth.R)
 	check(absf(panel.heading - 90.0) < 0.1 and absf(panel.pitch) < 0.1 and absf(panel.roll) < 0.1, "wrong when level")
-	check(absf(panel.feet - 2000.0) < 1.0 and absf(panel.knots - 122.0) < 0.1, "wrong height or speed")
+	check(absf(panel.feet - 2000.0) < 1.0 and absf(panel.speed_pt - 620.0) < 0.1, "wrong height or speed")
+	for sample in [[0.0, 0.0], [0.93, 93.0], [1.0, 100.0], [4.0, 400.0], [9.3, 930.0], [28.0, 2800.0]]:
+		p.speed = sample[0]
+		panel.read(p, v.earth.R)
+		check(is_equal_approx(panel.speed_pt, sample[1]), "wrong PT reading at speed " + str(p.speed))
 	check(panel.latitude == "0.00°N" and panel.longitude == "0.00°E", "wrong coordinates at the origin")
 	p.basis = level * Basis(Vector3.RIGHT, deg_to_rad(20)); panel.read(p, v.earth.R)
 	check(absf(panel.pitch - 20.0) < 0.1, "nose up reads " + str(panel.pitch))

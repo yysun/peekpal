@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Plane’s HUD now shows PT (PeekPal speed) instead of knots. Normal working speed reads 620 PT. Flight speeds are unchanged.
+
 - The desktop header briefly shows “Codex is compacting context” or “Claude is compacting context” when the chat log reports that compaction finished.
 
 - Unlocked desktop windows show active chats across projects. When more than one project is active, repository names appear beneath the planes between events. Gold identifies the repository behind the current headline. Lock the window to see only the selected project and its linked worktrees.
