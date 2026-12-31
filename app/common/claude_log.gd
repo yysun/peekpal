@@ -308,7 +308,7 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 		# Commentary and answers alike. Claude Code writes its own notices, such as an API error, as a synthetic model.
 		if part.get("type") == "text" and (stop == "tool_use" or message.get("model") != "<synthetic>"):
 			if str(part.get("text")).strip_edges() != "": worded = str(id)
-			progress("%s:%d" % [row.get("uuid", id), i], part.get("text"), out, stop == "end_turn")
+			progress("%s:%d" % [row.get("uuid", id), i], part.get("text"), out)
 		elif part.get("type") == "tool_use" and part.get("id") is String and not seen.has(part.id):
 			seen[part.id] = true
 			if part.get("input") is Dictionary:

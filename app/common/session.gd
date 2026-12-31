@@ -32,7 +32,6 @@ var worker := Thread.new()
 var wait := 0.0
 var last_status := ""
 var headlines := {}
-var saying_answer := false
 var active := {}
 var visible_text := ""
 var speaker := "" # The agent that spoke last.
@@ -189,7 +188,6 @@ func dispatch(batch: Dictionary) -> void:
 		var d: Dictionary = item.data
 		var said: bool = item.event == "progress" and d.text != ""
 		saying = said
-		saying_answer = said and d.get("answer", false)
 		if said: speaker = d.app
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
 		match item.event:
@@ -215,7 +213,6 @@ func dispatch(batch: Dictionary) -> void:
 				show("")
 	passing = false
 	saying = false
-	saying_answer = false
 	for info in batch.get("reminders", []): worktree_checked.emit(info)
 
 func show(text: String, again := false) -> void:
@@ -529,7 +526,6 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			if result.is_empty(): continue
 			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
 			var by := {"session":reader.number, "turn":str(reader.number) + "-" + (reader.flown if target.turn == chat.turn and reader.flown != "" else target.turn), "app":reader.app} # As in its events.
-			if target.kind == "answer": by.answer = true
 			by.original = preload("res://common/story.gd").redact(target.get("original", ""), owners)
 			jobs.append({"serial":target.id,"at":target.date,"order":jobs.size(),"result":result,"by":by})
 		told(entry)

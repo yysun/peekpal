@@ -496,7 +496,6 @@ func enqueue_headline(text: String, kind := "agent", chat := 0, label := "", aud
 		item.session = by.get("session", 0)
 		item.points = narrator.story.points()
 		item.asks = Chat.question(text) != ""
-		item.answer = client.saying_answer if narrator.model == "" else by.get("answer", false)
 		# A generated reply fills the slot reserved by summary_queued.
 		# A second change notification alone cannot create another message.
 		if text != "" and narrator.model != "":
@@ -526,7 +525,7 @@ func headline_project() -> String:
 	return "" if client.pattern.search(activity.repository_label) else activity.repository_label
 
 # Keep the raw headline as the identity for sharing, cancellation and replay.
-func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", ""), kind := "", label := "") -> void:
+func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", ""), kind := "", label := "") -> String:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	tell(turn)
@@ -538,10 +537,12 @@ func present_headline(text: String, points := [], app := worked, turn: String = 
 	else:
 		view.display_headline(project + " · " + title if project != "" else title, points, original, kind)
 	if iphone != null: iphone.share.headline(text,[] if kind == "user" else points,app,turn,original,kind)
+	return project
 
-func present() -> void:
-	present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original, showing.kind, showing.label)
+func present() -> String:
+	var project := present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original, showing.kind, showing.label)
 	footer()
+	return project
 
 func voice_holds() -> bool:
 	if showing.is_empty(): return false
@@ -563,15 +564,14 @@ func advance_delivery() -> void:
 		if client.reminders.is_empty() or not headlines.is_empty(): restore_notice()
 	if headlines.is_empty() or headlines[0].text == "": return
 	showing = headlines.pop_front()
-	present()
+	var project := present()
 	# Speak once, as the item reaches the front. View switches stay silent.
 	if showing.audible or not speech.listening():
 		if not client.pattern.search(showing.text):
-			var project := "" if showing.kind == "notice" else headline_project()
 			# Shared audio must never reveal a parent repository outside the selected folder.
 			if project != "" and client.label != project:
 				project = "" if client.pattern.search(client.label) else client.label
-			speech.speak(showing.text, true, showing.session, project, showing.asks or showing.get("answer", false))
+			speech.speak(showing.text, true, showing.session, project)
 			if speech.reading(): showing.reading = true
 
 func resume_delivery() -> void:

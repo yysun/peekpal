@@ -171,7 +171,7 @@ func consume(row: Dictionary, out: Array) -> void:
 					assistant(item)
 					if item.get("phase") not in ["commentary","final_answer"]: chat.partial = true
 					chat.touch()
-					progress(item.id, item.get("content") if item.get("phase") in ["commentary","final_answer"] and item.get("role","assistant") == "assistant" else null, out, item.get("phase") == "final_answer")
+					progress(item.id, item.get("content") if item.get("phase") in ["commentary","final_answer"] and item.get("role","assistant") == "assistant" else null, out)
 				"CommandExecution", "FileChange":
 					exclude_command(item)
 					if seen.has(item.id): return

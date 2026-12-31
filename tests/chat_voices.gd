@@ -325,16 +325,9 @@ func project_cues():
 			var h = host.view.pops.heads[-1]
 			assert(h.project == repo and h.name == line and speech.last == line)
 			assert(h.words.get_child(-1).mesh.text == repo)
-			assert(speech.tts.said[-1][0] == (line if line == "Building." else repo + ". " + line))
-			if line == "Checking.":
-				speech.last_playback_ms -= 61000
-				speech._process(0.1)
+			assert(speech.tts.said[-1][0] == repo + ". " + line)
 		other.working = false
 		other.asking = true
-	next()
-	speech.last_playback_ms -= 60000
-	host.enqueue_headline("Back.")
-	assert(speech.tts.said[-1][0] == "claude-project. Back.")
 	next()
 	speech.set_muted(true)
 	host.enqueue_headline("Muted.")
@@ -345,7 +338,7 @@ func project_cues():
 	next()
 	host.narrator.model = "fixture"
 	host.narrator.asked_at = 1
-	host.narrator.by = {"turn":"old", "session":4, "app":"claude", "answer":true}
+	host.narrator.by = {"turn":"old", "session":4, "app":"claude"}
 	host.narrator.story.headline = "Summary."
 	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
@@ -358,10 +351,11 @@ func project_cues():
 	next()
 	speech.qwen.available = true
 	host.settings.write("speaker", "qwen")
-	host.enqueue_headline("检查完成？")
-	assert(speech.qwen.job.text == "claude-project。检查完成？" and speech.last == "检查完成？")
-	if host.iphone != null: assert(host.iphone.share.snapshot.text == speech.last)
-	next()
+	for text in ["正在检查播放设置。", "已修复语音播放问题。"]:
+		host.enqueue_headline(text)
+		assert(speech.qwen.job.text == "claude-project。" + text and speech.last == text)
+		if host.iphone != null: assert(host.iphone.share.snapshot.text == text)
+		next()
 	host.settings.write("speaker", "system")
 	other.last = now - 901
 	other.working = true
