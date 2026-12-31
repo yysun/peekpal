@@ -99,9 +99,12 @@ func release_if_idle() -> void:
 func busy() -> bool:
 	return listening() and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
 
-# Whether the headline on screen is still being read here. A voice that gives no sound holds nothing up for long.
+# A muted desktop still plays the shared line at zero volume for remote listeners.
 func reading() -> bool:
-	return live and busy() and (saying > 0 or served().complete or served().spent < 12.0)
+	if not live: return false
+	if saying > 0: return true
+	var voice := served()
+	return voice.saying > 0 and (voice.complete or voice.spent < 12.0)
 
 func hold(value: bool) -> void:
 	held = value
@@ -186,12 +189,6 @@ func speak(text: String, now := false, session := 0) -> void:
 		if now: live_requested.emit(text, session)
 		return
 	read_line(text, now, session)
-
-# A desktop reminder has its own identity. Two worktrees can need exactly the
-# same sentence. Leave headline deduplication and chat voice rotation alone.
-func remind(text: String) -> void:
-	if not listening() or busy() or engine() == "": return
-	read_line(text, false, 0)
 
 func read_line(text: String, now: bool, session: int) -> void:
 	var language := "zh" if han.search(text) else "en"

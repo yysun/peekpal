@@ -649,6 +649,7 @@ test('the current phone story survives reconnect, stays out of old feeds, and cl
     { text: '' },
     { text: {} },
     { original: {} },
+    { kind: "unknown" },
     { original: 'a'.repeat(301) },
     { original: 'a\nb' },
     { points: [{ name: 'Map', quote: 'secret' }] },
@@ -855,10 +856,11 @@ test('browser receives binary voice on the activity socket and rejects malformed
   event.snapshot.voice = { state: 'listening' }
   let frame
   sendUpdate({ send: data => { frame = data } }, { notify: true, binary: true }, {
-    event, line: { id: 9, first: 2, chunks: ['AQI='], end: true },
+    event, kind: 'user', line: { id: 9, first: 2, chunks: ['AQI='], end: true },
   })
   sockets[1].onmessage({ data: frame })
   assert.deepEqual(played, [[2, 1, 2]])
+  assert.equal(seen.at(-1).story.kind, 'user')
   listen = false
   changed()
   sockets[1].onmessage({ data: frame })

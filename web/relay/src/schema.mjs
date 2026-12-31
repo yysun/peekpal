@@ -66,9 +66,10 @@ function flightData(value) {
 }
 
 function story(value, crew) {
-  const names = 'text points' + (value?.original !== undefined ? ' original' : '') + (value?.app !== undefined ? ' app' : '') + (value?.turn !== undefined ? ' turn' : '')
+  const names = 'text points' + (value?.kind !== undefined ? ' kind' : '') + (value?.original !== undefined ? ' original' : '') + (value?.app !== undefined ? ' app' : '') + (value?.turn !== undefined ? ' turn' : '')
   return (
     keys(value, names) &&
+    (value.kind === undefined || ['user', 'notice'].includes(value.kind)) &&
     (value.app === undefined || ['codex', 'claude'].includes(value.app)) &&
     (value.turn === undefined ||
       crew.some(([turn, app]) => turn === value.turn && (!value.app || value.app === app))) &&
@@ -122,8 +123,8 @@ const olderActivity = (line) => ({ ...line, doing: older[line.doing] ?? line.doi
 // Version 1 has the status line, 2 its newer words and 3 the loop at the end of a turn.
 export function forPage(snapshot, wants) {
   if (!snapshot || wants === '4') return snapshot
-  if (snapshot.story?.original !== undefined) {
-    const { original, ...story } = snapshot.story
+  if (snapshot.story?.original !== undefined || snapshot.story?.kind !== undefined) {
+    const { original, kind, ...story } = snapshot.story
     snapshot = { ...snapshot, story }
   }
   if (wants === '3') return snapshot

@@ -48,6 +48,8 @@ func messages() -> bool:
 				for one in (host.view.planes if view == "plane" else host.view.karts):
 					for l in one.get_children():
 						if "text" in l and not l.is_queued_for_deletion(): found.append(l.text)
+				if view == "kart":
+					for h in host.view.pops.heads: found.append(h.name)
 				if view == "plane":
 					for p in host.view.planes:
 						if p.tool_text.text != "": found.append(p.tool_text.text)
@@ -67,7 +69,7 @@ func messages() -> bool:
 			tell.call("tool.finished", {"kind":"edit","tool":"b","ok":true})
 		var has := func(list: Array, what: String) -> bool: return list.any(func(w): return w.replace("\n", " ").contains(what))
 		# Which words each view can show at all.
-		var can := {"plane":["Dry","go!","wings","edit"], "voyage":["Dry","go!","wings"], "kart":["go!","edit"], "live-type":["Dry","wings","edit"]}[view] as Array
+		var can := {"plane":["Dry","go!","wings","edit"], "voyage":["Dry","go!","wings"], "kart":["Dry","go!","edit"], "live-type":["Dry","wings","edit"]}[view] as Array
 		for setup in [["on", true, true], ["echo", false, true], ["off", true, false], ["on", false, false], ["off", false, false]]:
 			click_choice(screen.yours, "off"); click_choice(screen.labels, false); click_choice(screen.events, false)
 			host.view.act.clear()
@@ -292,7 +294,7 @@ func run() -> void:
 	host.settings.write("city", "Montreal, Canada")
 	host.view._process(0.03)
 	if not await messages(): return
-	# The language of headlines reaches the narrator at once and outlives a model change.
+	# The shared language reaches the narrator at once and outlives a model change.
 	screen.show_page(screen.PAGES.find("Headlines"))
 	if host.narrator.language != "auto" or not screen.languages.auto.button_pressed: return fail(45)
 	# Without a model the agents write, and the language has no effect.
@@ -301,7 +303,7 @@ func run() -> void:
 	if source.get_parent().get_child(0).text != "Headline source": return fail(51)
 	await process_frame
 	await process_frame
-	var fields = [screen.headline_url, screen.headline_key, screen.headline_apply, source, screen.languages.auto]
+	var fields = [screen.headline_url, screen.headline_key, screen.headline_apply, source]
 	for i in range(1,fields.size()):
 		if fields[i-1].get_global_rect().end.y > fields[i].get_global_rect().position.y: return fail(53)
 	if not screen.languages.values().all(func(b): return b.disabled) or source.text != "Agent messages": return fail(48)
@@ -309,6 +311,12 @@ func run() -> void:
 	host.narrator.discovered.emit()
 	source.item_selected.emit(1)
 	if screen.languages.values().any(func(b): return b.disabled) or source.text != "fixture" or host.models.text != "fixture": return fail(49)
+	screen.show_page(screen.PAGES.find("Messages"))
+	await process_frame
+	await process_frame
+	var messages_page = screen.pages[screen.PAGES.find("Messages")]
+	if messages_page.get_child(0) != screen.languages.auto.get_parent() or not screen.languages.auto.is_visible_in_tree(): return fail(56)
+	if screen.languages_text.get_global_rect().end.y > screen.yours.echo.get_global_rect().position.y: return fail(57)
 	host.models.item_selected.emit(0)
 	if source.text != "Agent messages" or not screen.languages.auto.disabled: return fail(52)
 	screen.close()

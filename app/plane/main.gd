@@ -178,7 +178,7 @@ func connect_stream() -> void:
 var original := ""
 var pressed_words := false
 
-func display_headline(text: String, points := [], excerpt = "") -> void:
+func display_headline(text: String, points := [], excerpt = "", kind := "") -> void:
 	original = excerpt if excerpt is String and excerpt.length() <= 300 and excerpt != text and text != "" else ""
 	pressed_words = false
 	pops.close_original()
@@ -189,7 +189,10 @@ func display_headline(text: String, points := [], excerpt = "") -> void:
 		check_headline = false
 		return
 	idle = 0
-	pops.headline({"head":text, "streams":points})
+	var line := {"head":text, "streams":points}
+	if kind == "user": line.receipt = act.YOU
+	if kind == "notice": line.notice = true
+	pops.headline(line)
 	check_headline = true
 
 const Stunts := preload("res://plane/stunts.gd")

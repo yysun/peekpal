@@ -222,6 +222,7 @@ export async function start(options = {}) {
     if (input && response.ok) {
       const requestId = response.headers.get('X-PeekPal-Changes')
       if (requestId) res.setHeader('X-PeekPal-Changes', requestId)
+      res.setHeader('X-PeekPal-Kind', '1')
       res.setHeader('X-PeekPal-Original', '1')
       res.setHeader('X-PeekPal-Activity', '1')
       res.setHeader('X-PeekPal-Status', '2')

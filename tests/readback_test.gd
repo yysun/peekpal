@@ -42,24 +42,30 @@ func run():
 	s.system = true
 	s.voices = [{"id":"en","name":"Sam","language":"en-US"}]
 	host.settings.write("play_voice", true)
-	# On shows a silent original even when a model is configured.
+	# On reads the filtered original even when a model is configured.
 	for source in ["codex","claude"]:
 		append_log(source, "Original " + source + " " + "carefully ".repeat(20) + "do not deploy")
 		while not host.receipt.begins_with("Original " + source): await process_frame
 		assert(previews[-1].text.ends_with("…") and not str(previews[-1]).contains("deploy"))
-		assert(host.receipt == previews[-1].text and host.receipt_job == null and fake.lines.is_empty())
+		assert(host.receipt == previews[-1].text and host.receipt_job == null and fake.lines[-1] == host.receipt)
+		s.done(s.saying)
+		host.view.check_headline = false
+		host.view.live.heads[-1].read_until = 0.0
+		host.advance_delivery()
 	host.screen.yours.echo.pressed.emit()
 	assert(host.receipt == "" and c.echo and not c.words)
 	previews.clear()
+	fake.lines.clear()
 	var first := ""
 	for source in ["codex","claude"]:
 		append_log(source, source.capitalize() + " inspect the build " + "carefully ".repeat(20) + "do not deploy")
 		while host.receipt == "": await process_frame
 		assert(host.receipt.ends_with(ECHO) and n.story.headline == "" and n.story.streams.is_empty())
 		assert(previews.is_empty())
+		assert(host.iphone == null or host.iphone.share.snapshot == {"text":host.receipt,"points":[],"kind":"user"})
 		assert(host.receipt.trim_suffix(ECHO) in n.EN_OPENERS)
 		if first == "": first = host.receipt
-		assert(shared.is_empty() and fake.lines == [first])
+		assert(fake.lines == [first])
 		if source == "codex":
 			assert(host.view.live.heads[-1].receipt and host.view.live.heads[-1].name == first)
 			host.settings.write("messages","off")
@@ -70,16 +76,23 @@ func run():
 		else:
 			assert(host.view.road.headline().story.face == host.view.kit.rgb(host.view.act.YOU))
 			host.select_view("live-type")
+			assert(host.showing.kind == "user" and host.view.asked_story.contains(host.receipt))
+			host.settings.write("messages","off")
+			host.settings.write("messages","echo")
 	assert(host.receipt == "")
 	await host.acknowledge("Would simpler settings help?", 1, [])
 	assert(host.receipt.ends_with(". You want to know whether simpler settings would help."))
 	assert(host.view.asked_story.contains(host.receipt))
 	c.evidence_ready.emit({"sessions":[{"messages":[{"kind":"progress","text":"Delayed rejected","appended":true}]}]})
-	assert(host.receipt == "" and host.view.asked_story.is_empty())
+	assert(host.showing.kind == "user" and host.receipt != "")
 	while n.pending != null: await process_frame
 	assert(n.story.headline == "")
 	host.select_view("kart")
-	assert(not host.can_acknowledge())
+	assert(host.can_acknowledge())
+	await host.acknowledge("Check the build.", 1, [])
+	assert(host.showing.kind == "user" and host.view.pops.heads[-1].receipt)
+	host.settings.write("messages","off")
+	host.settings.write("messages","echo")
 	host.select_view("plane")
 	await host.acknowledge("Invalid reply", 1, [])
 	assert(host.receipt == "")
@@ -97,6 +110,7 @@ func run():
 	var private_events := []
 	reader.cue("Hidden until the model answers", private_events)
 	assert(not private_events[0].data.has("text"))
+	previews.clear()
 	host.settings.write("messages","on")
 	c.dispatch({"state":"watching","count":2,"events":private_events})
 	assert(previews.is_empty() and host.receipt == "")
@@ -115,6 +129,7 @@ func run():
 		while c.worker.is_started() or c.wait <= 0: await process_frame
 		await create_timer(0.45).timeout
 		assert(host.receipt == "" and host.receipt_job == null)
+	host.settings.write("play_voice", true)
 	for action in ["replay","withdraw","progress"]:
 		host.acknowledge("Delayed reply", 1, [])
 		await create_timer(0.1).timeout
@@ -126,11 +141,37 @@ func run():
 				host.replay.go_live()
 			"withdraw": c.invalidate.emit()
 			"progress": c.evidence_ready.emit({"sessions":[{"messages":[{"kind":"progress","text":"Checked","appended":true}]}]})
-		await create_timer(0.45).timeout
-		assert(host.receipt_job == null and host.receipt == "")
-	# The canceled receipt deadline is independent of the agent's HTTP round trip.
+		while host.receipt_job != null or n.pending != null: await process_frame
+		assert(host.receipt_job == null)
+		if action == "progress":
+			assert(host.showing.kind == "user" and host.receipt.ends_with(ECHO))
+			host.view.check_headline = false
+			host.view.live.heads[-1].read_until = 0.0
+			host.advance_delivery()
+			assert(host.showing.kind == "user" and fake.lines[-1] == host.receipt)
+			s.done(s.saying)
+			host.advance_delivery()
+			assert(host.receipt.ends_with(ECHO))
+			while host.receipt != "": await process_frame
+		else: assert(host.receipt == "")
+	# The receipt deadline is independent of the agent's HTTP round trip.
 	while n.pending != null: await process_frame
 	assert(n.story.headline == "Build checked" and host.showing.get("text") == "Build checked")
+	host.screen.languages.zh.pressed.emit()
+	assert(n.language == "zh" and n.story.language == "zh")
+	assert(n.story.request("fixture", {"sessions":[]}).messages[1].content.ends_with(n.story.PICKED.zh[1]))
+	var zh: String = await n.acknowledge(n.Update.new(), "Inspect logs", [])
+	assert(zh.ends_with("。你想检查日志。"))
+	assert(await n.acknowledge(n.Update.new(), "Wrong language", []) == "")
+	assert(await n.acknowledge(n.Update.new(), "Mixed language", []) == "")
+	host.screen.languages.en.pressed.emit()
+	assert(n.language == "en" and n.story.language == "en")
+	assert(n.story.request("fixture", {"sessions":[]}).messages[1].content.ends_with(n.story.PICKED.en[1]))
+	var en: String = await n.acknowledge(n.Update.new(), "检查构建", [])
+	assert(en.ends_with(ECHO))
+	assert(await n.acknowledge(n.Update.new(), "Inspect logs", []) == "")
+	host.screen.languages.auto.pressed.emit()
+	assert(n.language == "auto" and n.story.language == "auto")
 	# A fixed seed makes the test repeatable. The viewer uses Godot's random startup seed.
 	seed(721)
 	for example in [["Roger", ECHO, n.EN_OPENERS], ["收到", "。你想先排查，不改代码。", n.ZH_OPENERS]]:

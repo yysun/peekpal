@@ -229,7 +229,7 @@ func run():
 	assert(current_scene == host)
 	turn("fresh")
 	await expect("Another project")
-	assert(current_scene.selected == "kart" and current_scene.asked == "")
+	assert(current_scene.selected == "kart" and current_scene.receipt == "")
 	assert(current_scene.project_lock.project_name == "Another project")
 	await click(current_scene.project_lock)
 	start("FIRST","locked again")

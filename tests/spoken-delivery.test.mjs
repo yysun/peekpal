@@ -9,7 +9,7 @@ import { storyHome, fixtureArgs } from './story-home.js'
 import { godot, install } from './app.js'
 import { installed } from './godot.js'
 
-test('every headline shows in order and waits for the voice, which skips to the newest and to questions', {skip: process.platform !== 'darwin'}, t => {
+test('live headlines wait for playback and a pause, including queued progress and questions', {skip: process.platform !== 'darwin'}, t => {
   const { home, project, env } = storyHome(t)
   const app = join(home, 'app')
   install(app)
@@ -49,7 +49,7 @@ func run():
 	host.narrator.model = "test"
 	host.narrator.asked_at = 1
 	var s = host.speech
-	# The first one shows at once. The others wait for its voice, then all show, and the newest is read.
+	# Every line plays once, with a gap after playback.
 	say("One.")
 	assert(host.showing.text == "One." and s.last == "One." and s.reading())
 	say("Two."); say("Three."); say("Four.")
@@ -57,12 +57,17 @@ func run():
 	for i in 10:
 		look(); await process_frame
 	assert(host.showing.text == "One." and host.headlines.size() == 3 and s.busy())
-	await watch()
+	await until(func(): look(); return not s.reading())
+	var ended := Time.get_ticks_msec()
+	assert(host.showing.text == "One.")
+	await until(func(): look(); return host.showing.get("text") == "Two.")
+	assert(Time.get_ticks_msec() - ended >= host.SPEECH_GAP_MS - 30)
+	await watch(16.0)
 	assert(shown == ["One.", "Two.", "Three.", "Four."], str(shown))
-	# A question ends the hold and is read, also with a later one behind it. What waits before it still shows.
+	# A question joins the queue, even during a burst.
 	shown = []
 	say("Five."); say("Six."); say("Merge it now?"); say("Seven.")
-	await until(func(): look(); return host.showing.get("text") == "Merge it now?", 1.0)
+	await until(func(): look(); return host.showing.get("text") == "Merge it now?", 12.0)
 	assert(s.last == "Merge it now?")
 	say("Or wait?") # Another question lets the first one finish.
 	for i in 10:
@@ -77,21 +82,21 @@ func run():
 	assert(host.showing.text == "Codex is silent." and s.reading())
 	s.kokoro.spent = 12.0
 	assert(s.busy() and not s.reading())
-	await until(func(): look(); return host.showing.get("text") == "Eight.", 1.0)
-	await watch()
+	await until(func(): look(); return host.showing.get("text") == "Eight.", 2.0)
+	await watch(15.0)
 	# Turning the voice off lets go too. Without it nothing waits, and all still show.
 	shown = []
 	say("Nine."); say("Ten.")
 	host.settings.write("play_voice", false)
 	say("Eleven.")
-	await watch(1.0)
+	await watch(2.0)
 	assert(shown == ["Nine.", "Ten.", "Eleven."], str(shown))
 	# A phone or browser still asks for each line.
 	s.elsewhere = func(_text): return true
 	var lines = s.kokoro.line
 	say("Twelve."); say("Thirteen."); say("Fourteen.")
-	assert(s.last != "" and not s.reading())
-	await watch(1.0)
+	assert(s.last == "Twelve." and s.reading())
+	await watch(15.0)
 	assert(s.kokoro.line == lines + 3)
 	s.elsewhere = func(_text): return false
 	# An automatic switch waits for them, up to its limit. A folder opened by hand does not.
@@ -117,8 +122,8 @@ func run():
     {env,encoding:'utf8',timeout:60000})
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
-  assert.deepEqual(readFileSync(join(home, 'kokoro'), 'utf8').trim().split('\n').filter(row => row !== 'start').slice(0, 5),
-    ['en One.', 'en Four.', 'en Five.', 'en Merge it now?', 'en Or wait?'])
+  assert.deepEqual(readFileSync(join(home, 'kokoro'), 'utf8').trim().split('\n').filter(row => row !== 'start').slice(0, 9),
+    ['en One.', 'en Two.', 'en Three.', 'en Four.', 'en Five.', 'en Six.', 'en Merge it now?', 'en Seven.', 'en Or wait?'])
 })
 
 test('live chats cycle through English and Mandarin speakers without session numbers', async t => {

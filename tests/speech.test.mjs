@@ -130,7 +130,8 @@ func run():
 	root.push_input(key, true)
 	assert(host.speech.listening() and not k.on)
 	host.narrator.model = "fixture"
-	host.ask("private message")
+	host.settings.write("messages","off")
+	host.receive("user.words", {"text":"private message"})
 	host.narrator.story.headline = "restored"
 	host.narrator.changed.emit()
 	assert(k.saying == 0 and not k.on and not host.speech.qwen.on)

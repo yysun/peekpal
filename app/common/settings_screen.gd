@@ -6,8 +6,8 @@ const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
 const PAGES := ["Home", "Sound", "Headlines", "Voice", "Messages", "Controls", "Relay"]
 const YOURS := {
-	"on":"Show the start of your message as a gold headline. Kart shows only “go!”.",
-	"echo":"A local headline model echoes your request in gold. Turn on desktop voice to hear it. Unavailable in Kart.",
+	"on":"Show and read the start of your message. Connected phones and web viewers receive it too.",
+	"echo":"Show and read a local model’s acknowledgment. Connected phones and web viewers receive it too.",
 	"off":"Hide your messages and skip spoken acknowledgments."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
@@ -402,8 +402,6 @@ func build_headlines(page: Control) -> void:
 	headline_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(headline_source)
 	page.add_child(text("The model receives chat excerpts from every project you follow. Use a trusted local server.", 22, QUIET))
-	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], func(value): host.settings.write("headline_language", value); sync())
-	languages_text = text("", 22, QUIET); page.add_child(languages_text)
 
 func load_server() -> void:
 	headline_url.text = host.narrator.base_url
@@ -439,6 +437,8 @@ func apply_server() -> void:
 func build_messages(page: Control) -> void:
 	var switch := [[true, "On"], [false, "Off"]]
 	var pick_it := func(key: String) -> Callable: return func(value): host.settings.write(key, value); sync()
+	languages = choices(page, "Language", [["auto", "Automatic"], ["en", "English"], ["zh", "Chinese"]], pick_it.call("headline_language"))
+	languages_text = text("", 22, QUIET); page.add_child(languages_text)
 	yours = choices(page, "Your messages", [["on", "On"], ["echo", "Echo"], ["off", "Off"]], pick_it.call("messages"))
 	yours_text = text("", 22, QUIET); yours_text.custom_minimum_size.y = 62; page.add_child(yours_text)
 	labels = choices(page, "Tool labels", switch, pick_it.call("labels"))
@@ -608,7 +608,7 @@ func sync() -> void:
 		control.get_parent().modulate.a = 1.0 if on else 0.5
 	var model: String = host.narrator.model
 	for b in languages.values(): lock(b, model == "")
-	languages_text.text = "Agent messages keep their original language." if model == "" else "Automatic follows your messages. Changes apply to the next update. Agent questions keep their original language."
+	languages_text.text = "Choose a model in Headlines to set the language for Echo and agent headlines." if model == "" else "Applies to your Echo and agent headlines. Automatic follows your messages. Agent questions stay in the original language."
 	tabs[PAGES.find("Voice")].visible = host.speech.engine() != ""
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
 	heavy.visible = host.speech.engine() == "qwen"; lock(speakers.qwen, not host.speech.qwen.available)

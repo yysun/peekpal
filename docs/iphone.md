@@ -191,13 +191,15 @@ Press **Escape** in the Mac live view or click the gear at the bottom right, the
 
 | Mac control | What appears on the iPhone |
 | --- | --- |
-| Your messages → On | The start of an eligible typed message appears in gold above the plane. Short messages and filtered content can be skipped. |
-| Your messages → Echo | The acknowledgment and its audio stay on the Mac. The iPhone receives no preview or **go!** cue. |
-| Your messages → Off | Neither the preview nor the cue appears. |
+| Your messages → On | The phone receives the filtered start of your message as a gold headline. |
+| Your messages → Echo | The phone receives the selected model’s acknowledgment as a gold headline. Both modes use the same voice as agent updates over Wi-Fi or Relay. |
+| Your messages → Off | New requests and acknowledgments stay hidden and silent. |
 | Tool labels | When enabled, the plane can show a brief tool description, file name, search term or command excerpt. Off by default. |
 | Event messages | Shows a word for each finished tool, such as **edit** or **command ×4**, **!!!** as the wind picks up, a pulsing **?** for an unanswered question form, and commit totals. Switching this off keeps the animations and sounds. |
 
 **A gold [?](guide.md#questions-in-plane) stays above the plane that asked.** Answer the form or send a message in the original chat to clear it. The marker works with previews off. If you reconnect while a question is still open, the mark returns.
+
+Update the iPhone app and, for remote viewing, the relay to see gold user headlines and umber commit reminders. Older viewers can show these in the regular headline color.
 
 **Agent headlines are independent of Your messages.** In direct mode, the phone first receives the current visible progress headline, if any. Start a new task and watch for an assistant progress update. That text becomes a floating headline. A successful command can trigger a roll with no words. The final answer becomes a headline too.
 

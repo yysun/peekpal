@@ -141,7 +141,7 @@ test('Settings to direct iPhone, automatic Node and private Sites fallback', {
         if (count === 7) quiet.prepare("UPDATE flight SET snapshot=json_set(snapshot,'$.story.points',json(?))")
           .bind(JSON.stringify(['x'.repeat(14000)])).run()
       }
-      subscribe(socket, new URL(req.url, 'https://example.owner.chatgpt.site'), trial ? quiet : db)
+      subscribe(socket, new URL(req.url, 'https://example.owner.chatgpt.site'), trial ? quiet : db, req.headers['x-peekpal-original'] === '1')
       return
     }
     const peer = new WebSocket(relay.origin.replace('http:', 'ws:') + req.url, { headers: { authorization: req.headers.authorization, 'x-peekpal-original': req.headers['x-peekpal-original'] ?? '' } })

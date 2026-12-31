@@ -46,13 +46,12 @@ var message := "Reading sessions…"
 var request := ""
 var interval := 0.0
 # Keep each headline with the topics it arrived with, even across a view switch.
+const SPEECH_GAP_MS := 700
 var headlines: Array[Dictionary] = []
 var showing := {}
 var switch_by := 0 # When a waiting project switch no longer waits for headlines.
-var asked := "" # Your last message.
+var receipt := "" # The gold headline can outlast its reading interval.
 var receipt_job: Server.Update
-var receipt := ""
-var stale_since := 0 # When that made the headline old.
 
 func arg(key: String, fallback := "") -> String:
 	var prefix := "--" + key + "="
@@ -76,10 +75,9 @@ func _ready() -> void:
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
 	client.request_received.connect(acknowledge)
-	client.evidence_ready.connect(func(_evidence): cancel_receipt())
+	client.worktree_checked.connect(queue_changes)
 	client.evidence_ready.connect(narrator.generate)
 	narrator.changed.connect(func():
-		cancel_receipt(false)
 		if narrator.story.headline.is_empty():
 			clear_delivery()
 			if not replay.playing: speech.cancel()
@@ -91,8 +89,6 @@ func _ready() -> void:
 	client.narration.connect(func(text):
 		if narrator.model != "": return
 		if client.saying:
-			cancel_receipt(false)
-			stale_since = 0
 			enqueue_headline(text)
 		elif not client.passing and text == "":
 			clear_delivery()
@@ -104,12 +100,14 @@ func _ready() -> void:
 	replay.headline.connect(func(text):
 		if replay.playing:
 			tell(replay.telling)
-			draw_headline(text, [], narrator.Story.redact(replay.original, replay.owners) if narrator.model != "" else ""))
+			view.display_headline(text, [], narrator.Story.redact(replay.original, replay.owners) if narrator.model != "" else ""))
 	replay.switch_view.connect(func(back):
 		view.switch_view(back)
 		if not back: resume_delivery())
 	replay.note.connect(func(text):
-		if replay.waiting: cancel_receipt()
+		if replay.waiting:
+			cancel_receipt()
+			dismiss_notices()
 		message = text
 		footer())
 	client.follow_project(func(key, fallback):
@@ -162,7 +160,7 @@ func _ready() -> void:
 		for request in narrator.queue: active.append(request.get("by", {}).get("session", 0))
 		for question in view.act.questions.values(): active.append(question.get("session", 0))
 		for item in headlines:
-			if not item.yours: active.append(item.session)
+			if item.get("session",0) != 0: active.append(item.session)
 		return active
 	speech.configure(client)
 	if iphone != null:
@@ -276,7 +274,6 @@ func load_relay(saved: RelayAccess, start: bool) -> bool:
 func select_view(key: String, force := false) -> void:
 	if not VIEWS.has(key): return
 	if key != selected or force:
-		cancel_receipt(false)
 		var script = load("res://" + SCRIPTS[key] + ".gd")
 		if script == null or not script.can_instantiate():
 			push_error("View unavailable: " + key)
@@ -335,7 +332,6 @@ func reset_scene() -> void:
 	if sites != null: sites.reset()
 	clear_delivery()
 	speech.cancel()
-	stale_since = 0
 	narrator.reset()
 	replay.go_live()
 	# Turns of the remaining sessions keep their start time and usage.
@@ -386,9 +382,10 @@ func footer() -> void:
 	view.foot.text = "  ·  ".join(notes)
 
 func receive(event: String, data: Dictionary) -> void:
-	if event in ["turn.started","user.followup","user.words","question.asked","turn.finished"]: cancel_receipt()
+	if event in ["turn.started","user.followup","user.words"]: cancel_generation()
 	if event == "user.words":
-		if not client.words or selected == "kart": return
+		if client.words and can_read_user(): enqueue_headline(data.text, "user", data.get("session", 0))
+		return # Deliver only the headline, never a second cockpit label.
 	print(event, " failed" if data.get("ok") == false else "")
 	view.act.receive(event,data)
 	if iphone != null: iphone.share.forward(event,data)
@@ -397,7 +394,6 @@ func receive(event: String, data: Dictionary) -> void:
 		# A short task can finish in the same reader batch, before the next frame.
 		if music_fade: music_fade.work(Time.get_ticks_msec())
 		note_agent(data.app)
-	if event == "user.words": ask(data.text, data.get("session", 0))
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
 		footer()
@@ -417,23 +413,16 @@ func choose_words() -> void:
 	client.words = mode == "on"
 	client.echo = mode == "echo"
 	client.labels = client.messages == "on" if fixed() else settings.read("labels")
-	Activity.signs = client.words
+	Activity.signs = mode == "on"
 	Activity.events = settings.read("events")
 	ToolLabel.on = client.labels
 	if iphone != null: iphone.share.sync_display()
 	if view == null: return
 	for a in [view.act, view.past]: a.hush()
 	if view.has_method("hush"): view.hush(client.words)
-	if client.words or asked == "": return
-	# Your message may be Living Type's headline, or wait to be.
-	asked = ""; stale_since = 0
-	headlines.assign(headlines.filter(func(one): return not one.yours))
-	if showing.get("yours", false): showing = {}
-	# The gold glyphs can still be visible after their reading time expires.
-	if selected == "live-type" and not replay.playing and view.asked_story != "":
-		select_view(selected, true)
 
 func clear_delivery() -> void:
+	cancel_receipt()
 	headlines.clear()
 	showing = {}
 
@@ -442,62 +431,67 @@ func source() -> Dictionary:
 	if narrator.model != "": return narrator.by
 	return {"turn":client.telling, "app":client.speaker, "session":client.active.get(client.telling, 0)}
 
-func enqueue_headline(text: String, yours := false) -> void:
-	var by := source()
-	# The turn may be over by the time its headline reaches the front of the queue.
-	headlines.append({"text":text, "original":by.get("original", ""), "points":narrator.story.points(), "yours":yours, "app":by.app if not yours and by.app != "" else worked, "turn":by.turn, "session":by.get("session", 0), "asks":not yours and Chat.question(text) != ""})
+func enqueue_headline(text: String, kind := "agent", chat := 0, label := "", audible := true) -> void:
+	var item := {"text":text, "kind":kind, "app":"", "turn":"", "original":"",
+		"session":chat, "points":[], "asks":false, "label":label, "audible":audible}
+	if kind == "user": item.points = narrator.story.points()
+	if kind == "agent":
+		var by := source()
+		item.original = by.get("original", "")
+		item.app = by.app if by.app != "" else worked
+		item.turn = by.turn
+		item.session = by.get("session", 0)
+		item.points = narrator.story.points()
+		item.asks = Chat.question(text) != ""
+	headlines.append(item)
 	advance_delivery()
 
 # Plane shows which of several planes said it.
 func tell(turn: String) -> void:
 	if "speaker" in view: view.speaker = turn
 
-func draw_headline(text: String, points: Array, original: String) -> void:
-	if selected == "plane": view.display_headline(text, points, original)
-	else: view.display_headline(text, points)
-
-# One live display decision. Replays and typed messages never become reconnect snapshots.
-func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", "")) -> void:
+# Publish the displayed line before speech starts so every listener matches the same text.
+func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", ""), kind := "", label := "") -> void:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	tell(turn)
-	draw_headline(text, points, original)
-	if iphone != null: iphone.share.headline(text,points,app,turn,original)
+	receipt = text if kind == "user" else ""
+	var title := label if selected == "plane" and label != "" else text
+	view.display_headline(title, points, original, kind)
+	if iphone != null: iphone.share.headline(text,[] if kind == "user" else points,app,turn,original,kind)
 
 func present() -> void:
-	if showing.yours:
-		view.show_message(showing.text, showing.points)
-	else:
-		present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original)
+	present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original, showing.kind, showing.label)
 	footer()
 
-# A headline stays until it has been read aloud, unless your message is next or a question waits.
 func voice_holds() -> bool:
-	if not speech.reading() or (not headlines.is_empty() and headlines[0].yours): return false
-	return showing.get("asks", false) or not headlines.any(func(one): return one.asks)
-
-# Every headline shows. Reading each one aloud would fall behind, so of those that wait only the newest and questions are.
-func gets_voice(item: Dictionary) -> bool:
-	if item.yours or client.pattern.search(item.text): return false
-	return not speech.listening() or item.asks or headlines.all(func(one): return one.yours)
+	if showing.is_empty(): return false
+	if speech.reading():
+		showing.reading = true
+		return true
+	if sites != null and sites.voice.holding(showing.text): return true
+	# Start the pause once, after playback drains. An unclaimed offer stays silent.
+	if showing.erase("reading"):
+		showing.resume_at = Time.get_ticks_msec() + SPEECH_GAP_MS
+	return Time.get_ticks_msec() < showing.get("resume_at", 0)
 
 func advance_delivery() -> void:
-	if replay.playing: return
+	if replay.playing or voice_holds(): return
 	if not showing.is_empty() and not view.headline_ready(): return
-	if voice_holds(): return
+	var kind: String = showing.get("kind", "")
 	showing = {}
-	while not headlines.is_empty():
-		var item := headlines.pop_front() as Dictionary
-		if item.yours and not view.has_method("show_message"): continue
-		showing = item
-		present()
-		# Speak once, as the headline appears. Showing it again after a view switch stays silent.
-		if gets_voice(item):
-			speech.speak(item.text, true, item.session)
-		return
+	if kind == "notice" and (headlines.is_empty() or headlines[0].kind == "user"):
+		if client.reminders.is_empty() or not headlines.is_empty(): restore_notice()
+	if headlines.is_empty() or headlines[0].text == "": return
+	showing = headlines.pop_front()
+	present()
+	# Speak once, as the item reaches the front. View switches stay silent.
+	if showing.audible or not speech.listening():
+		if not client.pattern.search(showing.text):
+			speech.speak(showing.text, true, showing.session)
+			if speech.reading(): showing.reading = true
 
 func resume_delivery() -> void:
-	if showing.get("yours", false) and not view.has_method("show_message"): showing = {}
 	if not showing.is_empty(): present()
 	elif not headlines.is_empty(): advance_delivery()
 	else: display_live()
@@ -577,6 +571,7 @@ func _process(d: float) -> void:
 	else: follow_turn.call_deferred()
 	update_music(Time.get_ticks_msec(), d)
 	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
+	if not client.reminders.is_empty(): remind()
 	interval -= d
 	if interval > 0 or request.is_empty(): return
 	interval = 0.25
@@ -596,71 +591,96 @@ func _process(d: float) -> void:
 func live_text() -> String:
 	return client.visible_text if narrator.model == "" else narrator.story.headline
 
-# A readback borrows the local headline. It never enters delivery, sharing or speech streaming.
-func can_acknowledge(receipt_chat := 0) -> bool:
-	if not client.echo or narrator.model == "": return false
-	return user_headline_free(receipt_chat)
+func restore_notice() -> void:
+	if selected == "plane" and view.notice:
+		var old: Dictionary = view.previous
+		present_headline(old.get("text",""), old.get("points",[]), worked, source().turn, old.get("excerpt",""))
+	else:
+		present_headline(live_text(), narrator.story.points())
 
-func user_headline_free(chat: int) -> bool:
-	if selected == "kart" or not pending_project.is_empty(): return false
-	if replay.playing or replay.waiting or not ui.visible or not view.act.questions.is_empty(): return false
-	if narrator.pending != null or not narrator.queue.is_empty() or not headlines.is_empty() or speech.busy(): return false
-	if selected == "plane" and view.notice: return false
-	if Chat.question(live_text()) != "" and source().get("session", 0) != chat: return false
-	return showing.is_empty() or showing.yours
+func dismiss_notices() -> void:
+	client.reminders.clear()
+	if selected == "plane": view.clear_notices()
+	if showing.get("kind") != "notice": return
+	showing = {}
+	if selected == "plane" and not view.notice: return
+	speech.cancel()
+	restore_notice()
 
+func queue_changes(info: Dictionary) -> void:
+	if replay.playing or replay.waiting or (selected == "plane" and (view.photo or view.pops != view.live)): return
+	info.audible = speech.listening()
+	client.reminders.append(info)
+
+# Keep each worktree check behind the turn’s pending model updates.
+func remind() -> void:
+	if client.reminders.is_empty() or replay.playing or replay.waiting: return
+	if not speech.listening():
+		for entry in client.reminders: entry.audible = false
+	if speech.busy() or delivering() or not pending_project.is_empty() or not view.headline_ready(): return
+	if sites != null and not sites.voice.line.is_empty() and sites.voice.listening(): return
+	var info: Dictionary = client.reminders.pop_front()
+	var branch: String = info.label
+	if branch.begins_with("detached ") or "…" in branch or client.pattern.search(branch): branch = ""
+	var chinese: bool = narrator.language == "zh" or speech.han.search(branch) != null
+	var label := branch if branch != "" else ("工作树 %d" if chinese else "worktree %d") % info.id
+	var count := "%d uncommitted %s" % [info.files, "file" if info.files == 1 else "files"]
+	if chinese: count = "%d 个文件尚未提交" % info.files
+	var title := label + " · " + count if chinese else count + " on " + label
+	var spoken := "有 " + count + "。" if chinese else "You have " + count + "."
+	enqueue_headline(spoken, "notice", info.get("reader", 0), title, info.audible)
+
+func can_read_user() -> bool:
+	return (client.words or client.echo) and not replay.playing and not replay.waiting and pending_project.is_empty() and not (selected == "plane" and view.photo)
+
+func can_acknowledge(chat := 0) -> bool:
+	if not client.echo or narrator.model == "" or not can_read_user(): return false
+	if not ui.visible or not view.act.questions.is_empty() or headlines.any(func(one): return one.asks): return false
+	return Chat.question(live_text()) == "" or source().get("session", 0) == chat
+
+# Reserve the voice slot before a fast agent answer can overtake the acknowledgment.
 func acknowledge(text: String, chat: int, owners: Array) -> void:
 	if not can_acknowledge(chat): return
+	cancel_generation()
 	var job := Server.Update.new()
 	receipt_job = job
+	enqueue_headline("", "user", chat)
 	get_tree().create_timer(8.0).timeout.connect(func():
-		if receipt_job == job: cancel_receipt())
+		if receipt_job == job: cancel_generation())
 	var line := await narrator.acknowledge(job, text, owners)
 	if receipt_job != job: return
+	if line.is_empty() or not can_read_user():
+		cancel_generation()
+		return
 	receipt_job = null
-	if line == "" or not can_acknowledge(chat): return
-	show_user_headline(line)
-	if speech.listening() and speech.engine() != "": speech.read_line(line, false, chat)
+	for item in headlines:
+		if item.kind == "user" and item.text == "":
+			item.text = line
+			break
+	advance_delivery()
 
-# Original previews and echoes borrow the same space without becoming agent stories.
-func show_user_headline(line: String) -> void:
-	receipt = line
-	stale_since = 0
-	showing = {}
-	tell("")
-	if selected == "live-type": view.show_message(line, narrator.story.points())
-	else: view.show_receipt(line, narrator.story.points())
+func cancel_generation() -> void:
+	if receipt_job == null: return
+	receipt_job.cancel()
+	receipt_job = null
+	headlines.assign(headlines.filter(func(item): return item.get("kind") != "user" or item.text != ""))
 
-func cancel_receipt(restore := true) -> void:
-	if receipt_job != null:
-		receipt_job.cancel()
-		receipt_job = null
+func cancel_receipt() -> void:
+	cancel_generation()
+	headlines.assign(headlines.filter(func(item): return item.get("kind") != "user"))
+	if showing.get("kind") == "user":
+		showing = {}
+		speech.cancel()
+	if view == null: return
+	if selected != "live-type": view.clear_receipt()
 	if receipt == "": return
-	if not speech.live and speech.last == receipt: speech.cancel()
 	receipt = ""
-	if selected == "live-type":
-		# Discard in-flight glyph samples as well as both halves of the transition.
-		if restore: select_view(selected, true)
-	else:
-		view.clear_receipt()
-		if restore: draw_headline(live_text(), narrator.story.points(), source().get("original",""))
-
-# In Living Type your message is the headline, until something newer than it arrives.
-func ask(text: String, chat := 0) -> void:
-	if view.has_method("show_message"):
-		asked = text; stale_since = Time.get_ticks_msec()
-		enqueue_headline(text, true)
-	elif user_headline_free(chat):
-		show_user_headline(text)
-
-func stale() -> bool:
-	return stale_since > 0 and (narrator.model == "" or narrator.asked_at < stale_since)
+	if selected == "live-type": select_view(selected, true)
+	else: present_headline(live_text(), narrator.story.points())
 
 func display_live() -> void:
-	if selected == "plane" and client.passing and live_text() == "": return
-	if view.has_method("show_message"):
-		if stale(): view.show_message(asked, narrator.story.points()); footer(); return
-		if live_text() == "" and client.passing: return # The headline stays after its turn.
+	if showing.get("kind") == "user": return
+	if selected in ["plane", "live-type"] and client.passing and live_text() == "": return
 	if live_text() == "": present_headline("")
 	else: present_headline(live_text(), narrator.story.points())
 	footer()

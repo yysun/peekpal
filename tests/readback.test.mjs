@@ -11,7 +11,7 @@ import { godot } from './app.js'
 import { installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 
-test('live user readbacks are private, interruptible and independent of agent delivery', async t => {
+test('live user readbacks precede agent replies and keep raw Echo requests private', async t => {
   const { home, project, env, chat, user, claudeChat, claudeUser } = storyHome(t)
   const app = join(home, 'app')
   installForTest(app, env)
@@ -27,7 +27,9 @@ test('live user readbacks are private, interruptible and independent of agent de
     calls.push(request)
     const receipt = request.response_format.json_schema.name === 'receipt'
     const input = request.messages[1].content
-    const echo = input.includes('Would') ? 'Got it. You want to know whether simpler settings would help.'
+    const echo = input.includes('Inspect logs') ? '收到。你想检查日志。'
+      : input.includes('Mixed language') ? '收到。You want to inspect logs.'
+      : input.includes('Would') ? 'Got it. You want to know whether simpler settings would help.'
       : 'Roger. You want the build checked without deploying.'
     const reply = receipt ? { receipt: input.includes('Invalid') ? 'I finished.' : echo }
       : { headline: input.includes('rejected') ? '' : 'Build checked', meaningful: false }
@@ -46,8 +48,17 @@ test('live user readbacks are private, interruptible and independent of agent de
   assert.match(result.stdout, /Readback checks passed/)
   const receipts = calls.filter(c => c.response_format.json_schema.name === 'receipt')
   for (const c of receipts) {
-    assert.match(c.messages[0].content, /Roger\. You want /)
-    assert.match(c.messages[0].content, /You want to know whether/)
+    const prompt = c.messages[0].content
+    if (prompt.includes('简体中文')) {
+      assert.doesNotMatch(prompt, /Roger/)
+      assert.match(prompt, /你想知道能否/)
+      assert.match(prompt, /只有原文明说的限制和条件才保留/)
+    } else {
+      assert.match(prompt, /Roger\. You want /)
+      assert.match(prompt, /You want to know whether/)
+      assert.match(prompt, /only when explicitly stated/)
+      if (prompt.includes('For Chinese messages')) assert.match(prompt, /你想知道能否/)
+    }
     assert.deepEqual(Object.keys(c.response_format.json_schema.schema.properties), ['receipt'])
     assert.doesNotMatch(JSON.stringify(c), /Earlier|On screen now|workstreams|Hidden|Original/)
   }

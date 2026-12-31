@@ -181,6 +181,8 @@ func line(scene) -> bool:
 	return true
 
 func headlines(host) -> bool:
+	host.clear_delivery()
+	host.speech.cancel()
 	var send := func(event: String, turn: String, more := {}):
 		var data := {"turn":turn,"session":1,"app":"codex"}
 		data.merge(more)
@@ -199,6 +201,8 @@ func headlines(host) -> bool:
 	send.call("turn.finished", "old", done)
 	send.call("progress", "new", {"text":"Fresh progress"})
 	if heads[-1].name != "Old progress": quit(52); return false
+	finish.call()
+	if heads[-1].name != "Change the wings": quit(53); return false
 	finish.call()
 	if heads.is_empty() or heads[-1].name != "Fresh progress": quit(46); return false
 	send.call("user.followup", "new")
@@ -220,6 +224,7 @@ func headlines(host) -> bool:
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
 	host.narrator.story.headline = "Fresh story"
 	host.narrator.changed.emit()
+	finish.call()
 	if heads.is_empty() or heads[-1].name != "Fresh story" or heads[-1].parts.get_child_count() == 0: quit(50); return false
 	finish.call()
 	host.narrator.model = ""
@@ -299,7 +304,7 @@ func fades(host) -> bool:
 	finish.call()
 	tell.call("turn.finished", 1, "a", over)
 	tell.call("turn.started", 2, "b") # Another session does not make it old.
-	if not shown.call("The old paint is dry") or host.stale(): quit(33); return false
+	if not shown.call("The old paint is dry"): quit(33); return false
 	tell.call("progress", 2, "b", {"text":"Folding the paper"})
 	tell.call("turn.started", 1, "c")
 	tell.call("user.words", 1, "c", {"text":"Now the tail"})
@@ -310,22 +315,23 @@ func fades(host) -> bool:
 	if not shown.call("Now the tail"): quit(34); return false
 	tell.call("progress", 1, "c", {"text":"Mixing the new paint"})
 	finish.call()
-	if not shown.call("Mixing the new paint") or host.stale(): quit(35); return false
+	if not shown.call("Mixing the new paint"): quit(35); return false
 	tell.call("turn.finished", 1, "c", over)
 	finish.call()
 	# With a model on, a story asked for before the message is still old. The topics stay.
 	host.narrator.model = "test"; host.narrator.story.headline = "Story"; host.narrator.story.streams.assign([{"name":"Wings","changed":"Painted","open":""}]); host.narrator.asked_at = 1
 	tell.call("turn.started", 1, "d")
 	host.display_live()
-	if host.stale() or not shown.call("Story"): quit(36); return false
+	if not shown.call("Story"): quit(36); return false
 	tell.call("turn.started", 2, "e")
-	if host.stale() or not shown.call("Story"): quit(42); return false
+	if not shown.call("Story"): quit(42); return false
 	tell.call("user.words", 2, "e", {"text":"Now the clouds"})
 	host.display_live()
-	if not host.stale() or shown.call("Story") or not shown.call("Now the clouds") or not shown.call("Painted"): quit(37); return false
+	if shown.call("Story") or not shown.call("Now the clouds") or not shown.call("Painted"): quit(37); return false
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
+	finish.call()
 	host.display_live()
-	if host.stale() or not shown.call("Story"): quit(38); return false
+	if not shown.call("Story"): quit(38); return false
 	host.narrator.model = ""; host.narrator.reset()
 	return true
 

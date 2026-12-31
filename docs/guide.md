@@ -77,11 +77,11 @@ A sparkling chime marks a new commit, a quick rising flourish plays when you sta
 
 Use **Settings → Sound → Play on this Mac** for music, engine and effects. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay has no music or sound effects. To hear only spoken headlines over another app, turn **Play on this Mac** off in **Sound** and on in **Voice**. The Mac keeps speaking when minimized.
 
-Plane shows [the start of your message](#your-messages-on-screen) above its plane at turn start, and again for a message you send while a turn is running. The cue takes at most two lines. An ellipsis marks any text that didn’t fit. Sending a message leaves the headline and its topics visible until the next update. Completing the last turn leaves the latest headline visible.
+[Your messages](#your-messages-on-screen) use the headline area, leaving the cockpit clear. A quick agent reply waits until the headline has had time to display and the voice has finished.
 
-When a turn finishes successfully, desktop Plane checks that worktree once. If files are uncommitted, an **umber headline** shows the count after the chat update. A highlight sweeps across the text once. It counts staged, unstaged and nonignored new files across the checkout, including edits from other chats. The count is a snapshot at turn end. The previous headline returns after the reminder unless a new message replaces it.
+After a successful turn, PeekPal checks the worktree once. An **umber headline** in Plane shows the uncommitted file count and branch or worktree number after the chat update. It counts staged, unstaged and nonignored new files across the checkout, including edits from other chats. The previous agent headline returns after the reminder unless a new message replaces it.
 
-With desktop **Voice** on, you’ll hear the reminder once after the current spoken updates. Muted reminders stay silent when you turn Voice back on. For detached worktrees and shortened or filtered branch names, the headline uses a local worktree number and the voice reads only the count. Reminders stay on the desktop.
+The voice, other views and connected viewers get just the file count. Muted reminders stay silent when you turn desktop Voice back on.
 
 Double-click the sky in live Plane to bring up a Git changes balloon. Click it within 12 seconds. **main · 2 worktrees** shows the current branch and counts the main checkout and linked worktrees, including detached ones. Long names are shortened. A detached checkout says **detached**. The next line counts uncommitted changes in the current checkout only. For example, **3 files +120 −45 · 2 new** means three tracked files changed and two files are untracked. With **Tool labels** on, the balloon also shows the last edit label seen in Plane. The camera stays where you turned it. From far away it returns to the plane, so you can read the balloon. Press **R** to reset it yourself.
 
@@ -116,9 +116,9 @@ With local stories enabled, Godot sends recent user requests, progress, final an
 
 PeekPal sends [summary instructions](../app/common/local-update.md) and marks the agent message that triggered each request. In Live, messages already present at startup, including those in unfinished turns, provide context only. [Replay](#replay) can summarize older updates as you watch. Each new agent progress message and final answer gets its own request, with no timer. If the server is busy, messages wait in order. All four views show headlines in order, including repeats. Each view finishes its animation and leaves time to read before showing the next headline. Switching views keeps your place. Live headlines wait during replay. Switching models or losing access clears pending work. Your messages give the model context. Tool activity alone cannot start generation.
 
-With **Your messages → Echo**, desktop Plane, Voyage and Living Type can also show a short gold acknowledgment such as “Roger. You want the logs checked without deploying.” Desktop voice reads it once when enabled. This confirms what PeekPal heard. The agent may not have started. Switching to **On** or **Off** stops an acknowledgment in progress. Without a model, Echo stays silent and hides the original.
+With **Your messages → Echo**, the selected model can acknowledge a request in the headline language, for example “Roger. You want the logs checked without deploying.” This confirms what PeekPal heard. The agent may not have started. Switching to **On** or **Off** stops an acknowledgment in progress. Without a model, Echo stays silent and hides the original.
 
-When the viewer is free, PeekPal sends the selected local model one separate request containing the filtered message, up to 2,048 characters. It skips longer messages, pasted blocks, messages too short or sensitive for a preview, and competing requests. A new request or agent update takes priority. After eight seconds PeekPal stops waiting. Acknowledgments stay out of topics, saved stories, replay, phone and browser streams. Echo keeps the original preview off paired screens. Agent summaries still use recent requests as context in all three modes.
+Echo sends the model one separate request containing the filtered message, up to 2,048 characters. It skips longer messages, pasted blocks, very short or sensitive messages and ambiguous requests from competing chats. A newer request can cancel generation. After eight seconds PeekPal stops waiting. Echo leaves topics, saved stories and replay unchanged. Agent summaries still use recent requests as context in all three modes.
 
 Each accepted live headline replaces one private JSON file in `~/.peekpal/skills/`. Its name hashes the physical workspace path and the Codex account and user IDs, or the path alone when there is no Codex account. The file contains a version, a headline and up to four topics in plain text. PeekPal ignores project descriptions in older files and drops them on the next save. It can contain sensitive project details. Prompts and session logs are excluded.
 
@@ -128,9 +128,9 @@ A meaningful update changes up to two workstreams. Four stay on screen across tu
 
 PeekPal asks every model to report one fact while preserving its timing and conditions. For Chinese headlines, the prompt includes three examples of how to translate technical phrases.
 
-In Live, the model writes in the language of your latest message. To always read English or Chinese, whatever language the chats use, pick it under **Language** on the Headlines page of [Settings](#settings). It holds for all projects and starts with the next update. The topics on screen stay. Each one changes language when the model next updates it. In Live, an agent’s question keeps its own language. **Agent messages** always preserves the original language.
+In Live, the model writes in the language of your latest message. To always read English or Chinese, whatever language the chats use, pick it under **Language** on the Messages page of [Settings](#settings). It holds for all projects and starts with the next update. The topics on screen stay. Each one changes language when the model next updates it. In Live, an agent’s question keeps its own language. **Agent messages** always preserves the original language.
 
-![Headline source set to Ollama with gemma4:e4b, language set to Automatic](headlines-settings.png)
+![Headlines with gemma4:e4b selected as the source](headlines-settings.png)
 
 ### Free the GPU for Ollama
 
@@ -146,7 +146,7 @@ Each engine starts with your preferred voice. Changing your preference gives tha
 
 Both agent messages and generated summaries use the voice of the chat they describe. Headlines containing Han characters use the Mandarin setting, including lines with English names. Other headlines use the English setting.
 
-Each line is requested when its headline appears, and the next headline waits until it has been read. Every headline still shows. When several wait, only the newest is read aloud, so the voice doesn’t fall behind. A headline that ends with a question ends the wait for the previous line. PeekPal reads the question each time an agent asks it, even if the wording is identical. A voice that gives no sound for 12 seconds holds nothing up. On phones and browsers a new line interrupts the one before. Voice has its own volume, independent of **Sound → Main**. Restored stories and your typed messages stay silent.
+Each line is requested when its headline appears. Your messages, agent updates, questions and commit reminders play in order. After speech ends, PeekPal waits at least 700 milliseconds before the next headline. Silent headlines still get time to display. A voice that gives no sound for 12 seconds stops holding up the queue. Voice has its own volume, independent of **Sound → Main**. Restored stories stay silent.
 
 **Play on this Mac** and **Volume** affect only this computer. Even with the Mac muted, Kokoro and Qwen can send the same chat voices to a [paired iPhone over Wi-Fi or Relay](iphone.md#listen-on-the-phone) or to a [browser requesting voice through the relay](../web/README.md#audio). Each viewer controls its own playback. The system voice and replay narration stay on the Mac.
 
@@ -317,22 +317,25 @@ Replay uses local event timestamps, up to 5,000 recent events per session and up
 
 ## Your messages on screen
 
-In desktop Plane, Voyage and Living Type, your request appears in the gold headline space. The area above the plane or ship stays clear of your words and “go!”. In Plane and Voyage, an agent update or question takes priority. Living Type gives the original message time to draw before showing the next update. Kart shows only “go!” with **On**. Plane shows short event names such as “read” by default. File names and command details in tool labels are off by default. The activity line still says what kind of work it is, such as "Claude is editing".
+All four desktop views use gold headlines for your messages. An agent reply waits its turn even if it arrives while Echo is generating. Plane shows short event names such as “read” by default. File names and command details in tool labels are off by default.
 
-**Keep this in mind when you share your screen.** Open [Settings](#settings) and choose **Messages**. Each control works on its own. A change applies at once and also takes away what is already on screen. The agents' own headlines always show.
+**Keep this in mind when you share your screen.** Open [Settings](#settings) and choose **Messages**. Language changes apply to the next update. Turning a message type off also clears it from the screen. The agents' own headlines always show.
 
 | Control | Choices | At first |
 | --- | --- | --- |
-| **Your messages** | **On** shows the original preview without speech. **Echo** uses a local model for a brief acknowledgment and reads it aloud if desktop voice is enabled. **Off** hides both. | On |
+| **Language** | **Automatic** follows your message language. **English** or **Chinese** sets the language for both Echo and agent headlines. | Automatic |
+| **Your messages** | **On** shows and reads the filtered original preview. **Echo** shows and reads a model acknowledgment. **Off** hides and silences both. | On |
 | **Tool labels** | **On** shows the current step or file, in every view but Kart. | Off |
 | **Event messages** | **On** shows words such as "edit", "command ×4", "!!!" and the pulsing "?" in Plane, "command failed" in Kart and "3 files +40 −12". **Off** hides the words and keeps the trails, gusts, cubes and balloons. Voyage has no such words. | On |
 
-An older **Cue** preference is treated as **Off**. To decide before the window opens, launch with `PEEKPAL_SHOW_MESSAGES=0` for Off without tool labels, or `=1` for your messages and tool labels both on. It wins over the first two controls in that window. Event messages keep their setting.
+![Messages with Language above Your messages](messages-settings.png)
 
-- **On** shows up to about 160 characters of the original message. A paired iPhone can also receive that preview.
+An older **Cue** preference is treated as **Off**. To decide before the window opens, launch with `PEEKPAL_SHOW_MESSAGES=0` for Off without tool labels, or `=1` for your messages and tool labels both on. It overrides Your messages and Tool labels in that window. Event messages keep their setting.
+
+- **On** shares up to about 160 characters of your request as a live headline. **Echo** shares the acknowledgment instead. Paired iPhones and Relay viewers can see these headlines even with Voice off. With Qwen or Kokoro they can listen even when desktop Voice is muted.
 - **A tool** shows a short label when its log has one, up to 60 letters: Claude Code’s description of the step, a file name or a search, and for Codex the file name or the first line of the command. Plane has it under the plane, Voyage under the ship and Living Type below the headline. Connector tools have no label.
 
-Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address anywhere are not shown. The filter cannot guarantee secrecy. The words are not saved, logged or replayed.
+Very short messages, pasted blocks and messages that look like they hold a password, key, token or email address are filtered. The filter cannot guarantee secrecy. A headline can remain on the relay or in phone notifications. Choose **Off** before sensitive work.
 
 ## Development
 

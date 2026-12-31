@@ -30,17 +30,11 @@ func _process(d: float) -> void:
 func headline_ready() -> bool:
 	return not working and queue.is_empty() and clock >= busy_until
 
-func display_headline(text: String, points := []) -> void:
+func display_headline(text: String, points := [], _excerpt = "", kind := "") -> void:
 	live_story = preload("res://common/story.gd").markdown(text, points)
-	asked_story = ""
+	asked_story = live_story if kind == "user" else ""
 	queue.assign([live_story])
 	busy_until = 0.0
-
-# Your message is the headline until the next one. The topics stay.
-func show_message(text: String, points := []) -> void:
-	var story: String = preload("res://common/story.gd").markdown(text, points)
-	asked_story = story; live_story = story
-	queue.assign([story]); busy_until = 0.0
 
 # Keep the opening sentence intact. A long sentence without a break reads as one paragraph.
 func title_layout(text: String, topics: bool) -> Array:

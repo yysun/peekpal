@@ -6,6 +6,8 @@
 #headline:disabled { pointer-events:none; opacity:1; -webkit-text-fill-color:currentColor }
 #headline:enabled:active { transform:scale(.985) }
 #headline:enabled:hover { color:#fff4d5 }
+#headline[data-kind="user"] #title { color:#fff06b }
+#headline[data-kind="notice"] #title { color:#dc803b }
 #headline:enabled #title {
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3;
   overflow:hidden; overflow-wrap:anywhere; text-wrap:balance;

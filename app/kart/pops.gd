@@ -86,9 +86,9 @@ func headline(p: Dictionary) -> void:
 	for i in lines.size():
 		var x: float = -bold.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 128.0
 		for word in lines[i].split(" ", false):
-			solid(word, bold, tall, Color(1.0, 0.96, 0.86), root, Vector3(x, (lines.size() - 1 - i) * tall * 1.12, 0), late); late += 0.13
+			solid(word, bold, tall, p.get("receipt", Color(1.0, 0.96, 0.86)), root, Vector3(x, (lines.size() - 1 - i) * tall * 1.12, 0), late); late += 0.13
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-	var h := {"name": p.head, "root": root, "s": -1.0, "age": 0.0, "show": 1.0, "wide": 0.0, "over": false, "parts": null}; heads.append(h); names(h, p, late + 0.3)
+	var h := {"receipt":p.has("receipt"), "name": p.head, "root": root, "s": -1.0, "age": 0.0, "show": 1.0, "wide": 0.0, "over": false, "parts": null}; heads.append(h); names(h, p, late + 0.3)
 	while heads.size() > 6: heads.pop_front().root.queue_free()
 
 func names(h: Dictionary, p: Dictionary, late: float) -> void:

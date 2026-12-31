@@ -12,7 +12,6 @@ func make_replay() -> Node:
 func connect_stream() -> void:
 	client = get_parent().client
 	if client != null: # The phone sends its own request to the paired Mac.
-		client.worktree_checked.connect(queue_changes)
 		sky_tapped.connect(func(at):
 			if not client.up or replay.waiting: return
 			live.offer(from_star(at))
@@ -47,24 +46,18 @@ func show_changes(counts: Dictionary) -> void:
 func update_count() -> void:
 	get_parent().footer()
 
-# A local notice borrows the headline position, never the shared story.
-# A new agent message replaces it immediately, including while it is speaking.
+# Keep the local branch label off the shared headline.
 var previous := {}
 var notice := false
-var notice_voice := ""
 
-func display_headline(text: String, points := [], excerpt = "") -> void:
-	notice = false
-	notice_voice = ""
-	if pops == live: previous = {"text":text, "points":points, "excerpt":excerpt}
-	super(text, points, excerpt)
+func display_headline(text: String, points := [], excerpt = "", kind := "") -> void:
+	notice = kind == "notice"
+	if pops == live and not notice and kind != "user":
+		previous = {"text":text, "points":points, "excerpt":excerpt}
+	super(text, points, excerpt, kind)
 
-func show_receipt(text: String, points: Array) -> void:
-	original = ""
-	pressed_words = false
-	live.close_original()
-	live.headline({"head":text,"streams":points,"receipt":act.YOU})
-	check_headline = true
+func shared_headline(story: Dictionary) -> void:
+	display_headline(story.get("text",""), story.get("points",[]), story.get("original",""), story.get("kind",""))
 
 func clear_receipt() -> void:
 	for h in live.heads.duplicate():
@@ -73,72 +66,22 @@ func clear_receipt() -> void:
 			h.root.queue_free()
 			live.heads.erase(h)
 
-func queue_changes(info: Dictionary) -> void:
-	if photo or pops != live or replay.waiting: return
-	info.audible = get_parent().speech.listening()
-	client.reminders.append(info)
-
-func restore_headline() -> void:
-	display_headline(previous.get("text",""), previous.get("points",[]), previous.get("excerpt",""))
-
-# A photo keeps ordinary headlines, including the outgoing transition.
-# Remove the local Git text immediately, even if another line just replaced it.
-func dismiss_notices() -> void:
-	client.reminders.clear()
-	if pops != live: return
-	var voice = get_parent().speech
-	if notice_voice != "" and voice.last == notice_voice and not voice.live and voice.busy():
-		voice.cancel()
+func clear_notices() -> void:
 	for h in live.heads.duplicate():
 		if h.notice:
 			h.root.hide()
 			h.root.queue_free()
 			live.heads.erase(h)
-	if notice: restore_headline()
 
 func set_photo(active: bool) -> void:
-	if active and client != null: dismiss_notices()
+	if active and client != null:
+		get_parent().dismiss_notices()
+		get_parent().cancel_receipt()
 	super(active)
 
 func switch_view(back: bool) -> void:
-	if back and client != null: dismiss_notices()
+	if back and client != null: get_parent().dismiss_notices()
 	super(back)
-
-func remind() -> void:
-	if client == null or photo or pops != live: return
-	if replay.waiting:
-		if notice or not client.reminders.is_empty(): dismiss_notices()
-		return
-	if not notice and client.reminders.is_empty(): return
-	var host := get_parent()
-	var voice = host.speech
-	if not voice.listening():
-		for entry in client.reminders: entry.audible = false
-	if host.receipt != "" or voice.busy() or host.delivering() or not host.pending_project.is_empty() or not headline_ready(): return
-	if client.reminders.is_empty():
-		restore_headline()
-		return
-	# Relay may still be sending the last audio from a finished headline.
-	if host.sites != null and not host.sites.voice.line.is_empty() and host.sites.voice.listening(): return
-	var info: Dictionary = client.reminders.pop_front()
-	var branch: String = info.label
-	if branch.begins_with("detached ") or "…" in branch or client.pattern.search(branch): branch = ""
-	var chinese: bool = host.narrator.language == "zh" or voice.han.search(branch) != null
-	var label := branch if branch != "" else ("工作树 %d" if chinese else "worktree %d") % info.id
-	var count := "%d uncommitted %s" % [info.files, "file" if info.files == 1 else "files"]
-	var spoken := "You have " + count + (" on " + branch if branch != "" else "") + "."
-	if chinese:
-		count = "%d 个文件尚未提交" % info.files
-		spoken = ("在 " + branch + " 上，" if branch != "" else "") + "有 " + count + "。"
-	original = ""
-	pressed_words = false
-	live.close_original()
-	var title := label + " · " + count if chinese else count + " on " + label
-	live.headline({"head":title, "streams":[], "notice":true})
-	check_headline = true
-	notice = true
-	notice_voice = spoken if info.audible else ""
-	if info.audible: voice.remind(spoken)
 
 const Countries := preload("res://plane/countries.tres")
 var country := ""
@@ -214,7 +157,6 @@ func speaking() -> Node3D:
 	return pilot(speaker)
 
 func _process(d: float) -> void:
-	remind()
 	super(d)
 	# A steep pitch can point the nose far below the chase camera. Fade only for camera orbit.
 	var forward := smoothstep(0.55, 0.90, eye.basis.z.dot(home.basis.z))

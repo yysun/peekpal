@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- **Your messages → Echo** replaces Cue. A local model can acknowledge requests in gold and read them aloud on desktop. **On** shows a silent original preview in the headline area of Plane, Voyage and Living Type. Requests no longer float above the aircraft or ship. Saved Cue preferences become **Off**.
+- **Your messages → Echo** replaces Cue. All four desktop views show a gold headline and can read it aloud before the next agent reply. **On** uses the filtered start of your message. **Echo** uses the selected model and headline language to acknowledge it. Paired iPhones and Relay viewers receive the headline and can hear it with Qwen or Kokoro. Saved Cue preferences become **Off**. Update iPhone, web and Relay for matching colors.
+- Spoken headlines play in order with a short pause between lines. Questions wait their turn and queued agent updates are read aloud.
 
-- Desktop Plane checks the worktree once when a turn finishes. If changes remain, an umber headline shows the file count and an optional voice reminder follows the latest chat update.
+- After a successful turn, PeekPal checks the worktree once. Uncommitted file counts appear and can be read aloud on desktop, iPhone and web. Plane adds the branch or worktree label locally.
 
 - Reopen your private PeekPal Site on another device to see the last generated headline while the Mac is quiet. The saved headline is replaced on the next update and cleared when you stop sharing.
 

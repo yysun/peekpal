@@ -89,9 +89,16 @@ export function update(now, previous) {
 
 // Binary messages have one JSON header and a bounded window of 24 kHz PCM.
 // Validate the entire frame before handing any of it to the player.
+function unpack(header) {
+  const frame = JSON.parse(header)
+  const story = frame.event?.snapshot?.story
+  if (story && frame.kind !== undefined) story.kind = frame.kind
+  return frame
+}
+
 function decodeFrame(data, listening) {
   if (typeof data === 'string') {
-    const { event, audio, headline } = JSON.parse(data)
+    const { event, audio, headline } = unpack(data)
     if (audio !== 0 || (event !== null && !packet(event)) || event?.snapshot?.voice?.line) throw Error()
     if (headline !== undefined) {
       if (event?.snapshot !== null || typeof headline !== 'string' || !headline.length) throw Error()
@@ -104,7 +111,7 @@ function decodeFrame(data, listening) {
   if (size > 70000 || size + 4 > data.byteLength) throw Error()
   const raw = new Uint8Array(data, size + 4)
   const header = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(data, 4, size))
-  const { event, audio, first, end } = JSON.parse(header)
+  const { event, audio, first, end } = unpack(header)
   if (!packet(event) || !event.snapshot?.story || event.snapshot.voice?.state !== 'listening' ||
       event.snapshot.voice.line || !Number.isInteger(audio) || audio <= 0 || audio >= 1e9 ||
       !Number.isInteger(first) || first < 0 || first >= 1e9 || typeof end !== 'boolean' ||

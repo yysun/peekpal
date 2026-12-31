@@ -38,17 +38,16 @@ func _process(d: float) -> void:
 func headline_ready() -> bool:
 	return queue.is_empty() and clock >= busy_until
 
-func display_headline(text: String, points := []) -> void:
+func display_headline(text: String, points := [], _excerpt = "", kind := "") -> void:
 	queue.clear()
 	busy_until = 0.0
 	if text.is_empty():
 		if not road.heads.is_empty(): road.begin(road.s)
+	elif kind == "user":
+		road.release()
+		road.milestone({"head":text,"streams":points,"face":kit.rgb(act.YOU)}, "", road.s + 250.0, true)
+		idle = 0.0
 	else: queue.append(preload("res://common/story.gd").markdown(text, points))
-
-func show_receipt(text: String, points: Array) -> void:
-	road.release()
-	road.milestone({"head":text,"streams":points,"face":kit.rgb(act.YOU)}, "", road.s + 250.0, true)
-	idle = 0.0
 
 func clear_receipt() -> void:
 	# Remove it from the trail immediately. Let queued mesh work finish before freeing its root.

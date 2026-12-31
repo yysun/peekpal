@@ -314,8 +314,8 @@ class Sink extends RefCounted:
 		if kind == "end": ended = true
 		return "ok"
 
-func emit_line(host, app: String, text: String, pcm: PackedByteArray) -> void:
-	host.iphone.share.headline(text, [], app)
+func emit_line(host, app: String, text: String, pcm: PackedByteArray, kind := "") -> void:
+	host.iphone.share.headline(text, [], app, "", "", kind)
 	host.speech.live = true
 	host.speech.last = text
 	host.speech.line_started.emit(24000)
@@ -374,8 +374,9 @@ func relay_audio(phone, host, app: String) -> void:
 	var pcm := PackedByteArray()
 	pcm.resize(48000)
 	pcm.fill(17)
-	emit_line(host, app, "Foreground " + app, pcm)
+	emit_line(host, app, "Foreground " + app, pcm, "user")
 	await wait_for(func(): return phone.voice.complete and phone.voice.sound == pcm)
+	assert(phone.view.live.heads[-1].receipt)
 	phone.open_settings()
 	phone.panel.sliders.voice.value = 0
 	assert(not phone.voice.opened and phone.remote.stream == null or not phone.remote.stream.enabled)

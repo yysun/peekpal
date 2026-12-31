@@ -50,9 +50,9 @@ func until(what: Callable, seconds := 8.0) -> void:
 		await process_frame
 	assert(false, "Waited too long")
 
-func say(text: String) -> void:
+func say(text: String, kind := "") -> void:
 	heard.clear()
-	mac.headline(text, [])
+	mac.headline(text, [], "", "", "", kind)
 	speech.speak(text, true)
 
 func connect_phone() -> void:
@@ -615,6 +615,16 @@ func run() -> void:
 	speech.set_muted(true)
 	assert(mac.listening and is_equal_approx(phone.voice.level, 0.4))
 	phone.panel.sync()
+	# Echo and reminders use the same progress event and voice frames.
+	for title in ["Roger. You want the logs checked.", "You have 2 uncommitted files."]:
+		var kind := "user" if title.begins_with("Roger") else "notice"
+		say(title, kind)
+		await until(func(): return phone.voice.complete)
+		assert(phone.view.live.heads[-1]["receipt" if kind == "user" else "notice"])
+		assert(phone.voice.sound == heard and heard.size() == 96000)
+		assert(phone.view.live.heads[-1].name == title and phone.view.original == "")
+		speech.cancel()
+		await until(func(): return not phone.voice.opened)
 	say("Long phone only.")
 	await until(func(): return phone.voice.started)
 	assert(speech.kokoro.volume_linear == 0.0 and is_equal_approx(phone.voice.volume_linear, 0.4))

@@ -54,7 +54,7 @@ func run():
 	host.settings.write("play_voice", true)
 	host.settings.write("speaker", "qwen")
 	host.settings.write("qwen_en", "aiden")
-	# A reminder can use the same local server without joining either sharing stream.
+	# Reminders use the same headline and audio as the shared feed, without the branch label.
 	var sent := []
 	speech.live_requested.connect(func(text, _id): sent.append(text))
 	speech.line_started.connect(func(rate): sent.append(rate))
@@ -70,22 +70,22 @@ func run():
 		relay.voice.host = host
 		relay.voice.until = Time.get_ticks_msec() + 5000
 		relay.voice.line = {"end":false}
-		host.view.queue_changes({"files":2, "label":"main", "id":100})
-		host.view.remind()
+		host.queue_changes({"files":2, "label":"main", "id":100})
+		host.remind()
 		assert(host.client.reminders.size() == 1 and speech.qwen.saying == 0)
 		relay.voice.line.clear()
 		host.sites = null
 		relay.free()
-	else: host.view.queue_changes({"files":2, "label":"main", "id":100})
-	host.view.remind()
+	else: host.queue_changes({"files":2, "label":"main", "id":100})
+	host.remind()
 	if host.iphone != null:
-		assert(host.iphone.share.waiting == ["voice.end"])
+		assert(host.iphone.share.snapshot == {"text":"You have 2 uncommitted files.", "points":[],"kind":"notice"})
 		host.iphone.share.waiting.clear()
-	assert(speech.qwen.job.text == "You have 2 uncommitted files on main." and speech.qwen.job.voice == "aiden")
+	assert(speech.qwen.job.text == "You have 2 uncommitted files." and speech.qwen.job.voice == "aiden")
 	speech.qwen.line_started.emit(24000)
 	speech.qwen.line_sound.emit(PackedByteArray([1, 2]))
 	speech.qwen.line_ended.emit()
-	assert(sent.is_empty() and not speech.live and speech.rotations.is_empty())
+	assert(sent.slice(-4) == [speech.qwen.job.text, 24000, PackedByteArray([1, 2]), "end"] and speech.live and speech.rotations.is_empty())
 	next()
 	var a = host.client.CodexLog.new(12, [], 0, 0)
 	var b = host.client.ClaudeLog.new(4, {"here":host.client.project}, 0, 0)

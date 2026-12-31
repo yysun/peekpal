@@ -36,7 +36,7 @@ func check_layout(host, v) -> bool:
 		if shown.replace(" ", "") != text.replace(" ", "") or bottom + 70.0 > v.act.river(): return false
 		if text != opening and total <= 2: return false
 		if text == english and v.blocks.head.text != opening: return false
-	v.show_message(english)
+	v.display_headline(english, [], "", "user")
 	v.show_story(v.queue.pop_front())
 	if v.blocks.detail.pair[0].get_theme_color("font_color") != v.act.YOU: return false
 	v.display_headline("Tests passed")

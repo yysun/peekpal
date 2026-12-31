@@ -176,6 +176,7 @@ function start() {
     const text = story?.text ?? ''
     banner.classList.toggle('story', !!story)
     banner.classList.toggle('long', text.length > 62)
+    $('headline').dataset.kind = story?.kind ?? ''
     $('headline').disabled = !story
     $('topics').replaceChildren(
       ...names.map((name) => {
@@ -198,7 +199,7 @@ function start() {
     if (HOSTED) showStory(event.story)
     else busy = event.active > 0
     const title = event.title
-    words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn, event.story?.original)
+    words.set(title, event.story?.points.map((p) => p.name) ?? [], !!event.story || !HOSTED, event.story?.turn, event.story?.original, event.story?.kind)
     if ($('title').textContent !== title) $('title').textContent = title
     strip.show(event, HOSTED ? performance.now() : t * 1000)
     const color = agents[event.statusApp === 'claude' ? 1 : 0].color

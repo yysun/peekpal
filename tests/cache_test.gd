@@ -72,7 +72,10 @@ func run() -> void:
 		for tick in 50:
 			if not n.calls.is_empty(): break
 			await create_timer(0.1).timeout
-		if n.calls != ["show","chat/completions"] or host.receipt != "": return quit(6)
+		if n.calls != ["show","chat/completions"]: return quit(6)
+		for tick in 60:
+			if host.receipt == "": break
+			await create_timer(0.1).timeout
 		if not n.prompt.contains(host.arg("expected")) or not n.prompt.contains("Check the replay controls too."): return quit(7)
 		if host.live_text() != "Checking playback" or host.view.pops.heads[-1].name != "Checking playback": return quit(11)
 		if n.story.streams.size() != host.arg("points").to_int(): return quit(14)

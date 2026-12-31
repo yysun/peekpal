@@ -30,6 +30,11 @@ func bind(window: Node) -> void:
 	speech.line_ended.connect(finish)
 	speech.line_stopped.connect(cancel)
 
+func holding(text: String) -> bool:
+	if offer == text and Time.get_ticks_msec() < expires: return true
+	if title != text or line.is_empty() or not listening(): return false
+	return not pending.is_empty() or Time.get_ticks_msec() < next
+
 func listening() -> bool:
 	return Time.get_ticks_msec() < until and host.client.up and host.iphone != null and host.iphone.share.state == "watching"
 

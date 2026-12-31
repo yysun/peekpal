@@ -33,7 +33,7 @@ var headlines := {}
 var active := {}
 var visible_text := ""
 var speaker := "" # The agent that spoke last.
-signal worktree_checked(info: Dictionary) # Local desktop only. Never a shared activity.
+signal worktree_checked(info: Dictionary) # Only the file count goes into shared headlines.
 var reminders := [] # Undelivered notices survive a reader refresh for other chats.
 var count_asked := false
 var telling := "" # The turn whose message is shown.
@@ -44,7 +44,7 @@ signal evidence_ready(evidence: Dictionary)
 var narrator: Node
 var messages := "" # Asked for at launch: "on" shows typed messages and tool labels, "off" neither. Otherwise the settings decide.
 var words := true # Only On may share filtered previews.
-var echo := false # Private readbacks have no public preview.
+var echo := false # Only the acknowledgment can be shared.
 var labels := false
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
@@ -118,9 +118,9 @@ func _process(delta: float) -> void:
 		if batch.has("changes"): changes.emit(batch.changes)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
-			for evidence in batch.get("requests", []): evidence_ready.emit(evidence)
-			if echo and batch.has("receipt") and not batch.has("requests") and active.has(batch.receipt.turn):
+			if echo and batch.has("receipt") and (active.has(batch.receipt.turn) or batch.receipt.completed):
 				request_received.emit(batch.receipt.text, batch.receipt.session, batch.owners)
+			for evidence in batch.get("requests", []): evidence_ready.emit(evidence)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -443,14 +443,16 @@ func readback_candidate(events: Array, owners: Array) -> Dictionary:
 	var candidate := {}
 	var starts := 0
 	for item in events:
-		if item.event in ["progress", "question.asked"]: return {}
+		if item.event == "question.asked": return {}
+		if item.event == "turn.finished" and item.data.turn == candidate.get("turn"):
+			candidate.completed = item.data.outcome == "completed"
 		if item.event in ["turn.started", "user.followup"]:
 			starts += 1
 			if starts > 1: return {}
 		if item.event == "user.words":
 			if not candidate.is_empty() or not item.has("readback"): return {}
 			if owners.any(func(id): return item.readback.contains(id)): return {}
-			candidate = {"text":item.readback, "turn":item.data.turn, "session":item.data.session}
+			candidate = {"completed":false, "text":item.readback, "turn":item.data.turn, "session":item.data.session}
 	return candidate
 
 # Everything up to here has been offered for a story.

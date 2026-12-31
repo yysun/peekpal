@@ -49,6 +49,7 @@ var phone_id := ""
 var writer := ""
 var protected_site := false
 var answered := false # The Site accepted a post, so its publishing guard is known.
+var supports_kind := false
 var supports_original := false
 var supports_activity := false
 var supports_status := false # Whether the relay knows the words and the loop of 28 December 2026. Status 1, never released, lacks the loop.
@@ -268,11 +269,12 @@ func snapshot(now := Time.get_ticks_msec()) -> Dictionary:
 				sample.activity = line.duplicate()
 				sample.activity.doing = OLDER[line.doing]
 	# The Mac keeps the phone's display snapshot even without a paired device.
-	# It already excludes typed messages, replays, evidence and topic details.
+	# Only the currently displayed preview or acknowledgment is shared.
 	if ready and host.iphone != null:
 		var phone = host.iphone.share
 		if phone.state == "watching" and not phone.snapshot.is_empty():
 			sample.story = phone.snapshot.duplicate()
+			if not supports_kind: sample.story.erase("kind")
 			if not supports_original: sample.story.erase("original")
 			# Only a visible plane can speak. Never forward the reader's turn ID.
 			if filter.turns.has(phone.told_by):
@@ -410,12 +412,14 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and (reply == "null" or reply.is_valid_int()):
 		answered = true
 		protected_site = false
+		supports_kind = false
 		supports_original = false
 		supports_activity = false
 		supports_status = false
 		for header in _headers:
 			var field: String = header.to_lower().strip_edges()
 			if writer != "" and field == "x-peekpal-write-guard: 1": protected_site = true
+			if field == "x-peekpal-kind: 1": supports_kind = true
 			if field == "x-peekpal-original: 1": supports_original = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
 			if field.begins_with("x-peekpal-changes: "): ask_changes(field.get_slice(": ",1))
@@ -433,6 +437,10 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 		status("sign-in needed")
 	# Older Workers reject unknown fields. On a voice retry, keep the activity
 	# format that already worked and go straight back to text if rejected.
+	elif code == 400 and supports_kind:
+		supports_kind = false
+		last = ""
+		due = 0
 	elif code == 400 and supports_original:
 		supports_original = false
 		last = ""

@@ -35,7 +35,7 @@ async function readFlight(db, now, viewer, cursor, site) {
   const quiet = snapshot.onChange && (now >= row.received + 10000 || !snapshot.ready)
   if (quiet && snapshot.ready) {
     const story = snapshot.story
-    const headline = site && (story?.original || story?.points.length) ? story.text : null
+    const headline = site && !story?.kind && (story?.original || story?.points.length) ? story.text : null
     // Replace the entire payload, preserving concurrent voice demand. A newer
     // snapshot or Stop wins even when it arrives between the read and cleanup.
     await db.prepare(
@@ -178,6 +178,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
         .bind(JSON.stringify(answer.data), run, job.id).run()
     } else response.headers.set('X-PeekPal-Changes', job.id)
   }
+  response.headers.set('X-PeekPal-Kind', '1')
   response.headers.set('X-PeekPal-Original', '1')
   response.headers.set('X-PeekPal-Activity', '1')
   response.headers.set('X-PeekPal-Status', '2')
@@ -194,7 +195,6 @@ function stream(request, db) {
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
   const native = request.headers.get('X-PeekPal-Original') === '1'
-  if (native) url.searchParams.set('activity', '4')
   subscribe(server, url, db, native)
   return new Response(null, { status: 101, webSocket: client })
 }
@@ -207,15 +207,18 @@ export async function notification(read, db, site = false) {
   const voice = event?.snapshot?.voice
   const line = voice?.line
   if (voice) delete voice.line
-  return { event, line, headline }
+  // Older viewers validate story keys strictly but ignore extra envelope fields.
+  const kind = event?.snapshot?.story?.kind
+  if (kind) delete event.snapshot.story.kind
+  return { event, line, headline, kind }
 }
 
 // One atomic frame ties the exact headline to its audio. The first four
 // bytes give the UTF-8 header length, followed by up to five raw PCM chunks.
 // Keep only offsets per listener. A new socket can overlap the previous one.
-export function sendUpdate(socket, state, { event, line, headline }) {
+export function sendUpdate(socket, state, { event, line, headline, kind }) {
   const audio = line?.id ?? 0
-  const value = JSON.stringify(state.notify ? { event, audio, headline } : event)
+  const value = JSON.stringify(state.notify ? { event, audio, headline, kind } : event)
   if (value === state.previous && Date.now() - state.sent < 8000) return
   if (socket.bufferedAmount > 128 * 1024) {
     if (socket.terminate) socket.terminate()
@@ -226,7 +229,7 @@ export function sendUpdate(socket, state, { event, line, headline }) {
     const same = state.run === event.run && state.id === audio
     const skip = same ? Math.max(0, Math.min(line.chunks.length, state.next - line.first)) : 0
     const first = line.first + skip
-    const header = new TextEncoder().encode(JSON.stringify({ event, audio, first, end: line.end }))
+    const header = new TextEncoder().encode(JSON.stringify({ event, audio, kind, first, end: line.end }))
     const chunks = line.chunks.slice(skip).map(chunk => atob(chunk))
     const frame = new Uint8Array(4 + header.length + chunks.reduce((n, chunk) => n + chunk.length, 0))
     new DataView(frame.buffer).setUint32(0, header.length, true)
@@ -244,7 +247,7 @@ export function sendUpdate(socket, state, { event, line, headline }) {
 }
 
 export function subscribe(server, url, db, native = false) {
-  const wants = url.searchParams.get('activity')
+  const wants = native ? '4' : url.searchParams.get('activity')
   const notify = url.searchParams.get('notify') === '1'
   const binary = notify && url.searchParams.get('voice') === '2'
   const sound = binary || (notify && url.searchParams.get('voice') === '1')

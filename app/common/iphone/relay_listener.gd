@@ -98,6 +98,8 @@ func frame(bytes: PackedByteArray, text: bool, now: int) -> bool:
 	if quiet and packet.run == run and packet.seq == seq and sample != null: return true
 	var id := int(value.audio)
 	if sample is Dictionary:
+		if value.get("kind") in ["user","notice"] and sample.get("story") is Dictionary:
+			sample.story.kind = value.kind
 		var voice = sample.get("voice")
 		if voice is Dictionary and voice.has("line"): return false
 		if id:

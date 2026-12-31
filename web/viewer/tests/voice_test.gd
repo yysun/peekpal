@@ -104,6 +104,38 @@ func run():
 		host.speech.cancel()
 		sites.voice.until = 0
 		assert(not sites.voice.listening())
+	# No desktop sound. A quick answer must wait through demand detection and the last PCM chunk.
+	host.clear_delivery()
+	host.sites = sites
+	host.settings.write("messages","on")
+	var prompt := "Please check the logs."
+	host.receive("user.words", {"text":prompt,"session":2})
+	host.enqueue_headline("Already checked.")
+	host.view.check_headline = false
+	host.view.live.heads[-1].read_until = 0.0
+	host.advance_delivery()
+	assert(sites.snapshot().story == {"text":prompt, "points":[]} and host.headlines.size() == 1)
+	sites.supports_kind = true
+	assert(sites.snapshot().story.kind == "user")
+	sites.sent_offer = sites.voice.pending_id(sites.snapshot().story)
+	sites.posted_at = Time.get_ticks_msec()
+	sites.completed(HTTPRequest.RESULT_SUCCESS,200,events,"12000".to_utf8_buffer())
+	var limit := Time.get_ticks_msec() + 6500
+	while not sites.voice.complete and Time.get_ticks_msec() < limit: await process_frame
+	assert(sites.voice.total == 96000 and sites.snapshot().voice.line.chunks.size() == 2)
+	host.advance_delivery()
+	assert(host.receipt == prompt and host.speech.last == prompt)
+	sites.voice.next = 0
+	assert(sites.snapshot().voice.line.end)
+	while host.speech.kokoro.saying > 0 and Time.get_ticks_msec() < limit: await process_frame
+	sites.voice.next = 0
+	while host.receipt != "" and Time.get_ticks_msec() < limit: await process_frame
+	assert(sites.snapshot().story.text == "Already checked.")
+	# Drain the answer before tearing down the listener for the cold-start case.
+	while not sites.voice.complete and Time.get_ticks_msec() < limit: await process_frame
+	assert(sites.voice.title == "Already checked." and sites.voice.total == 96000)
+	host.sites = null
+	host.clear_delivery()
 	# The stand-in leaves Codex lines pending to simulate a cold engine.
 	for renewed in [true, false]:
 		var text = "Codex warmup " + str(renewed)

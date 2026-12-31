@@ -60,7 +60,9 @@ Restart PeekPal, select **Qwen** under **Settings → Voice → Engine** and cho
 
 > Set up local summaries for PeekPal on this Mac. Reuse an installed Ollama model if available. Follow `yysun/peekpal/docs/guide.md` on GitHub.
 
-In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from every project you follow to the configured server. For a short spoken acknowledgment in Plane, Voyage or Living Type, choose **Settings → Messages → Your messages → Echo** and enable desktop voice. **On** shows the beginning of your request as a silent gold headline. **Off** hides both. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
+In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from every project you follow to the configured server. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
+
+Under **Settings → Messages → Your messages**, **On** shows and reads the start of your request. **Echo** shows and reads a short acknowledgment from the selected model. **Settings → Messages → Language** controls both Echo and agent headlines. **Automatic** follows the language of your message. Agent replies wait for the reading to finish. **Off** hides and silences both. Connected iPhones and web viewers receive these headlines too. Use Qwen or Kokoro to share speech.
 
 In Plane on desktop, iPhone or the live web viewer, tap a generated headline or topic to read up to 300 characters of the original agent message as plain text. Tap again to return. Paired devices and the relay receive this filtered text along with the headline.
 

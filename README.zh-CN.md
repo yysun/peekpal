@@ -60,7 +60,9 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 > 请帮我在这台 Mac 上设置 Ollama，让 PeekPal 生成摘要。优先使用已安装的模型。按 GitHub 仓库 `yysun/peekpal` 中的 `docs/guide.md` 操作。
 
-在 **Settings → Headlines → Headline source** 中选择模型。PeekPal 会把当前窗口跟随的所有项目的聊天片段发送给你配置的服务。在 **Settings → Messages → Your messages** 中选择 **Echo** 并开启电脑语音，Plane、Voyage 和 Living Type 就能简短复述你的请求。选择 **On** 时，金色标题会显示请求的开头，不朗读。选择 **Off** 则两者都关闭。回放时，每播到一条经过过滤的助手消息，PeekPal 就用同一个模型生成标题。选择 **Agent messages** 即可停止实时和回放模式下的模型请求。
+在 **Settings → Headlines → Headline source** 中选择模型。PeekPal 会把当前窗口跟随的所有项目的聊天片段发送给你配置的服务。回放时，每播到一条经过过滤的助手消息，PeekPal 就用同一个模型生成标题。选择 **Agent messages** 即可停止实时和回放模式下的模型请求。
+
+在 **Settings → Messages → Your messages** 中，**On** 会显示并朗读你请求的开头，**Echo** 会显示并朗读所选模型生成的简短复述。**Settings → Messages → Language** 同时控制你的复述和助手标题的语言。选择 **Automatic** 会跟随你的消息语言。读完后才会显示助手的回复。选择 **Off** 则两者都关闭。连接的 iPhone 和网页端也会收到这些标题。使用 Qwen 或 Kokoro 可以共享语音。
 
 在桌面端、iPhone 或网页版的 Plane 实时画面中，点一下生成的标题或话题即可查看纯文本格式的助手原文（最多 300 个字符），再点一次即可切回标题。已配对的设备和中继服务会随标题一起收到过滤后的原文。
 

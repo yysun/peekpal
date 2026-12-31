@@ -81,6 +81,7 @@ export function headlines(scene, camera, button) {
     passed = 0
   scene.add(root)
   let speakerTurn,
+    kind,
     original = '',
     expanded = false,
     instant = false,
@@ -123,7 +124,7 @@ export function headlines(scene, camera, button) {
       for (const word of line.split(' ')) {
         if (!word) continue
         const length = measure(word) * size
-        place(solid(word), x + length / 2, y, size, delay, story)
+        place(solid(word, kind === 'user' ? 0xfff06b : kind === 'notice' ? 0xdc803b : undefined), x + length / 2, y, size, delay, story)
         x += measure(word + ' ') * size
         if (story) delay += 0.055
       }
@@ -175,13 +176,14 @@ export function headlines(scene, camera, button) {
       instant = dirty = true
       return true
     },
-    set(text, names, isStory, turn, excerpt = '') {
-      if (excerpt !== original || turn !== speakerTurn || text !== title || JSON.stringify(names) !== JSON.stringify(topics)) {
+    set(text, names, isStory, turn, excerpt = '', nextKind) {
+      if (kind !== nextKind || excerpt !== original || turn !== speakerTurn || text !== title || JSON.stringify(names) !== JSON.stringify(topics)) {
         if (expanded) dirty = true
         expanded = instant = false
         original = excerpt === text ? '' : excerpt
       }
-      const same = title === text && story === isStory
+      const same = title === text && story === isStory && kind === nextKind
+      kind = nextKind
       if (same && JSON.stringify(names) === JSON.stringify(topics)) {
         if (turn !== undefined && turn !== speakerTurn) beam = age
         speakerTurn = turn
