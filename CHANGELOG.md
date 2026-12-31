@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On iPhone, **Previous** and **Next** on the Lock Screen or in Control Center fade music back to your chosen volume and restart the idle timer.
+
 - PeekPal skips asset importing on desktop startup. Open windows keep working when npm clears its cache.
 
 - Desktop startup progress appears in the terminal during Godot setup and graphics loading. Ollama and Qwen can finish starting while you use the viewer.

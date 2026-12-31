@@ -100,6 +100,7 @@ static PPMusic *foreground;
     AVAudioPlayer *_music, *_message, *_commit;
     NSMutableArray<NSData *> *_playlist;
     NSInteger _track;
+    BOOL _skipped;
     NSMutableArray<NSNumber *> *_indices;
     AVAudioEngine *_engine;
     AVAudioPlayerNode *_voice;
@@ -145,7 +146,7 @@ static PPMusic *foreground;
     return MPRemoteCommandHandlerStatusSuccess;
 }
 
-- (NSInteger)finish:(BOOL)resuming {
+- (NSString *)finish:(BOOL)resuming {
     @synchronized(self) {
         if (resuming && !_ended && !_interrupted && _published && _music.playing) {
             [foreground restore:_music index:_indices[_track]];
@@ -153,7 +154,9 @@ static PPMusic *foreground;
             _music = nil; // The listener may still receive late Stop callbacks.
         }
         [self end];
-        return _track;
+        // A skip can land between the last worker poll and unlocking.
+        NSString *offset = @(_track).stringValue;
+        return resuming && _skipped ? [@"skip:" stringByAppendingString:offset] : offset;
     }
 }
 
@@ -171,6 +174,7 @@ static PPMusic *foreground;
         [_music stop];
         _music = next;
         _track = index;
+        _skipped = YES;
         return MPRemoteCommandHandlerStatusSuccess;
     }
 }
@@ -356,6 +360,10 @@ static PPMusic *foreground;
         _silentSince = 0;
         if (_rejoin && !acknowledge) return @"paused";
         _rejoin = NO;
+        if (!acknowledge && _skipped) {
+            _skipped = NO;
+            return @"skip";
+        }
         return @"ok";
     }
 }
@@ -504,7 +512,7 @@ static void listenAudio(void *unused, const void *const *args, GDExtensionInt co
             session = [PPListening new];
         } else if ([key isEqual:@"end"]) {
             BOOL resuming = count == 2 && [argument(args[1]) isEqual:@"foreground"];
-            state = @([session finish:resuming]).stringValue;
+            state = [session finish:resuming] ?: @"0";
             session = nil;
         } else if ([key isEqual:@"headline"]) {
             ok = [session updateHeadline:count == 2 ? argument(args[1]) : @""];

@@ -828,6 +828,7 @@ class Output extends RefCounted:
 	var other_audio := false
 	var calls := []
 	var gains := []
+	var skipped := false
 	var expected_start := 0.4
 	var headlines := []
 	var interrupted := Semaphore.new()
@@ -842,6 +843,9 @@ class Output extends RefCounted:
 	func play(kind, value := "", bytes := PackedByteArray()) -> String:
 		if kind == "other.audio": return "yes" if other_audio else "no"
 		if kind == "playing":
+			if skipped:
+				skipped = false
+				return "skip"
 			if incoming.try_wait():
 				held.post()
 				return "paused"
@@ -1318,13 +1322,22 @@ func background() -> void:
 	var expected_gains := [0.4, 0.3, 0.2, 0.11, 0.02]
 	for i in out.gains.size(): assert(is_equal_approx(out.gains[i], expected_gains[i]))
 	assert(locked.expires == 0 and not locked.stopped)
-	locked.idle_music.direct("turn.started", {"turn":"5"}, 401000)
+	out.skipped = true
+	assert(locked.running(400000) and is_equal_approx(locked.gain, 0.02))
+	assert(locked.running(402500) and is_equal_approx(locked.gain, 0.21))
+	assert(locked.running(405000) and is_equal_approx(locked.gain, 0.4))
+	assert(locked.idle_music.turns.is_empty())
+	assert(locked.running(525000) and is_equal_approx(locked.gain, 0.2))
+	assert(locked.running(705000) and is_equal_approx(locked.gain, 0.02))
+	locked.idle_music.direct("turn.started", {"turn":"5"}, 706000)
+	out.skipped = true
+	assert(locked.running(711000) and locked.idle_music.idle_since == -1)
 	locked.idle_music.begin_mirror() # Drop again before sync finishes.
-	assert(locked.gap(410000) and locked.running(560000))
+	assert(locked.gap(715000) and locked.running(865000))
 	assert(is_equal_approx(locked.gain, 0.4))
 	locked.idle_music.begin_mirror()
-	assert(locked.handle(null, "pong", 560000))
-	assert(locked.running(685000) and is_equal_approx(locked.gain, 0.2))
+	assert(locked.handle(null, "pong", 865000))
+	assert(locked.running(990000) and is_equal_approx(locked.gain, 0.2))
 	var timed := preload("res://common/iphone/listening.gd").new()
 	timed.audio = out.play
 	timed.origin = "https://relay.example.org"

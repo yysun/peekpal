@@ -126,6 +126,9 @@ func running(now: int) -> bool:
 		stopped = true
 		return false
 	var state: String = audio.call("playing")
+	if state == "skip":
+		idle_music.skipped(now)
+		state = "ok"
 	# A suspended phone can return long after the previous network deadline.
 	interrupted = state == "paused"
 	stopped = not interrupted and (state != "ok" or (expires != 0 and now >= expires))
@@ -206,7 +209,9 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 	watch.end()
 	# Only an explicit return to the foreground may keep music running.
 	var result: String = audio.call("end", "foreground" if returning.try_wait() else "")
-	if not voice_only: track_offset = result.to_int()
+	if not voice_only:
+		if result.begins_with("skip:"): idle_music.skipped(Time.get_ticks_msec())
+		track_offset = result.trim_prefix("skip:").to_int()
 	pending.clear()
 
 # Only an authenticated greeting permits mirror and voice requests. Never pair here.

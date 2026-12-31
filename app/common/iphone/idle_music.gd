@@ -6,6 +6,12 @@ var turns := {}
 var known := false
 var expires_at := 0
 
+# Listening again restarts the fade without changing live turns.
+func skipped(now: int) -> void:
+	if idle_since == -1: return
+	work(now)
+	rest(now)
+
 func factor(now: int) -> float:
 	# An abandoned turn may never send a finish.
 	if expires_at and now >= expires_at: clear_turns(expires_at)

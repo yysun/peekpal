@@ -104,7 +104,7 @@ static void verifyContinuous(NSData *music, NSData *second) {
         }
         NSNumber *index = i == 9 ? @4 : @3;
         before = player.currentTime;
-        assert([p finish:YES] == (i == 9 ? 1 : 0));
+        assert([[p finish:YES] isEqual:(i == 9 ? @"skip:1" : @"0")]);
         [p stopFromControl:nil];
         assert(!MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo.count && !mixes());
         assert([[foreground mix:index gain:level data:nil] isEqual:@"ok"]);
@@ -241,11 +241,15 @@ int main(int argc, char **argv) {
             AVAudioPlayerNode *voice = [current valueForKey:@"voice"];
             NSString *line = center.nowPlayingInfo[MPMediaItemPropertyArtist];
             assert([current previousTrack:nil] == MPRemoteCommandHandlerStatusSuccess);
+            assert([[current workerState:NO] isEqual:@"skip"]);
+            assert([[current workerState:NO] isEqual:@"ok"]);
             AVAudioPlayer *last = [current valueForKey:@"music"];
             assert(!first.playing && last.playing && last.currentTime < 1 && [last.data isEqual:third]);
             assert(last.numberOfLoops == -1 && last.volume == first.volume);
             assert([current nextTrack:nil] == MPRemoteCommandHandlerStatusSuccess && [[current valueForKey:@"track"] integerValue] == 0);
+            assert([[current workerState:NO] isEqual:@"skip"]);
             assert([current nextTrack:nil] == MPRemoteCommandHandlerStatusSuccess && [[current valueForKey:@"track"] integerValue] == 1);
+            assert([[current workerState:NO] isEqual:@"skip"]);
             assert([[[current valueForKey:@"music"] data] isEqual:second]);
             assert([center.nowPlayingInfo[MPMediaItemPropertyArtist] isEqual:line]);
             if (pass < 4) assert(voice.playing && voice == [current valueForKey:@"voice"]);
@@ -261,7 +265,7 @@ int main(int argc, char **argv) {
             if (pass == 4) unplug();
             assert([current previousTrack:nil] != MPRemoteCommandHandlerStatusSuccess && [[current valueForKey:@"track"] integerValue] == 1);
             [current end];
-            assert([current finish:YES] == 1 && ![foreground take:@1]);
+            assert([[current finish:YES] isEqual:@"1"] && ![foreground take:@1]);
             assert(![current updateHeadline:@"Late message"]);
             assert(![current command:@"playing" value:0 data:nil]);
             assert(![current command:@"play" value:0.4 data:nil]);
