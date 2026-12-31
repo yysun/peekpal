@@ -51,7 +51,12 @@ func run() -> void:
 		share.check_listener(share.next_check)
 		return share.address != "")
 	assert(share.problem == "" and share.server.is_listening())
+	var pid: int = share.ad.pid
+	if OS.get_name() == "Windows":
+		await create_timer(0.6).timeout
+		assert(pid != OS.get_process_id() and OS.is_process_running(pid))
 	share.shutdown()
+	if OS.get_name() == "Windows": await until(func(): return not OS.is_process_running(pid))
 	await click(button.get_global_rect().get_center())
 	assert(dialog.visible and share.enabled)
 	var first := shown()
@@ -218,9 +223,20 @@ func computers(phone,share) -> void:
 	services["Mac-"+first.left(16)] = "192.168.1.9"
 	registry.browser = phone.hosts.browser
 	assert(registry.target(100,false,false).id == second)
-	registry.failed["127.0.0.1"] = 10000
+	registry.failed[second + "127.0.0.1"] = 10000
 	assert(registry.target(2200,false,false).id == first)
 	services.erase("Mac-"+first.left(16))
+	services["PeekPal"] = "127.0.0.1"
+	assert(registry.target(2700,false,false).id == first)
+	registry.saved[second].platform = "Mac"
+	assert(registry.target(3200,false,false).id == first)
+	registry.failed.clear()
+	registry.saved[second].platform = "Windows"
+	registry.active = first
+	assert(registry.target(3700,false,false).id == first)
+	registry.failed[first + "127.0.0.1"] = 10000
+	assert(registry.target(4200,false,false).id == second)
+	services.erase("PeekPal")
 	phone.open_settings()
 	phone.panel.computers.item_selected.emit(1)
 	assert(phone.hosts.manual == first and phone.token == registry.saved[first].key)

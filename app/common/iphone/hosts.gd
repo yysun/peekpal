@@ -26,6 +26,8 @@ func poll(now: int) -> void:
 	if started >= 0 and now - started > 20000: stop()
 	if started < 0: started = now
 	next_poll = now + 350
+	for key in failed.keys():
+		if failed[key] <= now: failed.erase(key)
 	var found = JSON.parse_string(browser.call("list"))
 	nearby.clear()
 	if not found is Dictionary: return
@@ -50,13 +52,19 @@ func target(now: int, adding: bool, fixed: bool) -> Dictionary:
 		for prefix in nearby:
 			if prefix == "legacy" or failed.get(nearby[prefix].ip,0) > now: continue
 			if not ids.any(func(id): return id.left(16) == prefix): return nearby[prefix]
+		if nearby.has("legacy") and failed.get(nearby.legacy.ip,0) <= now:
+			return nearby.legacy
 		return {}
+	if fixed or manual != "" or now - started < 1600: ids = [active] if active in saved else []
 	for id in ids:
-		if id != active and (fixed or manual != "" or now - started < 1600): continue
 		var hint: Dictionary = nearby.get(id.left(16),{})
-		if hint.is_empty() and saved[id].get("legacy",false): hint = nearby.get("legacy",{})
-		if not hint.is_empty() and failed.get(hint.ip,0) <= now:
+		if not hint.is_empty() and failed.get(id + hint.ip,0) <= now:
 			return {"ip":hint.ip,"id":id}
+		# A legacy Mac has no identity in its advertisement. Try the preferred
+		# pin first, then let other Macs try the same address if that fails.
+		if nearby.has("legacy") and now - started >= 1600:
+			if saved[id].platform == "Mac" and failed.get(id + nearby.legacy.ip,0) <= now:
+				return {"ip":nearby.legacy.ip,"id":id}
 	return {}
 
 func label(id: String) -> String:
@@ -83,7 +91,7 @@ func restore(base: String) -> void:
 		if cert.load_from_string(row.pem) != OK or cert.save_to_string() != row.pem: continue
 		var id: String = row.pem.sha256_text()
 		if path != base and path != base + ".host-" + id: continue
-		saved[id] = {"path":path, "pem":row.pem, "key":row.key, "legacy":not row.has("platform"), "platform":"Windows" if row.get("platform") == "Windows" else "Mac"}
+		saved[id] = {"path":path, "pem":row.pem, "key":row.key, "platform":"Windows" if row.get("platform") == "Windows" else "Mac"}
 	var prefs = read_file(base + ".choice")
 	manual = prefs.manual if prefs is Dictionary and saved.has(prefs.get("manual")) else ""
 	last = prefs.last if prefs is Dictionary and saved.has(prefs.get("last")) else ""

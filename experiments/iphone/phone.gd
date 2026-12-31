@@ -675,7 +675,7 @@ func cancel_lookup() -> void:
 
 func lost() -> void:
 	if state == "" and ip != "" and (socket != null or probe != null):
-		hosts.failed[ip] = Time.get_ticks_msec() + 9000
+		hosts.failed[(trying if trying != "" else hosts.active) + ip] = Time.get_ticks_msec() + 9000
 	trying = ""
 	watch.end()
 	watch.reset()
@@ -723,8 +723,8 @@ func discover(now: int) -> void:
 			ip = hint.ip
 			trying = hint.get("id","")
 			platform = hint.get("platform","Mac")
-		elif hosts.browser.is_valid() and hosts.active in hosts.saved and hosts.saved[hosts.active].platform == "Windows":
-			if last_ip == "" or hosts.failed.get(last_ip,0) > now:
+		elif hosts.browser.is_valid():
+			if last_ip == "" or hosts.failed.get(hosts.active + last_ip,0) > now:
 				retry = now + 250
 				return
 			ip = last_ip
@@ -736,13 +736,13 @@ func discover(now: int) -> void:
 			var result := IP.get_resolve_item_status(query) if query >= 0 else IP.RESOLVER_STATUS_ERROR
 			# Keep trying the authenticated address while looking for a new one.
 			if result == IP.RESOLVER_STATUS_WAITING and now < query_until:
-				if last_ip == "" or hosts.failed.get(last_ip,0) > now: return
+				if last_ip == "" or hosts.failed.get(hosts.active + last_ip,0) > now: return
 				ip = last_ip
 			else:
 				ip = IP.get_resolve_item_address(query) if result == IP.RESOLVER_STATUS_DONE else last_ip
 				cancel_lookup()
 				platform = "Mac"
-				if hosts.failed.get(ip,0) > now:
+				if hosts.failed.get(hosts.active + ip,0) > now:
 					retry = now + 500
 					return
 		if not Link.local_ip(ip):

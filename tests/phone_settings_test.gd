@@ -673,7 +673,7 @@ func home_flight() -> void:
 	# Paired without a city, the faint house says what is missing.
 	phone.show_buttons()
 	await frames()
-	assert(phone.go_home.disabled and phone.view.foot.text == "Offline · Pick a home city on the Mac, then connect")
+	assert(phone.go_home.disabled and phone.view.foot.text == "Offline · Pick a home city on the computer, then connect")
 	view.city.given = ["Montreal", 45.5, -73.6]
 	view.city.reset()
 	phone.remote.message = "Cannot reach relay · Looking for Mac"
@@ -956,6 +956,14 @@ func run() -> void:
 	assert(view.music.target == view.music.IDLE and phone.show_button.tooltip_text == "Start airshow")
 	await press(phone.gear)
 	assert(panel.visible and panel.link.text == "Wi-Fi · Watching Mac" and panel.forget.visible and panel.amounts.music.text == "40%")
+
+	assert(panel.computers.visible and panel.computers.item_count == 2 and panel.another.visible)
+	assert(panel.computers.text.contains(phone.hosts.label(phone.hosts.active)))
+	for size in [Vector2i(1200,2130),Vector2i(2596,1200)]:
+		root.content_scale_size = size
+		await frames()
+		for control in [panel.computers,panel.another,panel.forget,panel.done]:
+			assert(root.get_visible_rect().encloses(control.get_global_rect()))
 
 	# A drag on the panel, on a slider or beside it, never steers.
 	await drag(Vector2(60, 60), Vector2(400, 60))

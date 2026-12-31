@@ -4,7 +4,7 @@ Run `npx "github:yysun/peekpal#semver:*"` in your workspace on Windows or Mac an
 
 With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the computer. A linked worktree shows its repository’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**. In landscape the tokens and cost appear on the right. The computer sends only that name, never the path. The phone clears it on disconnect. Existing pairings still work.
 
-**The computer controls project switching.** One pairing covers every project, and the phone shows the one in the computer window. It reconnects briefly when the computer moves to another project. To share one project, close other PeekPal windows and click the padlock on the computer. Chats in all linked worktrees show together. The lock applies to one window. After 15 seconds without an update, another authorized window can take over the relay while the first stays open.
+**The computer controls project switching.** One pairing covers every project, and the phone shows the one in the viewer window. It reconnects briefly when the computer moves to another project. To share one project, close other PeekPal windows and click the padlock on the computer. Chats in all linked worktrees show together. The lock applies to one window. After 15 seconds without an update, another authorized window can take over the relay while the first stays open.
 
 ## Fly offline
 
@@ -12,7 +12,7 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 
 The plane cruises around 3,000 ft. At cruise the camera looks 8° farther down than on desktop. It follows the nose up as you climb. A full climb reaches about 5,000 ft and a full dive about 800 ft. Both heights vary with the route.
 
-In portrait, the camera widens to fit the formation. The buttons sit above the status line, and the Mac controls appear below Sound in Settings. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
+In portrait, the camera widens to fit the formation. The buttons sit above the status line, and the Computer controls appear below Sound in Settings. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
 
 | Gesture | What happens |
 |---|---|
@@ -76,13 +76,13 @@ The buttons are icons:
 
 Dragging to steer hides the buttons. Tilting leaves them available.
 
-Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the Mac**, also offline once you tap the sky. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
+Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the computer**, also offline once you tap the sky. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
 
 **Background playback** and **Watch alerts** are in Settings under the volume sliders. Both default to **On**. The phone remembers each choice. [Listening while locked](#listen-with-the-screen-locked-device-trial) can show private headlines.
 
 ## Phone settings
 
-Tap the sky, then tap the gear at the bottom right. While live, the gear hides with the other controls after five seconds. It stays visible offline. The label beside **LIVE** shows **Wi-Fi** for a direct connection to your Mac or **Relay** for remote viewing, even when the phone itself is on Wi-Fi.
+Tap the sky, then tap the gear at the bottom right. While live, the gear hides with the other controls after five seconds. It stays visible offline. The label beside **LIVE** shows **Wi-Fi** for a direct connection to your computer or **Relay** for remote viewing, even when the phone itself is on Wi-Fi.
 
 | Section | What you can do |
 |---|---|
@@ -288,7 +288,7 @@ sequenceDiagram
   Mac->>Phone: Source status, running tasks, last agent, current headline and new events
 ```
 
-Discovery only helps the phone find an address. The comparison ties this connection to the computer in front of you. It does not prove to the computer which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired Mac.
+Discovery only helps the phone find an address. The comparison ties this connection to the computer in front of you. It does not prove to the computer which phone answered: while the pairing window waits, another device on the same Wi-Fi could pair first and read what is shared. So pair on Wi-Fi you trust, and close the window if you do not go on. Never accept a code supplied in a chat. The next connection uses the saved certificate and credential. A different certificate cannot silently replace the paired computer.
 
 The computer keeps its private key, certificate, credential hash and sharing choice in an owner-only file in `~/.peekpal/skills/iphone-*.json`. If you paired through the Finder trial, choose **Forget** on the iPhone and pair again. The iPhone stores the certificate and credential under the app's Library/Application Support. Separate files remember the paired home city and the phone’s own music, effects and voice levels. **Forget** clears only that computer’s pairing, relay access and home city. Volume overrides reset when you forget the last computer. The phone retains both background playback and Watch alert preferences. These are files with OS access controls, outside Keychain. Protect backups and never share these files or the trial directory.
 
@@ -339,9 +339,9 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 | Relay refused access | Check that the relay is up to date and **Settings → Relay** shows a live connection on the Mac. Reconnect over direct Wi-Fi to refresh the phone’s access. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, desktop firewall and guest network isolation. |
-| Waiting for activity | Send a message in Codex Desktop or Claude Code on the computer. If the computer window is locked, use a chat in that project. A nested folder counts as a separate one. |
-| Multiple accounts | The computer reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the computer. |
-| Mac source unavailable | Check access to local session files on the Mac. |
+| Waiting for activity | Send a message in Codex Desktop or Claude Code on the computer. If the viewer window is locked, use a chat in that project. A nested folder counts as a separate one. |
+| Multiple accounts | The desktop reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the computer. |
+| Source unavailable | Check access to local session files on the computer. |
 | Reopen PeekPal | Sharing changed in another window. Close the stale window and run the command again. |
 | Another window is sharing | For direct Wi-Fi, only one PeekPal window can share with the phone. Close the other window to let this one take over. |
 | Reconnecting after changing builds or losing a pairing file | Reopen PeekPal with the original history folder. If either identity is lost, forget on both sides and pair again. |

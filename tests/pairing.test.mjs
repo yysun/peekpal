@@ -67,14 +67,18 @@ test('the viewer stays usable while the iPhone pairs with one tap', { skip: !['d
   // The restarted listener is reachable before its Bonjour name is advertised.
   const cert = await new Promise(done => { const free = createServer().listen(0, '127.0.0.1', () => { const { port } = free.address(); free.close(() => done(port)) }) })
   writeFileSync(link, readFileSync(link, 'utf8').replace('47630', cert).replace('47631', port).replace('peekpal-plane.local', `peekpal-test-${port}.local`))
-  // Stay off the network: a listener on loopback and no Bonjour.
+  // Stay off the LAN. Exercise the real Windows helper on loopback only.
   const mac = join(app, 'common/iphone/mac.gd'), source = readFileSync(mac, 'utf8')
-  const local = source.replace(/func lan_address[\s\S]*?func listen\(\)/, `func lan_address() -> String:
+  let local = source.replace(/func lan_address[\s\S]*?func advertise\(/, `func lan_address() -> String:
 	return "127.0.0.1"
-func advertise(_ip: String) -> Dictionary:
+func advertise(`)
+  if (process.platform !== 'win32') {
+    local = local.replace(/func advertise[\s\S]*?func listen\(\)/, `func advertise(_ip: String) -> Dictionary:
 	return {"pid":OS.get_process_id()}
 func listen()`)
-  assert.ok(!local.includes('dns-sd'))
+    assert.ok(!local.includes('dns-sd'))
+  }
+  assert.ok(local.includes('return "127.0.0.1"'))
   writeFileSync(mac, local)
   execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 60000 })
   const { stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'pairing_test.gd'), '--',
