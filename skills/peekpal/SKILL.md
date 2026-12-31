@@ -21,17 +21,25 @@ Work on the user's desktop in the exact folder of their agent session. Read link
    "System32\curl.exe", "System32\tar.exe", "Microsoft.NET\Framework64\v4.0.30319\csc.exe" | ForEach-Object { "$_ $(Test-Path (Join-Path $env:SystemRoot $_))" }
    ```
 
-2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. Then continue without waiting for a yes, since they asked for PeekPal. On a Mac this read-only check applies the launcher's own rules and prints each copy it can reuse. No output means it will download Godot.
+2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. Then continue without waiting for a yes, since they asked for PeekPal. On a Mac, check the shared runtime and the legacy PeekPal cache. GodotPal leaves the user's editor alone.
 
    ```sh
-   for app in /Applications/Godot.app ~/Applications/Godot.app ~/Library/Caches/Pal/runtimes/godot/4.8-stable/macos-*/Godot.app ~/Library/Caches/PeekPal/4.8-"$(uname -m)"/Godot.app; do
+   arch=$(node -p process.arch)
+   cpu=$arch
+   if [ "$arch" = x64 ]; then cpu=x86_64; fi
+   shared="$HOME/Library/Caches/Pal/runtimes/godot/4.8-stable/macos-$arch/Godot.app"
+   for app in "$shared" "$HOME/Library/Caches/PeekPal/4.8-$cpu/Godot.app"; do
+     [ -d "$app" ] || continue
      [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null)" = 4.8 ] &&
-       codesign --verify --deep --strict '-R=anchor apple generic and identifier "org.godotengine.godot" and certificate leaf[subject.OU] = "6K46PWY5DM"' "$app" 2>/dev/null && spctl --assess --type execute "$app" 2>/dev/null && echo "$app"
+       codesign --verify --deep --strict '-R=anchor apple generic and identifier "org.godotengine.godot" and certificate leaf[subject.OU] = "6K46PWY5DM"' "$app" 2>/dev/null &&
+       spctl --assess --type execute "$app" 2>/dev/null &&
+       /usr/bin/lipo "$app/Contents/MacOS/Godot" -verify_arch "$cpu" && { echo "$app"; break; }
+     if [ "$app" = "$shared" ]; then echo "Invalid shared runtime: $app"; break; fi
    done
    ```
 
    - **PeekPal** runs through npx. It is not a global npm install and adds no `peekpal` command. npm keeps a copy in its own cache, usually `~/.npm` on a Mac.
-   - **Godot 4.8**, the free engine that draws the window, is needed. If a signed copy is found, say it will be reused. Otherwise say the launcher will download the official build, about 70 MB, or about 130 MB unpacked on a Mac. It stays in `~/Library/Caches/Pal/runtimes/godot`, or `%LOCALAPPDATA%\Pal\runtimes\godot` on Windows, not in Applications. The launcher verifies it before use.
+   - **Godot 4.8**, the free engine that draws the window, is needed. If the shared runtime fails verification, report the error and stop. If a verified cached copy is found, say it will be reused. Otherwise say the launcher will download the official build, about 70 MB, or about 130 MB unpacked on a Mac. It stays in `~/Library/Caches/Pal/runtimes/godot`, or `%LOCALAPPDATA%\Pal\runtimes\godot` on Windows, not in Applications. The launcher verifies it before use.
    - PeekPal also prepares its graphics under GodotPal/imports in the local cache and saves settings in `~/.peekpal`.
 
    The launcher prints no download progress, so say the first run can take several minutes and allow 10 minutes before treating the command as stuck. The window can show their messages and agent replies and follows new tasks across projects. Existing sharing can resume at launch. With Relay on, filtered updates can leave the Mac even without viewers. A paired iPhone or relay can show every project the window follows. The padlock covers one window and all linked worktrees. Another authorized window can take over the relay after 15 seconds without an upload. Tell the user how to pause sharing with **Settings → Relay → Stop** before opening sensitive projects.
