@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pair an iPhone directly with Windows or Mac. The updated iPhone app remembers multiple computers, reconnects automatically and lets you choose one in Settings. Building the phone app still requires Xcode on a Mac.
+
 - Windows viewers can share one Qwen voice model across windows and project switches with Python 3.12.4 or later. On both desktops, spoken headlines wait for their turn across windows and a stuck voice server can restart.
 - PeekPal preloads the selected local Ollama model. Echo allows time for loading after idle and recognizes Chinese questions and observations across greeting punctuation.
 
