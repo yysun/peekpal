@@ -50,11 +50,11 @@ func update_count() -> void:
 var previous := {}
 var notice := false
 
-func display_headline(text: String, points := [], excerpt = "", kind := "") -> void:
+func display_headline(text: String, points := [], excerpt = "", kind := "", project := "") -> void:
 	notice = kind == "notice"
 	if pops == live and not notice and kind != "user":
 		previous = {"text":text, "points":points, "excerpt":excerpt}
-	super(text, points, excerpt, kind)
+	super(text, points, excerpt, kind, project)
 
 func shared_headline(story: Dictionary) -> void:
 	display_headline(story.get("text",""), story.get("points",[]), story.get("original",""), story.get("kind",""))

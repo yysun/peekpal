@@ -22,6 +22,8 @@ var line := 0 # Numbers the lines given to the system. A cancelled line may repo
 var saying := 0 # The line the system reads now.
 var spent := 0.0
 var last := ""
+var spoken_project := ""
+var last_playback_ms := 0
 var rotations := {} # One in-memory rotation per engine and language. Qwen is bilingual.
 var active_chats := func(): return []
 var live := false # Not a replay and not a sample.
@@ -72,10 +74,12 @@ func done(id: int) -> void:
 # The system keeps the volume a line started with.
 func set_level(value: float) -> void:
 	level = value
+	if level == 0: spoken_project = ""
 	for one in [kokoro, qwen]: one.set_level(0.0 if muted else level)
 
 func set_muted(on: bool) -> void:
 	muted = on
+	if on: spoken_project = ""
 	set_level(level)
 	release_if_idle()
 
@@ -181,7 +185,7 @@ func next_speaker(rotation: Dictionary, active: Array) -> String:
 		return rotation.preferred
 	return candidates.front()
 
-func speak(text: String, now := false, session := 0) -> void:
+func speak(text: String, now := false, session := 0, project := "", emphasize := false) -> void:
 	if engine() == "" or text.is_empty(): return
 	# Each queued chat message is delivered once, even if the wording repeats.
 	if not now and text == last and session == 0: return
@@ -189,9 +193,9 @@ func speak(text: String, now := false, session := 0) -> void:
 	if not heard(now, text):
 		if now: live_requested.emit(text, session)
 		return
-	read_line(text, now, session)
+	read_line(text, now, session, project, emphasize)
 
-func read_line(text: String, now: bool, session: int) -> void:
+func read_line(text: String, now: bool, session: int, project := "", emphasize := false) -> void:
 	var language := "zh" if han.search(text) else "en"
 	var voice := speaker(session, language)
 	if voice == "":
@@ -199,10 +203,18 @@ func read_line(text: String, now: bool, session: int) -> void:
 		return
 	live = now
 	last = text
+	# Select the language and match listeners using the unmodified message.
+	var spoken := text
+	if now and listening():
+		var at := Time.get_ticks_msec()
+		if project != "" and (emphasize or project != spoken_project or at - last_playback_ms >= 60000):
+			spoken = project + ("。" if language == "zh" else ". ") + text
+		spoken_project = project
+		last_playback_ms = at
 	if engine() == "system":
-		speak_system(text, voice)
+		speak_system(spoken, voice)
 		return
-	served().speak(text, language, voice)
+	served().speak(spoken, language, voice)
 	if now: live_requested.emit(text, session)
 
 func served() -> Served:
@@ -263,6 +275,7 @@ func speak_system(text: String, voice: String) -> void:
 
 func _process(delta: float) -> void:
 	release_if_idle()
+	if spoken_project != "" and busy(): last_playback_ms = Time.get_ticks_msec()
 	if saying == 0 or held: return
 	spent += delta
 	if spent > 60.0: # Its end was never reported. Do not hold up a replay.

@@ -157,7 +157,8 @@ const UMBER := Color("dc803b")
 
 func headline(p: Dictionary) -> void:
 	var notice: bool = p.get("notice", false)
-	if not heads.is_empty() and heads[-1].name == p.head and heads[-1].notice == notice and heads[-1].get("receipt", false) == p.has("receipt"):
+	var project: String = p.get("project", "")
+	if not heads.is_empty() and heads[-1].get("project", "") == project and heads[-1].name == p.head and heads[-1].notice == notice and heads[-1].get("receipt", false) == p.has("receipt"):
 		names(heads[-1], p, 0.0)
 		heads[-1].read_until = heads[-1].age + SWEEP + 1.5
 		flash()
@@ -173,7 +174,15 @@ func headline(p: Dictionary) -> void:
 		for word in lines[i].split(" ", false):
 			solid(word, bold, tall, p.get("receipt", UMBER if notice else Color(1.0, 0.96, 0.86)), words, Vector3(x, (lines.size() / 2.0 - 1 - i) * tall * 1.12, 0), late); late += 0.055
 			x += bold.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * tall / 64.0
-	var h := {"receipt":p.has("receipt"), "notice":notice, "name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, lines.size() * tall * 0.56), "fit": 1.0, "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
+	var half_height := lines.size() * tall * 0.56
+	if project != "":
+		var size := 2.4
+		while project.length() > 4 and bold.get_string_size(project, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * size / 64.0 > 44.0:
+			project = project.trim_suffix("…").left(-1) + "…"
+		solid(project, bold, size, Color(1.0, 0.76, 0.26), words, Vector3(0, half_height, 0), 0.0)
+		wide = maxf(wide, bold.get_string_size(project, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * size / 64.0)
+		half_height += size
+	var h := {"project":p.get("project", ""), "receipt":p.has("receipt"), "notice":notice, "name": p.head, "root": root, "words": words, "wide": wide, "half": Vector2(wide / 2, half_height), "fit": 1.0, "held": true, "read_until": late + 2.5, "hold": FAR, "age": 0.0, "show": 1.0, "parts": null, "beam": INF}; heads.append(h); names(h, p, late + 0.3)
 	# Local Git notices have no agent message to trigger the usual sweep.
 	if notice: flash()
 

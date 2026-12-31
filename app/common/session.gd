@@ -32,6 +32,7 @@ var worker := Thread.new()
 var wait := 0.0
 var last_status := ""
 var headlines := {}
+var saying_answer := false
 var active := {}
 var visible_text := ""
 var speaker := "" # The agent that spoke last.
@@ -124,8 +125,6 @@ func _process(delta: float) -> void:
 		if tracker != null and batch.get("tracker") == tracker and not batch.started.is_empty():
 			project_started.emit(batch.started)
 		dispatch(batch)
-		if tracker != null and (not batch.has("tracker") or batch.tracker == tracker):
-			nearby_changed.emit(batch.get("nearby", {}))
 		if batch.has("changes"): changes.emit(batch.changes)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
@@ -165,6 +164,9 @@ func count_changes() -> void:
 	wait = 0.0
 
 func dispatch(batch: Dictionary) -> void:
+	# A direct headline can start speaking synchronously during this scan.
+	if tracker != null and (not batch.has("tracker") or batch.tracker == tracker):
+		nearby_changed.emit(batch.get("nearby", {}))
 	if batch.get("withdrawn", false):
 		var kept := readers.values().map(func(entry): return entry.reader.number)
 		reminders = reminders.filter(func(info): return info.reader in kept)
@@ -187,6 +189,7 @@ func dispatch(batch: Dictionary) -> void:
 		var d: Dictionary = item.data
 		var said: bool = item.event == "progress" and d.text != ""
 		saying = said
+		saying_answer = said and d.get("answer", false)
 		if said: speaker = d.app
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
 		match item.event:
@@ -212,6 +215,7 @@ func dispatch(batch: Dictionary) -> void:
 				show("")
 	passing = false
 	saying = false
+	saying_answer = false
 	for info in batch.get("reminders", []): worktree_checked.emit(info)
 
 func show(text: String, again := false) -> void:
@@ -525,6 +529,7 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			if result.is_empty(): continue
 			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
 			var by := {"session":reader.number, "turn":str(reader.number) + "-" + (reader.flown if target.turn == chat.turn and reader.flown != "" else target.turn), "app":reader.app} # As in its events.
+			if target.kind == "answer": by.answer = true
 			by.original = preload("res://common/story.gd").redact(target.get("original", ""), owners)
 			jobs.append({"serial":target.id,"at":target.date,"order":jobs.size(),"result":result,"by":by})
 		told(entry)

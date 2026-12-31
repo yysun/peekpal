@@ -17,10 +17,12 @@ class SystemVoices extends RefCounted:
 
 func _initialize(): run.call_deferred()
 
+var nearby := {}
+
 func read(reader, row: Dictionary):
 	var events := []
 	reader.accept(row, events)
-	host.client.dispatch({"state":"watching", "count":3, "events":events})
+	host.client.dispatch({"state":"watching", "count":3, "events":events,"nearby":nearby})
 
 func start(reader, id: String):
 	if reader.app == "codex":
@@ -28,13 +30,13 @@ func start(reader, id: String):
 	else:
 		read(reader, {"type":"user","uuid":id,"cwd":host.client.project,"origin":{"kind":"human"},"message":{"role":"user","content":"Check the wings."}})
 
-func say(reader, text: String):
+func say(reader, text: String, final := false):
 	var id := str(reader.seen.size())
 	if reader.app == "codex":
-		var item := {"type":"AgentMessage","phase":"commentary","id":id,"content":text}
+		var item := {"type":"AgentMessage","phase":"final_answer" if final else "commentary","id":id,"content":text}
 		read(reader, {"type":"event_msg","payload":{"type":"item_completed","item":item}})
 	else:
-		read(reader, {"type":"assistant","uuid":id,"message":{"role":"assistant","stop_reason":"tool_use","content":[{"type":"text","text":text}]}})
+		read(reader, {"type":"assistant","uuid":id,"message":{"role":"assistant","stop_reason":"end_turn" if final else "tool_use","content":[{"type":"text","text":text}]}})
 
 # Finish the animation and playback without waiting for a frame. Keep duplicate detection intact.
 func next():
@@ -232,6 +234,7 @@ func run():
 	say(d, "Fresh task.")
 	assert(speech.tts.said[-1] == ["Fresh task.", "zed"])
 	host.free()
+	project_cues()
 	delayed_summaries()
 	preference_order()
 	print("Chat voices passed")
@@ -291,4 +294,79 @@ func preference_order():
 	host.settings.write("qwen_en", "vivian") # Busy, and Ryan just spoke.
 	speech.speak("Next.", true, 11)
 	assert(speech.qwen.job.voice == "aiden")
+	host.free()
+
+func project_cues():
+	host = load("res://main.tscn").instantiate()
+	root.add_child(host)
+	var client = host.client
+	client.set_process(false)
+	client.tracker = host.ProjectTurns.new("")
+	client.words = false
+	host.narrator.model = ""
+	speech = host.speech
+	speech.system = true
+	speech.tts = SystemVoices.new()
+	speech.tts.ready = true
+	host.settings.write("speaker", "system")
+	host.settings.write("play_voice", true)
+	var now := Time.get_unix_time_from_system()
+	var other := {"app":"codex","project":"Other","started":now,"last":now,"working":true,"asking":false}
+	for reader in [client.CodexLog.new(12, [], 0, 0), client.ClaudeLog.new(4, {"here":client.project}, 0, 0)]:
+		var repo: String = reader.app + "-project"
+		client.repository_label = repo
+		client.label = repo
+		start(reader, "test")
+		nearby = {"local-1":other}
+		for line in ["Checking.", "Building.", "Proceed?", "Finished."]:
+			next()
+			say(reader, line, line == "Finished.")
+			var h = host.view.pops.heads[-1]
+			assert(h.project == repo and h.name == line and speech.last == line)
+			assert(h.words.get_child(-1).mesh.text == repo)
+			assert(speech.tts.said[-1][0] == (line if line == "Building." else repo + ". " + line))
+			if line == "Checking.":
+				speech.last_playback_ms -= 61000
+				speech._process(0.1)
+		other.working = false
+		other.asking = true
+	next()
+	speech.last_playback_ms -= 60000
+	host.enqueue_headline("Back.")
+	assert(speech.tts.said[-1][0] == "claude-project. Back.")
+	next()
+	speech.set_muted(true)
+	host.enqueue_headline("Muted.")
+	next()
+	speech.set_muted(false)
+	host.enqueue_headline("Resumed.")
+	assert(speech.tts.said[-1][0] == "claude-project. Resumed.")
+	next()
+	host.narrator.model = "fixture"
+	host.narrator.asked_at = 1
+	host.narrator.by = {"turn":"old", "session":4, "app":"claude", "answer":true}
+	host.narrator.story.headline = "Summary."
+	host.narrator.summary_queued.emit()
+	host.narrator.changed.emit()
+	assert(speech.tts.said[-1][0] == "claude-project. Summary.")
+	if host.iphone != null: assert(host.iphone.share.snapshot.text == "Summary.")
+	host.select_view("kart")
+	assert(host.view.title.text.begins_with("claude-project · "))
+	host.select_view("plane")
+	host.narrator.model = ""
+	next()
+	speech.qwen.available = true
+	host.settings.write("speaker", "qwen")
+	host.enqueue_headline("检查完成？")
+	assert(speech.qwen.job.text == "claude-project。检查完成？" and speech.last == "检查完成？")
+	if host.iphone != null: assert(host.iphone.share.snapshot.text == speech.last)
+	next()
+	host.settings.write("speaker", "system")
+	other.project = client.repository_label
+	for rows in [nearby, {}]:
+		next()
+		client.nearby_changed.emit(rows)
+		host.enqueue_headline("Only one.")
+		assert(host.view.pops.heads[-1].project == "" and speech.tts.said[-1][0] == "Only one.")
+	nearby = {}
 	host.free()
