@@ -381,7 +381,9 @@ Run `npm run test:e2e` to check Plane, Voyage, Kart and Living Type headlessly. 
 
 Edit [app](../app) directly. It is the source and the release, with no build step.
 
-To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the app. Switch views in its menu. A restart comes back in the view you picked. The project defaults to the directory you run the command from. To watch another project, run `npm run dev:godot -- --project "../My Project"`. Relative paths start from the same directory.
+To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a temporary copy of the app. The project defaults to the directory you run the command from. To watch another project, run `npm run dev:godot -- --project "../My Project"`. Relative paths start from the same directory.
+
+When you save a source file, the development window reopens on the project it was following, including the folder Codex creates for a chat outside a repository. It keeps the view you picked in the menu and the padlock setting. New updates can appear and play aloud without another message from you. Stopping the development command clears that temporary project selection.
 
 On macOS and Windows, the launcher reuses imported assets across script edits and later launches. Changing an asset, project settings or Godot version triggers a fresh import. To force one, close the watcher and clear `~/Library/Caches/PeekPal/dev` or `%LOCALAPPDATA%\PeekPal\dev`.
 
