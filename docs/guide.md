@@ -373,6 +373,8 @@ Edit [app](../app) directly. It is the source and the release, with no build ste
 
 To edit with restart on save, run `npm run dev:godot` from the repo root. It opens a window on this project from a temporary copy of the app. Switch views in its menu. A restart comes back in the view you picked. The project defaults to the directory you run the command from. To watch another project, run `npm run dev:godot -- --project "../My Project"`. Relative paths start from the same directory.
 
+On macOS and Windows, the launcher reuses imported assets across script edits and later launches. Changing an asset, project settings or Godot version triggers a fresh import. To force one, close the watcher and clear `~/Library/Caches/PeekPal/dev` or `%LOCALAPPDATA%\PeekPal\dev`.
+
 Run the checks with:
 
 ```sh

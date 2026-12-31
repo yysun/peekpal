@@ -1,10 +1,12 @@
 // Run the app on the selected project, from a copy, as Godot writes imported assets beside the sources.
 // It reads the chats itself and opens the view last picked in its menu.
-import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { importAssets } from './dev-imports.mjs'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { equip, slashes, windowId } from '../app/scripts/runtime.mjs'
+import { cache, equip, slashes, windowId } from '../app/scripts/runtime.mjs'
 import { restartOnSave } from '../tools/restart.mjs'
 import { resolveEngine } from 'godotpal'
 import { splash } from '../app/scripts/splash.mjs'
@@ -29,6 +31,7 @@ if (index >= 0) {
 const visible = !extra.includes('--headless') && !extra.includes('--no-window') && !extra.includes('headless')
 let ui = visible ? splash() : null
 const godot = process.env.GODOT || await resolveEngine(undefined, ui?.update)
+const imports = join(cache(), 'dev', createHash('sha256').update(source).digest('hex').slice(0, 16))
 const stage = mkdtempSync(join(tmpdir(), 'peekpal-dev-'))
 const logIndex = extra.indexOf('--log-file')
 const log = logIndex < 0 ? join(stage, 'startup.log') : extra[logIndex + 1]
@@ -41,17 +44,22 @@ function home(path, fallback) {
   return slashes(existsSync(dir) ? realpathSync.native(dir) : dir)
 }
 
-// Bring the copy up to date. The import is quick when no asset changed.
-function prepare() {
-  if (visible) ui ??= splash()
+function runImport() {
   ui?.update('importing')
-  for (const name of readdirSync(stage)) if (name !== '.godot') rmSync(join(stage, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
-  cpSync(source, stage, { recursive: true, filter: from => !/[\\/](\.godot|\.DS_Store)$/.test(from) })
-  const { error, status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', stage, '--import'], { encoding: 'utf8' })
+  const { error, status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', stage, '--import'], { encoding: 'utf8', windowsHide: true })
   if (error) throw error
   if (status !== 0) throw new Error('Godot import failed. ' + stderr)
   const problems = (stdout + stderr).split('\n').filter(line => line.includes('ERROR:'))
   if (problems.length) console.error('[dev:godot] Import reported:\n' + problems.join('\n'))
+  return problems.length === 0
+}
+
+function prepare() {
+  if (visible) ui ??= splash()
+  for (const name of readdirSync(stage)) rmSync(join(stage, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  cpSync(source, stage, { recursive: true, filter: from => !/[\\/](\.godot|\.DS_Store)$/.test(from) })
+  const version = execFileSync(godot, ['--version'], { encoding: 'utf8', windowsHide: true }).trim()
+  importAssets(stage, imports, [godot, version], runImport)
   Object.assign(process.env, equip(stage))
   ui?.update('graphics')
 }

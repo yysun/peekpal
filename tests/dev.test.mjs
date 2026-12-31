@@ -1,13 +1,57 @@
+// Exercise private dev stages on both platforms and the native Windows watcher.
 import test from 'node:test'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome } from './story-home.js'
 import { godot } from './app.js'
+import { importAssets } from './dev-imports.mjs'
+
+test('dev restores only generated files and invalidates stale or incomplete imports', t => {
+  const { home } = storyHome(t)
+  const cache = join(home, 'dev cache')
+  let imports = 0
+  function launch({ script = 'pass', asset = 'abc', name = 'icon.png', engine = '4.8', settings = 'a', success = true, during } = {}) {
+    const stage = mkdtempSync(join(home, 'stage-'))
+    writeFileSync(join(stage, 'project.godot'), settings)
+    writeFileSync(join(stage, 'main.gd'), script)
+    writeFileSync(join(stage, name), asset)
+    importAssets(stage, cache, engine, () => {
+      imports++
+      during?.()
+      mkdirSync(join(stage, '.godot'))
+      writeFileSync(join(stage, '.godot', 'texture'), asset)
+      writeFileSync(join(stage, name + '.import'), name)
+      writeFileSync(join(stage, 'main.gd.uid'), 'id')
+      return success
+    })
+    assert.equal(readFileSync(join(stage, 'main.gd'), 'utf8'), script)
+    assert.equal(readFileSync(join(stage, '.godot', 'texture'), 'utf8'), asset)
+    assert.equal(readFileSync(join(stage, name + '.import'), 'utf8'), name)
+    assert.equal(readFileSync(join(stage, 'main.gd.uid'), 'utf8'), 'id')
+    return stage
+  }
+  launch({ success: false })
+  const first = launch()
+  launch({ script: 'print(1)' })
+  assert.equal(imports, 2)
+  rmSync(join(cache, 'ready', 'files', '.godot', 'texture'))
+  launch()
+  assert.equal(imports, 3)
+  launch({ asset: 'xyz' })
+  launch({ asset: 'xyz', name: 'other.png' })
+  launch({ asset: 'xyz', name: 'other.png', settings: 'b' })
+  launch({ asset: 'xyz', name: 'other.png', settings: 'b', engine: '4.9' })
+  assert.equal(imports, 7)
+  launch({ during: () => launch({ asset: 'new' }) })
+  assert.equal(readFileSync(join(first, '.godot', 'texture'), 'utf8'), 'abc')
+  launch({ asset: 'new' })
+  assert.equal(imports, 9)
+})
 
 test('Windows dev restores preferences and follows new Codex and Claude turns', {
   skip: process.platform !== 'win32', timeout: 150000
@@ -31,7 +75,7 @@ test('Windows dev restores preferences and follows new Codex and Claude turns', 
   const key = createHash('sha256').update(JSON.stringify([saved.replaceAll('\\', '/'), ['account', 'user']])).digest('hex')
   writeFileSync(join(skills, key + '.json'), JSON.stringify({ version: 1, headline: 'Earlier work', workstreams: [] }))
   writeFileSync(join(skills, 'model-' + 'b'.repeat(64) + '.json'), JSON.stringify({ version: 1, model: 'fixture:1b', base_url: 'http://127.0.0.1:1/v1' }))
-  Object.assign(env, { GODOT: godot, USERPROFILE: home, INIT_CWD: project, npm_lifecycle_event: 'dev:godot' })
+  Object.assign(env, { GODOT: godot, USERPROFILE: home, LOCALAPPDATA: home, INIT_CWD: project, npm_lifecycle_event: 'dev:godot' })
   delete env.HOME
   // On Windows child.kill cannot deliver Ctrl+C. Ask the watcher to shut
   // down through its normal SIGINT handler when the test closes stdin.
