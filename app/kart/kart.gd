@@ -35,7 +35,7 @@ func puff(c: Color, size: float, life: float) -> CPUParticles3D:
 
 func start(on: Node3D, whose: String, tint: Color, number: int) -> void:
 	track = on; app = whose; slot = number; lane = [-2.6, 2.4, 0.0, -1.2][number % 4]
-	body = load("res://kart/kit/%s.glb" % CARS.get(app, "race")).instantiate(); body.scale = Vector3.ONE * SIZE; add_child(body)
+	body = load("res://kart/kit/%s.scn" % CARS.get(app, "race")).instantiate(); body.scale = Vector3.ONE * SIZE; add_child(body)
 	for n in body.find_children("wheel-*", "", true, false): wheels.append(n)
 	fire = puff(tint.lerp(Color.WHITE, 0.25), 0.34, 0.45); fire.position = Vector3(0, 0.7, -2.9)
 	smoke = puff(Color(0.92, 0.92, 0.95), 0.6, 1.1); smoke.position = Vector3(0, 0.4, -1.0)

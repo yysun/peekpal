@@ -24,7 +24,7 @@ for (const view of ['plane', 'voyage', 'kart', 'live-type']) {
     install(app)
     Object.assign(env, equip(app))
     for (const name of ['CODEX_HOME', 'CLAUDE_CONFIG_DIR']) env[name] = slashes(env[name])
-    execFileSync(godot, ['--headless', '--path', app, '--import'], { env, timeout: 60000, stdio: 'pipe' })
+    // Exercise all four views without editor imports, as the production launcher does.
     git('init', '-q')
     git('commit', '--allow-empty', '-qm', 'Start')
     const session = chat(user('Fix the failing replay test.'))

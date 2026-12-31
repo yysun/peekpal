@@ -45,9 +45,20 @@ func arg(k: String, d: String) -> String:
 		if a.begins_with("--" + k + "="): return a.get_slice("=", 1)
 	return d
 
+# The desktop package contains the original JPEGs. Exported projects can
+# instead provide an imported texture through Godot's resource remapping.
+static func nebula(number: int) -> Texture2D:
+	var path := "res://voyage/nebula%d.jpg" % number
+	if not FileAccess.file_exists(path): return load(path)
+	var image := Image.new()
+	if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		push_error("Could not decode " + path)
+		return null
+	return ImageTexture.create_from_image(image)
+
 func _ready() -> void:
 	randomize(); var env := Environment.new(); var sky := Sky.new(); sky.radiance_size = Sky.RADIANCE_SIZE_32
-	sky.sky_material = kit.shade("cosmos", {"n1": load("res://voyage/nebula1.jpg"), "n2": load("res://voyage/nebula2.jpg"), "n3": load("res://voyage/nebula3.jpg")})
+	sky.sky_material = kit.shade("cosmos", {"n1": nebula(1), "n2": nebula(2), "n3": nebula(3)})
 	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.20, 0.27, 0.55); env.ambient_light_energy = 0.55
 	env.glow_enabled = true; env.glow_intensity = 0.75; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.05; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_white = 5.0
