@@ -75,6 +75,24 @@ test('a quiet turn returns once it continues, and stays hidden if another replac
   assert.deepEqual(r.names().slice(3), ['turn.started'])
 })
 
+test('compaction appears once per live turn and never exposes summary text', async t => {
+  const home = storyHome(t), { chat, event, user, claudeChat, claudeUser, claudeRow } = home
+  const compact = id => event('item_completed', { item: { type: 'ContextCompaction', id } })
+  const boundary = fields => claudeRow('system', 'private', { subtype: 'compact_boundary', ...fields })
+  const cx = chat(user('go') + compact('old'))
+  const cl = claudeChat(claudeUser('go') + boundary(), home.project.replace(/[^a-zA-Z0-9]/g, '-'))
+  const r = reader(t, home)
+  for (const app of ['claude', 'codex'])
+    await r.until((name, d) => name === 'turn.started' && d.app === app, app)
+  cx.append(compact('new') + compact('new') + event('task_complete'))
+  cl.append(boundary({ isSidechain: true }) + boundary() + claudeUser('private', { isCompactSummary: true }) + home.claudeSays([{ type: 'text', text: 'done' }]))
+  for (const app of ['claude', 'codex'])
+    await r.until((name, d) => name === 'turn.finished' && d.app === app, app)
+  const notices = r.seen().filter(([name]) => name === 'context.compacted')
+  assert.deepEqual(notices.map(([, d]) => d.app).sort(), ['claude', 'codex'])
+  assert.ok(!JSON.stringify(notices).includes('private'))
+})
+
 // Codex keeps recordings in its log and copies them each time it compacts the chat.
 test('a huge log loads soon, and does not hold up a short one', async t => {
   const home = storyHome(t), { chat, user, claudeChat, claudeUser, project } = home

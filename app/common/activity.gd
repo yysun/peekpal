@@ -124,6 +124,11 @@ func cost(total: Dictionary) -> String:
 	if total.get("costUsd") == null: return ""
 	return "< $0.01" if total.costUsd > 0.0 and total.costUsd < 0.01 else "≈ $%.2f" % total.costUsd
 
+func hold(t: Dictionary, action: String) -> void:
+	held = t
+	held_doing = action
+	held_until = clock + HOLD
+
 func receive(event: String, d: Dictionary) -> void:
 	if event == "git.changed":
 		var parts: Array[String] = []
@@ -147,6 +152,8 @@ func receive(event: String, d: Dictionary) -> void:
 	if d.has("total"):
 		t.total = d.total; t.since = clock - d.total.elapsedMs / 1000.0
 	match event:
+		"context.compacted":
+			if not questions.get(d.turn, {}).get("blocks", false): hold(t, "compacting context")
 		"tool.started": t.running[d.tool] = d.kind
 		"tool.finished":
 			t.running.erase(d.tool)
@@ -266,7 +273,7 @@ func _process(d: float) -> void:
 		if asking.get(current.id, {}).get("blocks", false): word_now = WAITING
 		if desktop_live and (word_now == WAITING) != (held_doing == WAITING): holding = false
 		if holding: word_now = held_doing
-		elif not is_same(current, held) or word_now != held_doing: held = current; held_doing = word_now; held_until = clock + HOLD
+		elif not is_same(current, held) or word_now != held_doing: hold(current, word_now)
 		subject = current.app
 		line = "%s is %s  ·  %s" % [current.app.capitalize(), word_now, span(clock - current.since)]
 		if live.size() > 1: line += "   +%d more" % (live.size() - 1)

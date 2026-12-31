@@ -26,7 +26,9 @@ func _init(label: int, places: Dictionary, start: int, end: int) -> void:
 	chat.earlier = skipping
 
 func accept(row: Dictionary, out: Array) -> void:
-	if row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
+	if row.get("type") == "system" and row.get("subtype") == "compact_boundary":
+		if in_project and turn != "" and not row.get("isSidechain"): record(row, out)
+	elif row.get("type") in ["user","assistant"] and not row.get("isSidechain") and row.get("message") is Dictionary: record(row, out)
 	elif queued(row) or reported(row) != "" or picked_up(row) or (turn != "" and (waiting(row) or side_reply(row) != "")): record(row, out)
 
 func unreadable() -> void: pass # Screenshots make rows too long to hold. They are no loss to a story.
@@ -164,6 +166,9 @@ func sent(row: Dictionary, out: Array) -> void:
 func reply_turn(id) -> String: return id if id is String and id != "" else "at:" + str(at)
 
 func consume(row: Dictionary, out: Array) -> void:
+	if row.type == "system" and row.get("subtype") == "compact_boundary":
+		out.append(event("context.compacted"))
+		return
 	if row.type == "queue-operation":
 		var id := reported(row)
 		if id != "": return report(id, row.content, out)

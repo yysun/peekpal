@@ -158,6 +158,10 @@ func consume(row: Dictionary, out: Array) -> void:
 				if not seen.has(item.id): tool(item.id, kind, item.get("status") not in ["failed","declined"] and not item.get("exit_code"), out)
 				return
 			match item.get("type"):
+				"ContextCompaction":
+					if not seen.has(item.id):
+						seen[item.id] = true
+						out.append(event("context.compacted"))
 				"UserMessage":
 					if item.get("role","user") == "user": user("item",item.id,item.get("content"),out)
 				"AgentMessage":
