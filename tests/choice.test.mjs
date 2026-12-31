@@ -35,7 +35,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   assert.equal(launch(['--has=gemma4:e4b']), 'started other:1b')
   assert.equal(launch(['--has=', '--later=' + both]), 'started other:1b · message sent')
   assert.equal(launch(['--has=', '--later=gemma4:e4b']), 'started other:1b · message skipped')
-  assert.equal(launch(['--later=' + both, '--remote=on']), 'started other:1b · message skipped')
+  assert.equal(launch(['--has=' + both, '--later=' + both, '--remote=on']), 'started other:1b · message skipped')
   const other = join(home, 'elsewhere')
   mkdirSync(other)
   assert.equal(launch(['--has=' + both], other), 'started other:1b')

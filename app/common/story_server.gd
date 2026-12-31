@@ -259,7 +259,9 @@ func generate_one(evidence: Dictionary) -> void:
 			for key in point: point[key] = Story.redact(point[key],evidence.owners)
 		var data := JSON.stringify({"version":1,"headline":Story.redact(story.headline,evidence.owners),"workstreams":points})
 		finish_write()
-		if writer.start(evidence.cache.save.bind(data)) != OK: push_warning("Could not save the local story.")
+		# Keep the cache alive even if the next message replaces it before the thread starts.
+		var cache = evidence.cache
+		if writer.start(func(): return cache.save(data)) != OK: push_warning("Could not save the local story.")
 	print("local story ", story.streams.size(), " workstreams")
 	changed.emit()
 
