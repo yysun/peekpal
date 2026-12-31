@@ -207,7 +207,7 @@ func _ready() -> void:
 			if not choice.remember(name,url): screen.say("Could not save the headline source.")
 			if screen.cover.visible: screen.sync())
 		menu.refresh()
-	if OS.get_name() == "macOS" and iphone != null and sites == null:
+	if iphone != null and sites == null:
 		var relay := preload("res://common/sites.gd").new()
 		var restored := relay.restore(client)
 		observed_relay = relay.access
@@ -220,7 +220,7 @@ func _ready() -> void:
 		sites.attach(self)
 
 func remember_relay(url: String, secret: String) -> bool:
-	if OS.get_name() != "macOS" or iphone == null: return false
+	if iphone == null: return false
 	var next := preload("res://common/sites.gd").new()
 	if not next.configure(client,url,secret):
 		next.free()
@@ -255,7 +255,7 @@ func check_site_setup() -> void:
 		return
 	if not RelayAccess.Address.sites(saved.origin) and (sites == null or sites.origin() != saved.origin): return
 	if not load_relay(saved,false):
-		screen.say("Cannot read the saved relay. Check Keychain, then reopen PeekPal.")
+		screen.say("Cannot read the saved relay. Check permissions, then reopen PeekPal.")
 
 func load_relay(saved: RelayAccess, start: bool) -> bool:
 	if saved == null or not saved.current() or (sites != null and sites.stopping): return false

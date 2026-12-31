@@ -21,6 +21,12 @@ func _init(reader, file := "") -> void:
 func account(entry: String) -> String:
 	return (path + "\n" + entry).sha256_text()
 
+# A Windows Settings request has two temporary, separately scoped values.
+# Only the waiting viewer can consume a response before its own deadline.
+func request_slot(project: String, site: String, code: String, reply := false) -> WindowsSecret:
+	var entry := JSON.stringify(["request",project,site,code,reply])
+	return WindowsSecret.new(path,account(entry))
+
 func keychain(action: String, entry: String, secret := "") -> String:
 	if entry == "": return ""
 	if OS.get_name() == "Windows": return WindowsSecret.new(path,account(entry)).apply(action,secret)

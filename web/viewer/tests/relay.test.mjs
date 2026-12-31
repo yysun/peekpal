@@ -62,6 +62,68 @@ test('private Sites viewers can read but cannot publish, replace or clear a flig
   assert.deepEqual(await (await worker.fetch(new Request(url), env)).json(), message())
 })
 
+test('a shared Site keeps the active computer through competing writes, quiet cleanup and Stop', async t => {
+  const keys = ['c'.repeat(64), 'd'.repeat(64)]
+  const [primary, windows] = keys.map(key => createHash('sha256').update(key).digest('hex'))
+  const env = { DB: database(t), PEEKPAL_PUBLISHER_SHA256: primary, PEEKPAL_WINDOWS_PUBLISHER_SHA256: windows }
+  const post = (key, data, config = env) => worker.fetch(write(data, {
+    'X-PeekPal-Publisher': key, 'X-PeekPal-Events': '1',
+  }), config).then(response => response.status)
+  const read = async () => (await worker.fetch(new Request(url), env)).json()
+  const age = ms => env.DB.prepare('UPDATE flight SET received=?').bind(Date.now() - ms).run()
+  assert.equal(await post(keys[1], message(), { ...env, PEEKPAL_PUBLISHER_SHA256: undefined }), 403)
+  assert.equal(await post('e'.repeat(64), message()), 403)
+  let prior
+  for (const [index, owner] of keys.entries()) {
+    const other = keys[1 - index]
+    assert.equal(await post(owner, message()), 200)
+    const { run } = await read()
+    assert.match(run, /^[0-9a-f]{32}$/)
+    assert.notEqual(run, prior)
+    prior = run
+    assert.equal(await post(other, message()), 409)
+    age(10500)
+    assert.deepEqual(await read(), { run, seq: 1, snapshot: null })
+    for (const snapshot of [sample(), null]) {
+      assert.equal(await post(other, { run, seq: 2, snapshot }), 409)
+      assert.equal(await post(other, { ...message(), seq: 2, snapshot }), 409)
+    }
+    assert.equal(await post(owner, { ...message(), seq: 2 }), 200)
+    assert.equal((await read()).run, run)
+    if (index === 0) age(lifetime + 1)
+    else assert.equal(await post(owner, { ...message(), seq: 3, snapshot: null }), 200)
+  }
+  assert.equal(await read(), null)
+  assert.equal(await post(keys[0], message()), 200)
+})
+
+test('a burst keeps the ordered 32-cue tail and the newest headline on the shared Site', async t => {
+  const keys = ['a'.repeat(64), 'b'.repeat(64)]
+  const [primary, windows] = keys.map(key => createHash('sha256').update(key).digest('hex'))
+  const env = { DB: database(t), PEEKPAL_PUBLISHER_SHA256: primary, PEEKPAL_WINDOWS_PUBLISHER_SHA256: windows }
+  const cues = Array.from({ length: 50 }, (_, n) => [n + 1, n % 2 ? 'claude' : 'codex', 'turn.started', '', 'waggle'])
+  const send = (n, key = keys[1]) => {
+    const snapshot = sample()
+    snapshot.story = { text: 'Update ' + n, points: [] }
+    snapshot.flight = { cursor: n, crew: [], recent: cues.slice(0, n).slice(-32) }
+    return worker.fetch(write({ ...message(), seq: n + 1, snapshot }, { 'X-PeekPal-Publisher': key }), env)
+  }
+  const read = async () => (await worker.fetch(new Request(url + '?events=4'), env)).json()
+  assert.equal((await send(0)).status, 200)
+  const initial = await read()
+  const replies = await Promise.all(cues.map((_, i) => send(i + 1)))
+  assert.equal(replies.at(-1).status, 200)
+  assert.ok(replies.every(r => [200, 409].includes(r.status)))
+  for (const n of [50, 1, 49]) assert.equal((await send(n)).status, 409)
+  const current = await read()
+  assert.equal(update(current, initial).title, 'Update 50')
+  assert.deepEqual(update(current, initial).cues, cues.slice(-32))
+  assert.deepEqual(update(await read(), current).cues, [])
+  env.DB.prepare('UPDATE flight SET received=1').bind().run()
+  assert.equal((await send(1, keys[0])).status, 200)
+  assert.deepEqual(update(await read(), current).cues, [])
+})
+
 test('one live sample, strict schema, browser writes rejected, stale sessions expire', async (t) => {
   const db = database(t),
     data = message()

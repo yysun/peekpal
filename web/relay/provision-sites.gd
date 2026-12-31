@@ -1,4 +1,4 @@
-# One-shot helper for Codex on the owner's Mac. No reader or activity publisher.
+# One-shot helper for Codex on the owner's computer. No reader or activity publisher.
 # Only the public verifier leaves prepare. Connect accepts service access via pipe.
 extends SceneTree
 const Access := preload("res://common/relay_access.gd")
@@ -28,22 +28,31 @@ func run() -> void:
 		reader.store_home = args[index + 1]
 		args.remove_at(index + 1)
 		args.remove_at(index)
+	elif OS.get_name() == "Windows":
+		fail("Run the setup launcher under the viewer's Windows account.")
+		return
 	else:
 		var profile := []
 		if Access.Shell.run("/usr/bin/env", ["node", "-p", "require('node:os').homedir()"], profile) != 0 or profile.is_empty():
 			fail("Could not find the user profile with Node.js.")
 			return
 		reader.store_home = profile[0].trim_suffix("\n").path_join(".peekpal")
-	if OS.get_name() != "macOS" or args.size() not in [3,4,6]:
-		fail("Expected a Mac workspace, Site origin, uid and prepare or connect.")
+	var windows := OS.get_name() == "Windows"
+	if (not windows and OS.get_name() != "macOS") or args.size() not in [3,4,6]:
+		fail("Expected a workspace, Site origin, uid and prepare or connect.")
 		return
 	var action := args[3] if args.size() >= 4 else "existing"
-	if action not in ["prepare","connect","existing"] or (args.size() == 6 and args[4] != "--replace"):
+	var handoff := windows and args.size() == 6 and args[4] == "--request" and action == "connect"
+	if action not in ["prepare","connect","existing"] or (args.size() == 6 and args[4] != "--replace" and not handoff):
 		fail("Unknown setup action.")
 		return
 	var uid := []
 	var folder := []
-	if Access.Shell.run("/usr/bin/id",["-u"],uid) != 0 or uid[0].strip_edges() != args[2] or not args[0].is_absolute_path() or Access.Shell.run("/bin/sh",["-c",'cd "$1" && pwd -P',"peekpal",args[0]],folder) != 0 or folder[0].trim_suffix("\n") != args[0]:
+	if windows:
+		if args[2] != "windows" or not args[0].is_absolute_path() or args[0].simplify_path() != args[0] or not Access.Win.run("workspace",args[0]):
+			fail("Use the physical workspace path on a local drive.")
+			return
+	elif Access.Shell.run("/usr/bin/id",["-u"],uid) != 0 or uid[0].strip_edges() != args[2] or not args[0].is_absolute_path() or Access.Shell.run("/bin/sh",["-c",'cd "$1" && pwd -P',"peekpal",args[0]],folder) != 0 or folder[0].trim_suffix("\n") != args[0]:
 		fail("Use this Mac account and the physical workspace path.")
 		return
 	reader.project = args[0]
@@ -53,7 +62,11 @@ func run() -> void:
 		fail("Check the exact private Site origin and history directory.")
 		return
 	access = Access.new(reader)
-	if action == "existing":
+	if handoff:
+		if args[5].length() != 16 or not RegEx.create_from_string("^[a-f0-9]{16}$").search(args[5]):
+			fail("Invalid request.")
+			return
+	elif action == "existing":
 		if access.origin != url or not access.current() or access.read_key().is_empty():
 			fail("The Site is not remembered here.")
 			return
@@ -68,6 +81,19 @@ func run() -> void:
 		if not Access.suitable(url,secret):
 			fail("Invalid service access.")
 			return
+		if handoff:
+			var ticket := access.request_slot(reader.project,url,args[5])
+			var response := access.request_slot(reader.project,url,args[5],true)
+			if ticket.apply("get").to_int() <= Time.get_unix_time_from_system() or FileAccess.file_exists(response.path):
+				fail("Request missing, expired or already answered. Check Settings.")
+				return
+			if response.apply("store",secret) != "OK" or not FileAccess.file_exists(ticket.path):
+				response.apply("erase")
+				fail("Request cancelled or unavailable. Check Settings.")
+				return
+			print("Request delivered. Check Settings for verification.")
+			quit()
+			return
 		var approval := Approval.new()
 		root.add_child(approval)
 		approval.finished.connect(verified)
@@ -76,10 +102,10 @@ func run() -> void:
 	if key.is_empty():
 		key = Crypto.new().generate_random_bytes(32).hex_encode()
 		if access.keychain("store","publisher " + url,key) != "OK" or access.keychain("get","publisher " + url) != key:
-			fail("Could not prepare the Keychain writer.")
+			fail("Could not protect the publishing key.")
 			return
 	if key.length() != 64 or not key.is_valid_hex_number():
-		fail("Invalid Keychain writer.")
+		fail("Invalid publishing key.")
 		return
 	print("PEEKPAL_PUBLISHER_SHA256=",key.sha256_text())
 	quit()
@@ -111,10 +137,10 @@ func verified(secret: String, problem: String) -> void:
 		return
 	var unchanged := access.origin == url and access.read_key() == secret
 	if (unchanged and not access.current()) or (not unchanged and not access.persist(url,secret)):
-		fail("Could not save. Check Keychain or a concurrent relay change.")
+		fail("Could not save. Check account permissions or a concurrent relay change.")
 		return
 	if access.stopped():
 		print("Private Site verified. Sharing stays stopped until Start.")
 	else:
-		print("Private Site verified and saved for this Mac.")
+		print("Private Site verified and saved for this computer.")
 	quit()

@@ -163,7 +163,7 @@ func build_relay(page: Control) -> void:
 	relay_options.add_child(relay_error)
 	relay_instruction = text("",25,Color.WHITE)
 	relay_options.add_child(relay_instruction)
-	relay_options.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Keychain remembers access. The relay covers every project this window shows. The padlock keeps other projects out.",23,QUIET))
+	relay_options.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Your account protects saved access. The relay covers every project this window shows. The padlock keeps other projects out.",23,QUIET))
 	relay_options.add_child(text("Your paired iPhone learns the relay over Wi-Fi. A protected Site shares its viewing token. Rotate that token if you lose the phone.",23,QUIET))
 
 func show_relay_options(opened: bool) -> void:
@@ -177,7 +177,7 @@ func toggle_sharing() -> void:
 	# A sign-in failure can interrupt the feed while sharing is still enabled.
 	if host.sites.access != null and host.sites.access.stopped():
 		if not host.load_relay(host.sites.access,true):
-			say("Check Keychain or ask Codex to reconnect this Mac.")
+			say("Check saved access or ask Codex to reconnect this computer.")
 	else:
 		host.sites.stop()
 	sync()
@@ -300,7 +300,7 @@ func accept_relay(secret: String, problem: String) -> void:
 	if problem != "":
 		relay_error.text = problem
 	elif not host.remember_relay(url,secret):
-		relay_error.text = "Could not save. Check Keychain and reconnect. Ask Codex to check access."
+		relay_error.text = "Could not save Relay access. Check account permissions and reconnect."
 	sync()
 
 # --- Looks
@@ -566,7 +566,7 @@ func home_text() -> String:
 # --- Open, close and keep up
 
 func sync() -> void:
-	tabs[6].visible = OS.get_name() == "macOS" and host.iphone != null
+	tabs[6].visible = host.iphone != null
 	var relay = host.sites
 	var remembered: bool = relay != null and relay.access != null and relay.access.record != ""
 	var active: bool = relay != null and relay.token != ""
@@ -577,7 +577,7 @@ func sync() -> void:
 	stop_sites.visible = remembered or active
 	stop_sites.text = "Start" if remembered and relay.access.stopped() else "Stop"
 	stop_sites.disabled = busy
-	relay_note.text = "Ask Codex to connect this Mac to a private Site."
+	relay_note.text = "Ask Codex to connect this computer to a private Site."
 	if not remembered and host.observed_relay != null and host.observed_relay.unreadable():
 		relay_note.text = "Cannot read the saved relay. Check the files in ~/.peekpal/skills, then reopen PeekPal."
 	elif busy:

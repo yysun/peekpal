@@ -69,6 +69,11 @@ async function changes(db, key, now) {
   return reply(added ? 202 : 409)
 }
 
+async function digestOf(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+}
+
 // The private Sites gateway authenticates viewers and consumes service credentials.
 // Never accept writes from a browser, even from the signed-in viewer.
 export async function flight(request, db, now = Date.now(), viewer = true, site = null) {
@@ -141,6 +146,9 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
   if (!packet(input)) return reply(400)
   if (length > eventLimit && length - input.snapshot.voice.line.chunks.reduce((n, c) => n + c.length, 0) > eventLimit)
     return reply(413)
+  // A visible run ID is not proof of ownership. Dual publishers get disjoint
+  // run IDs while D1 continues to arbitrate the same atomic lease and sequence.
+  if (site?.slot) input.run = site.slot + (await digestOf(site.slot + input.run)).slice(0, 31)
   const { run, seq, snapshot } = input
   // Clear the payload but retain its sequence for the lease. An old request
   // cannot resurrect the flight. A different run can claim a cleared slot.
@@ -282,16 +290,19 @@ export default {
     const path = new URL(request.url).pathname
     if (path === '/api/stream') return stream(request, env.DB)
     if (path === '/api/flight') {
-      // Sites authenticates the reader before dispatch. Only the Mac has
+      // Sites authenticates the reader before dispatch. Only a registered desktop has
       // the additional publishing key. A missing verifier must fail closed.
       if (request.method !== 'POST')
         return flight(request, env.DB, Date.now(), true, {})
       const key = request.headers.get('X-PeekPal-Publisher')
       if (!key || !/^[a-f0-9]{64}$/.test(key)) return reply(403)
-      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
-      const digest = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
-      if (digest !== env.PEEKPAL_PUBLISHER_SHA256) return reply(403)
-      const response = await flight(request, env.DB)
+      const primary = env.PEEKPAL_PUBLISHER_SHA256
+      const windows = env.PEEKPAL_WINDOWS_PUBLISHER_SHA256
+      if (!/^[a-f0-9]{64}$/.test(primary)) return reply(403)
+      const digest = await digestOf(key)
+      if (digest !== primary && digest !== windows) return reply(403)
+      const slot = windows ? (digest === primary ? '0' : '1') : null
+      const response = await flight(request, env.DB, Date.now(), true, { slot })
       if (response.ok) response.headers.set('X-PeekPal-Write-Guard', '1')
       return response
     }

@@ -1,5 +1,5 @@
 // Exercise the same one-shot helper and running viewer as a local Codex install.
-// Only Keychain and the private Sites gateway are replaced in this disposable HOME.
+// Windows uses real DPAPI. Replace Mac Keychain and the private Sites gateway in this disposable HOME.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFile, spawn } from 'node:child_process'
@@ -35,9 +35,11 @@ test('Windows protects Relay secrets and refuses a missing writer', { skip: !win
 })
 
 test('Codex connects a live desktop, respects Stop and keeps credentials out of Settings', {
-  skip: process.platform !== 'darwin', timeout: 100000,
+  skip: !windows && process.platform !== 'darwin', timeout: 150000,
 }, async t => {
-  const { home, project, env, chat, user } = storyHome(t)
+  let removeHome
+  const { home, project, env, chat, user } = storyHome({ after: fn => { removeHome = fn } })
+  if (windows) env.APPDATA = home
   chat(user('sample workspace'))
   const other = join(home, 'other')
   mkdirSync(other)
@@ -90,6 +92,7 @@ test('Codex connects a live desktop, respects Stop and keeps credentials out of 
     server.close()
     for (const data of databases.values()) data.close()
   })
+  t.after(removeHome)
   env.TEST_GATEWAY = 'http://127.0.0.1:' + server.address().port + '/'
   function patch(name, before, after) {
     const path = join(app, 'common', name + '.gd')
@@ -97,7 +100,7 @@ test('Codex connects a live desktop, respects Stop and keeps credentials out of 
     assert.ok(current.includes(before))
     writeFileSync(path, current.replace(before, after))
   }
-  patch('relay_access','"$helper" "$2"', '/bin/sh "$HOME/helper" "$2"')
+  if (!windows) patch('relay_access','"$helper" "$2"', '/bin/sh "$HOME/helper" "$2"')
   writeFileSync(join(home,'helper'), `while IFS='=' read -r k v; do
   case "$k" in username) name=$v ;; password) secret=$v ;; esac
 done
@@ -108,15 +111,29 @@ case "$1" in
 esac`)
   // Godot can fail to connect just after a helper program ran. Refuse the first try of every setup request and Stop.
   const gateway = 'OS.get_environment("TEST_GATEWAY")', refused = '"http://127.0.0.1:1/"'
+  // Windows times out on a closed TCP port. Inject the same Godot result directly.
+  if (windows) {
+    patch('relay_approval','if request(url + path,',`if tries == 0:
+		completed.call_deferred(RESULT_CANT_CONNECT,0,PackedStringArray(),PackedByteArray())
+		return
+	if request(${gateway} + url.trim_prefix("https://"),`)
+    patch('sites','if http.request(endpoint,',`if clear and tries == 0:
+		completed.call_deferred(HTTPRequest.RESULT_CANT_CONNECT,0,PackedStringArray(),PackedByteArray())
+		return
+	if http.request(${gateway} + origin().trim_prefix("https://"),`)
+  } else {
   patch('relay_approval','request(url + path,',`request((${refused} if tries == 0 else ${gateway}) + url.trim_prefix("https://"),`)
   patch('sites','http.request(endpoint,',`http.request((${refused} if clear and tries == 0 else ${gateway}) + origin().trim_prefix("https://"),`)
+  }
   const args = ['--headless','--path',app]
   await run(godot,[...args,'--import'],{env,timeout:30000})
   const setup = async (mode, origin, { workspace = project, previous, input = token, success = true } = {}) => {
     const params = [godot, ...args, '--script', join(root,'web/relay/provision-sites.gd'), '--',
-      workspace, origin, String(process.getuid()), mode]
+      slashes(workspace), origin, windows ? 'windows' : String(process.getuid()), mode]
     if (previous) params.push('--replace', previous)
-    const helper = spawn('/bin/sh', ['-c', 'cat | "$@"', 'setup', ...params], { env, timeout: 16000 })
+    if (windows) params.push('--history-home', slashes(join(home, '.peekpal')))
+    const helper = windows ? spawn(godot, params.slice(1), { env, windowsHide: true, timeout: 16000 })
+      : spawn('/bin/sh', ['-c', 'cat | "$@"', 'setup', ...params], { env, timeout: 16000 })
     let output = ''
     for (const stream of [helper.stdout, helper.stderr]) stream.on('data', chunk => { output += chunk })
     helper.stdin.end(mode === 'connect' ? input + '\n' : '')
@@ -128,7 +145,7 @@ esac`)
   }
   async function launch() {
     log = ''
-    child = spawn(godot,[...args,'--script',join(root,'tests/auto_sites.gd'),'--',...fixtureArgs(env), '--project='+project,'--view=plane'],{env,timeout:55000})
+    child = spawn(godot,[...args,'--script',join(root,'tests/auto_sites.gd'),'--',...fixtureArgs(env), '--project='+slashes(project),'--view=plane'],{env,timeout:55000})
     closed = once(child,'close')
     for (const stream of [child.stdout,child.stderr]) stream.on('data', chunk => { log += chunk })
     await until(() => log.includes('ready'))
@@ -151,7 +168,7 @@ esac`)
   await setup('connect',first,{success:false})
   redirect = false
   assert.ok(!redirected && !active)
-  // One relay for the Mac, whichever project Codex works in.
+  // One relay for the computer, whichever project Codex works in.
   await setup('connect',first,{workspace:other})
   await until(() => log.includes('live ' + first))
   const original = log.match(/live https:\/\/first.owner.chatgpt.site (\w+)/)[1]
@@ -165,8 +182,13 @@ esac`)
   await setup('connect',second,{previous:first})
   await until(() => log.includes('live ' + second))
   const dir = join(home,'.peekpal/skills')
-  const pref = join(dir,readdirSync(dir).find(name => name.startsWith('relay-')))
+  const pref = join(dir,readdirSync(dir).find(name => /^relay-\w+\.json$/.test(name)))
   assert.ok(!readFileSync(pref,'utf8').includes(token))
+  if (windows) {
+    const secrets = readdirSync(dir).filter(name => name.endsWith('.dpapi'))
+    assert.equal(secrets.length, 2)
+    for (const name of secrets) assert.ok(!readFileSync(join(dir, name), 'utf8').includes(token))
+  }
   await exitViewer()
   // Simulate the previous publisher timing out before the next launch.
   databases.get(second).prepare('UPDATE flight SET received=1').bind().run()
@@ -207,11 +229,12 @@ esac`)
   const older = join(dir, 'relay-' + sha('older folder') + '.json'), entry = 'https://old.owner.chatgpt.site ' + 'a'.repeat(32)
   writeFileSync(older, JSON.stringify({ relay: entry, version: 1 }), { mode: 0o600 })
   utimesSync(older, 1000, 1000)
-  for (const name of [entry, 'publisher https://old.owner.chatgpt.site']) writeFileSync(join(home, sha(older + '\n' + name)), 'password=older')
+  if (!windows) for (const name of [entry, 'publisher https://old.owner.chatgpt.site']) writeFileSync(join(home, sha(older + '\n' + name)), 'password=older')
   action('forget')
   await until(() => log.includes('forgotten'))
   await exitViewer()
-  for (const name of readdirSync(dir).filter(name => name.startsWith('relay-'))) assert.equal(JSON.parse(readFileSync(join(dir, name), 'utf8')).relay, '')
+  for (const name of readdirSync(dir).filter(name => /^relay-\w+\.json$/.test(name))) assert.equal(JSON.parse(readFileSync(join(dir, name), 'utf8')).relay, '')
+  if (windows) assert.deepEqual(readdirSync(dir).filter(name => name.endsWith('.dpapi')), [])
   assert.deepEqual(readdirSync(home).filter(name => /^[a-f0-9]{64}$/.test(name)),[])
   await launch()
   action('empty')

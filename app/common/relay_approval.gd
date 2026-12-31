@@ -20,6 +20,8 @@ var writer := ""
 var checking_writer := false
 var tries := 0
 var sent := []
+var ticket: Access.WindowsSecret
+var response: Access.WindowsSecret
 
 func begin(client: Node, origin: String, service_token := "") -> void:
 	reader = client
@@ -38,14 +40,31 @@ func begin(client: Node, origin: String, service_token := "") -> void:
 		verify_site()
 	elif Address.sites(url):
 		code = Crypto.new().generate_random_bytes(8).hex_encode()
-		progress.emit("Keep Settings open. Send this request to Codex on this Mac within five minutes.",
-			"Set up my private PeekPal Site " + url + " for this Mac from this workspace. Request " + code + ". Follow web/relay/SITES.md in yysun/peekpal.")
+		if OS.get_name() == "Windows":
+			ticket = access.request_slot(reader.project,url,code)
+			response = access.request_slot(reader.project,url,code,true)
+			if ticket.apply("store",str(int(Time.get_unix_time_from_system()) + 300)) != "OK":
+				finished.emit("","Could not save a private request. Check account permissions.")
+				return
+		progress.emit("Keep Settings open. Send this request to Codex on this computer within five minutes.",
+			"Set up my private PeekPal Site " + url + " for this computer from this workspace. Request " + code + ". Follow web/relay/SITES.md in yysun/peekpal.")
 	else:
 		candidate = Crypto.new().generate_random_bytes(32).hex_encode()
 		progress.emit("Requesting approval…","")
 		post("/api/publisher/request",[],candidate.sha256_text())
 
+func clear_request() -> void:
+	if ticket == null: return
+	ticket.apply("erase")
+	response.apply("erase")
+	ticket = null
+	response = null
+
+func _exit_tree() -> void:
+	clear_request()
+
 func cancel() -> void:
+	clear_request()
 	deadline = 0
 	candidate = ""
 	writer = ""
@@ -71,6 +90,13 @@ func _process(_delta: float) -> void:
 		post("/api/publisher/claim",["Authorization: Bearer " + candidate],"")
 
 func handoff() -> void:
+	if ticket != null:
+		if not FileAccess.file_exists(response.path): return
+		candidate = response.apply("get")
+		clear_request()
+		if not Access.suitable(url,candidate): candidate = ""
+		verify_site()
+		return
 	var folder: String = reader.store_home.path_join("plane-web")
 	if not DirAccess.dir_exists_absolute(folder): return
 	var key: String = (code + reader.project).sha256_text()
