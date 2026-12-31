@@ -22,7 +22,7 @@ class Stub extends "res://common/story_server.gd":
 			return {"capabilities":["embedding" if fault == "embed" else "completion"],"model_info":{"size":42}}
 		if route == "generate":
 			assert(_data == {"model":DEFAULT,"stream":false,"keep_alive":"10m"})
-			if cold: await get_tree().create_timer(8.25).timeout
+			if cold and order.is_empty(): await get_tree().create_timer(8.25).timeout
 			if fault == "pause": await ready_to_load
 			if fault == "load": return {}
 			return {"done":true}
@@ -31,7 +31,7 @@ class Stub extends "res://common/story_server.gd":
 				order.append("summary")
 				await get_tree().create_timer(0.25).timeout
 				return {}
-			order.append("echo")
+			order.append(JSON.parse_string(_data.messages[-1].content).request)
 		prompt = _data.messages[-1].content
 		if _data.response_format.json_schema.name == "receipt":
 			return {"choices":[{"message":{"content":JSON.stringify({"receipt":"Roger. You want the replay controls checked too."})}}]}
@@ -97,14 +97,22 @@ func run() -> void:
 		n.cold = true
 		append(probe.file,probe.followup)
 		while n.loading == null: await process_frame
+		host.acknowledge("Check the second window too.", 1, [])
 		n.generate({"sessions":[{"messages":[{"kind":"progress","text":"Checking now","appended":true}]}]})
 		assert(n.pending != null and host.receipt_job != null)
 		await create_timer(9.0).timeout
 		n.cold = false
-		assert(n.order == ["echo","summary"])
-		if n.calls != ["tags","show","generate","tags","show","chat/completions","show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
-		if JSON.parse_string(n.prompt) != {"request":"Check the replay controls too."}: return quit(20)
+		assert(n.order == ["Check the replay controls too.","Check the second window too.","summary"])
+		var first := ["tags","show","generate","tags","show","chat/completions"]
+		var second := ["tags","show","generate","show","chat/completions"]
+		if n.calls != first + second + ["show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
+		if JSON.parse_string(n.prompt) != {"request":"Check the second window too."}: return quit(20)
 		if not host.receipt.ends_with(". You want the replay controls checked too.") or n.story.streams.size() != 2: return quit(21)
+		assert(host.headlines.size() == 1 and host.headlines[0].kind == "user")
+		host.view.check_headline = false
+		host.view.pops.heads[-1].age = 10.0
+		host.advance_delivery()
+		assert(host.showing.kind == "user" and host.headlines.is_empty())
 		n.calls.clear()
 		append(probe.file,probe.tool)
 		await create_timer(1.6).timeout

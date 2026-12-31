@@ -674,12 +674,17 @@ func acknowledge(text: String, chat: int, owners: Array) -> void:
 	enqueue_headline("", "user", chat)
 	await start_echo()
 
-func start_echo() -> void:
-	if receipt_job != null or echo_queue.is_empty(): return
+func start_echo(previous: Server.Update = null) -> void:
+	if receipt_job != previous: return
+	if echo_queue.is_empty():
+		receipt_job = null
+		return
 	# Let an earlier summary finish before starting the next generation budget.
 	for item in headlines:
 		if item.text != "": continue
-		if item.kind != "user": return
+		if item.kind != "user":
+			receipt_job = null
+			return
 		break
 	var request: Dictionary = echo_queue.pop_front()
 	var job := Server.Update.new()
@@ -705,8 +710,9 @@ func finish_echo(line: String) -> void:
 				replacement.text = line
 				break
 	resolve_slot("user", replacement)
-	receipt_job = null
-	start_echo()
+	# Transfer the single model slot directly to an adjacent Echo. Releasing it
+	# first would wake a later summary before the next acknowledgment.
+	start_echo(receipt_job)
 
 func cancel_generation() -> void:
 	echo_queue.clear()
