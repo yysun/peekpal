@@ -241,6 +241,23 @@ func show_nearby(rows: Dictionary) -> void:
 				"touched":clock - (now - row.last),"running":{},"total":{},"tool":ToolLabel.new()}
 		if row.asking: asking_elsewhere[id] = row
 
+func repository_for(id) -> String:
+	return nearby.get(id,{}).get("project",repository_label)
+
+func repository_key(label: String) -> String:
+	return label.to_lower() if OS.get_name() == "Windows" else label
+
+# A queued headline still represents its repository after the last turn leaves.
+func show_repository_names(active: Dictionary, asking: Dictionary, delivering := false) -> bool:
+	if not desktop_live or nearby.is_empty(): return false
+	var projects := {}
+	if delivering: projects[repository_key(repository_label)] = true
+	for id in asking: projects[repository_key(repository_for(id))] = true
+	for id in active:
+		if clock - active[id].touched < 900.0:
+			projects[repository_key(repository_for(id))] = true
+	return projects.size() > 1
+
 func visible_turns() -> Dictionary:
 	return turns if working_elsewhere.is_empty() else turns.merged(working_elsewhere)
 

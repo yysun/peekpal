@@ -315,6 +315,7 @@ func project_cues():
 	for reader in [client.CodexLog.new(12, [], 0, 0), client.ClaudeLog.new(4, {"here":client.project}, 0, 0)]:
 		var repo: String = reader.app + "-project"
 		client.repository_label = repo
+		host.view.act.repository_label = repo
 		client.label = repo
 		start(reader, "test")
 		nearby = {"local-1":other}
@@ -362,6 +363,14 @@ func project_cues():
 	if host.iphone != null: assert(host.iphone.share.snapshot.text == speech.last)
 	next()
 	host.settings.write("speaker", "system")
+	other.last = now - 901
+	other.working = true
+	other.asking = false
+	client.nearby_changed.emit(nearby)
+	assert(host.headline_project() == "")
+	other.asking = true
+	client.nearby_changed.emit(nearby)
+	assert(host.headline_project() == client.repository_label)
 	other.project = client.repository_label
 	for rows in [nearby, {}]:
 		next()

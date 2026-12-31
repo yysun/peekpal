@@ -520,17 +520,10 @@ func resolve_slot(kind: String, replacement: Dictionary) -> void:
 func tell(turn: String) -> void:
 	if "speaker" in view: view.speaker = turn
 
-# A delivered line represents the selected project even if its turn just ended.
-# Nearby rows contain only working chats and unanswered questions.
 func headline_project() -> String:
-	var repo := client.repository_label
-	if repo == "" or client.pattern.search(repo): return ""
-	for row in view.act.nearby.values():
-		var other: String = row.project
-		if other == "" or other == repo: continue
-		if client.windows and other.to_lower() == repo.to_lower(): continue
-		return repo
-	return ""
+	var activity: Activity = view.act
+	if not activity.show_repository_names(activity.working_elsewhere, activity.asking_elsewhere, true): return ""
+	return "" if client.pattern.search(activity.repository_label) else activity.repository_label
 
 # Keep the raw headline as the identity for sharing, cancellation and replay.
 func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", ""), kind := "", label := "") -> void:
