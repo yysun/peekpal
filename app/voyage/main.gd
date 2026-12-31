@@ -49,7 +49,10 @@ func arg(k: String, d: String) -> String:
 # instead provide an imported texture through Godot's resource remapping.
 static func nebula(number: int) -> Texture2D:
 	var path := "res://voyage/nebula%d.jpg" % number
-	if not FileAccess.file_exists(path): return load(path)
+	if FileAccess.file_exists(path + ".import") or not FileAccess.file_exists(path): return load(path)
+	return decode_sky(path)
+
+static func decode_sky(path: String) -> Texture2D:
 	var image := Image.new()
 	if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
 		push_error("Could not decode " + path)

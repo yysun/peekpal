@@ -14,8 +14,9 @@ func _initialize() -> void:
 			packed.free()
 		original.free()
 	for i in range(1, 4):
-		var imported := (load("res://voyage/nebula%d.jpg" % i) as Texture2D).get_image()
-		var direct := preload("res://voyage/main.gd").nebula(i).get_image()
+		var path := "res://voyage/nebula%d.jpg" % i
+		var imported := (load(path) as Texture2D).get_image()
+		var direct := preload("res://voyage/main.gd").decode_sky(path).get_image()
 		direct.convert(imported.get_format())
 		assert(direct.get_data() == imported.get_data())
 	print("Kart assets passed")
