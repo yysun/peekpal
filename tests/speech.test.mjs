@@ -137,12 +137,14 @@ func run():
 	assert(k.saying == 0 and not k.on and not host.speech.qwen.on)
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
 	host.narrator.story.headline = "Codex 发现了一个 API 兼容性问题。"
+	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
 	var line = k.saying
 	host.narrator.changed.emit()
-	assert(line > 0 and line == k.saying)
+	assert(line > 0 and line == k.saying and host.headlines.is_empty())
 	await wait_for_read("zh")
 	host.narrator.story.headline = "The tests passed."
+	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
 	assert(line == k.saying)
 	k.spent = 12.0 # This voice stays silent. It no longer holds the next headline.

@@ -278,6 +278,17 @@ func run():
 		append_log(source, "Invalid acknowledgment")
 		append_log(source, "Burst second check")
 		await drain(fake, [". You want the first check.", ". You want the second check."])
+	# A repeated notification does not speak twice. A second request with
+	# identical text and timestamp still owns its own place in the queue.
+	n.asked_at = 1
+	n.story.headline = "Build checked"
+	n.summary_queued.emit()
+	n.changed.emit()
+	n.changed.emit()
+	assert(host.headlines.is_empty())
+	n.summary_queued.emit()
+	n.changed.emit()
+	await drain(fake, ["Build checked", "Build checked"])
 	n.choose("")
 	for source in ["codex","claude"]:
 		await burst(source, "on", fake)

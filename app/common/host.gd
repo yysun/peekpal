@@ -464,21 +464,24 @@ func enqueue_headline(text: String, kind := "agent", chat := 0, label := "", aud
 		item.session = by.get("session", 0)
 		item.points = narrator.story.points()
 		item.asks = Chat.question(text) != ""
-		if text != "" and resolve_slot("agent", item): return
+		# A generated reply fills the slot reserved by summary_queued.
+		# A second change notification alone cannot create another message.
+		if text != "" and narrator.model != "":
+			resolve_slot("agent", item)
+			return
 	headlines.append(item)
 	advance_delivery()
 
 # Both producers finish their own requests in order. A rejected line releases
 # only its reservation, even if another update arrived while it was generating.
-func resolve_slot(kind: String, replacement: Dictionary) -> bool:
+func resolve_slot(kind: String, replacement: Dictionary) -> void:
 	for i in headlines.size():
 		if headlines[i].kind != kind or headlines[i].text != "": continue
 		if replacement.is_empty(): headlines.remove_at(i)
 		else: headlines[i] = replacement
 		advance_delivery()
 		if kind == "agent": start_echo()
-		return true
-	return false
+		return
 
 # Plane shows which of several planes said it.
 func tell(turn: String) -> void:

@@ -259,6 +259,7 @@ func run() -> void:
 	# Exercise the remaining view checks with a fresh update.
 	if not n.story.merge({}, "Should we check playback?"): return quit(48)
 	n.asked_at = Time.get_ticks_msec()
+	n.summary_queued.emit()
 	n.changed.emit()
 	if host.view.pops.heads.is_empty() or host.view.pops.heads[-1].name != n.story.headline: return quit(49)
 	# A question to the user stays that question, whatever the model makes of it.

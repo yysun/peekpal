@@ -84,6 +84,7 @@ func run() -> void:
 		for text in burst:
 			n.story.headline = text
 			if text == "Verified": n.story.streams[0].changed = "Last"
+			n.summary_queued.emit()
 			n.changed.emit()
 		var previous = null
 		for i in burst.size():
@@ -140,6 +141,7 @@ func run() -> void:
 	if look.call() != plain: return quit(17)
 	for text in burst:
 		n.story.headline = text
+		n.summary_queued.emit()
 		n.changed.emit()
 	host.select_view("kart")
 	if host.view.pops.heads[-1].name != "Checking" or host.headlines.size() != 2: return quit(10)

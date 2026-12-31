@@ -329,8 +329,12 @@ func computers(phone,share) -> void:
 	phone.socket = WebSocketPeer.new()
 	phone.remote.tick(now)
 	assert(not phone.panel.open_relay.visible)
-	phone.socket = null
-	phone.hosts.failed[first+"127.0.0.1"] = now + 9000
+	# A missed Mac retry must leave time for Windows on the same address.
+	phone.ip = "127.0.0.1"
+	phone.last_ip = phone.ip
+	phone.lost()
+	assert(phone.hosts.failed[first + phone.ip] >= now + 9000)
+	assert(not phone.hosts.failed.has(second + phone.ip))
 	phone.remote.tick(now + 100)
 	assert(not phone.panel.open_relay.visible and phone.local_pending(now + 100))
 	phone.remote.tick(now + 12000)

@@ -28,6 +28,7 @@ func until(what, limit := 10.0):
 	assert(false, "Waited too long")
 func say(text):
 	host.narrator.story.headline = text
+	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
 	look()
 # Time to read is tested elsewhere. Here only the voice may hold a headline.

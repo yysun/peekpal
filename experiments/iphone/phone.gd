@@ -733,11 +733,16 @@ func cancel_lookup() -> void:
 	query = -1
 
 func lost() -> void:
+	var now := Time.get_ticks_msec()
+	retry = now + 1500
 	if selected_prefix != "":
 		selected_prefix = ""
 		picker_error = "Could not connect. Choose a computer to retry."
 	if state == "" and ip != "" and (socket != null or probe != null):
-		hosts.failed[(trying if trying != "" else hosts.active) + ip] = Time.get_ticks_msec() + 9000
+		# Give other saved computers a turn. A lone verified address can retry
+		# as soon as the normal reconnect interval expires.
+		var retry_at := retry if hosts.saved.size() == 1 and ip == last_ip else now + 9000
+		hosts.failed[(trying if trying != "" else hosts.active) + ip] = retry_at
 	trying = ""
 	watch.end()
 	watch.reset()
@@ -761,7 +766,6 @@ func lost() -> void:
 	project_name = ""
 	view.act.project_header("", header_room)
 	if not remote.active: status_bar.live.hide()
-	retry = Time.get_ticks_msec() + 1500
 	pairing.text = ""
 	if token.is_empty():
 		pem = ""

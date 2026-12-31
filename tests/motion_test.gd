@@ -223,6 +223,7 @@ func headlines(host) -> bool:
 	if heads.is_empty() or heads[-1].name != "Check the tail" or heads[-1].parts.get_child_count() == 0: quit(49); return false
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
 	host.narrator.story.headline = "Fresh story"
+	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
 	finish.call()
 	if heads.is_empty() or heads[-1].name != "Fresh story" or heads[-1].parts.get_child_count() == 0: quit(50); return false

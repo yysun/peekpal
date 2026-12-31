@@ -115,6 +115,7 @@ func run():
 	for reader in [b, a]:
 		next()
 		host.narrator.by = reader.event("progress").data
+		host.narrator.summary_queued.emit()
 		host.narrator.changed.emit()
 		assert(speech.qwen.job.voice == ("aiden" if reader == b else "ryan"))
 	host.narrator.model = ""
@@ -253,6 +254,7 @@ func delayed_summaries():
 		if session == 11: host.narrator.queue.append({"by":{"session":10}})
 		host.narrator.by = {"turn":str(session)+"-test", "session":session, "app":"codex"}
 		host.narrator.story.headline = "Summary " + str(heard.size())
+		host.narrator.summary_queued.emit()
 		host.narrator.changed.emit()
 		heard.append(speech.qwen.job.voice)
 	assert(heard[0] != heard[1] and heard[0] == heard[2])
