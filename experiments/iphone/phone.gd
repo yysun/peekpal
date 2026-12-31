@@ -209,7 +209,7 @@ func _ready() -> void:
 		view.fly_home()
 		show_buttons())
 	view.on_sky = tap_sky
-	reconnect.pressed.connect(func(): if state != "" or remote.active: go_offline() else: retry_now())
+	reconnect.pressed.connect(func(): if token != "" and not offline: go_offline() else: retry_now())
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
 	check_audio()
 	panel.settings = settings
@@ -341,7 +341,7 @@ func switch_to(id: String) -> void:
 func choose(id: String) -> void:
 	before_add = ""
 	hosts.manual = id
-	switch_to(id if id != "" else (hosts.last if hosts.last in hosts.saved else hosts.saved.keys()[0]))
+	switch_to(hosts.preferred())
 	if not hosts.preference(cache): panel.note = "Could not save computer choice."
 
 var before_add := ""
@@ -619,7 +619,7 @@ func forget_mac() -> void:
 		settings.own.clear()
 		save_sound()
 		set_voice_level()
-	switch_to("" if hosts.saved.is_empty() else hosts.saved.keys()[0])
+	switch_to(hosts.preferred())
 	offline = paused
 	if not hosts.preference(cache): panel.note = "Could not save computer choice."
 
@@ -714,10 +714,16 @@ func connect_pinned(now: int) -> void:
 	socket = Link.pinned(ip, pem if trying == "" else hosts.saved[trying].pem, Link.LOCAL_PATH)
 	if not socket: lost()
 
+# Native Bonjour does not share the DNS queue with Relay. Keep looking while
+# Relay connects or waits. Only a verified greeting can replace its feed.
+func local_pending(now: int) -> bool:
+	if not hosts.browser.is_valid(): return false
+	return socket != null or not hosts.target(now,false,warning.visible).is_empty()
+
 func discover(now: int) -> void:
 	if probe == null:
-		if remote.stream != null and not remote.active: return
-		var hint := hosts.target(now,token == "",remote.active or warning.visible)
+		if not hosts.browser.is_valid() and remote.stream != null and not remote.active: return
+		var hint := hosts.target(now,token == "",warning.visible)
 		if not hint.is_empty():
 			cancel_lookup()
 			ip = hint.ip
@@ -835,7 +841,7 @@ func _process(dt: float) -> void:
 	if panel.visible:
 		if hosts.active in hosts.saved and not panel.computers.get_popup().visible:
 			panel.computers.text = ("Auto · " if hosts.manual == "" else "") + hosts.label(hosts.active)
-		panel.show_link(link_text(), token != "", state != "" or remote.active)
+		panel.show_link(link_text(), token != "", token != "" and not offline)
 	cancel_pair.visible = not approved and (candidate != "" or before_add != "")
 	pair.visible = candidate == "" and token == ""
 	gear.visible = candidate == "" and (not live or now < peek)

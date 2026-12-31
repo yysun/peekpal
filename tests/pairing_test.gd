@@ -165,6 +165,8 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 	assert(not phone.pair.visible)
 	assert(share.candidate == "" and not phone.confirm.visible)
 	phone.reconnect.pressed.emit()
+	assert(phone.offline and phone.query == -1 and phone.socket == null)
+	phone.reconnect.pressed.emit()
 	assert(phone.query == -1 and phone.last_ip == "" and phone.retry == 0)
 	await computers(phone,share)
 
@@ -244,13 +246,50 @@ func computers(phone,share) -> void:
 	registry.restore(base)
 	assert(registry.manual == first and registry.active == first)
 	assert(phone.hosts.target(3000,false,false).is_empty())
+	# A quiet relay never changes a manual choice.
+	var quiet := {"run":"a".repeat(32),"seq":1.0,"snapshot":null}
+	assert(phone.remote.apply_snapshot(quiet))
+	var now := Time.get_ticks_msec()
+	phone.hosts.started = now - 2000
+	phone.discover(now)
+	assert(phone.socket == null and phone.remote.quiet)
 	phone.choose("")
 	assert(phone.hosts.active == second)
+	# Forgetting offline C must prefer last success B over the first entry A.
+	var crypto := Crypto.new()
+	var third := crypto.generate_self_signed_certificate(crypto.generate_rsa(2048)).save_to_string()
+	assert(phone.hosts.remember(base,third,"c".repeat(64),"Windows"))
+	phone.choose(third.sha256_text())
+	phone.forget_mac()
+	assert(phone.hosts.active == second and phone.hosts.manual == "")
+	registry.restore(base)
+	assert(registry.active == second and registry.saved.size() == 2)
 	# Last success unavailable. Automatic may use a different saved service.
 	phone.hosts.last = first
 	phone.choose("")
+	phone.hosts.started = now - 2000
+	# A stale Mac attempt at Relay's deadline. Browser-only Relay keeps this
+	# check offline even if the scheduling guard regresses.
+	phone.remote.read_key = ""
+	phone.remote.due = now
+	phone.socket = WebSocketPeer.new()
+	phone.remote.tick(now)
+	assert(not phone.panel.open_relay.visible)
+	phone.socket = null
+	phone.hosts.failed[first+"127.0.0.1"] = now + 9000
+	phone.remote.tick(now + 100)
+	assert(not phone.panel.open_relay.visible and phone.local_pending(now + 100))
+	phone.remote.tick(now + 12000)
+	assert(phone.panel.open_relay.visible)
+	# A late local service can still be used while a relay stream is pending.
+	phone.remote.stream = phone.remote.Listener.new("https://example.org","","",-1,false,phone.remote.play,Callable())
+	phone.remote.due = now + 60000
+	phone.discover(now + 200)
+	assert(phone.trying == second and phone.socket != null and phone.hosts.active == first)
+	assert(phone.remote.apply_snapshot(quiet))
+	assert(phone.trying == second and phone.remote.quiet and phone.hosts.active == first)
 	await until(func(): return phone.state != "" and phone.hosts.active == second)
-	assert(phone.remote.read_key == "second-computer-access")
+	assert(phone.remote.read_key == "second-computer-access" and phone.remote.stream == null)
 	phone.forget_mac()
 	registry.restore(base)
 	assert(registry.saved.keys() == [first] and phone.hosts.active == first)

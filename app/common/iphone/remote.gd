@@ -161,6 +161,9 @@ func tick(now: int) -> void:
 	if not available(): return
 	if due == 0: due = now + 4000
 	if now < due: return
+	# Let the first LAN attempts finish, including a stale last address.
+	# Bound the delay so repeated stale advertisements cannot starve Relay.
+	if not stream and not active and now < due + 11000 and phone.local_pending(now): return
 	if Address.sites(origin) and read_key == "":
 		phone.panel.open_relay.show()
 		message = "Wi-Fi unavailable · Settings → Open relay"

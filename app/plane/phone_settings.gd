@@ -179,9 +179,9 @@ func close() -> void:
 	hide()
 	closed.emit()
 
-func show_link(words: String, paired: bool, connected: bool) -> void:
+func show_link(words: String, paired: bool, connecting_or_live: bool) -> void:
 	link.text = words if note == "" else note
-	reconnect.text = "Disconnect" if connected else ("Reconnect" if paired else "Connect")
+	reconnect.text = "Disconnect" if connecting_or_live else ("Reconnect" if paired else "Connect")
 	forget.visible = paired
 
 func sync() -> void:

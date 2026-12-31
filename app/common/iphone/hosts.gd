@@ -67,6 +67,11 @@ func target(now: int, adding: bool, fixed: bool) -> Dictionary:
 				return {"ip":nearby.legacy.ip,"id":id}
 	return {}
 
+func preferred() -> String:
+	if manual in saved: return manual
+	if last in saved: return last
+	return "" if saved.is_empty() else saved.keys()[0]
+
 func label(id: String) -> String:
 	return saved[id].platform + " " + id.left(6).to_upper()
 
@@ -95,8 +100,7 @@ func restore(base: String) -> void:
 	var prefs = read_file(base + ".choice")
 	manual = prefs.manual if prefs is Dictionary and saved.has(prefs.get("manual")) else ""
 	last = prefs.last if prefs is Dictionary and saved.has(prefs.get("last")) else ""
-	active = manual if manual != "" else last
-	if active == "" and not saved.is_empty(): active = saved.keys()[0]
+	active = preferred()
 
 func write(path: String, data: Dictionary) -> bool:
 	if DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK: return false

@@ -1018,6 +1018,15 @@ func run() -> void:
 	assert(phone.offline and phone.searches == 0 and phone.view.foot.text == "Offline · Tap the gear to reconnect")
 	await press(panel.reconnect)
 	assert(not phone.offline and phone.searches > 0 and panel.link.text == "Looking for your Mac…")
+	assert(panel.reconnect.text == "Disconnect")
+	await press(panel.reconnect)
+	phone.searches = 0
+	phone.notification(NOTIFICATION_APPLICATION_PAUSED)
+	phone.notification(NOTIFICATION_APPLICATION_RESUMED)
+	await frames()
+	assert(phone.offline and phone.searches == 0 and panel.reconnect.text == "Reconnect")
+	await press(panel.reconnect)
+	assert(phone.searches > 0 and not phone.offline)
 	# A lost connection is not the user's choice, so the phone goes on looking.
 	await live()
 	phone.lost()
