@@ -319,30 +319,41 @@ func project_cues():
 		client.label = repo
 		start(reader, "test")
 		nearby = {"local-1":other}
+		# Startup is quiet. Following a different repository names the first audible line.
+		var switched: bool = reader.app == "claude"
+		if switched: host.switch_from = "codex-project"
 		for line in ["Checking.", "Building.", "Proceed?", "Finished."]:
 			next()
 			say(reader, line, line == "Finished.")
 			var h = host.view.pops.heads[-1]
 			assert(h.project == repo and h.name == line and speech.last == line)
 			assert(h.words.get_child(-1).mesh.text == repo)
-			assert(speech.tts.said[-1][0] == repo + ". " + line)
+			var named: bool = line in ["Proceed?", "Finished."] or (switched and line == "Checking.")
+			assert(speech.tts.said[-1][0] == ("For " + repo + ", " + line if named else line))
 		other.working = false
 		other.asking = true
 	next()
+	host.switch_from = "Other"
 	speech.set_muted(true)
 	host.enqueue_headline("Muted.")
 	next()
 	speech.set_muted(false)
 	host.enqueue_headline("Resumed.")
-	assert(speech.tts.said[-1][0] == "claude-project. Resumed.")
+	assert(speech.tts.said[-1][0] == "For claude-project, Resumed.")
 	next()
 	host.narrator.model = "fixture"
 	host.narrator.asked_at = 1
 	host.narrator.by = {"turn":"old", "session":4, "app":"claude"}
+	host.narrator.story.headline = "Progress."
+	host.narrator.summary_queued.emit()
+	host.narrator.changed.emit()
+	assert(speech.tts.said[-1][0] == "Progress.")
+	next()
+	host.narrator.by.answer = true
 	host.narrator.story.headline = "Summary."
 	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
-	assert(speech.tts.said[-1][0] == "claude-project. Summary.")
+	assert(speech.tts.said[-1][0] == "For claude-project, Summary.")
 	if host.iphone != null: assert(host.iphone.share.snapshot.text == "Summary.")
 	host.select_view("kart")
 	assert(host.view.title.text.begins_with("claude-project · "))
@@ -351,9 +362,10 @@ func project_cues():
 	next()
 	speech.qwen.available = true
 	host.settings.write("speaker", "qwen")
-	for text in ["正在检查播放设置。", "已修复语音播放问题。"]:
+	host.switch_from = "Other"
+	for text in ["正在检查播放设置。", "正在检查音量。", "继续吗？"]:
 		host.enqueue_headline(text)
-		assert(speech.qwen.job.text == "claude-project。" + text and speech.last == text)
+		assert(speech.qwen.job.text == (text if text == "正在检查音量。" else "claude-project 项目，" + text) and speech.last == text)
 		if host.iphone != null: assert(host.iphone.share.snapshot.text == text)
 		next()
 	host.settings.write("speaker", "system")

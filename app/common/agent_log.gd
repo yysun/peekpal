@@ -321,7 +321,7 @@ func excerpt(text: String) -> String:
 func story_message(kind: String, content, id) -> void:
 	chat.write(kind, content, "assistant", id, excerpt(filtered(content)))
 
-func progress(id: String, content, out: Array) -> void:
+func progress(id: String, content, out: Array, answer_line := false) -> void:
 	var text := filtered(content)
 	if seen.get(id) == text.sha256_text(): return
 	if seen.has(id) and latest_id != id and not latest_id.is_empty(): return
@@ -329,4 +329,6 @@ func progress(id: String, content, out: Array) -> void:
 	if text == "" and latest_id != id: return
 	latest_id = id
 	latest = excerpt(text)
-	out.append(event("progress", {"text":latest}))
+	var data := {"text":latest}
+	if answer_line: data.answer = true
+	out.append(event("progress", data))
