@@ -525,7 +525,7 @@ func crew(d := 0.0) -> void:
 			p.place = free_place(p)
 		p.join(id, star, false, assigned == 1)
 	# Only the selected project supplies live headlines, even while delivery is queued.
-	var headline: bool = show_names and pops != null and not pops.heads.is_empty() and pops.heads[-1].root.visible
+	var headline: bool = show_names and pops != null and pops.heads.any(func(h): return h.root.visible)
 	for p in planes:
 		if p.question.visible or asking.has(p.turn): p.asking(a.events and asking.has(p.turn), d)
 		p.status = status(p.turn)

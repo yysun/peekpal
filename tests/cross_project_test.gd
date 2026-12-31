@@ -99,6 +99,12 @@ func run():
 					picture.set_pixel(x,y,picture.get_pixel(x,y).linear_to_srgb())
 		picture.convert(Image.FORMAT_RGBA8)
 		picture.save_png(OS.get_environment("PEEKPAL_FLIGHT_CAPTURE"))
+	# The outgoing headline remains visible while the next one waits behind it.
+	host.view.display_headline("Running the checks")
+	host.view.live.heads[-1].root.visible = false
+	host.view.crew()
+	for p in host.view.planes:
+		if p.turn != null: assert(p.highlighted == (p.project_tag.text == "project"))
 	host.view.display_headline("")
 	host.view.crew()
 	for p in host.view.planes:
