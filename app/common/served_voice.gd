@@ -36,6 +36,9 @@ var unsent := {} # Waits until the line before has gone out.
 var bytes := PackedByteArray()
 var spent := 0.0
 var requested_at := 0
+var pace_at := -1
+var pace_audio_ms := 0
+var fast_intervals := 0
 
 func _init(name: String) -> void:
 	engine = name
@@ -47,16 +50,28 @@ func _init(name: String) -> void:
 
 func look(user: String, checker: RefCounted) -> void:
 	if windows:
-		if engine != "qwen" or not installation.is_absolute_path(): return
-		available = (FileAccess.file_exists(python) and FileAccess.file_exists(WINDOWS_SCRIPT)
-			and FileAccess.file_exists(installation.path_join("venv/Lib/site-packages/qwen_tts/__init__.py"))
-			and (has_model("model-1.7b") or has_model("model")))
+		available = false
+		if not installation.is_absolute_path() or not FileAccess.file_exists(python) or not FileAccess.file_exists(WINDOWS_SCRIPT): return
+		var packages := installation.path_join("venv/Lib/site-packages")
+		if engine == "kokoro":
+			available = (FileAccess.file_exists(packages.path_join("sherpa_onnx/__init__.py"))
+				and FileAccess.file_exists(packages.path_join("numpy/__init__.py"))
+				and has_kokoro("english") and has_kokoro("model"))
+		elif engine == "qwen":
+			available = (FileAccess.file_exists(packages.path_join("qwen_tts/__init__.py"))
+				and (has_model("model-1.7b") or has_model("model")))
 		return
 	guard = checker
 	available = OS.get_name() == "macOS" and user != "" and FileAccess.file_exists(python)
 	# Another version of our files or another installation gets its own server. A socket path must be short.
 	var version := python + FileAccess.get_file_as_string(SCRIPT) + FileAccess.get_file_as_string(WORDS)
 	path = "/tmp/peekpal-%s/%s-%s.sock" % [user, engine, version.sha256_text().left(16)]
+
+func has_kokoro(folder: String) -> bool:
+	var base := installation.path_join(folder)
+	for item in ["model.int8.onnx", "voices.bin", "tokens.txt", "lexicon-us-en.txt", "lexicon-zh.txt"]:
+		if not FileAccess.file_exists(base.path_join(item)): return false
+	return DirAccess.dir_exists_absolute(base.path_join("espeak-ng-data"))
 
 func has_model(folder: String) -> bool:
 	var base := installation.path_join(folder)
@@ -102,6 +117,7 @@ func speak(text: String, language: String, voice: String) -> void:
 	saying = line
 	phase = 0
 	begin(rate)
+	reset_pace()
 	requested_at = Time.get_ticks_msec()
 	spent = 0.0
 	job = {"id":line, "language":language, "voice":voice, "text":text, "status":true}
@@ -141,10 +157,31 @@ func _process(delta: float) -> void:
 	elif not windows or complete or started or can_stream(Time.get_ticks_msec() - requested_at):
 		play_on()
 
-# Allow for decoder and pipe delays. Near real time, also cover the expected
-# deficit over the rest of the line. Keep buffering very slow synthesis.
+func reset_pace() -> void:
+	pace_at = -1
+	pace_audio_ms = 0
+	fast_intervals = 0
+
+# Qwen can take longer to start than to sustain speech. Measure two
+# substantial intervals after startup, ignoring the small pipe fragments.
+# Retain at least a second beyond Relay's initial 1.5 seconds of sound.
+func steady_stream(audio_ms: int, elapsed_ms: int) -> bool:
+	var added := audio_ms - pace_audio_ms
+	if added < 800: return false
+	var took := elapsed_ms - pace_at
+	if pace_at >= 0 and took > 0 and took <= added * 0.9:
+		fast_intervals += 1
+	else:
+		fast_intervals = 0
+	pace_at = elapsed_ms
+	pace_audio_ms = audio_ms
+	return audio_ms >= 2500 and fast_intervals >= 2
+
+# If the recent pace is uneven, cover the expected deficit over the
+# rest of the line using the full synthesis time, including startup.
 func can_stream(elapsed_ms: int) -> bool:
 	var seconds := sound.size() / (2.0 * rate)
+	if steady_stream(roundi(seconds * 1000), elapsed_ms): return true
 	if seconds < 2.0: return false
 	var cost := elapsed_ms / (1000.0 * seconds)
 	if cost <= 0.8: return true
@@ -164,7 +201,7 @@ func poll_windows(delta: float) -> void:
 		wait -= delta
 		if wait > 0: return
 		wait = 1.0
-		starter = preload("res://common/shell.gd").start(python, ["-I", ProjectSettings.globalize_path(WINDOWS_SCRIPT)])
+		starter = preload("res://common/shell.gd").start(python, ["-I", ProjectSettings.globalize_path(WINDOWS_SCRIPT), engine])
 		if starter.is_empty(): trouble()
 		return
 	if not OS.is_process_running(starter.pid):
@@ -175,6 +212,7 @@ func poll_windows(delta: float) -> void:
 		if started: cancel()
 		elif saying > 0:
 			sound.clear()
+			reset_pace()
 			send(job)
 		return
 	var pipe: FileAccess = starter.stdio

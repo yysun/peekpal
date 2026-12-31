@@ -1,4 +1,4 @@
-"""One shared Windows model, with a private stdin/stdout bridge per viewer. Same frames as voice_server.py.
+"""One shared Windows model per engine, with a private stdin/stdout bridge per viewer. Same frames as voice_server.py.
 A missing speaker ends the line without sound and leaves the current backend in use.
 """
 import hashlib
@@ -207,6 +207,18 @@ def prefer(primary, backup):
     return speak
 
 
+def load_kokoro():
+    model = shared.Kokoro()
+
+    def generate(job, stale, emit):
+        for sound in model.speak(job["text"], job["language"], job["voice"]):
+            if stale():
+                raise InterruptedError()
+            emit(sound)
+
+    return generate
+
+
 def load():
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                       OPENVINO_TELEMETRY_DISABLED="1")
@@ -363,7 +375,7 @@ def serve(reader, writer, factory=load):
     hub.speak(start, watchdog())
 
 
-def endpoint(home):
+def endpoint(home, engine="qwen"):
     # Publish a complete, user-only key directory atomically even on simultaneous launches.
     folder = home / ".voice-pipe"
     if not folder.exists():
@@ -381,8 +393,9 @@ def endpoint(home):
     key = (folder / "key").read_bytes()
     if len(key) != 32:
         raise ValueError("Invalid voice pipe key")
-    version = hashlib.sha256(key + SHARED.read_bytes() + Path(__file__).read_bytes() + sys.executable.encode()).hexdigest()
-    return r"\\.\pipe\peekpal-qwen-" + version, key
+    words = SHARED.with_name("pronunciations.txt").read_bytes() if engine == "kokoro" else b""
+    version = hashlib.sha256(key + SHARED.read_bytes() + Path(__file__).read_bytes() + words + sys.executable.encode()).hexdigest()
+    return rf"\\.\pipe\peekpal-{engine}-" + version, key
 
 
 def server(address, key, factory=load):
@@ -393,11 +406,11 @@ def server(address, key, factory=load):
         hub.speak(lambda: voice(factory), watchdog())
 
 
-def bridge(address, key, reader, writer):
+def bridge(address, key, reader, writer, engine="qwen"):
     try:
         link = Client(address, family="AF_PIPE", authkey=key)
     except FileNotFoundError:
-        subprocess.Popen([sys.executable, "-I", __file__, "--server"],
+        subprocess.Popen([sys.executable, "-I", __file__, "--server", engine],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
         for _ in range(100):
@@ -430,13 +443,20 @@ if __name__ == "__main__":
     os.chdir(sys.prefix)
     if sys.argv[1:2] == ["--watch"]:
         watch(int(sys.argv[2]))
-    elif sys.argv[1:] == ["--server"]:
-        server(*endpoint(Path(sys.prefix)))
     else:
+        import argparse
+        args = argparse.ArgumentParser()
+        args.add_argument("--server", action="store_true")
+        args.add_argument("engine", nargs="?", choices=("qwen", "kokoro"), default="qwen")
+        options = args.parse_args()
+        factory = load_kokoro if options.engine == "kokoro" else load
+        if options.server:
+            server(*endpoint(Path(sys.prefix), options.engine), factory)
+            sys.exit(0)
         with os.fdopen(os.dup(1), "wb") as output, open(os.devnull, "wb") as quiet:
             os.dup2(quiet.fileno(), 1)
             os.dup2(quiet.fileno(), 2)
             if sys.version_info < (3, 12, 4):
-                serve(sys.stdin.buffer, output)  # No user-only mkdir on older Python.
+                serve(sys.stdin.buffer, output, factory)  # No user-only mkdir on older Python.
             else:
-                bridge(*endpoint(Path(sys.prefix)), sys.stdin.buffer, output)
+                bridge(*endpoint(Path(sys.prefix), options.engine), sys.stdin.buffer, output, options.engine)

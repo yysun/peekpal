@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { godot, install } from './app.js'
@@ -19,6 +19,7 @@ from multiprocessing.connection import Client
 worker = runpy.run_path(sys.argv[1])
 with TemporaryDirectory() as folder:
     address, key = worker["endpoint"](Path(folder))
+    assert worker["endpoint"](Path(folder), "kokoro")[0] != address
     program = """
 import runpy, sys, time
 from pathlib import Path
@@ -343,6 +344,41 @@ for size in (3, 4, 5, 12, 14, 60, 63):
   assert.equal(result.status, 0, result.stderr)
 })
 
+test('Windows only offers Kokoro when both language models and dependencies are present', t => {
+  const app = mkdtempSync(join(tmpdir(), 'peekpal-voice-'))
+  t.after(() => rmSync(app, {recursive:true, force:true, maxRetries:5}))
+  install(app)
+  const home = join(app, 'kokoro')
+  for (const path of ['venv/Scripts/python.exe', 'venv/Lib/site-packages/sherpa_onnx/__init__.py', 'venv/Lib/site-packages/numpy/__init__.py']) {
+    mkdirSync(join(home, path, '..'), {recursive:true})
+    writeFileSync(join(home, path), '')
+  }
+  for (const folder of ['english', 'model']) {
+    mkdirSync(join(home, folder, 'espeak-ng-data'), {recursive:true})
+    for (const path of ['model.int8.onnx', 'tokens.txt', 'voices.bin', 'lexicon-us-en.txt', 'lexicon-zh.txt'])
+      writeFileSync(join(home, folder, path), '')
+  }
+  writeFileSync(join(app, 'check.gd'), `extends SceneTree
+func _initialize():
+	var voice = preload("res://common/served_voice.gd").new("kokoro")
+	voice.windows = true
+	voice.installation = ProjectSettings.globalize_path("res://kokoro")
+	voice.python = voice.installation.path_join("venv/Scripts/python.exe")
+	for name in ["", "model/voices.bin", "english/lexicon-zh.txt", "venv/Lib/site-packages/numpy/__init__.py"]:
+		var path = voice.installation.path_join(name)
+		if name: assert(DirAccess.rename_absolute(path, path + ".old") == OK)
+		voice.look("", null)
+		assert(voice.available == name.is_empty())
+		if name: assert(DirAccess.rename_absolute(path + ".old", path) == OK)
+	voice.free()
+	quit()
+`)
+  const run = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd'],
+    {timeout:15000, windowsHide:true, encoding:'utf8'})
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+  assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
+})
+
 test('Windows Qwen buffers slow headlines and streams fast ones from both agents', t => {
   const app = mkdtempSync(join(tmpdir(), 'peekpal-voice-'))
   t.after(() => rmSync(app, {recursive:true, force:true, maxRetries:5}))
@@ -421,6 +457,26 @@ func run():
 			voice._process(0.01)
 			assert(voice.started)
 			voice.cancel()
+		# A slow start followed by two fast 960 ms batches. Neither the
+		# first batch nor several reads of the same pipe burst prove speed.
+		for uneven in [false, true]:
+			var line := "A longer headline with enough text to need several more batches of audio."
+			session.dispatch({"state":"watching", "count":1, "events":[{"event":"progress",
+				"data":{"app":agent, "turn":"two", "text":line}}]})
+			assert(voice.job.text == line)
+			voice.sound.resize(46080)
+			assert(not voice.can_stream(2133))
+			voice.sound.resize(92160)
+			assert(not voice.can_stream(3250 if uneven else 2967))
+			assert(not voice.can_stream(3300))
+			voice.sound.resize(138240)
+			assert(voice.can_stream(3767) == (not uneven))
+			voice.cancel()
+		voice.speak("A new line after cancellation.", "en", "ryan")
+		for batch in [1, 2, 3]:
+			voice.sound.resize(46080 * batch)
+			assert(not voice.can_stream(3800))
+		voice.cancel()
 	session.free()
 	quit()
 `)
@@ -430,9 +486,9 @@ func run():
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
 })
 
-// Opt in: this exercises the installed Qwen model with the available backend.
-test('Windows Qwen reads English and Mandarin through the Godot audio player', {
-  skip: process.platform !== 'win32' || process.env.PEEKPAL_TEST_QWEN !== '1'
+// Opt in for each local model. A temporary voice home can hold test installations.
+for (const engine of ['Qwen', 'Kokoro']) test(`Windows ${engine} reads English and Mandarin through the Godot audio player`, {
+  skip: process.platform !== 'win32' || process.env['PEEKPAL_TEST_' + engine.toUpperCase()] !== '1'
 }, t => {
   const app = mkdtempSync(join(tmpdir(), 'peekpal-voice-'))
   t.after(() => rmSync(app, {recursive:true, force:true, maxRetries:5}))
@@ -446,7 +502,7 @@ func _initialize():
 	run.call_deferred()
 
 func run():
-	voice = preload("res://common/served_voice.gd").new("qwen")
+	voice = preload("res://common/served_voice.gd").new("${engine.toLowerCase()}")
 	root.add_child(voice)
 	voice.look("", null)
 	if not voice.available:
@@ -460,15 +516,17 @@ func run():
 	if not voice.loaded:
 		quit(5)
 		return
-	voice.speak("Discard this before the next line starts.", "en", "ryan")
-	# Cancel after the first 0.4 s of audio, while synthesis is still running.
-	while voice.saying and audio.size() < 19200:
+	var english := "ryan" if voice.engine == "qwen" else "af_heart"
+	var chinese := "vivian" if voice.engine == "qwen" else "zf_001"
+	voice.speak("Discard this before the next line starts. Skip this part, too.", "en", english)
+	# Qwen starts with 0.4 s, Kokoro generates a clause at a time.
+	while voice.saying and audio.size() < (19200 if voice.engine == "qwen" else 1):
 		await process_frame
-	if audio.size() != 19200 or ended:
+	if audio.is_empty() or (voice.engine == "qwen" and (audio.size() != 19200 or ended)):
 		quit(6)
 		return
 	voice.cancel()
-	for sample in [["The tests passed and the update is ready for review, including the changes we made to the settings panel and the new keyboard shortcuts.", "en", "ryan"], ["语音已就绪。", "zh", "vivian"]]:
+	for sample in [["The tests passed and the update is ready for review, including the changes we made to the settings panel and the new keyboard shortcuts.", "en", english], ["语音已就绪。", "zh", chinese]]:
 		audio.clear()
 		ended = false
 		var played := false
@@ -502,7 +560,7 @@ func run():
 	quit(4)
 `)
   const result = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd', '--',
-    '--voice-home=' + join(homedir(), '.local/share/peekpal').replaceAll('\\', '/')],
+    '--voice-home=' + (process.env.PEEKPAL_TEST_VOICE_HOME || join(homedir(), '.local/share/peekpal')).replaceAll('\\', '/')],
     {timeout:210000, windowsHide:true, encoding:'utf8'})
   const log = result.stdout + result.stderr
   assert.equal(result.status, 0, log)
