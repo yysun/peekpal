@@ -1,0 +1,6 @@
+# Cross-project flights
+One active GitPal chat vanishes beside two active PeekPal chats. Keep all eligible live work visible locally while preserving the selected project's boundaries.
+- [x] Unlocked desktop shows concurrently active Codex Desktop and Claude Code chats across projects, including existing work at launch, with repository names (folder names outside Git) under each plane only when at least two distinct repository names are active, yielding to event labels. Show the displayed headline’s repository name in gold and all other names in white. Keep existing limits, quiet expiry, questions and completion.
+- [x] New turns still select the project. Lock shows only that project with linked worktrees. Unlock restores ongoing work without requiring another message.
+- [x] Preserve workspace, account and main-chat checks. Other projects add local status only. Keep text, replay, stories, Git and remote sharing scoped to the selected project.
+No migration, remote protocol change or new picker. No open questions. Changes the one-project display rule in the live-project-stories requirements only for unlocked live desktop. Update both READMEs, guide, reference, docs index and applicable sharing guidance.
