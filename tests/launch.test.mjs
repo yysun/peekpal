@@ -2,13 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { install, source } from './app.js'
 import { promisify } from 'node:util'
 import { pathToFileURL } from 'node:url'
-import { viewerCopy } from '../app/scripts/viewer-copy.mjs'
+import { cleanViewerCopies, viewerCopy } from '../app/scripts/viewer-copy.mjs'
 
 // Set LAUNCH_NODE to try the launcher on an older Node than the tests need.
 const node = process.env.LAUNCH_NODE || process.execPath
@@ -20,12 +20,20 @@ root="$(cd "$(dirname "$0")/../../.." && pwd -P)"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --import) exit 9 ;;
+    --path) app=$2 ;;
+    --cache-token=*) token=\${1#*=} ;;
     --log-file) log=$2 ;;
     --view=*) view=\${1#*=} ;;
     --request=*) request=\${1#*=} ;;
   esac
   echo "$1" >> "$root/args"; shift
 done
+pin="$app/.peekpal-viewers/$token"
+if [[ -e "$root/hold" ]]; then
+  echo "$$" > "$root/waiting"
+  while [[ -e "$root/hold" ]]; do sleep 0.05; done
+fi
+mv "$pin" "$pin.$$" || exit 10
 printf 'viewer %s\\nview %s\\nnarrator off\\nstartup ready\\n%s\\n' $$ "\${view:-plane}" "$(cat "$root/state" 2>/dev/null || echo 'watching 2')" > "$log"
 while [[ -e "$log" ]]; do
   if [[ -e "$request" ]]; then echo "view $(cat "$request")" >> "$log"; rm "$request"; fi
@@ -148,8 +156,8 @@ test('independent workspaces share a complete copy that outlives npm cleanup and
   install(app)
   mkdirSync(join(app, '.godot'))
   writeFileSync(join(app, '.godot', 'local'), 'editor')
-  const publish = `import { viewerCopy } from ${JSON.stringify(new URL('../app/scripts/viewer-copy.mjs', import.meta.url))};
-    console.log(viewerCopy(process.argv[1], process.argv[2]))`
+  const publish = `import { cleanViewerCopies, viewerCopy } from ${JSON.stringify(new URL('../app/scripts/viewer-copy.mjs', import.meta.url))};
+    console.log(viewerCopy(process.argv[1], process.argv[2]).path)`
   const [first, second] = await Promise.all(['one', 'two'].map(async name => {
     const cwd = join(home, name)
     mkdirSync(cwd)
@@ -163,11 +171,48 @@ test('independent workspaces share a complete copy that outlives npm cleanup and
     'scripts/qwen_windows.py', 'scripts/qwen_openvino.py', 'kart/kit/race.scn', 'voyage/nebula1.jpg']
   const original = files.map(file => readFileSync(join(app, file)))
   writeFileSync(join(app, 'scripts/pronunciations.txt'), 'updated')
-  const next = viewerCopy(app, cache)
+  const next = viewerCopy(app, cache).path
   assert.notEqual(first, next)
   rmSync(join(home, 'npm'), { recursive: true })
   assert.equal(readFileSync(join(next, 'scripts/pronunciations.txt'), 'utf8'), 'updated')
   for (const [i, file] of files.entries()) assert.deepEqual(readFileSync(join(first, file)), original[i])
   const { announcement } = await import(pathToFileURL(join(first, files[0])))
   assert.ok(announcement('127.0.0.1', 'a'.repeat(16)).length)
+})
+
+test('a delayed viewer owns its reservation even if another PID appears in the workspace log', { ...mac, timeout: 45000 }, async t => {
+  const { home, bundle, dir, launch } = setup(t)
+  const root = join(home, 'Library/Caches/PeekPal/apps')
+  const hold = join(home, 'hold')
+  writeFileSync(hold, '')
+  const started = launch()
+  try {
+    for (let i = 0; i < 200 && !existsSync(join(home, 'waiting')); i++)
+      await new Promise(resolve => setTimeout(resolve, 50))
+    const waiting = Number(readFileSync(join(home, 'waiting'), 'utf8'))
+    const path = join(root, readdirSync(root)[0])
+    const pins = join(path, '.peekpal-viewers')
+    const [token] = readdirSync(pins)
+    assert.match(token, /^[a-f0-9]{32}$/)
+    const retry = viewerCopy(bundle, root)
+    assert.equal(retry.path, path)
+    const old = new Date(Date.now() - 10 * 86400000)
+    utimesSync(path, old, old)
+    // Two other builds make the delayed one old enough for collection.
+    writeFileSync(join(bundle, 'main.tscn'), 'previous')
+    viewerCopy(bundle, root)
+    writeFileSync(join(bundle, 'main.tscn'), 'current')
+    const current = viewerCopy(bundle, root)
+    cleanViewerCopies(current.path)
+    assert.ok(existsSync(join(pins, token)))
+    rmSync(hold)
+    const result = await started
+    assert.equal(result.code, 0, result.err)
+    assert.match(readFileSync(join(dir(), 'peekpal.log'), 'utf8'), new RegExp('viewer ' + waiting))
+    assert.ok(existsSync(join(pins, token + '.' + waiting)))
+    assert.ok(existsSync(join(pins, retry.token)))
+  } finally {
+    rmSync(hold, { force: true })
+    await started
+  }
 })
