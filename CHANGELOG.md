@@ -8,7 +8,7 @@
 
 - The desktop header briefly shows “Codex is compacting context” or “Claude is compacting context” when the chat log reports that compaction finished.
 
-- Unlocked desktop windows show active chats across projects. When more than one project is active, repository names appear beneath the planes between events. Gold identifies the repository behind the current headline. Desktop headlines show the repository name. Voice announces it on project switches, agent questions and final answers. Lock the window to see only the selected project and its linked worktrees.
+- Unlocked desktop windows show active chats across projects. When more than one project is active, repository names appear beneath the planes between events. Gold identifies the repository behind the current headline. Desktop headlines show the repository name. Voice skips the repository label on chat updates. Lock the window to see only the selected project and its linked worktrees.
 
 - PeekPal now shares a verified Godot 4.8 installation with GitPal through GodotPal. The launcher requires Node.js 22 or later.
 

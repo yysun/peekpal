@@ -181,7 +181,7 @@ func next_speaker(rotation: Dictionary, active: Array) -> String:
 		return rotation.preferred
 	return candidates.front()
 
-func speak(text: String, now := false, session := 0, project := "") -> void:
+func speak(text: String, now := false, session := 0) -> void:
 	if engine() == "" or text.is_empty(): return
 	# Each queued chat message is delivered once, even if the wording repeats.
 	if not now and text == last and session == 0: return
@@ -189,9 +189,9 @@ func speak(text: String, now := false, session := 0, project := "") -> void:
 	if not heard(now, text):
 		if now: live_requested.emit(text, session)
 		return
-	read_line(text, now, session, project)
+	read_line(text, now, session)
 
-func read_line(text: String, now: bool, session: int, project := "") -> void:
+func read_line(text: String, now: bool, session: int) -> void:
 	var language := "zh" if han.search(text) else "en"
 	var voice := speaker(session, language)
 	if voice == "":
@@ -199,16 +199,10 @@ func read_line(text: String, now: bool, session: int, project := "") -> void:
 		return
 	live = now
 	last = text
-	# Select the language and match listeners using the unmodified message.
-	var spoken := text
-	if project != "" and now and listening():
-		spoken = text.strip_edges()
-		if spoken.right(1) not in ".!?。！？…": spoken += "。" if language == "zh" else "."
-		spoken += "来自 " + project + " 项目。" if language == "zh" else " From " + project + "."
 	if engine() == "system":
-		speak_system(spoken, voice)
+		speak_system(text, voice)
 		return
-	served().speak(spoken, language, voice)
+	served().speak(text, language, voice)
 	if now: live_requested.emit(text, session)
 
 func served() -> Served:

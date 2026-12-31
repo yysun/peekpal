@@ -31,7 +31,6 @@ const ProjectLock := preload("res://common/project_lock.gd")
 const ProjectTurns := preload("res://common/project_turns.gd")
 var project_lock: ProjectLock
 var destination := {}
-var switch_from := "" # Cleared by the first audible update after following a project.
 var pending_project := {}
 var automatic_view := ""
 var automatic_model = null # What the window used before it followed a turn here.
@@ -497,7 +496,6 @@ func enqueue_headline(text: String, kind := "agent", chat := 0, label := "", aud
 		item.session = by.get("session", 0)
 		item.points = narrator.story.points()
 		item.asks = Chat.question(text) != ""
-		item.answer = client.saying_answer if narrator.model == "" else by.get("answer", false)
 		# A generated reply fills the slot reserved by summary_queued.
 		# A second change notification alone cannot create another message.
 		if text != "" and narrator.model != "":
@@ -527,7 +525,7 @@ func headline_project() -> String:
 	return "" if client.pattern.search(activity.repository_label) else activity.repository_label
 
 # Keep the raw headline as the identity for sharing, cancellation and replay.
-func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", ""), kind := "", label := "") -> String:
+func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", ""), kind := "", label := "") -> void:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
 	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
 	tell(turn)
@@ -539,12 +537,10 @@ func present_headline(text: String, points := [], app := worked, turn: String = 
 	else:
 		view.display_headline(project + " · " + title if project != "" else title, points, original, kind)
 	if iphone != null: iphone.share.headline(text,[] if kind == "user" else points,app,turn,original,kind)
-	return project
 
-func present() -> String:
-	var project := present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original, showing.kind, showing.label)
+func present() -> void:
+	present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original, showing.kind, showing.label)
 	footer()
-	return project
 
 func voice_holds() -> bool:
 	if showing.is_empty(): return false
@@ -566,19 +562,12 @@ func advance_delivery() -> void:
 		if client.reminders.is_empty() or not headlines.is_empty(): restore_notice()
 	if headlines.is_empty() or headlines[0].text == "": return
 	showing = headlines.pop_front()
-	var project := present()
+	present()
 	# Speak once, as the item reaches the front. View switches stay silent.
 	if showing.audible or not speech.listening():
 		if not client.pattern.search(showing.text):
-			var switched: bool = switch_from != "" and view.act.repository_key(switch_from) != view.act.repository_key(project)
-			if not (switched or showing.asks or showing.get("answer", false)): project = ""
-			# Shared audio must never reveal a parent repository outside the selected folder.
-			if project != "" and client.label != project:
-				project = "" if client.pattern.search(client.label) else client.label
-			speech.speak(showing.text, true, showing.session, project)
-			if speech.reading():
-				showing.reading = true
-				if speech.listening(): switch_from = ""
+			speech.speak(showing.text, true, showing.session)
+			if speech.reading(): showing.reading = true
 
 func resume_delivery() -> void:
 	if not showing.is_empty(): present()
@@ -602,7 +591,6 @@ func follow_turn() -> void:
 	if not DirAccess.dir_exists_absolute(item.path): return
 	var next = load("res://main.tscn").instantiate()
 	next.destination = item
-	next.switch_from = client.repository_label
 	next.automatic_view = selected
 	next.automatic_model = narrator.model
 	next.narrator.configure(narrator.base_url,narrator.api_key)
