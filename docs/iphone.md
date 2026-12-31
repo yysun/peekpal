@@ -4,7 +4,7 @@ Run `npx "github:yysun/peekpal#semver:*"` in your workspace on Windows or Mac an
 
 With both apps updated, the same light sweeps across the top left on both screens. When idle, the phone shows the name of the project on the computer. A linked worktree shows its repository’s name. During a turn it shows a line like **peekpal · Codex is working · 23s**. In landscape the tokens and cost appear on the right. The computer sends only that name, never the path. The phone clears it on disconnect. Existing pairings still work.
 
-**The computer controls project switching.** One pairing covers every project, and the phone shows the one in the viewer window. It reconnects briefly when the computer moves to another project. To share one project, close other PeekPal windows and click the padlock on the computer. Chats in all linked worktrees show together. The lock applies to one window. After 15 seconds without an update, another authorized window can take over the relay while the first stays open.
+**The computer controls project switching.** One pairing covers every project, and the phone shows only the project named in the desktop window title, even when the desktop shows planes from other projects. It reconnects briefly when the computer moves to another project. To share one project, close other PeekPal windows and click the padlock on the computer. Chats in all linked worktrees show together. The lock applies to one window. After 15 seconds without an update, another authorized window can take over the relay while the first stays open.
 
 ## Fly offline
 

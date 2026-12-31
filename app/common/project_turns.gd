@@ -7,6 +7,12 @@ const Windows := preload("res://common/windows.gd")
 const Checkouts := preload("res://common/checkouts.gd")
 const StoryCache := preload("res://common/story_cache.gd")
 var offsets := {}
+# Auxiliary readers never join the selected project's events, stories or replay.
+var others := {}
+var workspaces := {}
+var serial := 0
+var nearby := {}
+var loading := false
 var latest := Time.get_unix_time_from_system()
 var newest := {}
 var locked_to := "" # The folder shown when the padlock was closed.
@@ -30,7 +36,7 @@ func poll(reader, codex, paused: bool, resume := false) -> Dictionary:
 		var id := Checkouts.key(meta.cwd)
 		if not admits(reader,id): continue
 		if not groups.has(id): groups[id] = []
-		groups[id].append({"changed":f.changed,"meta":meta})
+		groups[id].append({"changed":f.changed,"meta":meta,"file":f})
 		var start := baseline(f,next)
 		if start >= 0: changed.append({"file":f,"meta":meta,"folder":id,"start":start})
 	for entry in changed:
@@ -48,8 +54,131 @@ func poll(reader, codex, paused: bool, resume := false) -> Dictionary:
 	# the saved headline as a live turn or override a new turn or a lock.
 	if resume and offsets.is_empty() and newest.is_empty() and locked_to == "" and not paused:
 		newest = saved_project(reader, groups, claude)
+	if locked_to == "":
+		collect(reader, groups, claude, paused)
 	offsets = next
 	return newest
+
+# A Windows writer can hold LastWriteTime back until close. Also watch files
+# seen growing, even if their directory entry still says yesterday.
+func recent(f: Dictionary, cutoff: float) -> bool:
+	var old: Dictionary = offsets.get(f.path,{})
+	return f.changed >= cutoff or others.has(f.path) or (old.get("inode") == f.inode and f.size > old.size)
+
+# Keep only the current copy when Claude moves a chat between linked trees.
+func other_claude(reader, files, cutoff: float) -> Array:
+	var copies := {}
+	var selected := reader.checkouts.slugs()
+	for f in files:
+		if selected.has(f.path.get_base_dir().get_file()): continue
+		if not recent(f,cutoff): continue
+		var id: String = f.path.get_file()
+		var old: Dictionary = copies.get(id,{})
+		if not old.is_empty() and (old.size > f.size or (old.size == f.size and not others.has(f.path))): continue
+		copies[id] = f
+	return copies.values()
+
+func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
+	loading = false
+	var now := Time.get_unix_time_from_system()
+	var cutoff := now - (86400.0 if reader.windows else Claude.QUIET)
+	var files := []
+	var owners := []
+	if not paused:
+		for folder in groups:
+			if reader.checkouts.has(folder): continue
+			for entry in groups[folder]:
+				if not recent(entry.file,cutoff): continue
+				files.append(entry)
+				if not owners.has(entry.meta.owners): owners.append(entry.meta.owners)
+	if claude != null:
+		for f in other_claude(reader,claude,cutoff):
+			files.append({"file":f,"meta":{},"changed":f.changed})
+	files.sort_custom(func(a,b): return a.changed > b.changed)
+	var next := {}
+	var places := {}
+	var rows := {}
+	var projects := {}
+	var until := Time.get_ticks_msec() + 200
+	for entry in files:
+		var f: Dictionary = entry.file
+		var meta: Dictionary = entry.meta
+		var old: Dictionary = others.get(f.path,{})
+		if old.get("inode") != f.inode or old.get("meta") != meta or old.size > f.size: old = {}
+		var source: FileAccess
+		var folder: String
+		if meta.is_empty():
+			if old.is_empty():
+				source = FileAccess.open(f.path,FileAccess.READ)
+				if not source: continue
+				folder = claude_folder(source,reader)
+			else: folder = old.folder
+			if folder == "" or reader.checkouts.has(folder): continue
+		else:
+			if reader.window_owner.is_empty():
+				if owners.size() != 1: continue
+			elif reader.window_owner != meta.owners: continue
+			folder = meta.cwd
+		var key := Checkouts.key(folder)
+		if not places.has(key):
+			if not DirAccess.dir_exists_absolute(folder): continue
+			var place: Dictionary = workspaces.get(key,{})
+			if place.is_empty() and Time.get_ticks_msec() >= until:
+				loading = true
+				continue
+			if place.is_empty() or (Time.get_ticks_msec() >= place.check and Time.get_ticks_msec() < until):
+				if reader.windows and not Windows.run("workspace",folder): continue
+				var trees := Checkouts.new(folder)
+				trees.refresh(reader.commits)
+				place = {"trees":trees,"name":reader.project_name(folder),"check":Time.get_ticks_msec()+5000}
+			var members := []
+			for path in place.trees.folders: members.append_array(groups.get(path,[]))
+			place.owner = reader.current_owner(members)
+			places[key] = place
+		var workspace: Dictionary = places[key]
+		if not meta.is_empty() and workspace.owner != meta.owners: continue
+		if old.is_empty():
+			serial += 1
+			var log = Claude.new(serial,workspace.trees.folders,maxi(0,f.size-reader.HUGE),f.size) if meta.is_empty() else Codex.new(serial,meta.owners,meta.start,f.size)
+			old = {"inode":f.inode,"folder":folder,"size":f.size,"meta":meta,"log":log}
+		var log = old.log
+		if meta.is_empty(): log.folders = workspace.trees.folders
+		if log.offset < f.size or log.initial_end:
+			if not source: source = FileAccess.open(f.path,FileAccess.READ)
+			if not source: continue
+			source.seek(0)
+			if meta.is_empty():
+				if claude_folder(source,reader) != folder: continue
+			elif reader.desktop_header(source,f.path) != meta: continue
+			log.chat.forget(INF)
+			while log.initial_end or log.offset < f.size:
+				if Time.get_ticks_msec() >= until:
+					loading = true
+					break
+				var before: int = log.offset
+				log.read_chunk(source,[])
+				log.history.clear()
+				log.completed_in.clear()
+				if log.offset == before: break
+				if not log.initial_end and log.offset < f.size:
+					loading = true
+					break
+		old.size = f.size
+		next[f.path] = old
+		if log.initial_end or log.dormant: continue
+		var working: bool = log.turn != "" and now - log.last_event < Claude.QUIET
+		if not working and log.questions.is_empty(): continue
+		if not meta.is_empty() and reader.window_owner.is_empty(): reader.window_owner = meta.owners
+		var group: String = key
+		if workspace.trees.repository != "":
+			group = Checkouts.key(workspace.trees.repository) + "\n" + Checkouts.key(workspace.trees.inside)
+		if not projects.has(group): projects[group] = projects.size()
+		var id := "local-" + str(log.number)
+		rows[id] = {"id":id,"app":log.app,"project":workspace.name,"group":projects[group],"working":working,
+			"asking":not log.questions.is_empty(),"blocks":log.blocks,"started":log.started,"last":log.last_event}
+	others = next
+	workspaces = places
+	nearby = rows
 
 func saved_project(reader, groups: Dictionary, claude) -> Dictionary:
 	var candidates := {}

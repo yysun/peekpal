@@ -16,7 +16,7 @@ func setup(project: String, label: String) -> void:
 		add_theme_stylebox_override(state,box)
 	# Avoid creating a tooltip under the cursor as photo mode closes.
 	mouse_entered.connect(func():
-		tooltip_text = ("Unlock to follow all projects" if button_pressed else "Lock to this project and its worktrees") + "\n" + project)
+		tooltip_text = ("Unlock to show active chats across projects" if button_pressed else "Lock to this project and its worktrees") + "\n" + project)
 	mouse_exited.connect(func(): tooltip_text = "")
 	toggled.connect(func(_locked): tooltip_text = "")
 

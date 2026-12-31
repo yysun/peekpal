@@ -17,6 +17,11 @@ var clock := 0.0
 var busy := 0.0
 var font: Font
 var turns := {}
+# Only the desktop blends these into the selected project's activity.
+var nearby := {}
+var working_elsewhere := {}
+var asking_elsewhere := {}
+var project_label := ""
 var questions := {} # A question can stay on screen after work ends.
 var words: Array = []
 var status: Label
@@ -174,6 +179,7 @@ func progress(steps: Array) -> String:
 # Keep the project and activity in a single animated label. Fit the project
 # once so a changing tool name or timer never shifts the start of the activity.
 func project_header(project: String, room := RIGHT - LEFT) -> void:
+	project_label = project
 	header_room = room
 	status.scale = Vector2.ONE
 	idle_project = fit(project,room,36)
@@ -217,14 +223,35 @@ func show_meter(total: Dictionary) -> void:
 func live_turns() -> Array:
 	return turns.values().filter(func(t): return clock - t.touched < 900.0)
 
+func show_nearby(rows: Dictionary) -> void:
+	nearby = rows
+	working_elsewhere.clear()
+	asking_elsewhere.clear()
+	var now := Time.get_unix_time_from_system()
+	for id in rows:
+		var row: Dictionary = rows[id]
+		if row.working:
+			working_elsewhere[id] = {"id":id,"app":row.app,"project":row.project,"since":clock - (now - row.started),
+				"touched":clock - (now - row.last),"running":{},"total":{},"tool":ToolLabel.new()}
+		if row.asking: asking_elsewhere[id] = row
+
+func visible_turns() -> Dictionary:
+	return turns if working_elsewhere.is_empty() else turns.merged(working_elsewhere)
+
+func visible_questions() -> Dictionary:
+	return questions if asking_elsewhere.is_empty() else questions.merged(asking_elsewhere)
+
 func _process(d: float) -> void:
 	clock += d
 	var current = null
 	var live := live_turns()
+	var asking := visible_questions()
+	for t in working_elsewhere.values():
+		if clock - t.touched < 900.0: live.append(t)
 	# A form can take the most recent turn out of the running, even mid-hold.
 	var candidates := live
-	if desktop_live and not questions.is_empty():
-		var working := live.filter(func(t): return not questions.get(t.id, {}).get("blocks", false))
+	if desktop_live and not asking.is_empty():
+		var working := live.filter(func(t): return not asking.get(t.id, {}).get("blocks", false))
 		if not working.is_empty(): candidates = working
 	for t in candidates:
 		if current == null or t.touched >= current.touched: current = t
@@ -232,12 +259,12 @@ func _process(d: float) -> void:
 	if holding: current = held
 	var line := rest if clock < rest_until else ""
 	# Work is over, but not for you. An open question outlasts the result.
-	if current == null and not questions.is_empty(): line = "%s is %s" % [questions.values()[-1].app.capitalize(), WAITING]
+	if current == null and not asking.is_empty(): line = "%s is %s" % [asking.values()[-1].app.capitalize(), WAITING]
 	var subject := line
 	if current != null:
 		# Tools sent together are logged as started at once, but mostly run in turn. The oldest is at work.
 		var word_now: String = NOW.get(current.running.values()[0], "using a tool") if not current.running.is_empty() else ("thinking" if current.app == "claude" else "working")
-		if questions.get(current.id, {}).get("blocks", false): word_now = WAITING
+		if asking.get(current.id, {}).get("blocks", false): word_now = WAITING
 		if desktop_live and (word_now == WAITING) != (held_doing == WAITING): holding = false
 		if holding: word_now = held_doing
 		elif not is_same(current, held) or word_now != held_doing: held = current; held_doing = word_now; held_until = clock + HOLD
@@ -249,18 +276,20 @@ func _process(d: float) -> void:
 	var detail := progress(current.get("steps", [])) if current != null else ""
 	if idle_project != "" and prefix == "":
 		if current != null:
-			line = active_project + " · " + line
+			var label := fit(current.project,header_room * 0.4,36,1) if current.has("project") else active_project
+			line = label + " · " + line
 		else:
 			detail = line # Keep the last turn's result below the project.
 			line = idle_project
 			subject = "idle"
 	if desktop_live:
 		var notices := PackedStringArray()
-		if questions.size() > 1:
-			notices.append("%d chats need answers" % questions.size())
-		elif questions.size() == 1 and current != null and held_doing != WAITING:
-			notices.append(questions.values()[0].app.capitalize() + " needs an answer")
-		var showing_result := current == null and questions.is_empty() and clock < rest_until
+		if asking.size() > 1:
+			notices.append("%d chats need answers" % asking.size())
+		elif asking.size() == 1 and current != null and held_doing != WAITING:
+			var question: Dictionary = asking.values()[0]
+			notices.append(question.get("project",question.app.capitalize()) + " needs an answer")
+		var showing_result := current == null and asking.is_empty() and clock < rest_until
 		if clock < stop_until and not (showing_result and rest.begins_with(stop_note)):
 			notices.append(stop_note)
 		if not notices.is_empty():

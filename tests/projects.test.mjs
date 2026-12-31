@@ -1,7 +1,9 @@
+// Exercise project selection and desktop scope in disposable homes.
+import { equip, slashes } from '../app/scripts/runtime.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, mkdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { godot, install } from './app.js'
 import { storyHome, fixtureArgs } from './story-home.js'
@@ -48,4 +50,45 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
   assert.equal(status, 0, stdout + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
   assert.match(stdout, /project switching passed/)
+})
+
+for (const kind of ['codex', 'claude']) test('Unlocked cross-project planes with ' + kind, { timeout: 120000 }, t => {
+  const { home, project, env, chat, user, claudeChat, claudeUser, claudeHome } = storyHome(t)
+  const app = join(home, 'app')
+  install(app)
+  const other = join(home, 'other')
+  const folder = name => { const path = join(home, name); mkdirSync(path); return path }
+  folder('other')
+  const claude = cwd => claudeChat(claudeUser('private', { cwd }), cwd.replace(/[^a-zA-Z0-9]/g, '-'))
+  chat(user('first'))
+  claude(project)
+  const third = kind === 'claude' ? chat(user('extra'), folder('third')).file : ''
+  const outside = kind === 'codex' ? chat(user('private'), other) : claude(other)
+  const mixed = folder('mixed')
+  chat(user('conflict'), mixed)
+  chat(user('conflict'), mixed, 'different')
+  if (kind === 'claude') {
+    const copy = folder('copy')
+    const dir = join(claudeHome, 'projects', copy.replace(/[^a-zA-Z0-9]/g, '-'))
+    mkdirSync(dir)
+    const stale = join(dir, outside.file.split(/[\\/]/).at(-1))
+    copyFileSync(outside.file, stale)
+    writeFileSync(stale, readFileSync(stale, 'utf8').replaceAll(JSON.stringify(other), JSON.stringify(copy)))
+    appendFileSync(outside.file, '\n'.repeat(128))
+  } else {
+    appendFileSync(outside.file, JSON.stringify({ type: 'ignored', content: 'x'.repeat(2300000) }) + '\n')
+  }
+  chat(user('foreign'), folder('foreign'), 'different')
+  chat(user('missing'), join(home, 'missing'))
+  claudeChat(claudeUser('wrong', { cwd: other }), 'mismatch')
+  Object.assign(env, equip(app), { KIND: kind, MIXED: slashes(mixed), THIRD: slashes(third), CHAT: slashes(outside.file), SECOND: slashes(other),
+    USERPROFILE: home, APPDATA: home, LOCALAPPDATA: home })
+  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, timeout: 45000 })
+  const mode = env.PEEKPAL_FLIGHT_CAPTURE ? ['--resolution', '960x600'] : ['--headless']
+  const { status, stdout, stderr } = spawnSync(godot, [...mode, '--path', app, '--script', join(import.meta.dirname, 'cross_project_test.gd'), '--',
+    ...fixtureArgs(env), '--project=' + slashes(project), '--messages=off', '--view=plane'],
+  { env, encoding: 'utf8', timeout: 65000 })
+  assert.equal(status, 0, stdout + stderr)
+  assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
+  assert.match(stdout, /cross-project flights passed/)
 })

@@ -1,6 +1,6 @@
 extends Node3D
 # PeekPal Plane: running turns are small planes on a trip around a small Earth, and stories, events and commits come up on the way. The iPhone can steer the route.
-# earth.gd draws the world, plane.gd flies, pops.gd shows what comes up. Watch Claude Code and Codex Desktop in one workspace.
+# earth.gd draws the world, plane.gd flies, pops.gd shows what comes up. Watch Claude Code and Codex Desktop across active projects.
 const TINT := {"claude": Color(1.0, 0.45, 0.13), "codex": Color(0.18, 0.47, 0.98)}
 const QUIET := Color(0.80, 0.85, 0.93)
 const HAZE := Color(0.45, 0.74, 0.96)
@@ -483,12 +483,20 @@ func pilot(id) -> Node3D:
 # An open question keeps its plane without counting as ongoing work.
 func crew(d := 0.0) -> void:
 	var a := now()
-	var asking: Dictionary = a.questions
-	var flights: Dictionary = a.turns if asking.is_empty() else a.turns.merged(asking)
+	var asking: Dictionary = a.visible_questions()
+	var active: Dictionary = a.visible_turns()
+	var flights := active if asking.is_empty() else active.merged(asking)
+	var show_names := false
+	if a.desktop_live and not a.nearby.is_empty():
+		var projects := {}
+		for id in flights:
+			if asking.has(id) or a.clock - flights[id].touched < 900.0:
+				projects[a.nearby.get(id,{}).get("group",-1)] = true
+		show_names = projects.size() > 1
 	var assigned := 0
 	for p in planes:
 		if p.turn == null: continue
-		if not asking.has(p.turn) and (not a.turns.has(p.turn) or a.clock - a.turns[p.turn].touched > 900.0): p.turn = null
+		if not asking.has(p.turn) and (not active.has(p.turn) or a.clock - active[p.turn].touched > 900.0): p.turn = null
 		else: assigned += 1
 	for id in flights:
 		if assigned >= MOST: break
@@ -512,12 +520,15 @@ func crew(d := 0.0) -> void:
 	for p in planes:
 		if p.question.visible or asking.has(p.turn): p.asking(a.events and asking.has(p.turn), d)
 		p.status = status(p.turn)
+		var label: String = a.nearby.get(p.turn,{}).get("project",a.project_label)
+		p.identify(label if p.turn != null and show_names else "")
 
 # The same facts as the status line. Tools sent together mostly run in turn, so the oldest is at work.
 func status(id) -> String:
 	var a := now()
 	if id == null: return ""
-	if a.questions.has(id): return "asking"
+	if a.questions.has(id) or a.asking_elsewhere.has(id): return "asking"
+	if a.working_elsewhere.has(id): return "working"
 	if not a.turns.has(id): return ""
 	return "helper" if a.turns[id].running.values().slice(0, 1) == ["agent"] else "working"
 

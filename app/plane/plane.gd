@@ -100,16 +100,31 @@ var tool := preload("res://common/tool_label.gd").new()
 var font: Font
 const Solid := preload("res://common/solid_text.gd")
 var tool_text := Solid.new()
+var project_tag := Solid.new()
 var question := Solid.new()
 var question_age := 0.0
 var heard := "" # The last message of its agent.
 
+func identify(label: String) -> void:
+	project_tag.text = label.left(15) + "…" if label.length() > 16 else label
+	if label == "": return
+	project_tag.visible = not tool_text.visible
+	for child in get_children():
+		if child is Solid and child != question and child.visible and not child.is_queued_for_deletion():
+			project_tag.visible = false
+			break
+
 func write() -> void:
+	project_tag.layers = Solid.TEXT_LAYER
+	project_tag.font = font
+	project_tag.tall = 0.48
+	project_tag.lift = -1.35
+	project_tag.paint(Color.WHITE, Color(0.08,0.15,0.35))
 	question.layers = Solid.TEXT_LAYER
 	question.tall = 0.70 # At the peak of the pulse, about as tall as the crosswind warning.
 	question.paint(Color(1.0, 0.82, 0.20), Color(0.34, 0.17, 0.05))
 	add_child(question)
-	var under := Node3D.new(); add_child(under); tool_text.lift = -1.3; under.add_child(tool_text) # Its own node, apart from the labels above.
+	var under := Node3D.new(); add_child(under); tool_text.lift = -1.3; under.add_child(project_tag); under.add_child(tool_text) # Its own node, apart from the labels above.
 	tool_text.layers = Solid.TEXT_LAYER
 	tool_text.font = font; tool_text.paint(Color.WHITE, Color(0.16, 0.20, 0.46)); tool_text.fit(0.35, 10.0, VERTICAL_ALIGNMENT_TOP)
 
@@ -266,6 +281,10 @@ func step(d: float, awake: float, unmet: bool, lead: Node3D, mode: int, wait_for
 		var local: Vector3 = earth.frame(s).inverse() * (target - earth.at(s))
 		to = Vector2(local.x, maxf(local.y, lift + place.y))
 	rise = lerpf(rise, lift, 1.0 - exp(-d * 3.0)); nose = lerpf(nose, stick.y * 0.15, 1.0 - exp(-d * 10.0)); soar = lerpf(soar, maxf(stick.y, 0.0), 1.0 - exp(-d * 10.0))
+	# Separate distant rows in the camera projection when they carry names.
+	if project_tag.text != "" and place.z >= 20.0:
+		if place.z < 30.0: to.y += 3.8
+		else: to.x *= 0.54 if place.z < 45.0 else 0.22
 	if leaving: to += Vector2(26.0 if place.x >= 0.0 else -26.0, 16.0)
 	to.y -= 3.0 * sin(minf(spin, 1.0) * PI)
 	var push := (to - off) * SPRING * SPRING - pull * 2.0 * SPRING; push = push.limit_length(26.0) * minf(awake + 0.05, 1.0)

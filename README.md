@@ -40,7 +40,7 @@ Use the bottom-right menu to switch between Plane, Voyage, Kart and Living Type 
 
 ## Choose what to share
 
-One window shows one project at a time. Two active chats in that project get separate planes. PeekPal switches projects when you start a task elsewhere. Click the **padlock** at the bottom left to keep this window on one project. **The lock includes all linked Git worktrees.** To share only that project over Relay, close other PeekPal windows. Another authorized window can take over after 15 seconds without an update.
+An unlocked window shows active chats across projects. When more than one project is active, project names appear beneath them between events. New tasks select the project for messages, replay and sharing. Click the **padlock** at the bottom left to show only that project and its linked Git worktrees. To share only that project over Relay, close other PeekPal windows. Another authorized window can take over after 15 seconds without an update.
 
 Before sharing your screen, check **Settings → Messages**. The start of your messages and agent replies can appear on your screen, a paired iPhone or a connected browser. Agent headlines always appear.
 

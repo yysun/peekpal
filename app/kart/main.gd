@@ -148,13 +148,14 @@ func driver(id) -> Node3D:
 # Every running turn has a kart.
 func crew() -> void:
 	var a := now()
-	for id in a.turns:
-		var t: Dictionary = a.turns[id]
+	var active: Dictionary = a.visible_turns()
+	for id in active:
+		var t: Dictionary = active[id]
 		if a.clock - t.touched > 900.0 or driver(id) != null: continue
 		var spare := karts.filter(func(k): return k.turn == null and k.app == t.app)
 		if spare.is_empty() and karts.size() >= 8: continue
 		(spare[0] if not spare.is_empty() else hire(t.app)).go(id)
-	for k in karts: if k.turn != null and (not a.turns.has(k.turn) or a.clock - a.turns[k.turn].touched > 900.0): k.turn = null
+	for k in karts: if k.turn != null and (not active.has(k.turn) or a.clock - active[k.turn].touched > 900.0): k.turn = null
 
 func trophies(d: Dictionary) -> void:
 	for i in clampi(int(d.commits), 0, 3): live.cup(float(d.committed.added + d.committed.deleted) / maxf(d.commits, 1.0), star)

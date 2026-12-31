@@ -75,7 +75,7 @@ func refresh() -> void:
 	var comparing := share.candidate != ""
 	text = "iPhone connected" if share.paired else "iPhone waiting" if share.enabled else "Resume iPhone" if known else "Pair iPhone"
 	if share.stale: text = "Reopen PeekPal"
-	tooltip_text = "Share what this window shows" if not share.enabled else "Manage iPhone sharing"
+	tooltip_text = "Share the selected project" if not share.enabled else "Manage iPhone sharing"
 	forget.visible = known or share.broken
 	reconnect.visible = share.enabled and not share.offered
 	dialog.get_cancel_button().text = "Close" if known or share.broken else "Cancel"
@@ -89,7 +89,7 @@ func refresh() -> void:
 	elif comparing:
 		var code := share.Link.code(share.pem,share.candidate)
 		var prompt := "Same code on your iPhone? Tap Codes match there." if share.offered else "On iPhone, tap Connect or Settings → Pair another."
-		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nThis shares every project this window shows, with its name, headlines, visible messages, tool labels and Git counts. The padlock keeps other projects out. Review Settings → Messages first." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
+		dialog.dialog_text = "%s\n\n%s   %s   %s\n\nThis shares the selected project’s name, headlines, visible messages, tool labels and Git counts. Lock the window to prevent automatic project switching. Review Settings → Messages first." % [prompt,code.left(4),code.substr(4,4),code.right(4)]
 	else: dialog.dialog_text = "Close this window and click Pair iPhone again."
 	if share.pem != "" and share.problem == "":
 		dialog.title = "Pair iPhone · " + ("Windows" if OS.get_name() == "Windows" else "Mac") + " " + share.pem.sha256_text().left(6).to_upper()

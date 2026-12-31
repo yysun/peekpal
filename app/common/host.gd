@@ -103,6 +103,10 @@ func _ready() -> void:
 	replay.speech = speech
 	replay.bind_session(client)
 	client.activity.connect(receive)
+	client.nearby_changed.connect(func(rows):
+		view.act.show_nearby(rows)
+		view.awake_to = 1.0 if client.up or not rows.is_empty() else 0.0
+		footer())
 	client.invalidate.connect(reset_scene)
 	replay.headline.connect(func(text):
 		if replay.playing:
@@ -151,7 +155,9 @@ func _ready() -> void:
 				return
 			pending_project = {}
 			client.tracker = ProjectTurns.new(client.project if locked else "")
-			screen.say("Locked to " + project_lock.project_name if locked else "Following new turns across projects"))
+			view.act.show_nearby({})
+			footer()
+			screen.say("Locked to " + project_lock.project_name if locked else "Showing active chats across projects"))
 		client.project_started.connect(func(item):
 			pending_project = {} if item.here else item
 			if not item.here: cancel_receipt())
@@ -287,11 +293,13 @@ func select_view(key: String, force := false) -> void:
 		if script == null or not script.can_instantiate():
 			push_error("View unavailable: " + key)
 			return
+		var nearby := {}
 		var previous := {}
 		var questions := {}
 		var stop_note := ""
 		var stop_left := 0.0
 		if view != null:
+			nearby = view.act.nearby
 			questions = view.act.questions
 			stop_note = view.act.stop_note
 			stop_left = view.act.stop_until - view.act.clock
@@ -323,12 +331,13 @@ func select_view(key: String, force := false) -> void:
 			if iphone: room = (room - iphone.size.x) / 2 - 24
 			for activity in [view.act,view.past]:
 				activity.project_header(project_lock.project_name,room)
+		view.act.show_nearby(nearby)
 		view.act.turns.assign(previous)
 		view.act.questions.assign(questions)
 		view.act.desktop_live = true
 		view.act.stop_note = stop_note
 		view.act.stop_until = view.act.clock + stop_left
-		view.awake_to = 1.0 if client.up else 0.0
+		view.awake_to = 1.0 if client.up or not nearby.is_empty() else 0.0
 		replay.past = view.past
 		if replay.playing: replay.seek(replay.spot)
 		else: resume_delivery()
@@ -381,7 +390,7 @@ func footer() -> void:
 	status_bar.live.visible = live
 	var notes := PackedStringArray()
 	if live:
-		var running: int = view.act.turns.size()
+		var running: int = view.act.visible_turns().size()
 		if codex_paused: notes.append("Codex paused, two accounts")
 		if selected in ["plane","kart"] and running > 8: notes.append("%d waiting" % (running - 8))
 	elif message != "": notes.append(message)

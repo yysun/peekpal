@@ -160,7 +160,7 @@ func _process(d: float) -> void:
 	if not pressed and replay.finished > 0 and arg("press", "") != "": pressed = true; replay.key(arg("press", "").unicode_at(0))
 	if clock > float(arg("quit", "1e9")): get_tree().quit()
 	var now := past if past.visible else act; tell(d); rest(d)
-	for t in now.turns.values(): app = app.lerp(kit.TINT.get(t.app, app), 1.0 - exp(-d * 2.0))
+	for t in now.visible_turns().values(): app = app.lerp(kit.TINT.get(t.app, app), 1.0 - exp(-d * 2.0))
 	burst *= exp(-d * 0.5); think *= exp(-d * 0.42); hit *= exp(-d * 2.4); awake = lerpf(awake, awake_to, 1.0 - exp(-d * 3.0)); flash.color.a *= exp(-d * 4.0)
 	loose = lerpf(loose, 0.0 if past.visible else loose_to, 1.0 - exp(-d * 1.5))
 	# Work moves the ship. At rest it only drifts, once it has met everything ahead.

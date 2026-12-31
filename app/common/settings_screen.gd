@@ -163,7 +163,7 @@ func build_relay(page: Control) -> void:
 	relay_options.add_child(relay_error)
 	relay_instruction = text("",25,Color.WHITE)
 	relay_options.add_child(relay_instruction)
-	relay_options.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Your account protects saved access. The relay covers every project this window shows. The padlock keeps other projects out.",23,QUIET))
+	relay_options.add_child(text("Only connect to a server you trust. It receives activity, headlines and topics. Your account protects saved access. The relay follows the selected project. Lock the window to prevent automatic switching.",23,QUIET))
 	relay_options.add_child(text("Your paired iPhone learns the relay over Wi-Fi. A protected Site shares its viewing token. Rotate that token if you lose the phone.",23,QUIET))
 
 func show_relay_options(opened: bool) -> void:

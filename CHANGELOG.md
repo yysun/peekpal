@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unlocked desktop windows show active chats across projects. When more than one project is active, project names appear beneath them between events. Lock the window to see only the selected project and its linked worktrees.
+
 - PeekPal now shares a verified Godot 4.8 installation with GitPal through GodotPal. The launcher requires Node.js 22 or later.
 
 - Pair an iPhone directly with Windows or Mac. The updated iPhone app lists nearby computers, remembers local nicknames and lets you pause a search. Automatic tries the last computer first, then other saved computers nearby. Without Wi-Fi it goes straight to the selected computer’s configured Relay. Building the phone app still requires Xcode on a Mac.

@@ -1,6 +1,7 @@
 # Discover Claude Code chats and eligible Codex Desktop sessions off the render thread, in every worktree of the
 # project. Resolve ownership for all of them together before dispatching activity to the scene.
 extends Node
+signal nearby_changed(rows: Dictionary)
 signal project_started(item: Dictionary)
 var tracker: RefCounted
 var label := "" # The name to show for the project.
@@ -75,13 +76,15 @@ func follow_project(arg: Callable) -> void:
 
 # Agents give their worktrees made-up names. Show the repository instead. A subfolder keeps its own name.
 func name_project() -> void:
-	label = project.get_file()
-	if not project.is_absolute_path(): return
+	label = project_name(project)
+
+func project_name(folder: String) -> String:
+	if not folder.is_absolute_path(): return folder.get_file()
 	# The last line is the subfolder, so it is missing at the top of a checkout.
-	var found: PackedStringArray = commits.git(project,["rev-parse","--path-format=absolute","--git-dir","--git-common-dir","--show-prefix"]).split("\n")
-	if found.size() != 2 or found[0] == found[1]: return
+	var found: PackedStringArray = commits.git(folder,["rev-parse","--path-format=absolute","--git-dir","--git-common-dir","--show-prefix"]).split("\n")
+	if found.size() != 2 or found[0] == found[1]: return folder.get_file()
 	var shared := found[1].get_file()
-	label = found[1].get_base_dir().get_file() if shared.begins_with(".") else shared.trim_suffix(".git")
+	return found[1].get_base_dir().get_file() if shared.begins_with(".") else shared.trim_suffix(".git")
 
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
 	project = workspace
@@ -116,6 +119,8 @@ func _process(delta: float) -> void:
 		if tracker != null and batch.get("tracker") == tracker and not batch.started.is_empty():
 			project_started.emit(batch.started)
 		dispatch(batch)
+		if tracker != null and (not batch.has("tracker") or batch.tracker == tracker):
+			nearby_changed.emit(batch.get("nearby", {}))
 		if batch.has("changes"): changes.emit(batch.changes)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
@@ -350,10 +355,14 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		if found.has(id) and (f.size < found[id].size or (f.size == found[id].size and readers.get(id,{}).get("path") != f.path)): continue
 		found[id] = f
 	if paused and found.is_empty():
-		return blocked("mixed").merged({"tracker":watch, "started":started})
+		var mixed := blocked("mixed").merged({"tracker":watch, "started":started})
+		if watch and watch.locked_to == "":
+			mixed.nearby = watch.nearby
+			mixed.more = watch.loading
+		return mixed
 	var withdrawn := false
 	var events := []
-	var more := false
+	var more: bool = watch != null and watch.loading
 	for id in readers.keys():
 		var old: Dictionary = readers[id]
 		var moved: bool = found.has(id) and not found[id].has("meta") and found[id].path != old.path
@@ -422,6 +431,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	codex_baseline = paused
 	claude_baseline = false
 	var batch := {"tracker":watch,"started":started,"state":"mixed" if paused else "watching","withdrawn":withdrawn,"count":found.size(),"events":events,"more":more}
+	if watch and watch.locked_to == "": batch.nearby = watch.nearby
 	batch.reminders = commits.reminders(checkouts, readers)
 	if commits.ask:
 		commits.ask = false
