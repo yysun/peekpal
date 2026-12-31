@@ -11,7 +11,7 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 
 ## Get the viewer running first
 
-1. Check the physical folder, OS, Node.js (18+), npx and Git. Support macOS and [native Windows x64 preview](https://github.com/yysun/peekpal/blob/main/docs/guide.md#windows-x64). A remote shell without access to the user's desktop can't open the viewer there. If prerequisites are missing, offer to install just those with the user's usual package manager. Respect system permission prompts.
+1. Check the physical folder, OS, Node.js (22+), npx and Git. Support macOS and [native Windows x64 preview](https://github.com/yysun/peekpal/blob/main/docs/guide.md#windows-x64). A remote shell without access to the user's desktop can't open the viewer there. If prerequisites are missing, offer to install just those with the user's usual package manager. Respect system permission prompts.
 
    On Windows, also run this read-only PowerShell check, since the launcher doesn't check the Windows version. Continue only if the version starts with `10.0` (Windows 10 and 11 both do), Node reports `x64` and all three files are `True`. Otherwise tell the user what is missing and don't launch.
 
@@ -24,15 +24,15 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 2. Before running anything, check for Godot 4.8 and tell the user what will be installed and where. Then continue without waiting for a yes, since they asked for PeekPal. On a Mac this read-only check applies the launcher's own rules and prints each copy it can reuse. No output means it will download Godot.
 
    ```sh
-   for app in /Applications/Godot.app ~/Applications/Godot.app ~/Library/Caches/PeekPal/4.8-"$(uname -m)"/Godot.app; do
+   for app in /Applications/Godot.app ~/Applications/Godot.app ~/Library/Caches/Pal/runtimes/godot/4.8-stable/macos-*/Godot.app ~/Library/Caches/PeekPal/4.8-"$(uname -m)"/Godot.app; do
      [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null)" = 4.8 ] &&
        codesign --verify --deep --strict '-R=anchor apple generic and identifier "org.godotengine.godot" and certificate leaf[subject.OU] = "6K46PWY5DM"' "$app" 2>/dev/null && spctl --assess --type execute "$app" 2>/dev/null && echo "$app"
    done
    ```
 
    - **PeekPal** runs through npx. It is not a global npm install and adds no `peekpal` command. npm keeps a copy in its own cache, usually `~/.npm` on a Mac.
-   - **Godot 4.8**, the free engine that draws the window, is needed. If a signed copy is found, say it will be reused. Otherwise say the launcher will download the official build, about 70 MB, or about 130 MB unpacked on a Mac. It stays in `~/Library/Caches/PeekPal`, or `%LOCALAPPDATA%\PeekPal` on Windows, not in Applications. The launcher verifies it before use.
-   - PeekPal also prepares its graphics in that same cache folder and saves settings in `~/.peekpal`.
+   - **Godot 4.8**, the free engine that draws the window, is needed. If a signed copy is found, say it will be reused. Otherwise say the launcher will download the official build, about 70 MB, or about 130 MB unpacked on a Mac. It stays in `~/Library/Caches/Pal/runtimes/godot`, or `%LOCALAPPDATA%\Pal\runtimes\godot` on Windows, not in Applications. The launcher verifies it before use.
+   - PeekPal also prepares its graphics under GodotPal/imports in the local cache and saves settings in `~/.peekpal`.
 
    The launcher prints no download progress, so say the first run can take several minutes and allow 10 minutes before treating the command as stuck. The window can show their messages and agent replies and follows new tasks across projects. Existing sharing can resume at launch. With Relay on, filtered updates can leave the Mac even without viewers. A paired iPhone or relay can show every project the window follows. The padlock covers one window and all linked worktrees. Another authorized window can take over the relay after 15 seconds without an upload. Tell the user how to pause sharing with **Settings → Relay → Stop** before opening sensitive projects.
 3. From the watched folder run the [latest release](https://github.com/yysun/peekpal/blob/main/docs/guide.md#from-a-terminal).

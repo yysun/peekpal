@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PeekPal now shares a verified Godot 4.8 installation with GitPal through GodotPal. The launcher requires Node.js 22 or later.
+
 - Pair an iPhone directly with Windows or Mac. The updated iPhone app remembers multiple computers, reconnects automatically and lets you choose one in Settings. Building the phone app still requires Xcode on a Mac.
 
 - Windows viewers can share one Qwen voice model across windows and project switches with Python 3.12.4 or later. On both desktops, spoken headlines wait for their turn across windows and a stuck voice server can restart.

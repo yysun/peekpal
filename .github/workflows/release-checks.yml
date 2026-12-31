@@ -29,10 +29,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - run: npm ci
       - run: npm ci --prefix web/viewer
       - run: npm ci --prefix web/relay
       # Download and verify Godot once before the parallel tests start.
-      - run: node --input-type=module -e "import { godot } from './app/scripts/runtime.mjs'; console.log(godot())"
+      - run: node --input-type=module -e "import { resolveEngine } from 'godotpal'; console.log(await resolveEngine())"
       - name: Test changes since the previous release
         shell: bash
         run: |

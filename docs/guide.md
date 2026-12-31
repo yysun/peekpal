@@ -199,7 +199,7 @@ $python = "$q/venv/Scripts/python.exe"
 
 With 1.7B enabled, PeekPal uses the installed OpenVINO model as a fallback if CUDA fails. With 1.7B disabled, it prefers OpenVINO and falls back to 0.6B on CUDA. If playback already started, the fallback takes effect on the next message to avoid repeating speech. To use 0.6B on CUDA directly, close PeekPal and rename `openvino` to `openvino.off` as well.
 
-Close any older viewer for the folder you want to watch. From that folder run `node "$HOME/Projects/peekpal/app/scripts/live.mjs"` (adjust the clone path if needed). In **Settings → Voice**, select **Qwen**, turn on **Play on this PC**, and choose a different voice to hear a sample. People nearby may hear project details. The settings are shared across projects.
+Run `npm ci` once in the PeekPal clone. Close any older viewer for the folder you want to watch. From that folder run `node "$HOME/Projects/peekpal/app/scripts/live.mjs"` (adjust the clone path if needed). In **Settings → Voice**, select **Qwen**, turn on **Play on this PC**, and choose a different voice to hear a sample. People nearby may hear project details. The settings are shared across projects.
 
 For the offline integration test in the clone, set `$env:PEEKPAL_TEST_QWEN = "1"` and run `node --test tests/qwen-windows.test.mjs`. It checks 24 kHz English and Mandarin playback, cancellation and worker shutdown with a headless audio driver.
 
@@ -216,17 +216,17 @@ On a Mac with Apple silicon, install the voice engine and model locally.
 
 ### From a terminal
 
-Install [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/). Run this command in the folder you want to watch.
+Install [Node.js](https://nodejs.org/) 22 or later and [Git](https://git-scm.com/). Run this command in the folder you want to watch.
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
 
-On first use, approve the download when prompted. npm caches PeekPal outside your project. The launcher imports assets into a local cache and opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
+On first use, approve the download when prompted. npm caches PeekPal outside your project. [GodotPal](https://github.com/yysun/godotpal) shares a verified Godot 4.8 installation with GitPal and can reuse an older PeekPal download. It imports each app separately under `GodotPal/imports` in the local cache. PeekPal opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
 
 The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#6.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
-On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/PeekPal/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
+On a Mac, the launcher checks for a signed Godot 4.8 app in Applications. Otherwise it downloads the official Mac build into `~/Library/Caches/Pal/runtimes/godot/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
 
 ### Windows x64
 
@@ -234,7 +234,7 @@ Preview pending a native Windows test. Run the [same command](#from-a-terminal) 
 
 Use 64-bit Windows 10 or 11. Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are outside this preview. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
 
-The launcher downloads the official Windows Godot 4.8 archive, checks SHA-512 and verifies the executable with SHA-256 for each new window. It builds the bundled file helper with the Windows .NET Framework compiler and imports the viewer under %LOCALAPPDATA%\PeekPal. No separate SDK is needed. If a policy blocks local executables, contact your administrator. Close the viewer before clearing that cache. Saved settings and stories stay in the separate history folder.
+When a download is needed, GodotPal fetches the official Windows Godot 4.8 archive, checks SHA-512 and verifies the executable with SHA-256 for each new window. The engine lives under %LOCALAPPDATA%\Pal\runtimes\godot. PeekPal builds the file helper with the Windows .NET Framework compiler under %LOCALAPPDATA%\PeekPal. No separate SDK is needed. If a policy blocks local executables, contact your administrator. Close all apps using GodotPal before clearing shared caches. Saved settings and stories stay in the separate history folder.
 
 ## What you see
 
@@ -340,6 +340,8 @@ An older **Cue** preference is treated as **Off**. To decide before the window o
 **On** and **Echo** accept short replies, even a single character. Likely PINs and verification codes, pasted blocks and messages that look like they hold a password, key, token or email address are filtered. The filter cannot guarantee secrecy. A headline can remain on the relay or in phone notifications. Choose **Off** before sensitive work.
 
 ## Development
+
+Run `npm ci` in the repository root to install GodotPal before launching from source or running tests.
 
 On Windows run `node --test tests/windows.test.mjs` to launch a real window using disposable homes. `npm run dev:godot` and `npm run demo` are meant to work there too, but have not been tried. The other commands below target macOS. All of them find or download Godot as the launcher does. Set `GODOT` to use another copy.
 

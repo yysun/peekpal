@@ -1,21 +1,19 @@
 #!/usr/bin/env node
 // Launch or reuse one viewer per physical workspace and session home, on macOS and Windows x64.
-// Needs Node 18 and nothing else. Never writes to the app folder.
 import { spawn, spawnSync } from 'node:child_process'
-import { createHash, randomUUID } from 'node:crypto'
-import { closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { prepare } from 'godotpal'
+import { closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { cache, equip, godot, slashes, windowId } from './runtime.mjs'
+import { cache, equip, slashes, windowId } from './runtime.mjs'
 
 const windows = process.platform === 'win32'
 const VIEWS = { '': '', plane: 'plane', plan: 'plane', voyage: 'voyage', kart: 'kart',
   'live-type': 'live-type', 'living-type': 'live-type', live_type: 'live-type', 'living type': 'live-type', 'live type': 'live-type' }
 const fail = (message, code = 1) => { throw Object.assign(new Error(message), { code: 'PEEKPAL', exit: code }) }
-const sha256 = data => createHash('sha256').update(data).digest('hex')
 const read = file => { try { return readFileSync(file, 'utf8') } catch { return '' } }
 
 // The real path, in the letter case on disk. A home can still be missing.
@@ -94,42 +92,6 @@ async function ask({ request, log }, view, pid) {
   fail('The open PeekPal window did not answer. Close it and retry.')
 }
 
-function sources(root, folder = '', files = []) {
-  for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
-    if (['.godot', '.DS_Store'].includes(entry.name)) continue
-    const path = folder + entry.name
-    if (entry.isDirectory()) sources(root, path + '/', files)
-    else if (entry.isFile()) files.push({ path, data: readFileSync(join(root, path)) })
-  }
-  return files
-}
-
-// Import models and textures in the cache, once for each version of the app.
-async function build(app, dir) {
-  const files = sources(dirname(dirname(fileURLToPath(import.meta.url)))) // The app folder is the Godot project.
-  const lines = files.map(({ path, data }) => Buffer.from(`${sha256(data)}  ./${path}\n`)).sort(Buffer.compare)
-  const built = join(dir, sha256(Buffer.concat(lines)))
-  if (existsSync(built)) return built
-  const draft = join(dir, 'build.' + randomUUID()), log = join(dir, 'import.log')
-  try {
-    for (const { path, data } of files) {
-      mkdirSync(dirname(join(draft, path)), { recursive: true })
-      writeFileSync(join(draft, path), data)
-    }
-    rmSync(log, { force: true })
-    const { status } = spawnSync(app, ['--headless', '--path', draft, '--log-file', log, '--import'], { stdio: 'ignore', cwd: dir })
-    if (status !== 0 || !existsSync(log) || read(log).includes('ERROR:')) fail('Godot import failed. See ' + log)
-    equip(draft)
-    for (let tries = 0; ; tries++) {
-      try { renameSync(draft, built); return built } catch (error) {
-        // A virus scanner can hold new files for a moment.
-        if (!['EPERM', 'EBUSY', 'EACCES'].includes(error.code) || tries >= 25) throw error
-        await wait(200)
-      }
-    }
-  } finally { rmSync(draft, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }
-}
-
 function start(app, built, { project, codex, claude, history, dir, log, request }, view, ollama) {
   const messages = { 1: 'on', 0: 'off' }[process.env.PEEKPAL_SHOW_MESSAGES] || 'auto'
   const args = ['--path', built, '--log-file', log, '--', '--project=' + slashes(project), '--codex-home=' + slashes(codex),
@@ -143,7 +105,7 @@ function start(app, built, { project, codex, claude, history, dir, log, request 
     if (spawnSync('/usr/bin/open', ['-n', dirname(dirname(dirname(app))), '--args', ...args], { stdio: 'inherit' }).status !== 0) fail('Could not open Godot.')
     return
   }
-  Object.assign(process.env, equip(built))
+  Object.assign(process.env, equip(built, dir))
   spawn(app, args, { cwd: dir, detached: true, stdio: 'ignore' }).on('error', () => {}).unref() // The wait below reports it.
 }
 
@@ -167,7 +129,7 @@ async function confirm({ project, log }, view, ollama) {
 }
 
 async function main() {
-  if (parseInt(process.versions.node) < 18) fail(`PeekPal needs Node 18 or later. This is ${process.version}.`)
+  if (parseInt(process.versions.node) < 22) fail(`PeekPal needs Node 22 or later. This is ${process.version}.`)
   if (process.platform !== 'darwin' && !(windows && process.arch === 'x64')) fail('PeekPal runs on macOS and Windows x64.')
   const args = process.argv.slice(2), ollama = args.includes('--ollama') ? 'on' : 'off'
   const name = args.filter(arg => arg !== '--ollama').join(' ')
@@ -179,8 +141,8 @@ async function main() {
     const pid = running(at.log)
     if (pid) await ask(at, view, pid)
     else {
-      const app = godot()
-      start(app, await build(app, at.dir), at, view, ollama)
+      const { engine, path } = await prepare({ project: dirname(dirname(fileURLToPath(import.meta.url))) })
+      start(engine, path, at, view, ollama)
     }
     await confirm(at, view, ollama)
   } finally { release() }

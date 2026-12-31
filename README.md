@@ -24,7 +24,7 @@ Open the project you want to watch in Codex Desktop or Claude Code and ask your 
 
 The agent checks your computer, opens PeekPal and offers to set up summaries, voice and remote viewing. In Codex Desktop, accept the toolbar shortcut to reopen PeekPal from the same project with one click.
 
-**Prefer the terminal?** Install Node.js 18 or later and Git. Run this command in your project folder to start the latest release. Approve the download when prompted.
+**Prefer the terminal?** Install Node.js 22 or later and Git. Run this command in your project folder to start the latest release. Approve the download when prompted.
 
 ```sh
 npx "github:yysun/peekpal#semver:*"

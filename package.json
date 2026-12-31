@@ -4,7 +4,8 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "godotpal": "github:yysun/godotpal#1.0.0" },
   "bin": { "peekpal": "./app/scripts/live.mjs" },
   "files": ["app", "!app/**/.godot/**", "!app/**/*.uid", "!app/**/*.import"],
   "scripts": {

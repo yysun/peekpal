@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { linkSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { godot, install } from './app.js'
@@ -25,6 +25,10 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     mkdirSync(project)
     const app = join(home,'installed app')
     install(app)
+    cpSync(join(import.meta.dirname, '../node_modules/godotpal'), join(home, 'node_modules/godotpal'), { recursive: true })
+    // Seed the old cache so this test also exercises offline adoption.
+    mkdirSync(join(home, 'PeekPal'))
+    copyFileSync(godot, join(home, 'PeekPal', basename(godot)))
     const env = { ...process.env, LOCALAPPDATA:home, CODEX_HOME:root, CLAUDE_CONFIG_DIR:claudeHome, USERPROFILE:home }
     const launch = (...args) => execFileSync(process.execPath,[join(app,'scripts/live.mjs'),...args],
       { cwd:project, env, encoding:'utf8', timeout:400000 })
@@ -38,6 +42,8 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
       cleanup.forEach(fn => fn())
     })
     assert.match(launch(),/0 eligible sessions · plane/)
+    assert.ok(readdirSync(join(home, 'GodotPal/imports')).length)
+    assert.ok(readdirSync(join(home, 'Pal/runtimes/godot/4.8-stable')).length)
     const first = pid()
     const until = async pattern => {
       for (let i=0; i<100; i++) {

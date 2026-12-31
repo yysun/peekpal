@@ -2,11 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { download, matches, unpack } from '../app/scripts/runtime.mjs'
 import { source } from './app.js'
 
 // Set LAUNCH_NODE to try the launcher on an older Node than the tests need.
@@ -27,7 +25,7 @@ while [[ $# -gt 0 ]]; do
 done
 if [[ -n "$import" ]]; then
   echo start >> "$root/order"; sleep 0.5; echo end >> "$root/order"
-  if [[ -e "$root/broken" ]]; then echo 'ERROR: broken' > "$log"; else echo fine > "$log"; fi
+  if [[ -e "$root/broken" ]]; then echo 'ERROR: broken'; else echo fine; fi
   exit 0
 fi
 printf 'viewer %s\\nview %s\\nnarrator off\\n%s\\n' $$ "\${view:-plane}" "$(cat "$root/state" 2>/dev/null || echo 'watching 2')" > "$log"
@@ -48,9 +46,12 @@ function setup(t) {
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   })
   for (const folder of [bundle, join(app, 'MacOS'), project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
-  for (const file of ['live.mjs', 'runtime.mjs']) cpSync(join(source, 'scripts', file), join(bundle, 'scripts', file.replace('runtime', 'real')))
+  for (const file of ['live.mjs', 'runtime.mjs']) cpSync(join(source, 'scripts', file), join(bundle, 'scripts', file))
   writeFileSync(join(bundle, 'project.godot'), '')
-  writeFileSync(join(bundle, 'scripts/runtime.mjs'), `export * from './real.mjs'\nexport const godot = () => ${JSON.stringify(join(app, 'MacOS/Godot'))}\n`)
+  // Exercise the real import cache with a stand-in engine.
+  const runtime = join(home, 'node_modules/godotpal')
+  cpSync(join(import.meta.dirname, '../node_modules/godotpal'), runtime, { recursive: true })
+  writeFileSync(join(runtime, 'engine.mjs'), "export const root = () => process.env.HOME, platformKey = () => 'test', version = 'test'\nexport const resolveEngine = () => " + JSON.stringify(join(app, 'MacOS/Godot')))
   writeFileSync(join(app, 'MacOS/Godot'), FAKE, { mode: 0o755 })
   writeFileSync(join(app, 'Info.plist'), `<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Godot</string>
 <key>CFBundleIdentifier</key><string>test.peekpal.fake</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/></dict></plist>`)
@@ -118,10 +119,10 @@ test('problems are reported, and nothing half done is kept', { ...mac, timeout: 
   writeFileSync(join(home, 'broken'), '')
   for (const { code, err } of await Promise.all([launch(), launch()])) {
     assert.equal(code, 1)
-    assert.match(err, /^Godot import failed\. See .*import\.log\n$/)
+    assert.match(err, /^Godot import failed\nERROR: broken/)
   }
   assert.equal(readFileSync(join(home, 'order'), 'utf8'), 'start\nend\nstart\nend\n')
-  assert.deepEqual(readdirSync(dir()).sort(), ['import.log', 'launch.lock'])
+  assert.deepEqual(readdirSync(dir()).sort(), ['launch.lock'])
   rmSync(join(home, 'broken'))
   for (const [state, code, message] of [['mixed 0', 1, /two Codex accounts/], ['unavailable 0', 1, /Cannot read/], ['mixed 3', 0, /Codex is paused[^]* 3 eligible/]]) {
     writeFileSync(join(home, 'state'), state)
@@ -134,23 +135,4 @@ test('problems are reported, and nothing half done is kept', { ...mac, timeout: 
   assert.equal((await launch(['kart', 'plane'])).code, 2)
   rmSync(join(home, '.codex'), { recursive: true })
   assert.match((await launch()).err, /Found neither/)
-})
-
-test('a failed or altered Godot download is refused', async t => {
-  const home = mkdtempSync(join(tmpdir(), 'peekpal runtime ')), file = join(home, 'some file')
-  t.after(() => rmSync(home, { recursive: true, force: true }))
-  assert.throws(() => download('https://127.0.0.1:1/godot.zip', 'hash', file), /Could not download Godot 4\.8\. Check connectivity/)
-  assert.throws(() => download('http://127.0.0.1:1/godot.zip', 'hash', file), /Could not download/)
-  writeFileSync(file, 'godot')
-  const hash = createHash('sha512').update('godot').digest('hex')
-  assert.ok(matches(file, 'sha512', hash))
-  writeFileSync(file, 'other')
-  assert.ok(!matches(file, 'sha512', hash))
-  assert.throws(() => unpack(file, home), /Could not unpack/)
-  if (process.platform === 'darwin') {
-    execFileSync('/usr/bin/ditto', ['-c', '-k', file, join(home, 'godot.zip')])
-    mkdirSync(join(home, 'out'))
-    unpack(join(home, 'godot.zip'), join(home, 'out'))
-    assert.ok(existsSync(join(home, 'out/some file')))
-  }
 })

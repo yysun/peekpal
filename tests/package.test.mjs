@@ -22,7 +22,7 @@ test('the folder holds everything it needs and nothing local', () => {
 test('npx installs only the app and runs its launcher from the project folder', { skip: process.platform === 'win32' }, t => {
   const { home, project, env } = storyHome(t), repo = join(import.meta.dirname, '..'), below = join(project, 'below')
   mkdirSync(below)
-  const run = (cwd, command, ...args) => spawnSync(command, args, { cwd, env: { ...env, npm_config_cache: join(home, 'npm'), npm_config_offline: 'true', npm_config_update_notifier: 'false' }, encoding: 'utf8' })
+  const run = (cwd, command, ...args) => spawnSync(command, args, { cwd, env: { ...env, npm_config_prefer_offline: 'true', npm_config_update_notifier: 'false' }, encoding: 'utf8' })
   const [{ filename, files }] = JSON.parse(run(repo, 'npm', 'pack', '--json', '--pack-destination', home).stdout)
   for (const { path } of files) {
     assert.match(path, /^(app\/|package\.json$|README|LICENSE)/)

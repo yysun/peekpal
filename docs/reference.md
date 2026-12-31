@@ -6,14 +6,14 @@
 
 Run `npx "github:yysun/peekpal#semver:*"` [in the target workspace](guide.md#from-a-terminal) or ask your agent to run it there. Add `plane`, `voyage`, `kart` or `live-type` to select a view or use the picker without leaving replay. The launcher opens or focuses one window per physical workspace, Codex home and `CLAUDE_CONFIG_DIR`. Each window [follows new turns across projects](guide.md#follow-projects) until you lock it with the bottom-left padlock. Close it to stop. First use may need network access for verified Godot 4.8 setup. Retry after a failed download or permission error. The viewer reads local session logs directly and keeps filtered progress and activity for manual replay in memory, with the last day’s messages for optional stories. The feed includes the corresponding folder in every linked Git worktree, even with the padlock closed. Activity from two Codex accounts within a day across those folders pauses Codex, live and in replay. Claude Code chats continue. Chats of an account used earlier stay out.
 
-PeekPal defaults to direct progress. A fresh `npx "github:yysun/peekpal#semver:*" --ollama` launch requests local `gemma4:e4b`. The [model dropdown](guide.md#local-headlines) can change or stop local narration in the current window. Godot sends recent project requests, assistant progress and answers, session state, activity counts and the current story directly to local Ollama on port 11434. Stories read this workspace’s Codex and Claude Code chats. When enabled, PeekPal saves the latest story for this project and Codex account in a private JSON file under `~/.peekpal/skills/`. The command requires Node.js 18 or later and Git.
+PeekPal defaults to direct progress. A fresh `npx "github:yysun/peekpal#semver:*" --ollama` launch requests local `gemma4:e4b`. The [model dropdown](guide.md#local-headlines) can change or stop local narration in the current window. Godot sends recent project requests, assistant progress and answers, session state, activity counts and the current story directly to local Ollama on port 11434. Stories read this workspace’s Codex and Claude Code chats. When enabled, PeekPal saves the latest story for this project and Codex account in a private JSON file under `~/.peekpal/skills/`. The command requires Node.js 22 or later and Git.
 
 ### Windows x64 preview
 
 All four views, replay, commit effects and narration are included, but **PeekPal has not been tested on a Windows PC yet**.
 
-- **Requirements:** 64-bit Windows 10 or 11 and [Node.js](https://nodejs.org/) 18 or later, with the project and agent folders on a local drive. Install [Git for Windows](https://git-scm.com/download/win). WSL and network drives are not supported.
-- **Godot:** the first launch downloads about 70 MB, verifies it and keeps it in `%LOCALAPPDATA%\PeekPal`, outside the project. All projects share it.
+- **Requirements:** 64-bit Windows 10 or 11 and [Node.js](https://nodejs.org/) 22 or later, with the project and agent folders on a local drive. Install [Git for Windows](https://git-scm.com/download/win). WSL and network drives are not supported.
+- **Godot:** GodotPal reuses a verified engine or downloads about 70 MB. It stores the shared engine in `%LOCALAPPDATA%\Pal\runtimes\godot`, outside the project. All projects share it.
 - **Security software** may block Godot or the small helper that PeekPal builds to read session files. Without the helper the window opens but cannot read sessions.
 
 See also the [Windows setup](guide.md#windows-x64).
