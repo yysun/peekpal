@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import { openStore, sessionSeconds } from './store.mjs'
 import { forPage } from './schema.mjs'
-import { flight, notification, sendUpdate, installTypes, maxUpload, trackPath } from './worker.mjs'
+import { flight, publisherSocket, notification, sendUpdate, installTypes, maxUpload, trackPath } from './worker.mjs'
 
 const read = (name) => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8')
 const local = '127.0.0.1'
@@ -55,6 +55,7 @@ export async function start(options = {}) {
   const pair = read('pair.html')
   const db = openStore(file)
   const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
+  const publishers = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
   const cookie = publicOrigin ? '__Host-peekpal' : 'peekpal'
   const session = (req) =>
     req.headers.cookie
@@ -219,7 +220,9 @@ export async function start(options = {}) {
     if (input && !db.canPublish(token)) reject(401)
     const request = new Request(origin + req.url, { method: req.method, headers: req.headers, body: input })
     const response = await flight(request, db)
-    if (input && response.ok) {
+    if (input && response.ok && JSON.parse(input).snapshot !== undefined) {
+      const project = response.headers.get('X-PeekPal-Project')
+      if (project) res.setHeader('X-PeekPal-Project',project)
       const requestId = response.headers.get('X-PeekPal-Changes')
       if (requestId) res.setHeader('X-PeekPal-Changes', requestId)
       res.setHeader('X-PeekPal-Kind', '1')
@@ -229,7 +232,7 @@ export async function start(options = {}) {
       const digest = req.headers['x-peekpal-phone']
       const { run, seq, snapshot } = JSON.parse(input)
       phoneGrant = snapshot && /^[a-f0-9]{64}$/.test(digest)
-        ? { run, seq, digest, publisher: createHash('sha256').update(token).digest('hex') }
+        ? { run: project || run, seq, digest, publisher: createHash('sha256').update(token).digest('hex') }
         : undefined
       await broadcast()
     }
@@ -243,6 +246,19 @@ export async function start(options = {}) {
     })
   })
   server.on('upgrade', (req, socket, head) => {
+    if (req.url === '/api/publisher') {
+      const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization)?.[1]
+      const run = req.headers['x-peekpal-run'], project = req.headers['x-peekpal-project']
+      if (req.headers.host !== authority || req.headers.origin || req.headers['sec-fetch-site'] ||
+          !db.canPublish(token) || publishers.clients.size >= 16 ||
+          ![run,project].every(value => /^[a-f0-9]{32}$/.test(value)))
+        return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+      const digest = createHash('sha256').update(token).digest('hex')
+      return publishers.handleUpgrade(req, socket, head, client => {
+        client.on('error', () => client.terminate())
+        publisherSocket(client, db, run, project, () => db.isPublisher(digest))
+      })
+    }
     const path = req.url.replace('/api/stream?activity=4&notify=1', notices)
     const binary = path === notices + '&voice=2'
     const sound = binary || path === notices + '&voice=1'
@@ -314,6 +330,8 @@ export async function start(options = {}) {
     close: async () => {
       clearInterval(timer)
       for (const client of ws.clients) client.terminate()
+      for (const client of publishers.clients) client.terminate()
+      publishers.close()
       ws.close()
       const stopped = once(server, 'close')
       server.close()

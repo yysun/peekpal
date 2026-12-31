@@ -10,7 +10,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import { godot, install } from '../../../tests/app.js'
-import worker, { flight, sendUpdate, subscribe } from '../../relay/src/worker.mjs'
+import worker, { flight, publisherSocket, sendUpdate, subscribe } from '../../relay/src/worker.mjs'
 import { capturePoses } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
 import { summary } from '../src/changes.js'
@@ -1156,4 +1156,158 @@ test('only the requesting viewer gets the current branch and worktree count, onc
   assert.deepEqual(await (await flight(request(), db, 7)).json(), data)
   assert.equal((await flight(request(), db, 8)).status, 202)
   assert.equal((await flight(write({ ...source, seq: 4 }), db, 13000)).headers.get('X-PeekPal-Changes'), null)
+})
+
+test(
+  'headless desktop answers a quiet Node flight twice across publisher disconnect',
+  { timeout: 60000 },
+  async (t) => {
+    const { start } = await import('../../relay/src/http.mjs')
+    const { openStore } = await import('../../relay/src/store.mjs')
+    const { home, project, env } = storyHome(t)
+    const app = join(home, 'app'),
+      file = join(home, 'relay.db')
+    const git = (...args) => execFileSync('git', args, { cwd: project, env })
+    git('init', '-q', '-b', 'idle-test')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'start', '--allow-empty')
+    writeFileSync(join(project, 'new.txt'), 'test')
+    install(app)
+    const args = ['--headless', '--path', app, '--log-file', join(home, 'idle.log')]
+    execFileSync(godot, [...args, '--import'], { env, timeout: 25000, stdio: 'pipe' })
+    const db = openStore(file)
+    env.PROBE_KEY = db.publisher()
+    db.close()
+    const relay = await start({ file, port: 0 })
+    env.PROBE_URL = relay.origin
+    env.PROBE_REPO = project
+    const child = spawn(
+      godot,
+      [
+        ...args,
+        '--script',
+        join(import.meta.dirname, 'idle-publisher.gd'),
+        '--',
+        ...fixtureArgs(env),
+        '--project=' + project,
+        '--view=plane',
+      ],
+      { env, timeout: 30000 },
+    )
+    let log = ''
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (buf) => (log += buf))
+    const exit = new Promise((resolve) => child.once('exit', resolve))
+    try {
+      const read = (headers = {}) =>
+        fetch(relay.origin + '/api/flight', { headers: { Authorization: 'PeekPalRead ' + 'f'.repeat(64), ...headers } })
+      let live
+      for (let i = 0; i < 60 && !live; i++) {
+        await wait(100)
+        const response = await read()
+        if (response.ok) live = await response.json()
+      }
+      assert.ok(live?.snapshot?.ready, log)
+      await wait(11000)
+      const quiet = await (await read()).json()
+      assert.deepEqual(quiet, { run: live.run, seq: live.seq, snapshot: null }, log)
+      for (const letter of ['a', 'b']) {
+        const headers = { 'X-PeekPal-Changes': quiet.run + '.' + letter.repeat(32) }
+        let result = await read(headers)
+        assert.equal(result.status, 202)
+        for (let i = 0; i < 55 && result.status === 202; i++) {
+          await wait(120)
+          result = await read(headers)
+        }
+        assert.equal(result.status, 200, log)
+        assert.deepEqual(await result.json(), {
+          branch: 'idle-test',
+          worktrees: 1,
+          untracked: 1,
+          uncommitted: { files: 0, added: 0, deleted: 0 },
+        })
+        assert.deepEqual(await (await read()).json(), quiet)
+      }
+      assert.equal(await exit, 0, log)
+      assert.doesNotMatch(log, /SCRIPT ERROR|ERROR:/)
+    } finally {
+      child.kill()
+      await exit
+      await relay.close()
+    }
+  },
+)
+
+test('Sites publisher only receives its own pending Git ID across quiet cleanup', async (t) => {
+  const db = database(t),
+    now = Date.now()
+  const key = '1'.repeat(64),
+    other = '2'.repeat(64)
+  const hash = (k) => createHash('sha256').update(k).digest('hex')
+  const env = { DB: db, PEEKPAL_PUBLISHER_SHA256: hash(key), PEEKPAL_WINDOWS_PUBLISHER_SHA256: hash(other) }
+  const project = 'e'.repeat(32),
+    id = 'f'.repeat(32),
+    source = message()
+  const headers = { 'X-PeekPal-Publisher': key, 'X-PeekPal-Project': project, 'X-PeekPal-Events': '1' }
+  const upgrade = (h) =>
+    new Request('https://example.test/api/publisher', {
+      headers: {
+        Upgrade: 'websocket',
+        'X-PeekPal-Run': source.run,
+        'X-PeekPal-Project': project,
+        ...h,
+      },
+    })
+  for (const h of [{}, { ...headers, Origin: url }, { ...headers, 'X-PeekPal-Publisher': '3'.repeat(64) }])
+    assert.equal((await worker.fetch(upgrade(h), env)).status, 403)
+  const post = (data, h = headers) => worker.fetch(write(data, h), env)
+  assert.equal((await post(source)).headers.get('X-PeekPal-Project'), project)
+  const ask = (run = project, at = now) =>
+    flight(new Request(url, { headers: { 'X-PeekPal-Changes': run + '.' + id } }), db, at)
+  const state = () => db.prepare('SELECT * FROM flight WHERE id=?').bind(1).first()
+  const lease = state()
+  const get = async (at) => (await flight(new Request(url), db, at)).json()
+  assert.deepEqual(await get(now), { ...source, run: project })
+  assert.equal((await ask()).status, 202)
+  assert.deepEqual(await get(lease.received + 10001), { run: project, seq: 1, snapshot: null })
+  const sent = []
+  class Socket extends EventTarget {
+    readyState = 1
+    send(value) {
+      sent.push(value)
+    }
+    close(code) {
+      this.code = code
+      this.readyState = 3
+      this.dispatchEvent(new Event('close'))
+    }
+  }
+  for (const run of [source.run, lease.run]) {
+    const socket = new Socket()
+    publisherSocket(socket, db, run, project)
+    await wait(0)
+    if (run === source.run) assert.equal(socket.code, 1008)
+    socket.close()
+  }
+  assert.deepEqual(sent, [id])
+  const data = { branch: 'work', worktrees: 2, untracked: 0, uncommitted: { files: 1, added: 5, deleted: 2 } }
+  const answer = { run: source.run, changes: { id, data } }
+  assert.equal((await post(answer, { ...headers, 'X-PeekPal-Publisher': other })).status, 409)
+  assert.equal((await post(answer)).status, 200)
+  assert.equal((await post(answer)).status, 409)
+  assert.equal(state().received, lease.received)
+  assert.deepEqual(await get(lease.received + 10002), { run: project, seq: 1, snapshot: null })
+  const results = await Promise.all([ask(), ask()])
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+  assert.deepEqual(await results.find((r) => r.status === 200).json(), data)
+  assert.equal((await ask()).status, 202)
+  await get(now + 13000)
+  assert.equal((await post(answer)).status, 409)
+  assert.equal((await ask()).status, 202)
+  const next = '9'.repeat(32)
+  assert.equal((await post({ ...source, seq: 2 }, { ...headers, 'X-PeekPal-Project': next })).status, 200)
+  assert.equal((await ask()).status, 409)
+  assert.equal((await post(answer)).status, 409)
+  assert.equal((await ask(next)).status, 202)
+  assert.equal((await post({ ...source, seq: 3, snapshot: null })).status, 200)
+  assert.equal((await ask(next)).status, 409)
+  assert.equal(await get(now), null)
 })

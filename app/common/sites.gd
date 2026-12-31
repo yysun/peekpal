@@ -35,6 +35,13 @@ var lead := "codex"
 var kinds := {}
 var counts := {}
 var commits := 0
+var project_id := ""
+var sent_project := ""
+var requests: WebSocketPeer
+var listen := false
+var retry := 0
+var deadline := 0
+var connecting := false
 var changes_id := ""
 var answer := {}
 var changes_due := 0
@@ -159,6 +166,8 @@ func show_note(text: String) -> void:
 		if host.screen.cover.visible: host.screen.sync()
 
 func reset() -> void:
+	close_requests()
+	project_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	changes_id = ""
 	answer = {}
 	voice.reset()
@@ -310,12 +319,14 @@ func phone_access() -> Variant:
 	return {"url":url,"read":key.hex_encode()}
 
 func retire() -> void:
+	close_requests()
 	retiring = true
 	stopping = true
 	due = 0
 	if token == "": queue_free()
 
 func stop(forget := false) -> void:
+	close_requests()
 	if stopping: return
 	if access != null and access.record != "":
 		# The helper may have saved a new revision since the last desktop poll.
@@ -337,21 +348,85 @@ func stop(forget := false) -> void:
 	due = 0
 	status("stopping")
 
+func close_requests() -> void:
+	listen = false
+	if requests: requests.close()
+	requests = null
+	retry = 0
+
+func credentials() -> PackedStringArray:
+	var headers := PackedStringArray([auth_header + ": Bearer " + token,"X-PeekPal-Project: " + project_id])
+	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
+	return headers
+
+# A quiet desktop receives only a request ID. Never upload the old activity to answer it.
+func poll_requests(now: int) -> void:
+	if not listen: return
+	if stopping or token == "" or not is_instance_valid(host) or not host.client.up or host.client.uid == "":
+		close_requests()
+		return
+	if now < retry: return
+	if requests == null:
+		requests = WebSocketPeer.new()
+		requests.handshake_headers = credentials() + PackedStringArray(["X-PeekPal-Run: " + run])
+		connecting = true
+		deadline = now + 8000
+		var url := origin().replace("https://","wss://").replace("http://","ws://") + "/api/publisher"
+		if requests.connect_to_url(url) != OK:
+			requests = null
+			retry = now + 5000
+			return
+	requests.poll()
+	var state := requests.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN:
+		if connecting:
+			connecting = false
+			deadline = now + 60000
+		while requests.get_available_packet_count():
+			var id := requests.get_packet().get_string_from_utf8()
+			if requests.was_string_packet() and cached(): ask_changes(id)
+	if state == WebSocketPeer.STATE_CLOSED or now >= deadline:
+		if state == WebSocketPeer.STATE_CLOSED and requests.get_close_code() == 1008:
+			close_requests()
+			return
+		retry = now + (0 if state == WebSocketPeer.STATE_CLOSED and requests.get_close_code() == 1000 else 2000)
+		requests.close()
+		requests = null
+
+func post_changes(data: Dictionary) -> void:
+	var post := HTTPRequest.new()
+	post.max_redirects = 0
+	post.timeout = 4
+	post.body_size_limit = 1024
+	add_child(post)
+	post.request_completed.connect(func(_result,_code,_headers,_body): post.queue_free())
+	var headers := credentials() + PackedStringArray(["Content-Type: application/json"])
+	if post.request(endpoint,headers,HTTPClient.METHOD_POST,JSON.stringify({"run":run,"changes":data})) != OK:
+		post.queue_free()
+
 # Only answer a request from the current run, and never put Git details on the shared stream.
 func ask_changes(id: String) -> void:
 	if not host.client.up or id == changes_id or id.length() != 32 or not id.is_valid_hex_number(false): return
 	changes_id = id
-	changes_due = posted_at + 12000
+	changes_due = Time.get_ticks_msec() + 12000
+	var separate := listen
+	var project := project_id
 	var reader = host.client
 	reader.changes.connect(func(data):
-		if id == changes_id and is_instance_valid(host) and host.client == reader and reader.up and not stopping:
-			answer = {"id":id, "data":filter.changes(data)}
+		if project != project_id or id != changes_id or stopping or token == "" or not is_instance_valid(host): return
+		if host.client != reader or not reader.up or Time.get_ticks_msec() >= changes_due: return
+		var result := {"id":id, "data":filter.changes(data)}
+		if separate:
+			if listen and cached(): post_changes(result)
+		else:
+			answer = result
 			due = 0, CONNECT_ONE_SHOT)
 	reader.count_changes()
 
 # Coalesce each scan, retry the latest state, and never replay a queue after reconnect.
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
+	poll_requests(now)
 	if sending or now < due or token.is_empty() or not is_instance_valid(host): return
 	if not stopping and ((expires > 0 and Time.get_unix_time_from_system() >= expires) or (now >= check_cache and not cached())):
 		voice.reset()
@@ -377,8 +452,8 @@ func _process(_delta: float) -> void:
 	last = body
 	if ticking: sample.activity.elapsed = elapsed
 	seq += 1
-	var headers := ["Content-Type: application/json","X-PeekPal-Events: 1",auth_header + ": Bearer " + token]
-	if writer != "": headers.append("X-PeekPal-Publisher: " + writer)
+	sent_project = project_id
+	var headers := credentials() + PackedStringArray(["Content-Type: application/json","X-PeekPal-Events: 1"])
 	if grant != "": headers.append("X-PeekPal-Phone: " + grant)
 	var payload := {"run":run,"seq":seq,"snapshot":sample}
 	if not answer.is_empty():
@@ -427,7 +502,9 @@ func completed(result: int, code: int, _headers, body: PackedByteArray) -> void:
 			if field == "x-peekpal-kind: 1": supports_kind = true
 			if field == "x-peekpal-original: 1": supports_original = true
 			if field == "x-peekpal-activity: 1": supports_activity = true
-			if field.begins_with("x-peekpal-changes: "): ask_changes(field.get_slice(": ",1))
+			if sent_project == project_id:
+				if field == "x-peekpal-project: " + project_id: listen = true
+				if field.begins_with("x-peekpal-changes: "): ask_changes(field.get_slice(": ",1))
 			if field == "x-peekpal-status: 2": supports_status = true
 		if sent_voice:
 			voice_retry_at = 0

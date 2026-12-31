@@ -32,6 +32,7 @@ async function readFlight(db, now, viewer, cursor, site) {
   const row = await db.prepare("SELECT * FROM flight WHERE id=1 AND (received>? OR json_extract(snapshot,'$.onChange'))").bind(now - lifetime).first()
   if (!row || row.snapshot === 'null') return null
   const snapshot = JSON.parse(row.snapshot)
+  const viewerRun = snapshot.project ?? row.run
   const quiet = snapshot.onChange && (now >= row.received + 10000 || !snapshot.ready)
   if (quiet && snapshot.ready) {
     const story = snapshot.story
@@ -39,39 +40,78 @@ async function readFlight(db, now, viewer, cursor, site) {
     // Replace the entire payload, preserving concurrent voice demand. A newer
     // snapshot or Stop wins even when it arrives between the read and cleanup.
     await db.prepare(
-      "UPDATE flight SET snapshot=json_patch(json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')),json_object('headline',?)) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')",
-    ).bind(headline, row.run, row.seq).run()
+      `UPDATE flight SET snapshot=json_patch(json_patch(json_object('onChange',1,'listenUntil',json_extract(snapshot,'$.listenUntil')),
+        json_object('project',json_extract(snapshot,'$.project'),'git',CASE WHEN json_extract(snapshot,'$.git.expires')>?
+        THEN json_extract(snapshot,'$.git') END)),json_object('headline',?)) WHERE id=1 AND run=? AND seq=? AND json_extract(snapshot,'$.onChange')`,
+    ).bind(now, headline, row.run, row.seq).run()
     snapshot.headline = headline
+  }
+  if (snapshot.git?.expires <= now) {
+    await db.prepare("UPDATE flight SET snapshot=json_remove(snapshot,'$.git') WHERE id=1 AND run=? AND json_extract(snapshot,'$.git.expires')<=?")
+      .bind(row.run, now).run()
   }
   if (quiet && snapshot.headline) site?.onHeadline?.(snapshot.headline)
   if (viewer) await renew(db, row, snapshot, now, cursor)
-  return { row, snapshot: quiet ? null : snapshot }
+  return { row, viewerRun, snapshot: quiet ? null : snapshot }
 }
 
-// The viewer supplies only a random request ID. A quiet publisher sees demand
-// on its next ordinary upload. Never put a branch on the broadcast stream.
+// Project IDs change on reset even when the desktop keeps its publishing lease.
+// Repeated viewer reads must never enqueue a stale tap on the new checkout.
 async function changes(db, key, now) {
   const match = /^([a-f0-9]{32})[.]([a-f0-9]{32})$/.exec(key)
   if (!match) return reply(400)
-  const [, run, id] = match
-  const row = await db.prepare("SELECT json_extract(snapshot,'$.git') AS job FROM flight WHERE id=1 AND run=? AND json_extract(snapshot,'$.ready') AND received>?")
-    .bind(run, now - 10000).first()
+  const [, project, id] = match
+  const current = `id=1 AND (json_extract(snapshot,'$.project')=? OR
+    (json_extract(snapshot,'$.project') IS NULL AND run=? AND json_extract(snapshot,'$.ready') AND received>?))`
+  const args = [project, project, now - 10000]
+  const row = await db.prepare(`SELECT json_extract(snapshot,'$.git') AS job FROM flight WHERE ${current}`).bind(...args).first()
   if (!row) return reply(409)
   const job = JSON.parse(row.job ?? 'null')
   if (job?.expires > now) {
     if (job.id !== id) return reply(409)
     if (!job.result) return reply(202)
-    await db.prepare("UPDATE flight SET snapshot=json_remove(snapshot,'$.git') WHERE id=1 AND run=? AND json_extract(snapshot,'$.git.id')=?").bind(run, id).run()
-    return reply(200, job.result)
+    const taken = await db.prepare(`UPDATE flight SET snapshot=json_remove(snapshot,'$.git') WHERE ${current}
+      AND json_extract(snapshot,'$.git.id')=? AND json_extract(snapshot,'$.git.expires')=? RETURNING seq`)
+      .bind(...args,id,job.expires).first()
+    return taken ? reply(200, job.result) : reply(409)
   }
-  const added = await db.prepare("UPDATE flight SET snapshot=json_set(snapshot,'$.git',json_object('id',?,'expires',?)) WHERE id=1 AND run=? AND json_extract(snapshot,'$.ready') AND coalesce(json_extract(snapshot,'$.git.expires'),0)<=? RETURNING seq")
-    .bind(id, now + 12000, run, now).first()
+  const added = await db.prepare(`UPDATE flight SET snapshot=json_set(snapshot,'$.git',json_object('id',?,'expires',?))
+    WHERE ${current} AND coalesce(json_extract(snapshot,'$.git.expires'),0)<=? RETURNING seq`)
+    .bind(id, now + 12000, ...args, now).first()
   return reply(added ? 202 : 409)
 }
 
 async function digestOf(value) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function publisherRun(run, site) {
+  return site?.slot ? site.slot + (await digestOf(site.slot + run)).slice(0, 31) : run
+}
+
+// A read-only channel for the current publisher. The viewer stream never carries request IDs.
+export function publisherSocket(socket, db, run, project, allowed = () => true) {
+  let timer, reads = 0, last
+  const stop = () => clearTimeout(timer)
+  socket.addEventListener('close', stop)
+  socket.addEventListener('error', stop)
+  socket.addEventListener('message', () => socket.close(1008, 'Read only'))
+  async function next() {
+    if (socket.readyState !== 1) return
+    try {
+      if (!allowed()) return socket.close(1008)
+      const row = await db.prepare(`SELECT json_extract(snapshot,'$.git') AS job FROM flight
+        WHERE id=1 AND run=? AND json_extract(snapshot,'$.project')=?`).bind(run, project).first()
+      if (socket.readyState !== 1) return
+      if (!row || !allowed()) return socket.close(1008)
+      const job = JSON.parse(row.job ?? 'null')
+      if (job?.expires > Date.now() && !job.result && last !== job.id) socket.send(last = job.id)
+      if (++reads >= 40) return socket.close(1000,'Renew')
+      timer = setTimeout(next, 850)
+    } catch { socket.close(1011,'Retry') }
+  }
+  next()
 }
 
 // The private Sites gateway authenticates viewers and consumes service credentials.
@@ -85,9 +125,10 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
     const cursor = version === '5' && /^(\d{1,9})[.](\d{1,9})$/.exec(request.headers.get('X-PeekPal-Voice'))
     const result = await readFlight(db, now, viewer, cursor, site)
     if (!result) return reply(200)
-    const { row } = result
+    const { row, viewerRun } = result
     let { snapshot } = result
-    if (!snapshot) return reply(200, { run: row.run, seq: row.seq, snapshot: null })
+    if (!snapshot) return reply(200, { run: viewerRun, seq: row.seq, snapshot: null })
+    delete snapshot.project
     delete snapshot.git
     delete snapshot.onChange
     // A snapshot from the previous deployment can survive for one heartbeat.
@@ -110,7 +151,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
           line.chunks = line.chunks.slice(skip)
         }
       } else if (snapshot.voice) delete snapshot.voice.line
-      return reply(200, { run: row.run, seq: row.seq, snapshot })
+      return reply(200, { run: viewerRun, seq: row.seq, snapshot })
     }
     delete snapshot.voice
     if (version !== '4' && snapshot.story) delete snapshot.story.turn
@@ -120,7 +161,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
       delete snapshot.codex.events
       delete snapshot.claude.events
     }
-    return reply(200, { run: row.run, seq: row.seq, snapshot })
+    return reply(200, { run: viewerRun, seq: row.seq, snapshot })
   }
   if (request.method !== 'POST') return reply(405)
   if (
@@ -137,10 +178,21 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
   // Discard an older Mac's percentage before validation and storage.
   const oldLevel = input?.snapshot?.voice?.volume
   if (Number.isInteger(oldLevel) && oldLevel >= 0 && oldLevel <= 100) delete input.snapshot.voice.volume
+  const project = request.headers.get('X-PeekPal-Project')
+  if (project !== null && !/^[a-f0-9]{32}$/.test(project)) return reply(400)
   const answer = input?.changes
   if (answer !== undefined) {
-    if (!input.snapshot?.ready || typeof answer?.id !== 'string' || !/^[0-9a-f]{32}$/.test(answer.id) ||
+    if (typeof answer?.id !== 'string' || !/^[0-9a-f]{32}$/.test(answer.id) ||
         Object.keys(answer).length !== 2 || !(validChanges(answer.data) || JSON.stringify(answer.data) === '{}')) return reply(400)
+    if (project && !('snapshot' in input) && typeof input.run === 'string' && /^[a-f0-9]{32}$/.test(input.run)) {
+      // Never turn a Git answer into activity, a new voice offer or a renewed lease.
+      const saved = await db.prepare(`UPDATE flight SET snapshot=json_set(snapshot,'$.git.result',json(?))
+        WHERE id=1 AND run=? AND json_extract(snapshot,'$.project')=? AND json_extract(snapshot,'$.git.id')=?
+        AND json_extract(snapshot,'$.git.expires')>? AND json_extract(snapshot,'$.git.result') IS NULL RETURNING seq`)
+        .bind(JSON.stringify(answer.data), await publisherRun(input.run, site), project, answer.id, now).first()
+      return reply(saved ? 200 : 409)
+    }
+    if (!input.snapshot?.ready || project) return reply(400)
     delete input.changes
   }
   if (!packet(input)) return reply(400)
@@ -148,12 +200,13 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
     return reply(413)
   // A visible run ID is not proof of ownership. Dual publishers get disjoint
   // run IDs while D1 continues to arbitrate the same atomic lease and sequence.
-  if (site?.slot) input.run = site.slot + (await digestOf(site.slot + input.run)).slice(0, 31)
+  input.run = await publisherRun(input.run, site)
   const { run, seq, snapshot } = input
   // Clear the payload but retain its sequence for the lease. An old request
   // cannot resurrect the flight. A different run can claim a cleared slot.
   // Old clients can clear at their last sequence without incrementing it.
   if (snapshot?.ready && request.headers.get('X-PeekPal-Events') === '1') snapshot.onChange = 1
+  if (snapshot?.onChange && project) snapshot.project = project
   const raw = JSON.stringify(snapshot)
   const result = await db
     .prepare(
@@ -165,6 +218,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
       WHEN excluded.snapshot='null' THEN 'null'
       WHEN flight.run=excluded.run THEN json_patch(excluded.snapshot,json_object(
         'git',CASE WHEN json_extract(flight.snapshot,'$.git.expires')>excluded.received
+          AND json_extract(flight.snapshot,'$.project') IS json_extract(excluded.snapshot,'$.project')
           AND json_extract(excluded.snapshot,'$.ready') THEN json_extract(flight.snapshot,'$.git') END,
         'listenUntil',CASE WHEN json_extract(flight.snapshot,'$.listenUntil')>excluded.received
           THEN json_extract(flight.snapshot,'$.listenUntil') END))
@@ -180,7 +234,8 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
   if (!result) return reply(409)
   const response = reply(200, result.until_ms ? result.until_ms - now : null)
   const job = JSON.parse(result.job ?? 'null')
-  if (job && !job.result) {
+  if (snapshot?.project) response.headers.set('X-PeekPal-Project',project)
+  if (!snapshot?.project && job && !job.result) {
     if (answer?.id === job.id) {
       await db.prepare("UPDATE flight SET snapshot=json_set(snapshot,'$.git.result',json(?)) WHERE id=1 AND run=? AND json_extract(snapshot,'$.git.id')=?")
         .bind(JSON.stringify(answer.data), run, job.id).run()
@@ -289,10 +344,10 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname
     if (path === '/api/stream') return stream(request, env.DB)
-    if (path === '/api/flight') {
+    if (path === '/api/flight' || path === '/api/publisher') {
       // Sites authenticates the reader before dispatch. Only a registered desktop has
       // the additional publishing key. A missing verifier must fail closed.
-      if (request.method !== 'POST')
+      if (path === '/api/flight' && request.method !== 'POST')
         return flight(request, env.DB, Date.now(), true, {})
       const key = request.headers.get('X-PeekPal-Publisher')
       if (!key || !/^[a-f0-9]{64}$/.test(key)) return reply(403)
@@ -302,6 +357,18 @@ export default {
       const digest = await digestOf(key)
       if (digest !== primary && digest !== windows) return reply(403)
       const slot = windows ? (digest === primary ? '0' : '1') : null
+      if (path === '/api/publisher') {
+        if (request.headers.has('Origin') || request.headers.has('Sec-Fetch-Site') ||
+            request.headers.has('oai-authenticated-user-id')) return reply(403)
+        const run = request.headers.get('X-PeekPal-Run')
+        const project = request.headers.get('X-PeekPal-Project')
+        if (![run,project].every(value => /^[a-f0-9]{32}$/.test(value))) return reply(400)
+        if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reply(426)
+        const [client, server] = Object.values(new WebSocketPair())
+        server.accept()
+        publisherSocket(server, env.DB, await publisherRun(run, { slot }), project)
+        return new Response(null, { status: 101, webSocket: client })
+      }
       const response = await flight(request, env.DB, Date.now(), true, { slot })
       if (response.ok) response.headers.set('X-PeekPal-Write-Guard', '1')
       return response
