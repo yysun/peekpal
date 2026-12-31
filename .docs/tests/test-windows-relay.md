@@ -1,0 +1,4 @@
+# Windows Relay
+1. In an isolated live Windows viewer with both agent fixtures, approve a local Node publisher in Settings, restore, issue a browser invitation, and check the paired phone gets only read access. Drop direct Wi-Fi, verify Relay updates and fixture voice for both sources, then restore direct access.
+2. With disposable private Sites gateways, prepare a writer and pipe service access into setup. Check invalid credentials, missing guard, redirect and wrong destination do not publish. Check a live viewer adopts verified access and survives relaunch. Exercise expiry, mismatch and success of a manual Settings handoff.
+3. Stop the live Site, rotate its service access and reopen. No publishing until Start. Forget, reopen and confirm the active credentials and relay are gone. Check protected files reject a wrong scope and reveal no plaintext.

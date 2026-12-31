@@ -10,7 +10,9 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { godot, install } from '../../../tests/app.js'
+import { installForTest } from '../../../tests/godot.js'
+import { slashes } from '../../../app/scripts/runtime.mjs'
+import { godot } from '../../../tests/app.js'
 import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import worker from '../src/worker.mjs'
 import { openStore } from '../src/store.mjs'
@@ -18,7 +20,21 @@ import { openStore } from '../src/store.mjs'
 const root = join(import.meta.dirname, '../../..')
 const run = promisify(execFile)
 const sha = text => createHash('sha256').update(text).digest('hex')
-test('Codex connects a live Mac, respects Stop and keeps credentials out of Settings', {
+const windows = process.platform === 'win32'
+
+test('Windows protects Relay secrets and refuses a missing writer', { skip: !windows }, async t => {
+  const { home, env } = storyHome(t)
+  env.APPDATA = home
+  const app = join(home, 'app')
+  installForTest(app, env)
+  const args = ['--headless', '--path', app]
+  await run(godot, [...args, '--import'], { env, timeout: 30000 })
+  const result = await run(godot, [...args, '--script', join(root, 'tests/relay_windows.gd')], { env, timeout: 24000 })
+  assert.doesNotMatch(result.stderr, /SCRIPT ERROR|ERROR:/)
+  assert.match(result.stdout, /Windows Relay credentials passed/)
+})
+
+test('Codex connects a live desktop, respects Stop and keeps credentials out of Settings', {
   skip: process.platform !== 'darwin', timeout: 100000,
 }, async t => {
   const { home, project, env, chat, user } = storyHome(t)
@@ -26,7 +42,7 @@ test('Codex connects a live Mac, respects Stop and keeps credentials out of Sett
   const other = join(home, 'other')
   mkdirSync(other)
   const app = join(home, 'app')
-  install(app)
+  installForTest(app, env)
   const first = 'https://first.owner.chatgpt.site'
   const second = 'https://second.owner.chatgpt.site'
   let token = 'fixture-private-token-only'

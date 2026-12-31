@@ -68,7 +68,12 @@ func use_saved(reader: Node, secret: String) -> bool:
 	var url := access.origin
 	endpoint = url + "/api/flight"
 	if Address.sites(url):
-		if token != "": writer = access.writer(url)
+		if token != "":
+			writer = access.writer(url)
+			if OS.get_name() == "Windows" and writer == "":
+				token = ""
+				note = "Cannot read Site publishing key"
+				return true
 	else:
 		auth_header = "Authorization"
 		destination = "Relay"
@@ -87,10 +92,10 @@ func restore(reader: Node) -> bool:
 		if not Access.suitable(access.origin,secret):
 			# Keep the saved destination visible so it can be replaced or forgotten.
 			endpoint = access.origin + "/api/flight"
-			note = "Cannot read Keychain"
+			note = "Cannot read saved Relay access"
 			return true
 		return use_saved(reader,secret)
-	return read_cache(reader,reader.project.sha256_text())
+	return OS.get_name() == "macOS" and read_cache(reader,reader.project.sha256_text())
 
 func read_cache(reader: Node, key: String) -> bool:
 	var folder: String = reader.store_home.path_join("plane-web")
@@ -319,7 +324,7 @@ func stop(forget := false) -> void:
 			var latest := Access.new(host.client)
 			if latest.current(): access = latest
 		if forget:
-			if not access.forget(): host.screen.say("Check Keychain and the saved relay.")
+			if not access.forget(): host.screen.say("Check permissions and the saved relay.")
 		elif not access.set_stopped(true):
 			host.screen.say("Could not save Stop. Check permissions before reopening.")
 	if token.is_empty():

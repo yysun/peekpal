@@ -1,6 +1,7 @@
 # Only the origin and a random revision live in the private preference. One relay serves every project.
-# Bind the Keychain account to both, so editing a file cannot redirect a secret.
+# Bind the OS credential to both, so editing a file cannot redirect a secret.
 extends "res://common/choice.gd"
+const WindowsSecret := preload("res://common/relay_windows.gd")
 const Address := preload("res://common/relay_address.gd")
 # Stopped is an explicit user choice. Keep the Keychain account stable.
 # Older clients cannot read a credential under the suffixed name.
@@ -21,7 +22,9 @@ func account(entry: String) -> String:
 	return (path + "\n" + entry).sha256_text()
 
 func keychain(action: String, entry: String, secret := "") -> String:
-	if entry == "" or OS.get_name() != "macOS": return ""
+	if entry == "": return ""
+	if OS.get_name() == "Windows": return WindowsSecret.new(path,account(entry)).apply(action,secret)
+	if OS.get_name() != "macOS": return ""
 	var helper := """IFS= read -r secret || exit 1
 helper=$(/usr/bin/env -u GIT_EXEC_PATH /usr/bin/git --exec-path)/git-credential-osxkeychain
 {
