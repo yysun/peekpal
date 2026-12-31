@@ -13,7 +13,7 @@ widget = project.new_target(:app_extension, 'PeekPalActivity', :ios, '16.2')
 widget.add_file_references([shared, group.new_file('Widget.swift')])
 widget.build_configurations.each do |config|
   app = host.build_configurations.find { |c| c.name == config.name }.build_settings
-  app['OTHER_LDFLAGS'] = '$(inherited) -framework Security -framework AVFoundation -framework MediaPlayer -Wl,-u,_peekpal_keychain_init -Wl,-export_dynamic'
+  app['OTHER_LDFLAGS'] = '$(inherited) -framework Network -framework Security -framework AVFoundation -framework MediaPlayer -Wl,-u,_peekpal_keychain_init -Wl,-export_dynamic'
   config.build_settings.merge!(
     'PRODUCT_NAME' => 'PeekPalActivity',
     'PRODUCT_BUNDLE_IDENTIFIER' => app.fetch('PRODUCT_BUNDLE_IDENTIFIER') + '.activity',

@@ -4,6 +4,8 @@
 #include "gdextension_interface.h"
 #if TARGET_OS_IOS
 #import <UIKit/UIKit.h>
+#import <Network/Network.h>
+#include <stdatomic.h>
 #endif
 
 static NSString *credential(NSString *action, NSString *scope, NSString *token) {
@@ -155,6 +157,35 @@ static void vibrate(void *unused, const void *const *args, GDExtensionInt count,
 #include "listening.h"
 #include <arpa/inet.h>
 
+// Observe Wi-Fi separately from the default Internet route. Both the foreground
+// and locked listener read only this value, never the SSID or network addresses.
+static nw_path_monitor_t wifiMonitor;
+static atomic_int wifiState;
+static void monitorWifi(bool add) {
+    if (!add) {
+        if (wifiMonitor) nw_path_monitor_cancel(wifiMonitor);
+        wifiMonitor = nil;
+        return;
+    }
+    atomic_store(&wifiState, 0);
+    wifiMonitor = nw_path_monitor_create_with_type(nw_interface_type_wifi);
+    if (!wifiMonitor) return;
+    nw_path_monitor_set_queue(wifiMonitor, dispatch_get_main_queue());
+    nw_path_monitor_set_update_handler(wifiMonitor, ^(nw_path_t path) {
+        nw_path_status_t status = nw_path_get_status(path);
+        atomic_store(&wifiState, status == nw_path_status_satisfied ? 1 :
+            (status == nw_path_status_unsatisfied ? -1 : 0));
+    });
+    nw_path_monitor_start(wifiMonitor);
+}
+
+static void wifiStatus(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
+    int value = atomic_load(&wifiState);
+    FN(VariantDestroy, variant_destroy)(out);
+    string_variant(out, value < 0 ? "absent" : (value > 0 ? "available" : "unknown"));
+    error->error = GDEXTENSION_CALL_OK;
+}
+
 // Keep DNS-SD on the main run loop. Godot polls only while seeking a connection.
 // Service names and addresses are hints, never proof of identity.
 @interface PeekPalBrowser : NSObject <NSNetServiceBrowserDelegate, NSNetServiceDelegate>
@@ -233,6 +264,8 @@ static void watchUpdate(void *unused, const void *const *args, GDExtensionInt co
 static void register_callbacks(bool add) {
 #if TARGET_OS_IOS
     if (!add) { [nearby stop]; nearby = nil; }
+    monitorWifi(add);
+    metadata(add, "peekpal_wifi", wifiStatus);
     metadata(add, "peekpal_browse", browse);
     metadata(add, "peekpal_listen", listenAudio);
 #ifdef PEEKPAL_WATCH

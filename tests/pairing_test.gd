@@ -185,6 +185,7 @@ func computers(phone,share) -> void:
 		return "ok"
 	var site := "https://example.owner.chatgpt.site"
 	assert(phone.remote.configure({"url":site,"sites":"first-computer-access"}))
+	check_wifi(phone)
 	phone.apply_home(["Toronto",43.6,-79.4])
 	phone.panel.another.pressed.emit()
 	assert(phone.token == "" and phone.remote.origin == "" and phone.view.city.given.is_empty())
@@ -297,3 +298,40 @@ func computers(phone,share) -> void:
 	phone.go_offline()
 	share.forget()
 	print("Saved computers passed")
+
+func check_wifi(phone) -> void:
+	var path := ["unknown"]
+	phone.wifi = func(): return path[0]
+	var worker = phone.Listening.new()
+	worker.wifi = phone.wifi
+	phone.offline = false
+	var remote = phone.remote
+	var key: String = remote.read_key
+	remote.read_key = "" # Existing browser-only route, no external request.
+	phone.update_wifi()
+	remote.tick(1000)
+	assert(not phone.no_wifi and not worker.without_wifi() and remote.due == 5000)
+	phone.socket = WebSocketPeer.new()
+	phone.state = "waiting"
+	path[0] = "absent"
+	phone.update_wifi()
+	assert(phone.no_wifi and worker.without_wifi() and phone.socket == null and phone.state == "")
+	assert(not phone.local_pending(1050))
+	remote.tick(1050)
+	assert(remote.due == 1050 and phone.panel.open_relay.visible)
+	remote.initial_wait = false
+	remote.due = 3050
+	remote.tick(1100)
+	assert(remote.due == 3050)
+	phone.go_offline()
+	remote.tick(4000)
+	assert(remote.due == 0 and remote.stream == null)
+	path[0] = "available"
+	phone.update_wifi()
+	assert(not phone.no_wifi and not worker.without_wifi() and phone.offline)
+	phone.retry_now()
+	remote.tick(5000)
+	assert(remote.due == 9000)
+	remote.read_key = key
+	phone.wifi = Callable()
+	phone.go_offline()

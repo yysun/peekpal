@@ -6,6 +6,8 @@ const QUIET := 30.0 # Seconds without touch, steering or news until it draws few
 const STAY := 30.0 # Seconds at home.
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var remote := preload("res://common/iphone/remote.gd").new()
+var wifi: Callable
+var no_wifi := false
 var hosts := preload("res://common/iphone/hosts.gd").new()
 var trying := "" # Another saved computer, pending its authenticated greeting.
 var platform := "Mac"
@@ -210,6 +212,7 @@ func _ready() -> void:
 		show_buttons())
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(func(): if token != "" and not offline: go_offline() else: retry_now())
+	if Engine.has_meta("peekpal_wifi"): wifi = Engine.get_meta("peekpal_wifi")
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
 	check_audio()
 	panel.settings = settings
@@ -714,10 +717,24 @@ func connect_pinned(now: int) -> void:
 	socket = Link.pinned(ip, pem if trying == "" else hosts.saved[trying].pem, Link.LOCAL_PATH)
 	if not socket: lost()
 
+func update_wifi() -> void:
+	var absent: bool = wifi.is_valid() and wifi.call() == "absent"
+	if absent == no_wifi: return
+	no_wifi = absent
+	hosts.stop()
+	cancel_lookup()
+	if absent:
+		if socket != null or probe != null or state != "": lost()
+		last_ip = ""
+	else:
+		hosts.failed.clear()
+		retry = 0
+		if not offline and view.foot.text == "Waiting for Wi-Fi": view.foot.text = "Searching Wi-Fi…"
+
 # Native Bonjour does not share the DNS queue with Relay. Keep looking while
 # Relay connects or waits. Only a verified greeting can replace its feed.
 func local_pending(now: int) -> bool:
-	if not hosts.browser.is_valid(): return false
+	if no_wifi or not hosts.browser.is_valid(): return false
 	return socket != null or not hosts.target(now,false,warning.visible).is_empty()
 
 func discover(now: int) -> void:
@@ -796,6 +813,7 @@ func link_text() -> String:
 	if state == "watching": return "Wi-Fi · Watching " + computer
 	if state != "": return STATUS[state]
 	if offline: return "Disconnected"
+	if no_wifi: return "Waiting for Wi-Fi"
 	return "Not paired yet" if token == "" else "Looking for your " + computer + "…"
 
 # The phone picks its own tracks, so the Mac cannot tell which one plays here.
@@ -825,6 +843,7 @@ func _process(dt: float) -> void:
 		vibrate(alert)
 		alert = ""
 		alerted = now
+	update_wifi()
 	remote.tick(now)
 	if remote.active or offline or token == "": music.awaiting_activity = false
 	settings.music_scale = idle_music.factor(now)
@@ -869,9 +888,11 @@ func _process(dt: float) -> void:
 	elif remote.message != "" and not view.homing: view.foot.text = remote.message
 	elif offline:
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
+	elif no_wifi and not view.homing:
+		view.foot.text = "Waiting for Wi-Fi"
 	elif candidate == "" and (view.homing or view.foot.text.begins_with("Offline")):
 		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Reconnecting…")
-	if suspended or offline or now < retry: return
+	if suspended or offline or no_wifi or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
 		return

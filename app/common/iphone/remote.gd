@@ -8,6 +8,7 @@ var phone
 var origin := ""
 var read_key := ""
 var due := 0
+var initial_wait := true
 var active := false
 var quiet := false
 var run := ""
@@ -155,11 +156,13 @@ func stop() -> void:
 	clear()
 	message = ""
 	due = 0
+	initial_wait = true
 	phone.panel.open_relay.hide()
 
 func tick(now: int) -> void:
 	if not available(): return
 	if due == 0: due = now + 4000
+	if initial_wait and phone.no_wifi: due = now
 	if now < due: return
 	# Let the first LAN attempts finish, including a stale last address.
 	# Bound the delay so repeated stale advertisements cannot starve Relay.
@@ -170,6 +173,7 @@ func tick(now: int) -> void:
 		return
 	if not stream:
 		if not active and phone.query >= 0: return
+		initial_wait = false
 		stream = Listener.new(origin, authorization(), run, sequence, phone.voice.level > 0, play, Callable())
 		stream.foreground = apply_snapshot
 	if stream.step(now): return

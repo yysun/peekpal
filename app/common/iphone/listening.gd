@@ -5,6 +5,7 @@ const Link := preload("res://common/iphone/link.gd")
 const Relay := preload("res://common/iphone/relay_listener.gd")
 const Cues := preload("res://plane/cues.gd")
 var audio: Callable
+var wifi: Callable # Native atomic status only. No scene access on the worker.
 const Watch := preload("res://common/iphone/watch.gd")
 var watch := Watch.new()
 var track_offset := -1
@@ -73,6 +74,7 @@ func arm(output: Callable, current: String, player) -> bool:
 
 func start(phone) -> void:
 	# Snapshot before the foreground clears its connection and Relay state.
+	wifi = phone.wifi
 	var remote = phone.remote
 	effects = 0.0 if voice_only else phone.settings.level("effects") / 100.0
 	voice = phone.settings.gain("voice")
@@ -162,9 +164,13 @@ func gap(now: int) -> bool:
 	watching = false
 	return handle(null, "voice.stop", now) and headline("Reconnecting…")
 
-func wait_before_retry(delay: int) -> bool:
+func without_wifi() -> bool:
+	return wifi.is_valid() and wifi.call() == "absent"
+
+func wait_before_retry(delay: int, from_direct := false) -> bool:
 	var due := Time.get_ticks_msec() + delay
 	while running(Time.get_ticks_msec()):
+		if from_direct and origin != "" and without_wifi(): return true
 		if Time.get_ticks_msec() >= due: return true
 		OS.delay_msec(40)
 	return false
@@ -173,6 +179,7 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 	var delay := 500
 	while not stopped:
 		var retry := true
+		var from_direct := peer != null
 		if peer:
 			retry = poll(peer)
 			peer.close()
@@ -188,9 +195,9 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 		elif not retry or stopped: break
 		if expires == 0: delay = 500
 		if not gap(Time.get_ticks_msec()): break
-		if not wait_before_retry(delay): continue # Call, expiry or cancellation.
+		if not wait_before_retry(delay,from_direct): continue # Call, expiry or cancellation.
 		delay = mini(10000, delay * 2)
-		if ip != "":
+		if ip != "" and not without_wifi():
 			peer = reconnect()
 			if peer: continue
 		if origin != "" and running(Time.get_ticks_msec()):
@@ -209,6 +216,7 @@ func reconnect() -> WebSocketPeer:
 	var sent := false
 	var until := Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < until and running(Time.get_ticks_msec()):
+		if without_wifi(): break
 		peer.poll()
 		if peer.get_ready_state() >= WebSocketPeer.STATE_CLOSING: break
 		if peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -251,7 +259,7 @@ func poll(peer: WebSocketPeer) -> bool:
 	if peer.send_text("voice.on" if voice > 0 else "voice.off") != OK: return true
 	while running(Time.get_ticks_msec()):
 		var now := Time.get_ticks_msec()
-		if now >= deadline: return true
+		if without_wifi() or now >= deadline: return true
 		peer.poll()
 		if peer.get_ready_state() != WebSocketPeer.STATE_OPEN: return true
 		if now >= ping:
