@@ -2,7 +2,7 @@
 Base 8f936310808c845eda05843c3066b84076e9c783. Keep concurrent packaging, readback and earlier verification records separate.
 923e4f3 — Three Windows pairing checks and phone settings passed after correcting the quiet snapshot fixture and avoiding intentional mid-handshake socket teardown in the loopback test.
 ccd88b9 — Wi-Fi status and same-host Relay handoff. Injected state transitions passed in the Windows pairing fixture.
-The final Windows run covered all four phases. npm test selected seven files and passed 42 checks with seven platform skips. The Mac Relay script passed an isolated Godot parse check after the Wi-Fi callback rename. The locked retry loop and nickname field bounds passed headless.
+b99e7c3 — Nearby picker, saved names and user guides. The final Windows run covered all four phases. npm test selected seven files and passed 42 checks with seven platform skips. The Mac Relay script passed an isolated Godot parse check after the Wi-Fi callback rename. The locked retry loop and nickname field bounds passed headless.
 ## Phased Tasks
 ### 1. Predictable connection order
 - [x] In hosts.gd, phone.gd and remote.gd, reuse last-success selection after Forget. Give saved LAN attempts priority over starting Relay. Keep browsing on native discovery even with pending, paused or quiet Relay. A local connection only replaces the current relay after authenticated success. Manual choices restrict all retries. Keep the legacy non-native lookup and relay resolver queue separate.
