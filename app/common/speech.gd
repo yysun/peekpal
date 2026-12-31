@@ -184,7 +184,7 @@ func next_speaker(rotation: Dictionary, active: Array) -> String:
 func speak(text: String, now := false, session := 0) -> void:
 	if engine() == "" or text.is_empty(): return
 	# Each queued chat message is delivered once, even if the wording repeats.
-	if text == last and session == 0: return
+	if not now and text == last and session == 0: return
 	cancel()
 	if not heard(now, text):
 		if now: live_requested.emit(text, session)

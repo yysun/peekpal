@@ -39,6 +39,7 @@ var count_asked := false
 var telling := "" # The turn whose message is shown.
 var saying := false # While an agent says something new. Else a message shown again is an old one.
 var passing := false # While a turn starts or completes. That clears the message shown, but a view can keep it.
+signal stop_echo
 signal request_received(text: String, session: int, owners: Array)
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
@@ -118,9 +119,14 @@ func _process(delta: float) -> void:
 		if batch.has("changes"): changes.emit(batch.changes)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
-			if echo and batch.has("receipt") and (active.has(batch.receipt.turn) or batch.receipt.completed):
-				request_received.emit(batch.receipt.text, batch.receipt.session, batch.owners)
-			for evidence in batch.get("requests", []): evidence_ready.emit(evidence)
+			for one in batch.get("deliveries", []):
+				if one.has("sessions"):
+					evidence_ready.emit(one)
+				elif one.has("readback"):
+					if echo and (active.has(one.data.turn) or one.get("completed", false)):
+						request_received.emit(one.readback, one.data.session, batch.owners)
+				elif words:
+					activity.emit("user.words", one.data)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -183,7 +189,10 @@ func dispatch(batch: Dictionary) -> void:
 			"turn.finished":
 				active.erase(d.turn)
 				headlines.erase(d.turn)
-		if item.event != "progress" and not item.has("readback") and (item.event != "user.words" or words): activity.emit(item.event, d)
+		if item.get("stop_echo", false): stop_echo.emit()
+		if item.event == "user.words":
+			if words and not item.has("readback") and not batch.has("deliveries"): activity.emit(item.event, d)
+		elif item.event != "progress": activity.emit(item.event, d)
 		if item.event in ["progress","turn.finished","turn.started"]:
 			if not headlines.is_empty():
 				var last = headlines.keys().back()
@@ -420,40 +429,50 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	# Codex joins a story with one verified owner only. Claude chats carry no account, and can make a story alone.
 	if epoch < 0 or withdrawn: return batch
 	var owners: Array = [] if paused else account
-	# File order cannot tell us which chat spoke last. Never guess across competing requests.
-	var candidate := readback_candidate(events, owners)
-	if not candidate.is_empty():
-		batch.receipt = candidate
-		batch.epoch = epoch
-		batch.owners = owners
 	var cache_file := StoryCache.new(project,store_home,uid,owners)
 	if restore:
 		batch.epoch = epoch
 		batch.owners = owners
 		batch.saved = cache_file.read_story()
 	var requests := collect_stories(found,epoch,owners)
-	if not requests.is_empty():
+	var messages := ordered_messages(events, owners)
+	if not requests.is_empty() or not messages.is_empty():
 		batch.epoch = epoch
-		batch.requests = []
+		batch.owners = owners
+		batch.deliveries = []
+		# A user row follows every model target already seen in that chat, even
+		# when several rows share a timestamp. Keep private text out of evidence.
 		for one in requests:
-			batch.requests.append({"cache":cache_file,"owners":owners,"sessions":one.sessions,"by":one.by})
+			for item in messages.duplicate():
+				if item.data.session == one.by.session and item.after < one.serial:
+					batch.deliveries.append(item)
+					messages.erase(item)
+			batch.deliveries.append({"cache":cache_file,"owners":owners,"sessions":one.sessions,"by":one.by})
+		batch.deliveries.append_array(messages)
 	return batch
 
-func readback_candidate(events: Array, owners: Array) -> Dictionary:
-	var candidate := {}
-	var starts := 0
+func ordered_messages(events: Array, owners: Array) -> Array:
+	var messages := []
+	var session := 0
+	var ambiguous := false
+	var completed := {}
 	for item in events:
-		if item.event == "question.asked": return {}
-		if item.event == "turn.finished" and item.data.turn == candidate.get("turn"):
-			candidate.completed = item.data.outcome == "completed"
-		if item.event in ["turn.started", "user.followup"]:
-			starts += 1
-			if starts > 1: return {}
-		if item.event == "user.words":
-			if not candidate.is_empty() or not item.has("readback"): return {}
-			if owners.any(func(id): return item.readback.contains(id)): return {}
-			candidate = {"completed":false, "text":item.readback, "turn":item.data.turn, "session":item.data.session}
-	return candidate
+		if item.event == "question.asked": ambiguous = true
+		if item.event == "turn.finished": completed[item.data.turn] = item.data.outcome == "completed"
+		if item.event in ["turn.started", "user.followup", "user.words"]:
+			var number: int = item.get("data", {}).get("session", 0)
+			if number == 0 or (session != 0 and session != number): ambiguous = true
+			session = number
+		if item.get("stop_echo", false):
+			messages = messages.filter(func(one): return not one.has("readback"))
+		if item.event == "user.words": messages.append(item)
+	var accepted := []
+	for item in messages:
+		if item.has("readback"):
+			if ambiguous or owners.any(func(id): return item.readback.contains(id)): continue
+			item.completed = completed.get(item.data.turn, false)
+		accepted.append(item)
+	return accepted
 
 # Everything up to here has been offered for a story.
 func told(entry: Dictionary) -> void:
@@ -492,7 +511,7 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			if reader.held(result.chat.get("asks","")): result.chat.erase("asks")
 			var by := {"session":reader.number, "turn":str(reader.number) + "-" + (reader.flown if target.turn == chat.turn and reader.flown != "" else target.turn), "app":reader.app} # As in its events.
 			by.original = preload("res://common/story.gd").redact(target.get("original", ""), owners)
-			jobs.append({"at":target.date,"order":jobs.size(),"result":result,"by":by})
+			jobs.append({"serial":target.id,"at":target.date,"order":jobs.size(),"result":result,"by":by})
 		told(entry)
 	jobs.sort_custom(func(a,b): return a.at < b.at if a.at != b.at else a.order < b.order)
 	var requests := []
@@ -504,5 +523,5 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			if cost <= remaining:
 				sessions.append(other.chat)
 				remaining -= cost
-		requests.append({"sessions":sessions,"by":job.by})
+		requests.append({"sessions":sessions,"by":job.by,"serial":job.serial})
 	return requests

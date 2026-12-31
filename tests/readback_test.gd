@@ -24,6 +24,49 @@ func append_log(source: String, text: String) -> void:
 	file.close()
 	host.client.wait = 0.0
 
+# Equal timestamps, distinct log entries. Each model reply deliberately repeats.
+func burst(source: String, mode: String, fake: Voice) -> void:
+	host.settings.write("messages", mode)
+	var file := FileAccess.open(host.arg(source), FileAccess.READ_WRITE)
+	file.seek_end()
+	var stamp := Time.get_datetime_string_from_system(true) + "Z"
+	for i in 2:
+		var text := "Burst first check" if i == 0 else "Burst second check"
+		var id := source + mode + str(file.get_position())
+		if source == "codex":
+			file.store_line(JSON.stringify({"timestamp":stamp,"type":"event_msg","payload":{"type":"user_message","turn_id":"test-turn","message":text}}))
+			file.store_line(JSON.stringify({"timestamp":stamp,"type":"event_msg","payload":{"type":"item_completed","turn_id":"test-turn","item":{"type":"AgentMessage","phase":"commentary","id":id,"content":"Build checked"}}}))
+		else:
+			file.store_line(JSON.stringify({"timestamp":stamp,"type":"queue-operation","operation":"enqueue","content":text}))
+			file.store_line(JSON.stringify({"timestamp":stamp,"type":"assistant","cwd":host.client.project,"uuid":id,"message":{"role":"assistant","id":id,"content":[{"type":"text","text":"Build checked"}]}}))
+	file.close()
+	host.client.wait = 0.0
+	var expected := ["Burst first check","Build checked","Burst second check","Build checked"]
+	if mode == "echo":
+		expected[0] = ". You want the first check."
+		expected[2] = ". You want the second check."
+	await drain(fake, expected)
+
+func drain(fake: Voice, expected: Array) -> void:
+	var until := Time.get_ticks_msec() + 7000
+	while fake.lines.is_empty() or host.headlines.size() < expected.size()-1 or host.receipt_job != null or host.narrator.pending != null:
+		assert(Time.get_ticks_msec() < until, str([fake.lines, host.headlines.size(),expected]))
+		await process_frame
+	var s = host.speech
+	for i in expected.size():
+		assert(fake.lines.size() == i+1 and fake.lines[i].ends_with(expected[i]), str([fake.lines,expected]))
+		assert(host.showing.text == fake.lines[i])
+		host.view.check_headline = false
+		host.view.live.heads[-1].read_until = 0.0
+		host.advance_delivery()
+		assert(host.showing.text == fake.lines[i])
+		s.done(s.saying)
+		host.advance_delivery()
+		host.showing.resume_at = 0
+		host.advance_delivery()
+	assert(host.headlines.is_empty() and host.showing.is_empty())
+	fake.lines.clear()
+
 func run():
 	host = load("res://main.tscn").instantiate()
 	root.add_child(host)
@@ -117,7 +160,7 @@ func run():
 	for text in ["Hidden password", "Hidden owner-id", "Hidden " + "x".repeat(2048), "Hidden <pasted_content>code</pasted_content> text"]:
 		var hidden := []
 		reader.cue(text, hidden)
-		assert(c.readback_candidate(hidden, []).is_empty())
+		assert(c.ordered_messages(hidden, []).is_empty())
 	var private_events := []
 	reader.cue("Hidden until the model answers", private_events)
 	assert(not private_events[0].data.has("text"))
@@ -132,7 +175,7 @@ func run():
 	assert(not host.view.live_story.contains("Old original"))
 	host.select_view("plane")
 	var events := [{"event":"user.followup"},{"event":"turn.started"},{"event":"user.words","readback":"Old request","data":{"session":2,"turn":"2-b"}}]
-	assert(c.readback_candidate(events, []).is_empty())
+	assert(c.ordered_messages(events, []).is_empty())
 	for source in ["codex","claude"]:
 		append_log(source, "Delayed request " + source)
 		while host.receipt_job == null: await process_frame
@@ -205,5 +248,20 @@ func run():
 			previous = line
 		assert(saw_double)
 	assert(n.vary_opener("Already working.") == "")
+	host.clear_delivery()
+	s.cancel()
+	fake.lines.clear()
+	host.select_view("plane")
+	for source in ["codex","claude"]:
+		for mode in ["on","echo"]:
+			await burst(source, mode, fake)
+		append_log(source, "Burst first check")
+		while host.receipt_job == null: await process_frame
+		append_log(source, "Invalid acknowledgment")
+		append_log(source, "Burst second check")
+		await drain(fake, [". You want the first check.", ". You want the second check."])
+	n.choose("")
+	for source in ["codex","claude"]:
+		await burst(source, "on", fake)
 	print("Readback checks passed")
 	quit()

@@ -4,12 +4,14 @@ class Stub extends "res://common/story_server.gd":
 	var calls := []
 	var names := []
 	var remote := false
+	var embed := false
 	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
 		calls.append(route)
 		http.queue_free()
 		await get_tree().create_timer(0.1).timeout
 		if route == "tags": return {"models":names.map(func(n): return {"name":n})}
 		if route == "generate": return {"done":true}
+		if embed: return {"capabilities":["embedding"],"model_info":{"size":42}}
 		return {"capabilities":["completion"],"remote_host":"elsewhere","model_info":{"size":42}} if remote else {"capabilities":["completion"],"model_info":{"size":42}}
 
 func _initialize() -> void:
@@ -20,6 +22,7 @@ func run() -> void:
 	var n := Stub.new()
 	n.names = Array(host.arg("has").split(",", false))
 	n.remote = host.arg("remote") == "on"
+	n.embed = host.arg("matrix") == "on"
 	host.narrator.free()
 	host.narrator = n
 	root.add_child(host)
@@ -44,12 +47,30 @@ func run() -> void:
 		var expected := ["tags"]
 		if n.model in n.names:
 			expected.append("show")
-			if not n.remote: expected.append("generate")
+			if not n.remote and not n.embed: expected.append("generate")
 		if n.calls != expected: return quit(8)
 	n.calls.clear()
 	var source = host.screen.headline_source
 	if source.text != ("Agent messages" if n.model == "" else n.model): return quit(9)
 	print("started ", n.model if n.model != "" else "none")
+	if n.embed:
+		# Each model is eligible when the menu opens, then changes before the click.
+		var saved := n.model
+		for fault in ["missing", "embed", "remote"]:
+			host.models.item_selected.emit(0)
+			n.names = [saved]
+			n.embed = false
+			n.remote = false
+			await n.discover()
+			assert(n.models == [saved])
+			n.calls.clear()
+			if fault == "missing": n.names.clear()
+			n.embed = fault == "embed"
+			n.remote = fault == "remote"
+			host.models.item_selected.emit(1)
+			while n.loading != null: await process_frame
+			assert(n.calls == (["tags"] if fault == "missing" else ["tags","show"]))
+		print("matrix passed")
 	if host.arg("later") != "":
 		n.names = Array(host.arg("later").split(",", false))
 		host.receive("turn.started", {"turn":"1-a","session":1,"app":"claude"})

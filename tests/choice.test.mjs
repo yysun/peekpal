@@ -19,7 +19,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
       ...fixtureArgs(env), '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
     assert.equal(status, 0, stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
-    return stdout.match(/^(started|message|picked) .*$/gm).join(' · ')
+    return stdout.match(/^(started|message|picked|matrix) .*$/gm).join(' · ')
   }
   assert.equal(launch(['--has=' + both]), 'started none')
   assert.throws(() => readdirSync(folder), 'nothing is saved without a pick')
@@ -27,6 +27,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
   const [file] = readdirSync(folder)
   assertPrivate(env, join(folder, file))
   assert.equal(launch(['--has=' + both]), 'started other:1b')
+  assert.equal(launch(['--has=' + both, '--matrix=on']), 'started other:1b · matrix passed')
   // An explicit --ollama asks for the default, for that window only.
   assert.equal(launch(['--has=' + both, '--ollama=on']), 'started gemma4:e4b')
   // A failed preload leaves the selection available for a later retry.

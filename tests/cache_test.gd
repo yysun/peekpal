@@ -10,6 +10,7 @@ class Stub extends "res://common/story_server.gd":
 	var cold := false
 	var order := []
 	var fault := ""
+	signal ready_to_load
 	var overlap := false
 	var reply := {"meaningful":false,"headline":"Checking playback","workstreams":[]}
 	func fetch(route: String, _data: Dictionary, http: HTTPRequest) -> Dictionary:
@@ -22,6 +23,7 @@ class Stub extends "res://common/story_server.gd":
 		if route == "generate":
 			assert(_data == {"model":DEFAULT,"stream":false,"keep_alive":"10m"})
 			if cold: await get_tree().create_timer(8.25).timeout
+			if fault == "pause": await ready_to_load
 			if fault == "load": return {}
 			return {"done":true}
 		if cold:
@@ -82,6 +84,15 @@ func run() -> void:
 			assert(host.receipt_job == null and host.headlines.is_empty())
 			assert(n.calls == (["tags","show","generate"] if fault == "load" else ["tags","show"]))
 			n.calls.clear()
+		n.fault = "pause"
+		host.acknowledge("Cancel this before loading finishes", 1, [])
+		assert(n.loading != null and host.receipt_job != null)
+		host.settings.write("messages","off")
+		n.ready_to_load.emit()
+		assert(n.calls == ["tags","show","generate"] and n.loading == null)
+		assert(host.receipt == "" and host.receipt_job == null and host.headlines.is_empty())
+		host.settings.write("messages","echo")
+		n.calls.clear()
 		n.fault = ""
 		n.cold = true
 		append(probe.file,probe.followup)

@@ -51,6 +51,7 @@ var headlines: Array[Dictionary] = []
 var showing := {}
 var switch_by := 0 # When a waiting project switch no longer waits for headlines.
 var receipt := "" # The gold headline can outlast its reading interval.
+var echo_queue: Array[Dictionary] = [] # Private until a validated reply fills its slot.
 var receipt_job: Server.Update:
 	set(value):
 		receipt_job = value
@@ -78,6 +79,9 @@ func _ready() -> void:
 	picker.tooltip_text = "Switch view"
 	client.narrator = narrator
 	client.request_received.connect(acknowledge)
+	client.stop_echo.connect(cancel_generation)
+	narrator.summary_queued.connect(func(): enqueue_headline("", "agent"))
+	narrator.summary_skipped.connect(func(): resolve_slot("agent", {}))
 	client.worktree_checked.connect(queue_changes)
 	client.evidence_ready.connect(narrator.generate)
 	narrator.changed.connect(func():
@@ -388,7 +392,6 @@ func footer() -> void:
 	view.foot.text = "  ·  ".join(notes)
 
 func receive(event: String, data: Dictionary) -> void:
-	if event in ["turn.started","user.followup","user.words"]: cancel_generation()
 	if event == "user.words":
 		if client.words and can_read_user(): enqueue_headline(data.text, "user", data.get("session", 0))
 		return # Deliver only the headline, never a second cockpit label.
@@ -451,8 +454,21 @@ func enqueue_headline(text: String, kind := "agent", chat := 0, label := "", aud
 		item.session = by.get("session", 0)
 		item.points = narrator.story.points()
 		item.asks = Chat.question(text) != ""
+		if text != "" and resolve_slot("agent", item): return
 	headlines.append(item)
 	advance_delivery()
+
+# Both producers finish their own requests in order. A rejected line releases
+# only its reservation, even if another update arrived while it was generating.
+func resolve_slot(kind: String, replacement: Dictionary) -> bool:
+	for i in headlines.size():
+		if headlines[i].kind != kind or headlines[i].text != "": continue
+		if replacement.is_empty(): headlines.remove_at(i)
+		else: headlines[i] = replacement
+		advance_delivery()
+		if kind == "agent": start_echo()
+		return true
+	return false
 
 # Plane shows which of several planes said it.
 func tell(turn: String) -> void:
@@ -654,34 +670,49 @@ func can_acknowledge(chat := 0) -> bool:
 # Reserve the voice slot before a fast agent answer can overtake the acknowledgment.
 func acknowledge(text: String, chat: int, owners: Array) -> void:
 	if not can_acknowledge(chat): return
-	cancel_generation()
+	echo_queue.append({"text":text,"owners":owners})
+	enqueue_headline("", "user", chat)
+	await start_echo()
+
+func start_echo() -> void:
+	if receipt_job != null or echo_queue.is_empty(): return
+	# Let an earlier summary finish before starting the next generation budget.
+	for item in headlines:
+		if item.text != "": continue
+		if item.kind != "user": return
+		break
+	var request: Dictionary = echo_queue.pop_front()
 	var job := Server.Update.new()
 	receipt_job = job
-	enqueue_headline("", "user", chat)
 	var ready := await narrator.prepare_model()
 	if receipt_job != job: return
 	if not ready or not can_read_user():
-		cancel_generation()
+		finish_echo("")
 		return
 	get_tree().create_timer(8.0).timeout.connect(func():
-		if receipt_job == job: cancel_generation())
-	var line := await narrator.acknowledge(job, text, owners)
-	if receipt_job != job: return
-	if line.is_empty() or not can_read_user():
-		cancel_generation()
-		return
+		if receipt_job == job:
+			job.cancel()
+			finish_echo(""))
+	var line := await narrator.acknowledge(job, request.text, request.owners)
+	if receipt_job == job: finish_echo(line if can_read_user() else "")
+
+func finish_echo(line: String) -> void:
+	var replacement := {}
+	if line != "":
+		for item in headlines:
+			if item.kind == "user" and item.text == "":
+				replacement = item.duplicate()
+				replacement.text = line
+				break
+	resolve_slot("user", replacement)
 	receipt_job = null
-	for item in headlines:
-		if item.kind == "user" and item.text == "":
-			item.text = line
-			break
-	advance_delivery()
+	start_echo()
 
 func cancel_generation() -> void:
-	if receipt_job == null: return
-	receipt_job.cancel()
-	receipt_job = null
+	echo_queue.clear()
+	if receipt_job != null: receipt_job.cancel()
 	headlines.assign(headlines.filter(func(item): return item.get("kind") != "user" or item.text != ""))
+	receipt_job = null
 
 func cancel_receipt() -> void:
 	cancel_generation()

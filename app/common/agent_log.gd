@@ -242,15 +242,20 @@ func cue(value, out: Array) -> void:
 	if not value is String: return
 	var line := spaces.sub(pasted.sub(value, "", true), " ", true).strip_edges()
 	# Bytes, so that a few Chinese characters count as a real message.
+	if readbacks and line.to_lower() in ["stop", "/stop", "停止"] and not out.is_empty():
+		out.back().stop_echo = true
 	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
 	# Never put an Echo request in preview data, even if the mode changes mid-scan.
 	if readbacks:
 		if not initial_end and line.length() <= 2048 and not pasted.search(value):
 			var item := event("user.words")
 			item.readback = line
+			item.after = chat.serial
 			out.append(item)
 	else:
-		out.append(event("user.words", {"text":clip(line, 160)}))
+		var item := event("user.words", {"text":clip(line, 160)})
+		item.after = chat.serial
+		out.append(item)
 
 static func clip(line: String, room: int) -> String:
 	for i in line.length():

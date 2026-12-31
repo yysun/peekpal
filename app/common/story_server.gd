@@ -2,6 +2,8 @@
 extends Node
 signal changed
 signal discovered
+signal summary_queued
+signal summary_skipped
 const OLLAMA := "http://127.0.0.1:11434/v1"
 const MAGNITUDE := "http://127.0.0.1:10100/inference/v1"
 var base_url := OLLAMA
@@ -232,6 +234,7 @@ func reset() -> void:
 func generate(evidence: Dictionary) -> void:
 	if model == "" or evidence.sessions.is_empty(): return
 	queue.append(evidence)
+	summary_queued.emit()
 	if pending != null: return
 	var version := revision
 	while version == revision and not queue.is_empty():
@@ -245,7 +248,9 @@ func generate_one(evidence: Dictionary) -> void:
 	var accepted := await update(job, story, evidence)
 	if job.cancelled: return
 	pending = null
-	if not accepted: return
+	if not accepted:
+		summary_skipped.emit()
+		return
 	asked_at = asked
 	by = evidence.get("by", {"turn":"","app":""})
 	if evidence.has("cache"):

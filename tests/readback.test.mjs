@@ -28,6 +28,8 @@ test('live user readbacks precede agent replies and keep raw Echo requests priva
     const receipt = request.response_format.json_schema.name === 'receipt'
     const input = request.messages[1].content
     const echo = input.includes('Inspect logs') ? '收到。你想检查日志。'
+      : input.includes('Burst first') ? 'Roger. You want the first check.'
+      : input.includes('Burst second') ? 'Roger. You want the second check.'
       : input.includes('Chinese example ') ? JSON.parse(input).request.slice('Chinese example '.length)
       : input.includes('Preload') ? '收到。你指出 PeekPal 启动时应该已经预加载了模型。'
       : input.includes('Progress report') ? '收到。已经加载了模型。'
@@ -37,7 +39,7 @@ test('live user readbacks precede agent replies and keep raw Echo requests priva
     const reply = receipt ? { receipt: input.includes('Invalid') ? 'I finished.' : echo }
       : { headline: input.includes('rejected') ? '' : 'Build checked', meaningful: false }
     const send = () => res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }))
-    if (input.includes('Delayed')) setTimeout(send, 350)
+    if (input.includes('Delayed') || (receipt && input.includes('Burst first'))) setTimeout(send, 350)
     else send()
   })
   server.listen(0, '127.0.0.1')
@@ -46,7 +48,7 @@ test('live user readbacks precede agent replies and keep raw Echo requests priva
   const result = await promisify(execFile)(godot, ['--headless', '--path', app, '--script',
     join(import.meta.dirname, 'readback_test.gd'), '--', ...fixtureArgs(env), '--project=' + slashes(project),
     '--base=http://127.0.0.1:' + server.address().port + '/v1', '--codex=' + slashes(codex.file),
-    '--claude=' + slashes(claude.file), '--view=plane'], { env, timeout: 45000, killSignal: 'SIGKILL' }).catch(error => { throw Error(error.stdout + error.stderr) })
+    '--claude=' + slashes(claude.file), '--view=plane'], { env, timeout: 75000, killSignal: 'SIGKILL' }).catch(error => { throw Error(error.stdout + error.stderr) })
   assert.doesNotMatch(result.stdout + result.stderr, /SCRIPT ERROR|ERROR:|without deploying|do not deploy/i)
   assert.match(result.stdout, /Readback checks passed/)
   const receipts = calls.filter(c => c.response_format.json_schema.name === 'receipt')
