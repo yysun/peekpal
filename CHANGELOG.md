@@ -4,7 +4,8 @@
 
 - PeekPal now shares a verified Godot 4.8 installation with GitPal through GodotPal. The launcher requires Node.js 22 or later.
 
-- Pair an iPhone directly with Windows or Mac. The updated iPhone app lists nearby computers, remembers local nicknames and lets you pause a search. Automatic tries the last computer first, then other saved computers nearby. Without Wi-Fi it goes straight to the selected Mac’s configured Relay. Building the phone app still requires Xcode on a Mac.
+- Pair an iPhone directly with Windows or Mac. The updated iPhone app lists nearby computers, remembers local nicknames and lets you pause a search. Automatic tries the last computer first, then other saved computers nearby. Without Wi-Fi it goes straight to the selected computer’s configured Relay. Building the phone app still requires Xcode on a Mac.
+- Windows can now publish to a private Site or self-hosted Relay. An updated Site can accept separate Mac and Windows keys for one shared live feed.
 
 - Windows viewers can share one Qwen voice model across windows and project switches with Python 3.12.4 or later. On both desktops, spoken headlines wait for their turn across windows and a stuck voice server can restart.
 - PeekPal preloads the selected local Ollama model. Echo allows time for loading after idle and recognizes Chinese questions and observations across greeting punctuation.

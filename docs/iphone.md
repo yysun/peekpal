@@ -25,7 +25,7 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Pinch or spread two fingers | Zoom out or in. |
 | Tap a generated headline or topic | Read the filtered agent message (up to 300 characters). Tap the text again to return. |
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
-| Double-tap the sky | Return behind the plane. When live, this also asks the Mac for Git changes. |
+| Double-tap the sky | Return behind the plane. When live, this also asks the computer for Git changes. |
 
 **Swipe for one stunt.** In free flight, flick one finger about an eighth of the screen’s short edge in under a fifth of a second. Swipe left or right to roll that way, down for a nose-up loop, or up for a nose-down loop. The camera stays on course.
 
@@ -60,7 +60,7 @@ Each plane reacts independently. When the plane you follow flies through a cloud
 
 You keep your heading and control. A stunt, tumble or failed command’s crosswind takes priority over the bump and tap.
 
-The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The Mac keeps its own 30 FPS cap.
+The iPhone targets 60 FPS during work and manual flight. After 30 quiet seconds it drops to 30 FPS. Touching the screen, steering by tilt or receiving new work brings it back to 60 FPS. The computer keeps its own 30 FPS cap.
 
 The planes stay in free flight with the camera behind them, however long the phone is quiet. To see the whole Earth, pinch to zoom out. Double-tap the sky to return.
 
@@ -70,13 +70,13 @@ The buttons are icons:
 |---|---|
 | Horizon in a circle | Show or hide the green [flight instruments](guide.md). The plane’s latitude and longitude appear below the compass as you steer. |
 | Three planes or a gold square | Start the [airshow](#start-an-airshow) or cancel its remaining stunts. |
-| House | **Fly home**. Faint until a home city arrives from the Mac. |
+| House | **Fly home**. Faint until a home city arrives from the computer. |
 | Plane | **Fly freely**, in place of the house during a flight home. |
 | Gear | Phone settings. |
 
 Dragging to steer hides the buttons. Tilting leaves them available.
 
-Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the computer**, also offline once you tap the sky. Choose a city in **Settings → Home** on the Mac and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
+Pair once to bring over your home city. Until a city arrives, the house is faint and the footer reads **Pick a home city on the computer**, also offline once you tap the sky. Choose a city in **Settings → Home** on the computer and connect. If Wi-Fi drops, flight continues while PeekPal retries. Live messages and speech stop. The next connection updates the city.
 
 **Background playback** and **Watch alerts** are in Settings under the volume sliders. Both default to **On**. The phone remembers each choice. [Listening while locked](#listen-with-the-screen-locked-device-trial) can show private headlines.
 
@@ -103,21 +103,21 @@ The computer supplies messages, headlines and the home city. It also selects the
 
 ## Watch away from Wi-Fi
 
-**Already using Relay?** [Update the relay first](../web/README.md#upgrading-relay), then update the Mac and rebuild the iPhone app. The phone needs a relay that supports the new WebSocket connection even with **Voice** off. Direct Wi-Fi pairing works independently.
+**Already using Relay?** [Update the relay first](../web/README.md#upgrading-relay), then update the computer and rebuild the iPhone app. The phone needs a relay that supports the new WebSocket connection even with **Voice** off. Direct Wi-Fi pairing works independently.
 
-1. [Pair your iPhone over Wi-Fi](#first-flight) if you haven’t already. Keep your Mac awake and PeekPal open.
-2. [Connect your Mac to a private ChatGPT Site](../web/README.md#private-sites-deployment). Once you see **Sites live**, you can skip the browser sign-in.
-3. Connect your iPhone directly over Wi-Fi once more. The Mac sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
+1. [Pair your iPhone over Wi-Fi](#first-flight) if you haven’t already. Keep your computer awake and PeekPal open.
+2. [Connect your computer to a private ChatGPT Site](../web/README.md#private-sites-deployment). Once you see **Sites live**, you can skip the browser sign-in.
+3. Connect your iPhone directly over Wi-Fi once more. The computer sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
 
 When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
 
-When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected Mac’s configured Relay immediately. This may use mobile data. A computer without Relay waits for Wi-Fi. Windows supports direct sharing only.
+When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected computer’s configured Relay immediately. This may use mobile data. A computer without Relay waits for Wi-Fi. When a Windows PC and a Mac share a private Site, **Relay · Watching Site** follows whichever computer is publishing. Selecting a computer chooses its saved access. Only direct Wi-Fi guarantees that computer’s feed.
 
-With Wi-Fi available or still being checked, the foreground app gives local discovery four seconds and allows extra time for pending connections before trying Relay over a secure WebSocket. It receives the current roster, pending questions, headline and topics. Updated relays also send the filtered agent message with each live summary. With **Voice** above zero, the relay streams binary audio on that same socket. Each listening device tracks its own position. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and Mac controls still require a direct connection.
+With Wi-Fi available or still being checked, the foreground app gives local discovery four seconds and allows extra time for pending connections before trying Relay over a secure WebSocket. It receives the current roster, pending questions, headline and topics. Updated relays also send the filtered agent message with each live summary. With **Voice** above zero, the relay streams binary audio on that same socket. Each listening device tracks its own position. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and desktop controls still require a direct connection.
 
-A private Site requires the separate Mac publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
+A private Site requires the separate desktop publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 
-**Disconnect** pauses viewing. **Forget** on the phone removes its saved access. **If the phone is lost, rotate the Sites service token.** Forgetting a phone on the Mac alone cannot revoke an existing copy of that token. After **Sites sign-in needed** appears, ask Codex to [refresh Site access](../web/README.md#private-sites-deployment) and reconnect a trusted phone over Wi-Fi. Sign out of any separate browser sessions on shared devices. After ten seconds of silence the updated relay hides old activity and shows **Waiting for updates**.
+**Disconnect** pauses viewing. **Forget** on the phone removes its saved access. **If the phone is lost, rotate the Sites service token.** Forgetting a phone on the computer alone cannot revoke an existing copy of that token. After **Sites sign-in needed** appears, ask Codex to [refresh Site access](../web/README.md#private-sites-deployment) and reconnect a trusted phone over Wi-Fi. Sign out of any separate browser sessions on shared devices. After ten seconds of silence the updated relay hides old activity and shows **Waiting for updates**.
 
 ## First flight
 
@@ -157,11 +157,11 @@ The computer reads local activity from eligible sessions in the project the wind
 | A tool fails | A rush of wind from either side pushes the plane off course. It dips and banks back. |
 | A commit advances an observed worktree | Balloon and change counts |
 
-The wing trails show how a turn stands, in the [same colors as on the Mac](guide.md#what-you-see). Remote viewing through a relay sends no events, so there the trails show only work and open questions.
+The wing trails show how a turn stands, in the [same colors as on the computer](guide.md#what-you-see). Remote viewing through a relay sends no events, so there the trails show only work and open questions.
 
 A green connection alone cannot tell you whether a new event arrived. A long pause between tools can look like ordinary flight. Git effects include other worktrees of the same repository and other authors.
 
-The phone remembers whether Claude Code or Codex started work last. The first plane has that color, orange or blue, when you open the app again. On a direct Wi-Fi connection, the Mac sends the tasks that are still running and the agent that started last. If the other agent worked while the phone was away, its plane flies in and takes the lead. Each plane keeps its color. When the other agent starts work, its plane flies in alongside the lead. The camera follows it once the previous lead is idle. Headlines alone leave the formation unchanged.
+The phone remembers whether Claude Code or Codex started work last. The first plane has that color, orange or blue, when you open the app again. On a direct Wi-Fi connection, the computer sends the tasks that are still running and the agent that started last. If the other agent worked while the phone was away, its plane flies in and takes the lead. Each plane keeps its color. When the other agent starts work, its plane flies in alongside the lead. The camera follows it once the previous lead is idle. Headlines alone leave the formation unchanged.
 
 ## Tap a plane for a stunt
 
@@ -177,11 +177,11 @@ To stop, tap the **gold square**. If the controls have disappeared, tap the sky 
 
 ## Pop a commit balloon
 
-Tap a commit balloon to pop it with confetti and a short sound. Drag with two fingers to look around without popping it. Popping a balloon on the phone leaves the Mac’s balloon and the Git commit untouched. The pop follows the phone’s **Sound effects** volume.
+Tap a commit balloon to pop it with confetti and a short sound. Drag with two fingers to look around without popping it. Popping a balloon on the phone leaves the computer’s balloon and the Git commit untouched. The pop follows the phone’s **Sound effects** volume.
 
 ## See your current changes
 
-Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. Above the counts, **main · 2 worktrees** shows the current branch and number of checkouts, including detached worktrees. The Mac sends a shortened branch label and counts only when asked. The Git report excludes file and folder paths. Over Relay, ask during live activity. The request reaches the Mac on its next update and can time out during a pause. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the Mac.
+Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. Above the counts, **main · 2 worktrees** shows the current branch and number of checkouts, including detached worktrees. The computer sends a shortened branch label and counts only when asked. The Git report excludes file and folder paths. Over Relay, ask during live activity. The request reaches the computer on its next update and can time out during a pause. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the computer.
 
 The two taps also turn the camera back behind the plane.
 
@@ -193,11 +193,11 @@ White dots mark the cities named on screen. Large cities have a ring around the 
 
 Once the phone knows your city, tap the screen online or offline and then the house beside the airshow button. A quick rising flourish plays as soon as you tap it. After any current stunt, the planes perform a 3.6-second **Victory Roll** together. At the top of the roll, they ease into the turn toward your city. The engine and music switch to working flight even when no agent works. The camera turns toward home at once and keeps it in the middle of the screen. A city beyond the horizon comes up there. As the planes start to circle, it glows under two bursts of fireworks and a soft chime. A view you turned yourself stays as it is. The planes circle for 30 seconds, then fly on by themselves. Tilting the phone does not disturb the trip. You can tap a plane for a stunt or start an airshow on the way. They begin after the Victory Roll. To cancel, tap the screen and then the plane button, or drag left or right. Tilt then starts from the angle you are holding. If the roll has started, the planes finish it and resume free flight. The Mac tells the phone which one: the city you picked as your home in its [settings](guide.md#settings), or else the main city of the Mac's time zone, such as **Toronto**. The Mac and phone use the same destination. Neither requests device location.
 
-## Mirror the Mac’s messages
+## Mirror the computer’s messages
 
-Press **Escape** in the Mac live view or click the gear at the bottom right, then choose **Messages**. The same controls govern the phone. Settings apply across projects using the same preferences. One pairing covers every project on the Mac.
+Press **Escape** in the desktop live view or click the gear at the bottom right, then choose **Messages**. The same controls govern the phone. Settings apply across projects using the same preferences. One pairing covers every project on the computer.
 
-| Mac control | What appears on the iPhone |
+| Desktop control | What appears on the iPhone |
 | --- | --- |
 | Your messages → On | The phone receives the filtered start of your message as a gold headline. |
 | Your messages → Echo | The phone receives the selected model’s acknowledgment as a gold headline. Both modes use the same voice as agent updates over Wi-Fi or Relay. |
@@ -211,9 +211,9 @@ Update the iPhone app and, for remote viewing, the relay to see gold user headli
 
 **Agent headlines are independent of Your messages.** In direct mode, the phone first receives the current visible progress headline, if any. Start a new task and watch for an assistant progress update. That text becomes a floating headline. A successful command can trigger a roll with no words. The final answer becomes a headline too.
 
-**The four points beside the headline** are the Mac story’s topic names. When a story is active, the phone shows its headline and up to four names together, in the same order. Some topics can carry over from earlier updates. Reconnecting restores the current story. A story with two topics shows two. Direct progress has no topic list. The phone does not generate its own summary. Quotes, topic details and open tasks stay on the Mac.
+**The four points beside the headline** are the desktop story’s topic names. When a story is active, the phone shows its headline and up to four names together, in the same order. Some topics can carry over from earlier updates. Reconnecting restores the current story. A story with two topics shows two. Direct progress has no topic list. The phone does not generate its own summary. Quotes, topic details and open tasks stay on the computer.
 
-Both sources use the same Mac reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the Mac. The companion keeps its own layout and stays live during Mac replay.
+Both sources use the same desktop reader and display rules after log translation. The iPhone shows live Plane even if you switch scenes on the computer. The companion keeps its own layout and stays live during desktop replay.
 
 **Use a trusted phone and Wi-Fi.** Pairing authorizes the project name, the current story headline and topic names, which agent they came from, your home city or that of your time zone, visible text, anonymous turn and tool handles, activity categories, outcomes, token counts, estimated cost, timing and Git totals, including the current branch label, worktree count and uncommitted changes when you ask. The reader filters some sensitive content. Progress, final answers, previews and labels can still expose names, paths, code, commands and private details. Disabling previews keeps your typed messages out of the preview stream but does not censor progress or answers. Stop sharing before sensitive work. No raw logs, tool output records or account IDs are sent.
 
@@ -221,23 +221,23 @@ The updated phone requests the display stream on each authenticated connection. 
 
 ## Listen on the phone
 
-In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice** each start at 40% unless you saved a different level. The phone keeps your choices across updates, including zero. With Voice above zero, a paired iPhone on Wi-Fi requests new spoken headlines even when the Mac is muted. Set Voice to zero to stop requesting speech. Music and effects also work offline.
+In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice** each start at 40% unless you saved a different level. The phone keeps your choices across updates, including zero. With Voice above zero, a paired iPhone on Wi-Fi requests new spoken headlines even when the computer is muted. Set Voice to zero to stop requesting speech. Music and effects also work offline.
 
 When the last Codex or Claude Code task ends, music fades to 50% of your **Music** setting after two minutes and 5% after five. When work resumes, the music returns to your chosen level. Each fade takes five seconds, even with the screen locked. **Voice** stays at its own level. A quiet task still counts as active over Wi-Fi or Relay. Tapping the screen or receiving a headline leaves the timer alone. The slider stays where you set it. For example, a 40% setting gives 20% after the first fade and 2% after the second. Choosing to fly offline restores the selected level.
 
 The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
-Choose Kokoro or Qwen in **Settings → Voice** on the Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this Mac version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the Mac. PeekPal can sound even in Silent Mode. Voice can play alongside other apps. iPhone media volume and output routing remain under your control.
+In **Settings → Voice**, choose Qwen on Windows or Kokoro or Qwen on Mac to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this desktop version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the computer. PeekPal can sound even in Silent Mode. Voice can play alongside other apps. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
-    participant M as Mac viewer
+    participant M as Desktop viewer
     participant P as Paired iPhone
     opt Voice above zero
         P->>M: Request speech
     end
     M->>P: Live headline over encrypted Wi-Fi
-    opt Phone requested speech and Mac uses Kokoro or Qwen
+    opt Phone requested speech and computer uses Kokoro or Qwen
         M->>P: Stream the spoken headline
     end
     P->>P: Apply local voice, music and effects levels
@@ -245,7 +245,7 @@ sequenceDiagram
 
 ### Apple Watch alerts and Live Activities (device trial)
 
-On iOS 16.2 or later, connect to your Mac, raise **Music** or **Voice** above zero and allow notifications. With **Background playback** and **Watch alerts** on, PeekPal starts a Live Activity automatically. Lock your iPhone to receive alerts. Reopening the app ends the background session, and alerts resume the next time you leave. Tap the sky, then the gear, to change either setting. Turning off background playback also stops Watch alerts until you turn playback back on.
+On iOS 16.2 or later, connect to your computer, raise **Music** or **Voice** above zero and allow notifications. With **Background playback** and **Watch alerts** on, PeekPal starts a Live Activity automatically. Lock your iPhone to receive alerts. Reopening the app ends the background session, and alerts resume the next time you leave. Tap the sky, then the gear, to change either setting. Turning off background playback also stops Watch alerts until you turn playback back on.
 
 The Live Activity shows the project name on Wi-Fi or **Relay** remotely, status and the filtered headline. Anyone who can see your Lock Screen, Dynamic Island or paired Watch may read it. On iOS 18 and watchOS 11 or later, look in the Watch Smart Stack. A question takes priority even if another chat finishes. A paused or disconnected feed can leave a delayed card until the system refreshes it.
 
@@ -263,13 +263,13 @@ For **voice only**, set **Music** to zero and keep **Voice** above zero. Switch 
 2. The same player keeps the current track looping while the screen is locked. Use **Previous** and **Next** on the Lock Screen or in Control Center to move through shuffled genres for the same activity. When you return, the track keeps playing and music follows live activity again once the phone reconnects. New spoken headlines continue if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off.
 3. Look for **PeekPal** and its icon on the Lock Screen or in Control Center. The second line shows the current headline, or **Live agent updates** when there is none. It updates over Wi-Fi and Relay even when **Voice** is muted. Long headlines may be shortened. Anyone who can see the Lock Screen or connected media displays may see private details in the headline. Turn off **Background playback** to keep it off those displays.
 4. If the connection drops, **Reconnecting…** replaces the headline. Music is stored on the phone and continues while PeekPal retries for up to five minutes. With Wi-Fi it tries the same computer address first. Without Wi-Fi it can go straight to that computer’s authorized Relay over mobile data. A session that started on Relay retries that relay. Reopen the app to find a new computer address or return to Wi-Fi.
-5. With the updated Mac and relay, **Waiting for updates** means the relay is reachable but the Mac may be quiet or disconnected. Music and listening continue until you stop. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal or removing headphones ends playback.
+5. With the updated desktop and relay, **Waiting for updates** means the relay is reachable but the computer may be quiet or disconnected. Music and listening continue until you stop. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal or removing headphones ends playback.
 6. An incoming call pauses music and clears speech. If iOS recommends resuming when the call ends, PeekPal continues the same track and reconnects for new spoken headlines. It skips lines interrupted or missed during the call. A call during reconnection starts a fresh five-minute retry window after playback resumes. If iOS withholds permission or terminates the app, reopen PeekPal to listen again.
 7. **Stop** (or **Pause**) ends playback and cancels retries. Your saved switch stays on. Leaving again starts a new session if eligible.
 
 **Battery and Relay.** The locked phone listens on a WebSocket without polling for updates. When Voice is on, speech arrives as binary messages on the same connection. The relay still checks for activity on the server. If the socket drops, the phone reconnects. It can use HTTPS to check access after a failed connection, but it cannot receive live updates on networks that block WebSockets. Update the relay before installing the new phone build.
 
-While sharing is on, the updated Mac sends filtered changes to the updated relay even without viewers. It sends no periodic heartbeat. A voice request expires within 12 seconds. The relay keeps only the current line’s short audio window. Speech from before listening started, interruptions, replaced lines and long network delays cannot be recovered. Use the current Site or Node relay with the updated app.
+While sharing is on, the updated computer sends filtered changes to the updated relay even without viewers. It sends no periodic heartbeat. A voice request expires within 12 seconds. On Windows, Qwen may start a little later to buffer speech and reduce pauses. The relay keeps only the current line’s short audio window. Speech from before listening started, interruptions, replaced lines and long network delays cannot be recovered. Use the current Site or Node relay with the updated app.
 
 ## What the code protects
 
@@ -337,10 +337,10 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 
 | Symptom | Check |
 | --- | --- |
-| Relay · Waiting for updates | The relay is connected. The Mac may be quiet or disconnected. If new activity fails to appear, wake the Mac and check **Settings → Relay**. |
-| Relay · Mac paused | Check whether the Mac viewer can read your session. |
+| Relay · Waiting for updates | The relay is connected. The computer may be quiet or disconnected. If new activity fails to appear, wake the computer and check **Settings → Relay**. |
+| Relay · Site paused, Windows paused or Mac paused | Check whether the computer viewer can read your session. |
 | Reconnecting to relay | The phone retries automatically. Check the network, **Settings → Cellular** and whether the network and relay proxy allow WebSockets. |
-| Relay refused access | Check that the relay is up to date and **Settings → Relay** shows a live connection on the Mac. Reconnect over direct Wi-Fi to refresh the phone’s access. |
+| Relay refused access | Check that the relay is up to date and **Settings → Relay** shows a live connection on the computer. Reconnect over direct Wi-Fi to refresh the phone’s access. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, desktop firewall and guest network isolation. |
 | Waiting for activity | Send a message in Codex Desktop or Claude Code on the computer. If the viewer window is locked, use a chat in that project. A nested folder counts as a separate one. |
@@ -377,7 +377,7 @@ export PHONE='your-device-identifier' TEAM='your-team-id'
 ./build.sh
 ```
 
-Return to [First flight](#first-flight) to connect the phone. The native phone entry point is [phone.gd](../experiments/iphone/phone.gd). The Mac integration lives in [common/iphone](../app/common/iphone/).
+Return to [First flight](#first-flight) to connect the phone. The native phone entry point is [phone.gd](../experiments/iphone/phone.gd). The desktop integration lives in [common/iphone](../app/common/iphone/).
 
 For developer verification, quit sharing viewers first. Run these from the staged experiment directory on a trusted test network. The test drives two local Godot windows and advertises a disposable workspace.
 
@@ -386,7 +386,7 @@ godot --headless --path .run/mac --script "$PWD/test_projection.gd"
 python3 trial.py
 ```
 
-While listening in the background, **Drawn** acknowledges receipt of an event without rendering it. In the foreground, a Mac **Drawn** line measures from accepting an event at the sharing code through the phone's post-draw acknowledgement and back. It excludes the delay before the session reader sees an event. The Mac controls headline timing. The phone draws each headline when the Mac presents it, with no second queue. The phone's Documents/live-fps.json records frame count and elapsed milliseconds for the first complete connected minute. Check the timestamp to avoid reading a prior run.
+While listening in the background, **Drawn** acknowledges receipt of an event without rendering it. In the foreground, a desktop **Drawn** line measures from accepting an event at the sharing code through the phone's post-draw acknowledgement and back. It excludes the delay before the session reader sees an event. The Desktop controls headline timing. The phone draws each headline when the computer presents it, with no second queue. The phone's Documents/live-fps.json records frame count and elapsed milliseconds for the first complete connected minute. Check the timestamp to avoid reading a prior run.
 
 
 ### Check audio in a signed build

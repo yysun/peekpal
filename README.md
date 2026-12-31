@@ -16,7 +16,7 @@ Keep PeekPal beside your editor or on a second screen. Each plane represents one
 
 PeekPal runs on macOS and 64-bit Windows 10 and 11 (preview). On Windows, use a local folder outside WSL.
 
-**Already using Relay?** [Update your relay first](web/README.md#upgrading-relay). Your Mac uploads filtered activity, including visible replies, even when nobody is watching. To pause uploads before upgrading, choose **Settings → Relay → Stop**.
+**Already using Relay?** [Update your relay first](web/README.md#upgrading-relay). Your Windows PC or Mac uploads filtered activity, including visible replies, even when nobody is watching. To pause uploads before upgrading, choose **Settings → Relay → Stop**.
 
 Open the project you want to watch in Codex Desktop or Claude Code and ask your agent to set up PeekPal.
 
@@ -40,7 +40,7 @@ Use the bottom-right menu to switch between Plane, Voyage, Kart and Living Type 
 
 ## Choose what to share
 
-PeekPal follows new tasks across projects. Click the **padlock** at the bottom left to keep this window on one project. **The lock includes all linked Git worktrees.** To share only that project over Relay, close other PeekPal windows. Another authorized window can take over after 15 seconds without an update.
+One window shows one project at a time. Two active chats in that project get separate planes. PeekPal switches projects when you start a task elsewhere. Click the **padlock** at the bottom left to keep this window on one project. **The lock includes all linked Git worktrees.** To share only that project over Relay, close other PeekPal windows. Another authorized window can take over after 15 seconds without an update.
 
 Before sharing your screen, check **Settings → Messages**. The start of your messages and agent replies can appear on your screen, a paired iPhone or a connected browser. Agent headlines always appear.
 
@@ -48,7 +48,7 @@ PeekPal saves settings, stories and pairing data in `~/.peekpal` for your OS acc
 
 ## Voice and summaries
 
-Turn on **Settings → Voice → Play on this Mac** to hear updates in English or Mandarin. Each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
+In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** to hear updates in English or Mandarin. Each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
 
 **Local speech.** Qwen TTS runs on Apple silicon Macs and in the Windows preview. On a Mac, the model download is about 2 GB. To install it, ask Codex.
 
@@ -86,16 +86,16 @@ Use **Settings → Pair another** to add a computer. **Automatic** tries the las
 
 ## Watch remotely with ChatGPT Sites
 
-Use a private Site to watch in a browser or on your iPhone away from home. Your Mac sends filtered updates from every project the window follows, even when nobody is watching. If you listen remotely, speech clips also pass through the relay.
+Use a private Site to watch in a browser or on your iPhone away from home. Your Windows PC or Mac sends filtered updates from every project the window follows, even when nobody is watching. If you listen remotely, speech clips also pass through the relay.
 
-> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this Mac automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this computer automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
-Check that **Settings → Relay** shows **Sites live**. Keep your Mac awake and PeekPal running.
+Check that **Settings → Relay** shows **Sites live**. Keep your computer awake and PeekPal running. A Mac and a Windows PC can share a Site with separate publishing keys. Everyone watching sees the same feed from one computer at a time.
 
 - **Browser** — Open the link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust music, voice and effects.
-- **iPhone** — Connect your paired phone to your Mac once over Wi-Fi after setup. Without Wi-Fi, PeekPal tries the selected Mac’s Relay immediately and may use mobile data. Windows supports direct connections only.
+- **iPhone** — Connect your paired phone to your computer once over Wi-Fi after setup. Without Wi-Fi, PeekPal tries the selected computer’s Relay immediately and may use mobile data.
 
-**Closing the viewer leaves sharing on.** To stop uploads, choose **Settings → Relay → Stop** on your Mac.
+**Closing the viewer leaves sharing on.** To stop uploads, choose **Settings → Relay → Stop** on your computer.
 
 ## Guides
 

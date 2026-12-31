@@ -10,9 +10,9 @@ Click the open padlock beside **LIVE** at the bottom left to lock the window. A 
 
 Switching projects keeps your current view. During replay, photo mode, Settings or iPhone pairing, PeekPal waits until you return to live viewing before switching. It also lets the headlines of the current project finish first, for up to 30 seconds. **LIVE** in the footer means you are watching the current feed, even while the agents are idle.
 
-**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Locked or not, the window shows messages from chats in every linked worktree, and so do your phone and browser. Messages, replay and the four topics cover them all. The saved story belongs to the folder the window opened in. The iPhone pairing, relay, headline source and voice playback settings cover every project on this Mac.
+**Lock before sharing your screen.** An unlocked window checks new local log entries across projects to find turn starts. Locked or not, the window shows messages from chats in every linked worktree, and so do your phone and browser. Messages, replay and the four topics cover them all. The saved story belongs to the folder the window opened in. The iPhone pairing, relay, headline source and voice playback settings cover every project on this computer.
 
-**To share just one project over Relay, close other PeekPal windows and lock the one you want.** The lock applies to one window. After 15 seconds without an upload, another authorized window can take over the relay and show its own project, even if the first window is still open. While sharing is on, the Mac sends filtered changes even when nobody is watching. Choose **Settings → Relay → Stop** to pause uploads. [Upgrading Relay](../web/README.md#upgrading-relay)
+**To share just one project over Relay, close other PeekPal windows and lock the one you want.** The lock applies to one window. After 15 seconds without an upload, another authorized window can take over the relay and show its own project, even if the first window is still open. While sharing is on, the computer sends filtered changes even when nobody is watching. Choose **Settings → Relay → Stop** to pause uploads. [Upgrading Relay](../web/README.md#upgrading-relay)
 
 ## Storage
 
@@ -97,7 +97,7 @@ By default, PeekPal shows progress and final answers directly from local Codex a
 
 Open **Settings → Headlines**. **Agent messages** shows original updates and makes no model requests. To shorten them, choose a chat model under **Headline source**. The menu beside the view picker controls the same choice. Choose **Agent messages** in either menu to stop.
 
-In Plane, tap a generated headline or topic to read the filtered agent message (up to 300 characters). Tap again to return. Each new update starts with its headline. Saved headlines have no original message to show. This works in desktop replay and in live views on desktop, iPhone and the web. The Mac sends the excerpt with the live headline to paired phones and updated relays. Tapping changes only your own view and leaves voice playback alone.
+In Plane, tap a generated headline or topic to read the filtered agent message (up to 300 characters). Tap again to return. Each new update starts with its headline. Saved headlines have no original message to show. This works in desktop replay and in live views on desktop, iPhone and the web. The computer sends the excerpt with the live headline to paired phones and updated relays. Tapping changes only your own view and leaves voice playback alone.
 
 | Local server | Base URL | API key |
 |---|---|---|
@@ -148,7 +148,7 @@ Both agent messages and generated summaries use the voice of the chat they descr
 
 Each line is requested when its headline appears. Your messages, agent updates, questions and commit reminders play in order. After speech ends, PeekPal waits at least 700 milliseconds before the next headline. Silent headlines still get time to display. A voice that gives no sound for 12 seconds stops holding up the queue. Voice has its own volume, independent of **Sound → Main**. Restored stories stay silent.
 
-**Play on this Mac** and **Volume** affect only this computer. Even with the Mac muted, Kokoro and Qwen can send the same chat voices to a [paired iPhone over Wi-Fi or Relay](iphone.md#listen-on-the-phone) or to a [browser requesting voice through the relay](../web/README.md#audio). Each viewer controls its own playback. The system voice and replay narration stay on the Mac.
+**Play on this PC** or **Play on this Mac** and **Volume** affect only this computer. Even with local playback muted, Qwen on Windows and Kokoro or Qwen on Mac can send the same chat voices to a [paired iPhone over Wi-Fi or Relay](iphone.md#listen-on-the-phone) or to a [browser requesting voice through the relay](../web/README.md#audio). Each viewer controls its own playback. The system voice and replay narration stay on the computer.
 
 ![Voice settings with Play on this Mac off, Volume dimmed and voice choices available](voice-settings.png)
 
@@ -279,7 +279,7 @@ Only question forms trigger the animation. The mark works without a model and fo
 
 ## Settings
 
-Press **Escape** in live view, or click the gear at the bottom right. Every setting applies to all projects on this Mac, including the relay and the iPhone pairing. **Escape** closes the screen. During a replay, **Escape** returns to live first.
+Press **Escape** in live view, or click the gear at the bottom right. Every setting applies to all projects on this computer, including the relay and the iPhone pairing. **Escape** closes the screen. During a replay, **Escape** returns to live first.
 
 | Page | What it has |
 | --- | --- |
@@ -394,7 +394,7 @@ To add an agent, write one translator in `common/` that extends `agent_log.gd`, 
 
 [Fly offline](iphone.md#fly-offline) by tilting the phone or dragging on the screen. The small wings at the top follow your tilt. Tap the sky to recenter. Motion readings stay on the phone.
 
-Sharing is off by default. On Windows and macOS, [Pair iPhone](iphone.md) shares the current project’s name and mirrors new Codex and Claude Code progress, final answers, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the computer’s time zone. The computer keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup) with Xcode. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone. On iPhone, choose a nearby computer under **Settings → Pair another**. **Rename** saves a nickname on this phone. **Automatic** tries the last computer first, then other saved computers nearby, then the current computer’s Relay. Without Wi-Fi it goes straight to Relay. Pick one computer to stay with it. Windows supports direct connections only.
+Sharing is off by default. On Windows and macOS, [Pair iPhone](iphone.md) shares the current project’s name and mirrors new Codex and Claude Code progress, final answers, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the computer’s time zone. The computer keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup) with Xcode. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone. On iPhone, choose a nearby computer under **Settings → Pair another**. **Rename** saves a nickname on this phone. **Automatic** tries the last computer first, then other saved computers nearby, then the current computer’s Relay. Without Wi-Fi it goes straight to Relay. Pick one computer to stay with it. Windows and macOS both support Relay. If both use the same private Site, it displays one shared feed.
 
 [Background playback](iphone.md#listen-with-the-screen-locked-device-trial) is on by default, including after an upgrade. With a live Wi-Fi or Relay connection, keep **Voice** on to hear updates over other apps. PeekPal automatically silences music and effects while another app plays audio. Its Lock Screen controls return when PeekPal music resumes. Set **Music** to zero to keep music off. Relay can use mobile data. Muting **Voice** stops speech requests but leaves headlines visible on the Lock Screen. To keep them private, tap the sky and turn off the lock beside the gear. **Stop** ends only the current session.
 
