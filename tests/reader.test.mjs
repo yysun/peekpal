@@ -302,7 +302,7 @@ test('messages and tool labels can stay in the reader, and messages never go int
   for (const one of [quiet, usual, r]) await one.until((name, d) => name === 'turn.finished' && d.outcome === 'completed' && d.app === 'claude', 'end')
   const words = app => r.seen().filter(([name, d]) => name === 'user.words' && d.app === app).map(([, d]) => d.text)
   assert.deepEqual(words('codex'), ['Make the clouds softer and more', 'Then check the replay'])
-  assert.deepEqual(words('claude'), ['把飞机的颜色改成绿色', 'Please make every single balloon rise a little more slowly today, then look at the picture and tell me whether the clouds still cover the planes when there are…', `I still see 'go!' in plane/pops.gd`])
+  assert.deepEqual(words('claude'), ['yes', '把飞机的颜色改成绿色', 'Please make every single balloon rise a little more slowly today, then look at the picture and tell me whether the clouds still cover the planes when there are…', `I still see 'go!' in plane/pops.gd`])
   // Each one follows the event whose "go!" it replaces.
   const seen = r.seen().filter(([name]) => name !== 'headline')
   seen.forEach(([name, d], i) => { if (name === 'user.words') assert.match(seen[i - 1][0], /^(turn\.started|user\.followup)$/, d.text) })

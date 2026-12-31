@@ -8,6 +8,7 @@
 - PeekPal preloads the selected local Ollama model. Echo allows time for loading after idle and recognizes Chinese questions and observations across greeting punctuation.
 
 - **Your messages → Echo** replaces Cue. All four desktop views show a gold headline and can read it aloud before the next agent reply. **On** uses the filtered start of your message. **Echo** uses the selected model and headline language to acknowledge it. Paired iPhones and Relay viewers receive the headline and can hear it with Qwen or Kokoro. Saved Cue preferences become **Off**. Update iPhone, web and Relay for matching colors.
+- **On** and **Echo** accept short replies in any language. Stop commands stay silent and likely PINs and verification codes are filtered.
 - Quick follow-ups and agent headlines play in order, including repeated lines. Each headline stays on screen through playback, with a short pause before the next line.
 
 - After a successful turn, PeekPal checks the worktree once. Uncommitted file counts appear and can be read aloud on desktop, iPhone and web. Plane adds the branch or worktree label locally.

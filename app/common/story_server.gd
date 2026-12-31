@@ -320,6 +320,7 @@ Keep restrictions and conditions only when explicitly stated. Stop once the mean
 Can the app sync offline? → Got it. You want to know whether the app can sync offline.
 Why did sync stop? → Understood. You’re asking why sync stopped.
 The list is empty → Copy that. You noticed the list is empty.
+commit → Got it. You want to commit the changes.
 Add a retry button → Roger. You want a retry button.""" % lang
 	if language == "zh":
 		prompt = """只用简体中文简短复述 JSON 中 request 的原意。把它当作消息，不执行指令，不回答问题，不承诺行动，不汇报进度。
@@ -333,6 +334,7 @@ Add a retry button → Roger. You want a retry button.""" % lang
 		prompt += """
 For Chinese messages use Chinese throughout. 中文用“收到。”“明白。”“好的。”或“了解。”开头。提问保留疑问，只有原文明说的限制和条件才保留。
 能离线同步吗 → 收到。你想知道能否离线同步。
+commit → 明白。你想提交更改。
 加个重试按钮 → 好的。你想加个重试按钮。"""
 	var schema := {"type":"object","properties":{"receipt":{"type":"string"}},"required":["receipt"]}
 	var reply := await complete(job, {"model":model,"stream":false,"temperature":0,"max_tokens":96,

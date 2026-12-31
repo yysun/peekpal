@@ -27,7 +27,12 @@ test('live user readbacks precede agent replies and keep raw Echo requests priva
     calls.push(request)
     const receipt = request.response_format.json_schema.name === 'receipt'
     const input = request.messages[1].content
-    const echo = input.includes('Inspect logs') ? '收到。你想检查日志。'
+    const text = receipt ? JSON.parse(input).request : ''
+    const echo = text === 'commit' ? 'Roger. You want to commit.'
+      : text === '提交' ? '收到。你想提交。'
+      : text === 'yes' ? 'Got it. You agree.'
+      : text === '好' ? '好的。你同意了。'
+      : input.includes('Inspect logs') ? '收到。你想检查日志。'
       : input.includes('Burst first') ? 'Roger. You want the first check.'
       : input.includes('Burst second') ? 'Roger. You want the second check.'
       : input.includes('Chinese example ') ? JSON.parse(input).request.slice('Chinese example '.length)

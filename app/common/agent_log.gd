@@ -234,17 +234,19 @@ func held(text: String) -> bool:
 static var pasted := RegEx.create_from_string(r"(?s)<pasted_content[^>]*>.*?(?:</pasted_content[^>]*>|$)")
 static var spaces := RegEx.create_from_string(r"\s+")
 
-# What was typed, as one line cut to about 160 letters. Pasted blocks are dropped. When it is held back,
-# or as short as "yes", the views keep "go!".
+# Keep likely PINs and verification codes private without suppressing short replies.
+static var private_code := RegEx.create_from_string(r"(?i)^(?:\p{Nd}[ -]?){4,}$|(?:\bpin\b|\botp\b|验证码|密码)\s*[:=：]?\s*\p{Nd}")
+
+# Normalize the message before checking it and clipping the preview.
 func cue(value, out: Array) -> void:
 	if not messages: return
 	if value is Array: value = "\n".join(value.filter(func(part): return part is Dictionary and part.get("text") is String).map(func(part): return part.text))
 	if not value is String: return
 	var line := spaces.sub(pasted.sub(value, "", true), " ", true).strip_edges()
-	# Bytes, so that a few Chinese characters count as a real message.
-	if readbacks and line.to_lower() in ["stop", "/stop", "停止"] and not out.is_empty():
-		out.back().stop_echo = true
-	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
+	if line.to_lower() in ["stop", "/stop", "停止"]:
+		if readbacks and not out.is_empty(): out.back().stop_echo = true
+		return
+	if line.is_empty() or line[0] in ["<","#"] or held(line) or private_code.search(line): return
 	# Never put an Echo request in preview data, even if the mode changes mid-scan.
 	if readbacks:
 		if not initial_end and line.length() <= 2048 and not pasted.search(value):

@@ -156,7 +156,21 @@ func run():
 	host.view.act.questions.clear()
 	var reader = c.CodexLog.new(77, ["owner-id"], 0, 0)
 	reader.messages = true
-	reader.readbacks = true
+	for echo in [false, true]:
+		reader.readbacks = echo
+		for text in ["", "  ", "1234", "123 456", "PIN: 1234", "验证码1234", "secret", "#meta", "<tag>"]:
+			var blocked := []
+			reader.cue(text, blocked)
+			assert(blocked.is_empty())
+		for text in ["stop", "/STOP", "停止"]:
+			var events := [{"event":"user.followup"}]
+			reader.cue(text, events)
+			assert(events.size() == 1 and events[0].get("stop_echo", false) == echo)
+		for text in ["?", "1", "ok", "why?", "继续", "/rpd SA"]:
+			var allowed := []
+			reader.cue(text, allowed)
+			assert(allowed.size() == 1)
+			assert((allowed[0].readback if echo else allowed[0].data.text) == text)
 	for text in ["Hidden password", "Hidden owner-id", "Hidden " + "x".repeat(2048), "Hidden <pasted_content>code</pasted_content> text"]:
 		var hidden := []
 		reader.cue(text, hidden)
@@ -255,6 +269,10 @@ func run():
 	for source in ["codex","claude"]:
 		for mode in ["on","echo"]:
 			await burst(source, mode, fake)
+			var short := ["commit", "提交", "yes", "好"]
+			for text in short: append_log(source, text)
+			var replies := [". You want to commit.", "。你想提交。", ". You agree.", "。你同意了。"]
+			await drain(fake, short if mode == "on" else replies)
 		append_log(source, "Burst first check")
 		while host.receipt_job == null: await process_frame
 		append_log(source, "Invalid acknowledgment")
