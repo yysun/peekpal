@@ -375,6 +375,8 @@ To edit with restart on save, run `npm run dev:godot` from the repo root. It ope
 
 On macOS and Windows, the launcher reuses imported assets across script edits and later launches. Changing an asset, project settings or Godot version triggers a fresh import. To force one, close the watcher and clear `~/Library/Caches/PeekPal/dev` or `%LOCALAPPDATA%\PeekPal\dev`.
 
+Plane ships its land mesh in `app/plane/terrain.res`. After changing terrain shapes, heights or colors, run `node tests/bake-terrain.mjs` with Godot 4.8 and commit the updated mesh with the source.
+
 Run the checks with:
 
 ```sh

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { installed } from './godot.js'
 
 const checks = [
+  ['precomputed terrain', 'terrain.gd', /Terrain passed/],
   ['idle flight over cities', 'city_test.gd', /idle flight passed/, '--view=plane'],
   ['flight home', 'home_test.gd', /flight home passed/, '--view=plane'],
   ['headline speaker', 'speaker_test.gd', /headline speaker passed/, '--view=plane'],

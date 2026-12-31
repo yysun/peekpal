@@ -1,4 +1,4 @@
-# A small round Earth and the way around it. The land comes from the rough outlines in land.gd, so nothing has to be downloaded or imported.
+# The baked land surface and live flight heights use the same outlines in land.gd.
 # Everything that flies is placed on the way by how far along it is. The way is made up while flying, and events turn it.
 extends Node3D
 const R := 220.0
@@ -26,9 +26,12 @@ var names: Array[Decal] = []
 static func spot(lat: float, lon: float) -> Vector3:
 	var a := deg_to_rad(lat); var b := deg_to_rad(lon); return Vector3(cos(a) * sin(b), sin(a), cos(a) * cos(b))
 
-func _ready() -> void:
+func prepare_map() -> Image:
 	rough.seed = 7; rough.frequency = 0.045; rough.fractal_octaves = 3
-	var pic := draw_map(); build_land(); build_sea(pic); begin(); plant(); build_clouds()
+	return draw_map()
+
+func _ready() -> void:
+	var pic := prepare_map(); build_land(); build_sea(pic); begin(); plant(); build_clouds()
 
 # --- The way. It has no end: it grows ahead of the planes, from one country to the next one picked at random. Positions along it are in scene units.
 
@@ -159,26 +162,14 @@ func ground(dir: Vector3, h: float) -> String:
 	for g in load("res://plane/land.gd").GROUND: if Vector2((lon - g[0]) / g[2], (lat - g[1]) / g[3]).length() < 1.0 + ragged * 0.06: return g[4]
 	return "cold" if absf(lat) > 60.0 + ragged else "green"
 
-# Each side of a twenty-sided die becomes many flat triangles. Those deep under water are left out.
+# Keep the height map live for flight, trees and the sea. The static triangles
+# come from tests/terrain.gd so opening Plane never has to tessellate the globe.
 func build_land() -> void:
-	var g := (1.0 + sqrt(5.0)) / 2.0; var c := [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]
-	var sides := [0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11, 1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8, 3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9, 4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1]
-	var verts := PackedVector3Array(); var normals := PackedVector3Array(); var colors := PackedColorArray(); const N := 82
-	for side in range(0, 60, 3):
-		var a: Vector3 = c[sides[side]]; var b: Vector3 = c[sides[side + 1]]; var e: Vector3 = c[sides[side + 2]]; var dirs := []; var tall := []
-		for i in N + 1:
-			var row := []; var up := []
-			for j in N + 1 - i: var dir := (a + (b - a) * i / N + (e - a) * j / N).normalized(); row.append(dir); up.append(terrain(dir))
-			dirs.append(row); tall.append(up)
-		for i in N: for j in N - i:
-			for half in ([[i, j, i + 1, j, i, j + 1], [i + 1, j, i + 1, j + 1, i, j + 1]] if j < N - i - 1 else [[i, j, i + 1, j, i, j + 1]]):
-				var h := [tall[half[0]][half[1]], tall[half[2]][half[3]], tall[half[4]][half[5]]]; if maxf(h[0].x, maxf(h[1].x, h[2].x)) <= -0.3: continue
-				var d := [dirs[half[0]][half[1]], dirs[half[2]][half[3]], dirs[half[4]][half[5]]]; var p := [d[0] * (R + h[0].x), d[1] * (R + h[1].x), d[2] * (R + h[2].x)]
-				var n: Vector3 = (p[1] - p[0]).cross(p[2] - p[0]).normalized(); var mid: Vector3 = (d[0] + d[1] + d[2]).normalized(); if n.dot(mid) < 0.0: n = -n; p = [p[0], p[2], p[1]]
-				var tone: Color = COLORS[ground(mid, (h[0].y + h[1].y + h[2].y) / 3.0)]; tone = tone.lightened(randf() * 0.07)
-				for v in [p[0], p[2], p[1]]: verts.append(v); normals.append(n); colors.append(tone) # Godot's front faces run clockwise.
-	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = verts; arrays[Mesh.ARRAY_NORMAL] = normals; arrays[Mesh.ARRAY_COLOR] = colors
-	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); var m := paint(Color.WHITE); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; put(mesh, m, Vector3.ZERO, self).layers = 3 # The second layer is for the names.
+	var mesh: ArrayMesh = load("res://plane/terrain.res")
+	var m := paint(Color.WHITE)
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	put(mesh, m, Vector3.ZERO, self).layers = 3 # The second layer is for the names.
 
 func build_sea(pic: Image) -> void:
 	var ball := SphereMesh.new(); ball.radius = R; ball.height = R * 2; ball.radial_segments = 256; ball.rings = 128
