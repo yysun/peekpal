@@ -27,7 +27,9 @@ test('live user readbacks are private, interruptible and independent of agent de
     calls.push(request)
     const receipt = request.response_format.json_schema.name === 'receipt'
     const input = request.messages[1].content
-    const reply = receipt ? { receipt: input.includes('Invalid') ? 'I finished.' : 'Roger. Inspect the build without deploying.' }
+    const echo = input.includes('Would') ? 'Got it. You want to know whether simpler settings would help.'
+      : 'Roger. You want the build checked without deploying.'
+    const reply = receipt ? { receipt: input.includes('Invalid') ? 'I finished.' : echo }
       : { headline: input.includes('rejected') ? '' : 'Build checked', meaningful: false }
     const send = () => res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }))
     if (input.includes('Delayed')) setTimeout(send, 350)
@@ -44,8 +46,10 @@ test('live user readbacks are private, interruptible and independent of agent de
   assert.match(result.stdout, /Readback checks passed/)
   const receipts = calls.filter(c => c.response_format.json_schema.name === 'receipt')
   for (const c of receipts) {
+    assert.match(c.messages[0].content, /Roger\. You want /)
+    assert.match(c.messages[0].content, /You want to know whether/)
     assert.deepEqual(Object.keys(c.response_format.json_schema.schema.properties), ['receipt'])
-    assert.doesNotMatch(JSON.stringify(c), /Earlier|On screen now|workstreams|Hidden/)
+    assert.doesNotMatch(JSON.stringify(c), /Earlier|On screen now|workstreams|Hidden|Original/)
   }
   for (const source of ['Codex', 'Claude']) {
     const inputs = receipts.map(c => JSON.parse(c.messages[1].content).request).filter(s => s.startsWith(source))

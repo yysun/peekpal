@@ -30,55 +30,61 @@ func click_choice(row: Dictionary, value) -> void: row[value].pressed.emit()
 # Every kind of words on its own, in every view: shown, hidden, and taken away while it shows.
 func messages() -> bool:
 	var screen = host.screen
+	if screen.yours.echo.text != "Echo": quit(54); return false
+	var legacy = preload("res://common/settings.gd").new("", "")
+	legacy.chosen.messages = "cue"
+	if legacy.read("messages") != "off": quit(55); return false
 	var tell := func(event: String, more := {}):
 		var d := {"turn":"m","session":9,"app":"claude"}; d.merge(more)
 		host.receive(event, d)
 	for view in host.VIEWS:
 		host.select_view(view)
 		await process_frame
-		var on = host.view
 		var words := func() -> Array:
 			await process_frame
-			on._process(0.03); on.act._process(0.03)
+			host.view._process(0.03); host.view.act._process(0.03)
 			var found := []
 			if view in ["plane", "kart"]:
-				for one in (on.planes if view == "plane" else on.karts):
+				for one in (host.view.planes if view == "plane" else host.view.karts):
 					for l in one.get_children():
 						if "text" in l and not l.is_queued_for_deletion(): found.append(l.text)
-				if view == "plane": for p in on.planes: if p.tool_text.text != "": found.append(p.tool_text.text)
+				if view == "plane":
+					for p in host.view.planes:
+						if p.tool_text.text != "": found.append(p.tool_text.text)
+					for h in host.view.live.heads: found.append(h.name)
 			elif view == "voyage":
-				if on.above_left > 0.0: found.append(on.above.text)
-				if on.below.text != "": found.append(on.below.text)
+				for h in host.view.live.heads: found.append(h.story.head)
+				if host.view.below.text != "": found.append(host.view.below.text)
 			else:
-				found = on.act.words.map(func(w): return w.text) + [on.act.tool.text]
-				if on.live_story.contains("Dry the old paint"): found.append("Dry the old paint")
+				found = host.view.act.words.map(func(w): return w.text) + [host.view.act.tool.text]
+				if host.view.live_story.contains("Dry the old paint"): found.append("Dry the old paint")
 			return found.filter(func(w): return w != "")
 		var play := func():
 			tell.call("turn.started")
 			tell.call("user.words", {"text":"Dry the old paint"})
 			tell.call("tool.started", {"kind":"edit","tool":"a","label":"wings.md"})
-			if view == "kart": on.pops.say({"words":{"edit":1},"kind":"edit","car":on.star,"color":Color.WHITE})
+			if view == "kart": host.view.pops.say({"words":{"edit":1},"kind":"edit","car":host.view.star,"color":Color.WHITE})
 			tell.call("tool.finished", {"kind":"edit","tool":"b","ok":true})
 		var has := func(list: Array, what: String) -> bool: return list.any(func(w): return w.replace("\n", " ").contains(what))
 		# Which words each view can show at all.
 		var can := {"plane":["Dry","go!","wings","edit"], "voyage":["Dry","go!","wings"], "kart":["go!","edit"], "live-type":["Dry","wings","edit"]}[view] as Array
-		for setup in [["on", true, true], ["cue", false, true], ["off", true, false], ["on", false, false], ["off", false, false]]:
+		for setup in [["on", true, true], ["echo", false, true], ["off", true, false], ["on", false, false], ["off", false, false]]:
 			click_choice(screen.yours, "off"); click_choice(screen.labels, false); click_choice(screen.events, false)
-			on.act.clear()
+			host.view.act.clear()
 			var left: Array = await words.call()
 			if not left.is_empty(): print(left); quit(40); return false
 			click_choice(screen.yours, setup[0]); click_choice(screen.labels, setup[1]); click_choice(screen.events, setup[2])
 			play.call()
 			var seen: Array = await words.call()
-			var want := {"Dry": setup[0] == "on", "go!": setup[0] == "cue" or (setup[0] == "on" and view == "kart"), "wings": setup[1], "edit": setup[2]}
+			var want := {"Dry": setup[0] == "on", "go!": setup[0] == "on" and view == "kart", "wings": setup[1], "edit": setup[2]}
 			for what in want:
 				var shows: bool = seen.any(func(w): return w == "edit") if what == "edit" else has.call(seen, what)
 				if shows != (want[what] and what in can): print(view, " ", setup, " ", what, " ", seen); quit(41); return false
 		# Off during a turn also hides labels that a replay brings from before.
-		on.past.receive("tool.started", {"turn":"p","app":"claude","kind":"edit","tool":"z","label":"old.md"})
-		on.past._process(0.03)
-		if on.past.doing != "": quit(42); return false
-		on.past.clear()
+		host.view.past.receive("tool.started", {"turn":"p","app":"claude","kind":"edit","tool":"z","label":"old.md"})
+		host.view.past._process(0.03)
+		if host.view.past.doing != "": quit(42); return false
+		host.view.past.clear()
 	click_choice(screen.yours, "on"); click_choice(screen.labels, false); click_choice(screen.events, true)
 	host.receive("turn.finished", {"turn":"m","app":"claude","outcome":"completed","total":{"elapsedMs":1000,"tools":{"finished":0}}})
 	host.select_view("plane")

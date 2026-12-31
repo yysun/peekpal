@@ -5,7 +5,10 @@ const City := preload("res://plane/city.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
 const PAGES := ["Home", "Sound", "Headlines", "Voice", "Messages", "Controls", "Relay"]
-const YOURS := {"on":"Your words show above the plane or ship, and as the headline in Living Type. Kart shows only “go!”.", "cue":"Only “go!” shows, not what you wrote. Living Type has no “go!” and keeps its headline.", "off":"Neither your words nor “go!” show."}
+const YOURS := {
+	"on":"Show the start of your message as a gold headline. Kart shows only “go!”.",
+	"echo":"A local headline model echoes your request in gold. Turn on desktop voice to hear it. Unavailable in Kart.",
+	"off":"Hide your messages and skip spoken acknowledgments."}
 const REGIONS := ["All", "Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
 const CAMERA := [["Drag", "Look around"], ["Scroll or pinch", "Zoom"], ["R or double-click", "Back to the usual camera"]]
 const PLANE := [["Click a plane", "Follow it, with a solo stunt. Click again to chain"], ["Double-click sky", "Show the Git changes balloon"], ["Space", "Group stunt"], ["Q", "Airshow, again to stop"], ["H", "Fly home, again to move on"], ["I", "Toggle flight instruments"], ["P", "Toggle photo mode"]]
@@ -436,7 +439,7 @@ func apply_server() -> void:
 func build_messages(page: Control) -> void:
 	var switch := [[true, "On"], [false, "Off"]]
 	var pick_it := func(key: String) -> Callable: return func(value): host.settings.write(key, value); sync()
-	yours = choices(page, "Your messages", [["on", "On"], ["cue", "Cue"], ["off", "Off"]], pick_it.call("messages"))
+	yours = choices(page, "Your messages", [["on", "On"], ["echo", "Echo"], ["off", "Off"]], pick_it.call("messages"))
 	yours_text = text("", 22, QUIET); yours_text.custom_minimum_size.y = 62; page.add_child(yours_text)
 	labels = choices(page, "Tool labels", switch, pick_it.call("labels"))
 	page.add_child(text("What a tool does, such as “Run the tests” or a file name. Not in Kart.", 22, QUIET))
@@ -584,7 +587,7 @@ func sync() -> void:
 	elif remembered or active:
 		relay_note.text = relay.note if relay.note != "" else "Disconnected"
 	var fixed: bool = host.fixed()
-	var mine: String = ("on" if host.client.words else "cue") if fixed else host.settings.read("messages")
+	var mine: String = ("on" if host.client.words else "off") if fixed else host.settings.read("messages")
 	mark(yours, mine); mark(labels, host.client.labels); mark(events, host.settings.read("events")); mark(languages, host.settings.read("headline_language"))
 	yours_text.text = YOURS[mine]; launched.visible = fixed
 	for b in yours.values() + labels.values(): lock(b, fixed)

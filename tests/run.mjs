@@ -33,7 +33,7 @@ export const rules = [
   ['phone controls', /^app\/plane\/phone_/, PHONE],
   ['plane sounds', /^app\/plane\/(music\.gd|.*\.ogg)$/, [...own('plane package viewer phone-voice'), ...PAGE]],
   ['plane data the web page shares', /^app\/plane\/(land|cities|modes|crosswind|stunts|engine|cues)\.gd$/, [...own('plane settings'), ...PAGE, ...LINK]],
-  ['plane scene', /^app\/plane(_view\.gd|\/(main|plane|pops|speaker)\.gd)$/, [...own('readback plane views viewer phone-settings phone-voice'), ...LINK, ...E2E]],
+  ['plane scene', /^app\/plane(_view\.gd|\/(main|plane|pops|speaker)\.gd)$/, [...own('readback log plane views viewer phone-settings phone-voice'), ...LINK, ...E2E]],
   ['plane looks', /^app\/plane\//, own('plane views settings phone-settings phone-voice')],
 
   ['phone link', /^(app\/common\/iphone\/|experiments\/iphone\/.*\.(gd|sh|py)$)/, [...PHONE, ...own('settings plane'), ...LINK]],
@@ -43,7 +43,7 @@ export const rules = [
   ['sessions and commits', /^app\/common\/(session|checkouts|commit_watch|project_turns|project_lock)\.gd$/, [...own('readback reader log viewer projects story'), ...E2E]],
   ['stories', /^app\/common\/story/, own('readback story story-server replay-headlines claude-story question choice speech spoken-delivery')],
   ['speech', /^app\/common\/(speech|served_voice|streamed_sound|voices)\.gd$/, [...own('readback speech qwen-windows spoken-delivery phone-voice settings plane'), ...LINK]],
-  ['settings', /^app\/common\/(settings|settings_screen|model_picker|choice|saved_file)\.gd$/, [...own('settings choice story-server projects views plane speech phone-settings phone-voice'), ...RELAY]],
+  ['settings', /^app\/common\/(settings|settings_screen|model_picker|choice|saved_file)\.gd$/, [...own('settings readback log choice story-server projects views plane speech phone-settings phone-voice'), ...RELAY]],
   ['replay and status', /^app\/common\/(replay|status)\.gd$/, own('viewer replay-headlines speech plane views settings log phone-settings phone-voice')],
   ['shared drawing', /^app\/common\/(activity|pulse|controls|chase|solid_text|word)\./, [...own('plane views viewer reader spoken-delivery'), ...E2E]],
 

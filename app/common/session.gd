@@ -43,7 +43,8 @@ signal request_received(text: String, session: int, owners: Array)
 signal evidence_ready(evidence: Dictionary)
 var narrator: Node
 var messages := "" # Asked for at launch: "on" shows typed messages and tool labels, "off" neither. Otherwise the settings decide.
-var words := true # Whether typed messages may leave the readers, and tool labels.
+var words := true # Only On may share filtered previews.
+var echo := false # Private readbacks have no public preview.
 var labels := false
 var store_home := ""
 const Chat := preload("res://common/story_chat.gd")
@@ -118,7 +119,7 @@ func _process(delta: float) -> void:
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
 			for evidence in batch.get("requests", []): evidence_ready.emit(evidence)
-			if words and batch.has("receipt") and not batch.has("requests") and active.has(batch.receipt.turn):
+			if echo and batch.has("receipt") and not batch.has("requests") and active.has(batch.receipt.turn):
 				request_received.emit(batch.receipt.text, batch.receipt.session, batch.owners)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
@@ -182,7 +183,7 @@ func dispatch(batch: Dictionary) -> void:
 			"turn.finished":
 				active.erase(d.turn)
 				headlines.erase(d.turn)
-		if item.event != "progress": activity.emit(item.event, d)
+		if item.event != "progress" and not item.has("readback") and (item.event != "user.words" or words): activity.emit(item.event, d)
 		if item.event in ["progress","turn.finished","turn.started"]:
 			if not headlines.is_empty():
 				var last = headlines.keys().back()
@@ -380,8 +381,8 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			if not is_claude: reader.checkout = checkouts.folders[Checkouts.key(info.meta.cwd)]
 			readers[id] = {"reader":reader, "path":info.path, "inode":info.inode, "epoch":epoch, "cursor":0, "words":0, "began":false}
 		var log_reader = readers[id].reader
-		log_reader.readbacks = epoch >= 0
-		log_reader.messages = words # They can change while it runs.
+		log_reader.readbacks = echo and epoch >= 0
+		log_reader.messages = words or log_reader.readbacks # They can change while it runs.
 		log_reader.names = labels
 		# Preserve the last observed byte boundary when enabling a model.
 		# A whole short turn can arrive before the first enabled scan.

@@ -39,7 +39,7 @@ for (const stories of [true, false]) test('a log plays once, ' + (stories ? 'wit
   await expect(expected)
   const extra = event('item_completed',{item:{type:'UserMessage',id:'extra',content:[{type:'Text',text:'private prompt two'}]}})
   session.append(extra + extra + user('private prompt two'))
-  expected.push('user.followup')
+  expected.push('user.followup', 'floating headline') // On shows the deduplicated original once, above the flight.
   await expect(expected)
   const progress = async text => {
     if (!stories) return

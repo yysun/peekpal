@@ -20,17 +20,17 @@ func run() -> void:
 	var opening = labels.call()
 	scene.act.receive("user.followup",data)
 	var followup = labels.call()
-	if opening.size() != 1 or followup.size() != 1 or opening[0] == followup[0]:
+	if not opening.is_empty() or not followup.is_empty():
 		quit(2)
 		return
 	host.settings.write("labels", true)
-	host.settings.write("messages", "cue")
+	host.settings.write("messages", "echo")
 	host.receive("user.words", {"turn":"test","app":source,"text":"Hidden words"})
-	if labels.call().size() != 1: quit(3); return
+	if not labels.call().is_empty(): quit(3); return
 	host.settings.write("messages", "on")
 	host.receive("user.words", {"turn":"test","app":source,"text":"Show my words"})
 	var cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
-	if cues.size() != 1 or cues[0].text != "Show my words" or not labels.call().is_empty():
+	if not cues.is_empty():
 		quit(3)
 		return
 	for long_text in ["Paint the wings and check the tail. ".repeat(5), "W".repeat(160), "飞机".repeat(80)]:
@@ -80,8 +80,8 @@ func run() -> void:
 	print("Stunts ", moves, " inside camera: ", inside)
 	var code := 0 if inside and moves == ["waggle", "barrel", "loop"] and scene.star.stunt == "" and zoom < 0.1 and roll < 3 and travel < 0.01 else 1
 	if code == 0:
-		scene.act.receive("user.words", {"turn":"test","app":source,"text":"Show my words again"})
-		cues = first.get_children().filter(func(n): return n is Solid and n.has_meta("cue") and not n.is_queued_for_deletion())
+		# The phone still uses the shared solid lettering above the aircraft.
+		cues = [scene.pops.cue(first, "Show my words again")]
 		if not looks(scene, cues[-1]): quit(27); return
 		first.bank = 0.8
 		scene._process(0.02)
@@ -214,10 +214,9 @@ func headlines(host) -> bool:
 	host.narrator.story.streams.assign([{"name":"Wings","changed":"Painted","open":""}])
 	host.display_live()
 	if heads[-1].parts.get_child_count() == 0: quit(51); return false
-	var old_head = heads[-1].root
 	send.call("turn.started", "story")
 	send.call("user.words", "story", {"text":"Check the tail"})
-	if heads.is_empty() or heads[-1].root != old_head or heads[-1].parts.get_child_count() == 0: quit(49); return false
+	if heads.is_empty() or heads[-1].name != "Check the tail" or heads[-1].parts.get_child_count() == 0: quit(49); return false
 	host.narrator.asked_at = Time.get_ticks_msec() + 1
 	host.narrator.story.headline = "Fresh story"
 	host.narrator.changed.emit()
@@ -228,32 +227,31 @@ func headlines(host) -> bool:
 	send.call("turn.finished", "story", done)
 	return true
 
-# In Voyage your message is over the ship and the tool message under it, not at the top.
+# In Voyage the message uses the headline. Only the tool follows the ship.
 func ship(host) -> bool:
 	host.select_view("voyage")
 	var view = host.view
 	host.receive("user.followup", {"turn":"one","app":"claude"})
 	view._process(0.1)
-	host.settings.write("messages", "cue")
+	host.settings.write("messages", "echo")
 	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
-	if view.above.text != "go!" or not view.above.visible or view.below.text != "": quit(40); return false
+	if host.receipt != "" or view.below.text != "": quit(40); return false
 	host.settings.write("messages", "on")
 	host.receive("user.words", {"turn":"one","app":"claude","text":"Dry the paint"})
 	host.receive("tool.started", {"turn":"one","app":"claude","kind":"edit","tool":"a","label":"wings.md"})
 	view._process(0.1)
 	view.act._process(0.1)
 	view._process(0.1)
-	view.above._process(0.0)
 	view.below._process(0.0)
 	var at = func(where: Vector3) -> float: return view.eye.unproject_position(where).y
-	if view.above.text != "Dry the paint" or view.below.text != "editing wings.md" or not view.above.visible or not view.below.visible: quit(21); return false
-	if at.call(view.above.global_position) >= at.call(view.ship.position) or at.call(view.below.global_position) <= at.call(view.ship.position): quit(22); return false
-	if not view.above.mesh is TextMesh or view.above.mesh.depth <= 0.0 or not view.below.mesh is TextMesh: quit(25); return false
+	if view.road.headline().get("story",{}).get("head") != "Dry the paint" or view.below.text != "editing wings.md" or not view.below.visible: quit(21); return false
+	if at.call(view.below.global_position) <= at.call(view.ship.position): quit(22); return false
+	if view.below.mesh.depth <= 0.0 or not view.below.mesh is TextMesh: quit(25); return false
 	if view.act.tool.text != "": quit(23); return false
-	if not looks(view, view.above): quit(26); return false
-	if view.mast.basis.x.angle_to(view.ship.basis.x) > 0.01 or view.above.global_basis.x.angle_to(view.ship.global_basis.x) > 0.02: quit(29); return false
-	view._process(6.0)
-	if view.above.visible: quit(24); return false
+	if view.mast.basis.x.angle_to(view.ship.basis.x) > 0.01 or view.below.global_basis.x.angle_to(view.ship.global_basis.x) > 0.02: quit(29); return false
+	host.settings.write("messages","off")
+	if not view.road.headline().is_empty(): quit(24); return false
+	host.settings.write("messages","on")
 	return true
 
 # The letters are things in the scene: dragging shows their side while they stay readable, and scrolling makes them grow and shrink.
@@ -261,7 +259,6 @@ func looks(view, sign) -> bool:
 	var see := func() -> Array:
 		for i in 20:
 			view._process(0.05)
-			if "above_left" in view: view.above_left = 5.0
 		sign.scale = Vector3.ONE
 		sign._process(0.0)
 		var at: Vector3 = sign.global_position; var to: Vector3 = (view.eye.global_position - at).normalized()

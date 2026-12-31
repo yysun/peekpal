@@ -243,10 +243,14 @@ func cue(value, out: Array) -> void:
 	var line := spaces.sub(pasted.sub(value, "", true), " ", true).strip_edges()
 	# Bytes, so that a few Chinese characters count as a real message.
 	if line.to_utf8_buffer().size() < 10 or line[0] in ["<","#"] or held(line): return
-	var item := event("user.words", {"text":clip(line, 160)})
-	if readbacks and not initial_end and line.length() <= 2048 and not pasted.search(value):
-		item.readback = line
-	out.append(item)
+	# Never put an Echo request in preview data, even if the mode changes mid-scan.
+	if readbacks:
+		if not initial_end and line.length() <= 2048 and not pasted.search(value):
+			var item := event("user.words")
+			item.readback = line
+			out.append(item)
+	else:
+		out.append(event("user.words", {"text":clip(line, 160)}))
 
 static func clip(line: String, room: int) -> String:
 	for i in line.length():

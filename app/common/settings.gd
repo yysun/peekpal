@@ -31,7 +31,7 @@ func valid_value(key: String, value) -> bool:
 	match key:
 		"main", "music", "effects", "voice": return (value is float or value is int) and value >= 0 and value <= 100
 		"muted", "play_voice", "labels", "events": return value is bool
-		"messages": return value is String and value in ["on", "cue", "off"]
+		"messages": return value is String and value in ["on", "echo", "off"]
 		"voice_en", "voice_zh": return value is String and value.length() < 300
 		"kokoro_en", "kokoro_zh", "qwen_en", "qwen_zh": return value is String and Voices.of(key).has(value)
 		"speaker": return value is String and value in SPEAKERS
@@ -42,6 +42,8 @@ func valid_value(key: String, value) -> bool:
 
 func read(key: String):
 	var value = chosen.get(key)
+	# A saved cue never gave permission to display or speak a request.
+	if key == "messages" and value == "cue": return "off"
 	if not valid_value(key, value): return DEFAULTS[key]
 	return roundi(value) if DEFAULTS[key] is int else value
 

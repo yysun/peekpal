@@ -587,14 +587,14 @@ func react(event: String, d: Dictionary) -> void:
 	# A turn that comes with a total was already running when the viewer opened.
 	if pops == live and (event == "user.followup" or event == "turn.started" and not d.has("total")): heard.emit("message")
 	if event == "turn.started":
-		pops.launch(p)
+		# Desktop user messages belong in the headline area. Phone cues stay on the plane.
+		if not act.desktop_live: pops.launch(p)
 		p.requested = false
 		p.combo = 0
 		p.pending = ""
 		p.perform(move)
-	elif event == "user.followup":
-		pops.launch(p)
-	elif event == "user.words": pops.cue(p, d.text) # Right after either of them, so it takes the place of "go!".
+	elif event == "user.followup" and not act.desktop_live: pops.launch(p)
+	elif event == "user.words" and not act.desktop_live: pops.cue(p, d.text)
 	elif event == "tool.finished":
 		if move == "wind":
 			if not p.gust.active: p.gust.start()

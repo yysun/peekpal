@@ -9,7 +9,7 @@ class Voice:
 var host
 var previews := []
 var shared := []
-const RECEIPT := "Roger. Inspect the build without deploying."
+const ECHO := ". You want the build checked without deploying."
 
 func _initialize(): run.call_deferred()
 
@@ -42,27 +42,40 @@ func run():
 	s.system = true
 	s.voices = [{"id":"en","name":"Sam","language":"en-US"}]
 	host.settings.write("play_voice", true)
+	# On shows a silent original even when a model is configured.
+	for source in ["codex","claude"]:
+		append_log(source, "Original " + source + " " + "carefully ".repeat(20) + "do not deploy")
+		while not host.receipt.begins_with("Original " + source): await process_frame
+		assert(previews[-1].text.ends_with("…") and not str(previews[-1]).contains("deploy"))
+		assert(host.receipt == previews[-1].text and host.receipt_job == null and fake.lines.is_empty())
+	host.screen.yours.echo.pressed.emit()
+	assert(host.receipt == "" and c.echo and not c.words)
+	previews.clear()
+	var first := ""
 	for source in ["codex","claude"]:
 		append_log(source, source.capitalize() + " inspect the build " + "carefully ".repeat(20) + "do not deploy")
 		while host.receipt == "": await process_frame
-		assert(host.receipt == RECEIPT and n.story.headline == "" and n.story.streams.is_empty())
-		assert(previews[-1].text.ends_with("…") and not str(previews[-1]).contains("deploy"))
-		assert(shared.is_empty() and fake.lines == [RECEIPT])
+		assert(host.receipt.ends_with(ECHO) and n.story.headline == "" and n.story.streams.is_empty())
+		assert(previews.is_empty())
+		assert(host.receipt.trim_suffix(ECHO) in n.EN_OPENERS)
+		if first == "": first = host.receipt
+		assert(shared.is_empty() and fake.lines == [first])
 		if source == "codex":
-			assert(host.view.live.heads[-1].receipt and host.view.live.heads[-1].name == RECEIPT)
-			host.settings.write("messages","cue")
+			assert(host.view.live.heads[-1].receipt and host.view.live.heads[-1].name == first)
+			host.settings.write("messages","off")
 			assert(host.receipt == "" and not s.busy() and host.view.live.heads.is_empty())
-			host.settings.write("messages","on")
+			host.settings.write("messages","echo")
 			host.settings.write("play_voice",false)
 			host.select_view("voyage")
 		else:
 			assert(host.view.road.headline().story.face == host.view.kit.rgb(host.view.act.YOU))
 			host.select_view("live-type")
 	assert(host.receipt == "")
-	await host.acknowledge("Inspect the build", 1, [])
-	assert(host.view.asked_story.contains(RECEIPT))
+	await host.acknowledge("Would simpler settings help?", 1, [])
+	assert(host.receipt.ends_with(". You want to know whether simpler settings would help."))
+	assert(host.view.asked_story.contains(host.receipt))
 	c.evidence_ready.emit({"sessions":[{"messages":[{"kind":"progress","text":"Delayed rejected","appended":true}]}]})
-	assert(host.receipt == "" and not host.view.asked_story.contains(RECEIPT))
+	assert(host.receipt == "" and host.view.asked_story.is_empty())
 	while n.pending != null: await process_frame
 	assert(n.story.headline == "")
 	host.select_view("kart")
@@ -81,6 +94,18 @@ func run():
 		var hidden := []
 		reader.cue(text, hidden)
 		assert(c.readback_candidate(hidden, []).is_empty())
+	var private_events := []
+	reader.cue("Hidden until the model answers", private_events)
+	assert(not private_events[0].data.has("text"))
+	host.settings.write("messages","on")
+	c.dispatch({"state":"watching","count":2,"events":private_events})
+	assert(previews.is_empty() and host.receipt == "")
+	host.select_view("live-type")
+	host.receive("user.words", {"turn":"1-demo","app":"codex","text":"Old original"})
+	host.showing = {} # Its reading time expired while the gold message stayed on screen.
+	host.settings.write("messages","echo")
+	assert(not host.view.live_story.contains("Old original"))
+	host.select_view("plane")
 	var events := [{"event":"user.followup"},{"event":"turn.started"},{"event":"user.words","readback":"Old request","data":{"session":2,"turn":"2-b"}}]
 	assert(c.readback_candidate(events, []).is_empty())
 	for source in ["codex","claude"]:
@@ -103,6 +128,23 @@ func run():
 			"progress": c.evidence_ready.emit({"sessions":[{"messages":[{"kind":"progress","text":"Checked","appended":true}]}]})
 		await create_timer(0.45).timeout
 		assert(host.receipt_job == null and host.receipt == "")
-	assert(n.story.headline == "Build checked" and host.showing.text == "Build checked")
+	# The canceled receipt deadline is independent of the agent's HTTP round trip.
+	while n.pending != null: await process_frame
+	assert(n.story.headline == "Build checked" and host.showing.get("text") == "Build checked")
+	# A fixed seed makes the test repeatable. The viewer uses Godot's random startup seed.
+	seed(721)
+	for example in [["Roger", ECHO, n.EN_OPENERS], ["收到", "。你想先排查，不改代码。", n.ZH_OPENERS]]:
+		var previous := ""
+		var doubled := false
+		var saw_double := false
+		for i in 80:
+			var line: String = n.vary_opener(example[0] + example[1])
+			assert(line.ends_with(example[1]) and line.trim_suffix(example[1]) in example[2])
+			assert(not doubled or line != previous)
+			doubled = line == previous
+			saw_double = saw_double or doubled
+			previous = line
+		assert(saw_double)
+	assert(n.vary_opener("Already working.") == "")
 	print("Readback checks passed")
 	quit()

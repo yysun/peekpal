@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- With local summaries and **Your messages** on, desktop Plane, Voyage and Living Type can acknowledge a new request in gold and read it aloud. Agent updates take priority.
+- **Your messages → Echo** replaces Cue. A local model can acknowledge requests in gold and read them aloud on desktop. **On** shows a silent original preview in the headline area of Plane, Voyage and Living Type. Requests no longer float above the aircraft or ship. Saved Cue preferences become **Off**.
 
 - Desktop Plane checks the worktree once when a turn finishes. If changes remain, an umber headline shows the file count and an optional voice reminder follows the latest chat update.
 

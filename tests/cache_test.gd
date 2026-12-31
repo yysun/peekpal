@@ -16,7 +16,7 @@ class Stub extends "res://common/story_server.gd":
 		if route == "show": return {"capabilities":["completion"],"model_info":{"size":42}}
 		prompt = _data.messages[-1].content
 		if _data.response_format.json_schema.name == "receipt":
-			return {"choices":[{"message":{"content":JSON.stringify({"receipt":"Roger. Check the replay controls too."})}}]}
+			return {"choices":[{"message":{"content":JSON.stringify({"receipt":"Roger. You want the replay controls checked too."})}}]}
 		if burst:
 			if busy: overlap = true
 			busy = true
@@ -58,11 +58,12 @@ func run() -> void:
 		host.select_view("plane")
 		if host.view.pops.heads[-1].name != host.arg("expected"): return quit(10)
 		var probe = JSON.parse_string(FileAccess.get_file_as_string(host.arg("probe")))
+		host.settings.write("messages","echo")
 		append(probe.file,probe.followup)
 		await create_timer(1.6).timeout
 		if n.calls != ["tags","show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
 		if JSON.parse_string(n.prompt) != {"request":"Check the replay controls too."}: return quit(20)
-		if host.receipt != "Roger. Check the replay controls too." or n.story.streams.size() != 2: return quit(21)
+		if not host.receipt.ends_with(". You want the replay controls checked too.") or n.story.streams.size() != 2: return quit(21)
 		n.calls.clear()
 		append(probe.file,probe.tool)
 		await create_timer(1.6).timeout
