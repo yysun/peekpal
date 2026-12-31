@@ -29,6 +29,9 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     // Seed the old cache so this test also exercises offline adoption.
     mkdirSync(join(home, 'PeekPal'))
     copyFileSync(godot, join(home, 'PeekPal', basename(godot)))
+    // Godot queries Windows known folders during import under the disposable USERPROFILE.
+    for (const folder of ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos'])
+      mkdirSync(join(home, folder), { recursive: true })
     const env = { ...process.env, LOCALAPPDATA:home, CODEX_HOME:root, CLAUDE_CONFIG_DIR:claudeHome, USERPROFILE:home }
     const launch = (...args) => execFileSync(process.execPath,[join(app,'scripts/live.mjs'),...args],
       { cwd:project, env, encoding:'utf8', timeout:400000 })
