@@ -480,6 +480,12 @@ func pilot(id) -> Node3D:
 	for p in planes: if p.turn == id: return p
 	return null
 
+func repository_for(a: Node2D, id) -> String:
+	return a.nearby.get(id,{}).get("project",a.repository_label)
+
+func repository_key(label: String) -> String:
+	return label.to_lower() if OS.get_name() == "Windows" else label
+
 # An open question keeps its plane without counting as ongoing work.
 func crew(d := 0.0) -> void:
 	var a := now()
@@ -491,7 +497,8 @@ func crew(d := 0.0) -> void:
 		var projects := {}
 		for id in flights:
 			if asking.has(id) or a.clock - flights[id].touched < 900.0:
-				projects[a.nearby.get(id,{}).get("group",-1)] = true
+				var repo := repository_for(a,id)
+				projects[repository_key(repo)] = true
 		show_names = projects.size() > 1
 	var assigned := 0
 	for p in planes:
@@ -517,11 +524,13 @@ func crew(d := 0.0) -> void:
 		elif not (p.visible and places.has(p.place)):
 			p.place = free_place(p)
 		p.join(id, star, false, assigned == 1)
+	# Only the selected project supplies live headlines, even while delivery is queued.
+	var headline: bool = show_names and pops != null and not pops.heads.is_empty() and pops.heads[-1].root.visible
 	for p in planes:
 		if p.question.visible or asking.has(p.turn): p.asking(a.events and asking.has(p.turn), d)
 		p.status = status(p.turn)
-		var label: String = a.nearby.get(p.turn,{}).get("project",a.project_label)
-		p.identify(label if p.turn != null and show_names else "")
+		var label := repository_for(a,p.turn) if p.turn != null and show_names else ""
+		p.identify(label, headline and label != "" and repository_key(label) == repository_key(a.repository_label))
 
 # The same facts as the status line. Tools sent together mostly run in turn, so the oldest is at work.
 func status(id) -> String:

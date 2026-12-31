@@ -98,7 +98,6 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 	var next := {}
 	var places := {}
 	var rows := {}
-	var projects := {}
 	var until := Time.get_ticks_msec() + 200
 	for entry in files:
 		var f: Dictionary = entry.file
@@ -130,7 +129,7 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 				if reader.windows and not Windows.run("workspace",folder): continue
 				var trees := Checkouts.new(folder)
 				trees.refresh(reader.commits)
-				place = {"trees":trees,"name":reader.project_name(folder),"check":Time.get_ticks_msec()+5000}
+				place = {"trees":trees,"name":reader.repository_name(folder,trees.repository),"check":Time.get_ticks_msec()+5000}
 			var members := []
 			for path in place.trees.folders: members.append_array(groups.get(path,[]))
 			place.owner = reader.current_owner(members)
@@ -172,12 +171,8 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 		var working: bool = log.turn != "" and now - log.last_event < Claude.QUIET
 		if not working and log.questions.is_empty(): continue
 		if not meta.is_empty() and reader.window_owner.is_empty(): reader.window_owner = meta.owners
-		var group: String = key
-		if workspace.trees.repository != "":
-			group = Checkouts.key(workspace.trees.repository) + "\n" + Checkouts.key(workspace.trees.inside)
-		if not projects.has(group): projects[group] = projects.size()
 		var id := "local-" + str(log.number)
-		rows[id] = {"id":id,"app":log.app,"project":workspace.name,"group":projects[group],"working":working,
+		rows[id] = {"id":id,"app":log.app,"project":workspace.name,"working":working,
 			"asking":not log.questions.is_empty(),"blocks":log.blocks,"started":log.started,"last":log.last_event}
 	others = next
 	workspaces = places

@@ -21,7 +21,7 @@ var turns := {}
 var nearby := {}
 var working_elsewhere := {}
 var asking_elsewhere := {}
-var project_label := ""
+var repository_label := ""
 var questions := {} # A question can stay on screen after work ends.
 var words: Array = []
 var status: Label
@@ -179,7 +179,6 @@ func progress(steps: Array) -> String:
 # Keep the project and activity in a single animated label. Fit the project
 # once so a changing tool name or timer never shifts the start of the activity.
 func project_header(project: String, room := RIGHT - LEFT) -> void:
-	project_label = project
 	header_room = room
 	status.scale = Vector2.ONE
 	idle_project = fit(project,room,36)

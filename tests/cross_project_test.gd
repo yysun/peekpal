@@ -49,6 +49,9 @@ func run():
 	while batch.more: batch = reader.scan(-1,false,watch)
 	assert(batch.state == "mixed" and batch.nearby.size() == (2 if OS.get_environment("KIND") == "claude" else 1))
 	assert(batch.nearby.values().all(func(row): return row.app == "claude"))
+	reader.project = OS.get_environment("NESTED")
+	reader.name_project()
+	assert(reader.label == "lib" and reader.repository_label == "project")
 	reader.free()
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
@@ -56,6 +59,16 @@ func run():
 	var claude := OS.get_environment("KIND") == "claude"
 	var initial := 4 if claude else 3
 	await expect("project",initial)
+	# A different workspace with the same repository name adds no label.
+	var act = host.view.act
+	var rows = act.nearby
+	var same = rows.duplicate(true)
+	for row in same.values(): row.project = "project"
+	act.show_nearby(same)
+	host.view.crew()
+	assert(host.view.planes.all(func(p): return not p.project_tag.visible))
+	act.show_nearby(rows)
+	host.view.crew()
 	if claude:
 		var plane = host.view.planes.filter(func(p): return p.turn != null)[0]
 		var event = host.view.live.tell(plane,"reading",Color.WHITE)
@@ -69,6 +82,13 @@ func run():
 	else:
 		append({"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","call_id":"q","arguments":JSON.stringify({"questions":[{}]})}})
 	await expect("project",initial,1)
+	host.view.display_headline("Checking the build")
+	await process_frame
+	host.view.crew()
+	for p in host.view.planes:
+		if p.turn == null: continue
+		var face = p.project_tag.material_override.get_shader_parameter("face")
+		assert((face.z < 0.1) == (p.project_tag.text == "project"))
 	if OS.has_environment("PEEKPAL_FLIGHT_CAPTURE"):
 		await create_timer(4.0).timeout
 		await RenderingServer.frame_post_draw
@@ -79,6 +99,10 @@ func run():
 					picture.set_pixel(x,y,picture.get_pixel(x,y).linear_to_srgb())
 		picture.convert(Image.FORMAT_RGBA8)
 		picture.save_png(OS.get_environment("PEEKPAL_FLIGHT_CAPTURE"))
+	host.view.display_headline("")
+	host.view.crew()
+	for p in host.view.planes:
+		assert(p.project_tag.material_override.get_shader_parameter("face").z > 0.9)
 	if claude:
 		append({"type":"event_msg","payload":{"type":"task_complete","turn_id":"test-turn"}},"THIRD")
 		await expect("project",3,1)

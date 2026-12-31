@@ -101,11 +101,15 @@ var font: Font
 const Solid := preload("res://common/solid_text.gd")
 var tool_text := Solid.new()
 var project_tag := Solid.new()
+var highlighted := false
 var question := Solid.new()
 var question_age := 0.0
 var heard := "" # The last message of its agent.
 
-func identify(label: String) -> void:
+func identify(label: String, gold: bool) -> void:
+	if gold != highlighted:
+		highlighted = gold
+		project_tag.paint(Color(1.0,0.82,0.20) if gold else Color.WHITE, Color(0.08,0.15,0.35))
 	project_tag.text = label.left(15) + "…" if label.length() > 16 else label
 	if label == "": return
 	project_tag.visible = not tool_text.visible

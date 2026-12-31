@@ -5,6 +5,7 @@ signal nearby_changed(rows: Dictionary)
 signal project_started(item: Dictionary)
 var tracker: RefCounted
 var label := "" # The name to show for the project.
+var repository_label := "" # Flight labels use the repository even in a nested workspace.
 var arrival := {}
 signal invalidate
 signal snapshot(rows: Array, limited: bool)
@@ -74,17 +75,21 @@ func follow_project(arg: Callable) -> void:
 	labels = messages == "on"
 	follow(arg.call("session", ""), arg.call("project", ""), arg.call("codex-home", ""), arg.call("claude-home", ""))
 
-# Agents give their worktrees made-up names. Show the repository instead. A subfolder keeps its own name.
-func name_project() -> void:
-	label = project_name(project)
+# Derive one name from the Git directory shared by every linked checkout.
+func repository_name(folder: String, common: String) -> String:
+	if common == "": return folder.get_file()
+	var shared := common.get_file()
+	return common.get_base_dir().get_file() if shared.begins_with(".") else shared.trim_suffix(".git")
 
-func project_name(folder: String) -> String:
-	if not folder.is_absolute_path(): return folder.get_file()
-	# The last line is the subfolder, so it is missing at the top of a checkout.
-	var found: PackedStringArray = commits.git(folder,["rev-parse","--path-format=absolute","--git-dir","--git-common-dir","--show-prefix"]).split("\n")
-	if found.size() != 2 or found[0] == found[1]: return folder.get_file()
-	var shared := found[1].get_file()
-	return found[1].get_base_dir().get_file() if shared.begins_with(".") else shared.trim_suffix(".git")
+func name_project() -> void:
+	label = project.get_file()
+	repository_label = label
+	if not project.is_absolute_path(): return
+	var found: PackedStringArray = commits.git(project,["rev-parse","--path-format=absolute","--git-dir","--git-common-dir","--show-prefix"]).split("\n")
+	if found.size() < 2: return
+	repository_label = repository_name(project,found[1])
+	# Keep the launch folder in the window title and padlock for subfolder scopes.
+	if found.size() == 2 and found[0] != found[1]: label = repository_label
 
 func follow(path: String, workspace: String, codex: String, claude: String) -> void:
 	project = workspace

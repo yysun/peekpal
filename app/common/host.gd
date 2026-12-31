@@ -331,6 +331,7 @@ func select_view(key: String, force := false) -> void:
 			if iphone: room = (room - iphone.size.x) / 2 - 24
 			for activity in [view.act,view.past]:
 				activity.project_header(project_lock.project_name,room)
+		view.act.repository_label = client.repository_label
 		view.act.show_nearby(nearby)
 		view.act.turns.assign(previous)
 		view.act.questions.assign(questions)

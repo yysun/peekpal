@@ -56,24 +56,30 @@ for (const kind of ['codex', 'claude']) test('Unlocked cross-project planes with
   const { home, project, env, chat, user, claudeChat, claudeUser, claudeHome } = storyHome(t)
   const app = join(home, 'app')
   install(app)
-  const other = join(home, 'other')
   const folder = name => { const path = join(home, name); mkdirSync(path); return path }
-  folder('other')
+  const checkout = (cwd, name) => {
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args],
+      { cwd, env, stdio: 'pipe' })
+    git('init', '-q')
+    git('commit', '--allow-empty', '-qm', 'Start')
+    const path = join(home, name)
+    git('worktree', 'add', '--detach', path)
+    return path
+  }
+  const other = folder('other')
+  const copy = checkout(other, 'scratch-1')
   const claude = cwd => claudeChat(claudeUser('private', { cwd }), cwd.replace(/[^a-zA-Z0-9]/g, '-'))
-  chat(user('first'))
+  const local = checkout(project, 'scratch-2')
+  env.NESTED = slashes(join(local, 'lib'))
+  mkdirSync(env.NESTED)
+  chat(user('first'), local)
   claude(project)
   const third = kind === 'claude' ? chat(user('extra'), folder('third')).file : ''
-  const outside = kind === 'codex' ? chat(user('private'), other) : claude(other)
+  const outside = kind === 'codex' ? chat(user('private'), copy) : claude(other)
   const mixed = folder('mixed')
   chat(user('conflict'), mixed)
   chat(user('conflict'), mixed, 'different')
   if (kind === 'claude') {
-    const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args],
-      { cwd: other, env, stdio: 'pipe' })
-    git('init', '-q')
-    git('commit', '--allow-empty', '-qm', 'Start')
-    const copy = join(home, 'copy')
-    git('worktree', 'add', '--detach', copy)
     const dir = join(claudeHome, 'projects', copy.replace(/[^a-zA-Z0-9]/g, '-'))
     mkdirSync(dir)
     const moved = join(dir, basename(outside.file))
