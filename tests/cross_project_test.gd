@@ -95,7 +95,7 @@ func run():
 		append({"type":"response_item","payload":{"type":"function_call_output","call_id":"q","output":"{\"accepted\":false}"}})
 		append({"type":"event_msg","payload":{"type":"task_complete","turn_id":"test-turn"}})
 	await expect("project",2)
-	if claude: append({"type":"user","uuid":"new","message":{"role":"user","content":"go"}})
+	if claude: append({"type":"user","uuid":"new","message":{"role":"user","content":"go"}},"FRESH")
 	else: append({"type":"event_msg","payload":{"type":"task_started","turn_id":"new"}})
 	await expect("other",3)
 	current_scene.project_lock.button_pressed = true

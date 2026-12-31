@@ -68,7 +68,7 @@ func recent(f: Dictionary, cutoff: float) -> bool:
 # Keep only the current copy when Claude moves a chat between linked trees.
 func other_claude(reader, files, cutoff: float) -> Array:
 	var copies := {}
-	var selected := reader.checkouts.slugs()
+	var selected: Dictionary = reader.checkouts.slugs()
 	for f in files:
 		if selected.has(f.path.get_base_dir().get_file()): continue
 		if not recent(f,cutoff): continue
@@ -111,7 +111,7 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 			if old.is_empty():
 				source = FileAccess.open(f.path,FileAccess.READ)
 				if not source: continue
-				folder = claude_folder(source,reader)
+				folder = claude_origin(source,reader)
 			else: folder = old.folder
 			if folder == "" or reader.checkouts.has(folder): continue
 		else:
@@ -136,7 +136,10 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 			place.owner = reader.current_owner(members)
 			places[key] = place
 		var workspace: Dictionary = places[key]
-		if not meta.is_empty() and workspace.owner != meta.owners: continue
+		# Claude retains the original first row when copying into another checkout.
+		if meta.is_empty():
+			if not workspace.trees.slugs().has(f.path.get_base_dir().get_file()): continue
+		elif workspace.owner != meta.owners: continue
 		if old.is_empty():
 			serial += 1
 			var log = Claude.new(serial,workspace.trees.folders,maxi(0,f.size-reader.HUGE),f.size) if meta.is_empty() else Codex.new(serial,meta.owners,meta.start,f.size)
@@ -148,7 +151,7 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 			if not source: continue
 			source.seek(0)
 			if meta.is_empty():
-				if claude_folder(source,reader) != folder: continue
+				if claude_origin(source,reader) != folder: continue
 			elif reader.desktop_header(source,f.path) != meta: continue
 			log.chat.forget(INF)
 			while log.initial_end or log.offset < f.size:
@@ -228,6 +231,10 @@ func baseline(f: Dictionary, next: Dictionary) -> int:
 # Claude's directory name is lossy. Verify the first main cwd against the
 # directory where the live reader would look, never infer it from a later cd.
 func claude_folder(file: FileAccess, reader) -> String:
+	var path := claude_origin(file,reader)
+	return path if Checkouts.slug(path) == file.get_path().get_base_dir().get_file() else ""
+
+func claude_origin(file: FileAccess, reader) -> String:
 	var bytes := file.get_buffer(mini(file.get_length(),262144))
 	var pos := 0
 	while pos < bytes.size():
@@ -236,9 +243,7 @@ func claude_folder(file: FileAccess, reader) -> String:
 		var row = Claude.decode(bytes.slice(pos,end).get_string_from_utf8())
 		pos = end + 1
 		if not row is Dictionary or row.get("isSidechain") or not row.get("cwd") is String: continue
-		var path: String = reader.physical(row.cwd)
-		var slug := file.get_path().get_base_dir().get_file()
-		return path if Checkouts.slug(path) == slug else ""
+		return reader.physical(row.cwd)
 	return ""
 
 func inspect(reader, f: Dictionary, offset: int, next: Dictionary, meta := {}) -> void:

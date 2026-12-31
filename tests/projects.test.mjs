@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { godot, install } from './app.js'
 import { storyHome, fixtureArgs } from './story-home.js'
 
@@ -68,13 +68,19 @@ for (const kind of ['codex', 'claude']) test('Unlocked cross-project planes with
   chat(user('conflict'), mixed)
   chat(user('conflict'), mixed, 'different')
   if (kind === 'claude') {
-    const copy = folder('copy')
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args],
+      { cwd: other, env, stdio: 'pipe' })
+    git('init', '-q')
+    git('commit', '--allow-empty', '-qm', 'Start')
+    const copy = join(home, 'copy')
+    git('worktree', 'add', '--detach', copy)
     const dir = join(claudeHome, 'projects', copy.replace(/[^a-zA-Z0-9]/g, '-'))
     mkdirSync(dir)
-    const stale = join(dir, outside.file.split(/[\\/]/).at(-1))
-    copyFileSync(outside.file, stale)
-    writeFileSync(stale, readFileSync(stale, 'utf8').replaceAll(JSON.stringify(other), JSON.stringify(copy)))
-    appendFileSync(outside.file, '\n'.repeat(128))
+    const moved = join(dir, basename(outside.file))
+    copyFileSync(outside.file, moved)
+    appendFileSync(moved, claudeUser('moved', { cwd: copy }))
+    outside.file = moved
+    env.FRESH = slashes(claudeChat('', other.replace(/[^a-zA-Z0-9]/g, '-')).file)
   } else {
     appendFileSync(outside.file, JSON.stringify({ type: 'ignored', content: 'x'.repeat(2300000) }) + '\n')
   }
