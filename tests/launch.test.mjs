@@ -28,7 +28,7 @@ if [[ -n "$import" ]]; then
   if [[ -e "$root/broken" ]]; then echo 'ERROR: broken'; else echo fine; fi
   exit 0
 fi
-printf 'viewer %s\\nview %s\\nnarrator off\\n%s\\n' $$ "\${view:-plane}" "$(cat "$root/state" 2>/dev/null || echo 'watching 2')" > "$log"
+printf 'viewer %s\\nview %s\\nnarrator off\\nstartup ready\\n%s\\n' $$ "\${view:-plane}" "$(cat "$root/state" 2>/dev/null || echo 'watching 2')" > "$log"
 while [[ -e "$log" ]]; do
   if [[ -e "$request" ]]; then echo "view $(cat "$request")" >> "$log"; rm "$request"; fi
   sleep 0.1
@@ -46,7 +46,7 @@ function setup(t) {
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   })
   for (const folder of [bundle, join(app, 'MacOS'), project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
-  for (const file of ['live.mjs', 'runtime.mjs']) cpSync(join(source, 'scripts', file), join(bundle, 'scripts', file))
+  for (const file of ['live.mjs', 'runtime.mjs', 'splash.mjs']) cpSync(join(source, 'scripts', file), join(bundle, 'scripts', file))
   writeFileSync(join(bundle, 'project.godot'), '')
   // Exercise the real import cache with a stand-in engine.
   const runtime = join(home, 'node_modules/godotpal')

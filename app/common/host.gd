@@ -41,8 +41,11 @@ var settings: RefCounted
 var screen := preload("res://common/settings_screen.gd").new()
 var selected := ""
 var session_count := 0
+const CONNECTING := "Connecting to your workspace…"
+var startup_note := ""
+var awaiting_frame := false
 var codex_paused := false
-var message := "Reading sessions…"
+var message := CONNECTING
 var request := ""
 var interval := 0.0
 # Keep each headline with the topics it arrived with, even across a view switch.
@@ -121,6 +124,7 @@ func _ready() -> void:
 			dismiss_notices()
 		message = text
 		footer())
+	if DisplayServer.get_name() != "headless": print("startup workspace")
 	client.follow_project(func(key, fallback):
 		if key == "project" and not destination.is_empty(): return destination.path
 		return arg(key,fallback))
@@ -224,6 +228,31 @@ func _ready() -> void:
 	if sites != null:
 		observed_relay = sites.access
 		sites.attach(self)
+
+	if DisplayServer.get_name() != "headless":
+		awaiting_frame = true
+		refresh_startup()
+		if awaiting_frame: RenderingServer.frame_post_draw.connect(finish_startup, CONNECT_ONE_SHOT)
+
+# Warmup runs independently. A minimized viewport may never draw a frame.
+func finish_startup() -> void:
+	if not awaiting_frame: return
+	awaiting_frame = false
+	print("startup minimized" if get_window().mode == Window.MODE_MINIMIZED else "startup ready")
+
+func refresh_startup() -> void:
+	if awaiting_frame and get_window().mode == Window.MODE_MINIMIZED: finish_startup()
+	var ollama := narrator.loading != null and narrator.base_url == narrator.OLLAMA
+	var qwen := speech.qwen.on and not speech.qwen.loaded and speech.listening() and speech.engine() == "qwen"
+	var phase := "workspace" if message == CONNECTING else "graphics"
+	var note := CONNECTING if message == CONNECTING else ""
+	if ollama or qwen:
+		phase = "both" if ollama and qwen else ("ollama" if ollama else "qwen")
+		note = "Starting Ollama and Qwen…" if ollama and qwen else ("Starting Ollama…" if ollama else "Starting Qwen…")
+	if note == startup_note: return
+	startup_note = note
+	if awaiting_frame: print("startup ", phase)
+	footer()
 
 func remember_relay(url: String, secret: String) -> bool:
 	if iphone == null: return false
@@ -392,8 +421,10 @@ func footer() -> void:
 	var notes := PackedStringArray()
 	if live:
 		var running: int = view.act.visible_turns().size()
+		if startup_note != "": notes.append(startup_note)
 		if codex_paused: notes.append("Codex paused, two accounts")
 		if selected in ["plane","kart"] and running > 8: notes.append("%d waiting" % (running - 8))
+	elif message == CONNECTING and startup_note != "": notes.append(startup_note)
 	elif message != "": notes.append(message)
 	if view.has_method("flight_note"):
 		var flight: String = view.flight_note(live)
@@ -600,6 +631,7 @@ func update_music(now: int, d: float) -> void:
 
 func _process(d: float) -> void:
 	rest_when_minimized()
+	if awaiting_frame or startup_note != "": refresh_startup()
 	settings.step(d)
 	if observed_relay != null and Time.get_ticks_msec() >= check_relay_at:
 		check_relay_at = Time.get_ticks_msec() + 1500

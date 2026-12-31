@@ -24,6 +24,7 @@ test('the viewer stops drawing while minimized and remembers its state across re
       ...fixtureArgs(profile), '--project=' + project, '--step=' + step, '--window-id=' + id], {
       env: profile, encoding: 'utf8', timeout: 40000, killSignal: 'SIGKILL' })
     t.diagnostic(stdout.match(/^draws .*$/gm)?.join(' · ') ?? 'no draws reported')
+    assert.match(stdout, step === 'restore' ? /^startup minimized\r?$/m : /^startup ready\r?$/m)
     assert.equal(status, 0, step + '\n' + stdout + stderr)
     assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
     if (step === 'restore') assert.equal((stdout + stderr).match(/Could not save the window state/g)?.length, 1)

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Launch or reuse one viewer per physical workspace and session home, on macOS and Windows x64.
 import { spawn, spawnSync } from 'node:child_process'
+import { splash } from './splash.mjs'
 import { prepare } from 'godotpal'
 import { closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -137,14 +138,21 @@ async function main() {
   const view = VIEWS[name]
   process.umask(0o077)
   const at = places(workspace()), release = await lock(at.dir)
+  let ui
   try {
     const pid = running(at.log)
     if (pid) await ask(at, view, pid)
     else {
-      const { engine, path } = await prepare({ project: dirname(dirname(fileURLToPath(import.meta.url))) })
+      ui = splash()
+      const { engine, path } = await prepare({ onProgress: ui.update, project: dirname(dirname(fileURLToPath(import.meta.url))) })
+      ui.update('graphics')
       start(engine, path, at, view, ollama)
+      ui.graphics(at.log)
     }
     await confirm(at, view, ollama)
+  } catch (error) {
+    ui?.close()
+    throw error
   } finally { release() }
 }
 

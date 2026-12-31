@@ -13,9 +13,10 @@ const labels = {
 
 export function splash() {
   const here = import.meta.dirname
-  let dir, child, timer, last
+  let dir, child, timer, poll, last
   function close() {
     clearTimeout(timer)
+    clearInterval(poll)
     process.off('exit', close)
     if (!dir) return
     try { rmSync(dir, { recursive: true, force: true, maxRetries: 2, retryDelay: 20 }) } catch {}
@@ -29,13 +30,20 @@ export function splash() {
       last = phase
     } catch { close() }
   }
-  function graphics() {
+  function graphics(log, pid) {
+    if (!dir) return
+    if (log) poll = setInterval(() => {
+      try {
+        const text = readFileSync(log, 'utf8')
+        if (!pid || Number(/^viewer (\d+)\r?$/m.exec(text)?.[1]) === pid) observe(text)
+      } catch {} // The viewer creates its log.
+    }, 100).unref()
     update('graphics')
     timer = setTimeout(close, 30000).unref()
   }
   function observe(text) {
     if (/^startup (ready|minimized)\r?$/m.test(text)) return close()
-    const phase = [...text.matchAll(/^startup (workspace|ollama|qwen|both)\r?$/gm)].at(-1)
+    const phase = [...text.matchAll(/^startup (graphics|workspace|ollama|qwen|both)\r?$/gm)].at(-1)
     if (phase) update(phase[1])
   }
   try {

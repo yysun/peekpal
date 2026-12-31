@@ -19,7 +19,7 @@ function snapshot(dir, files = new Map()) {
   return files
 }
 
-export function restartOnSave({ label, root, program, args, prepare = () => {} }) {
+export function restartOnSave({ label, root, program, args, prepare = () => {}, onStart = () => {}, onExit = () => {} }) {
   let viewer, forceKill
   let previous = snapshot(root)
   let pending = false, restarting = false, stopping = false
@@ -37,6 +37,7 @@ export function restartOnSave({ label, root, program, args, prepare = () => {} }
   }
 
   function fail(error) {
+    onExit()
     console.error(label, error.message)
     process.exitCode = 1
     shutdown()
@@ -47,7 +48,9 @@ export function restartOnSave({ label, root, program, args, prepare = () => {} }
     try { prepare() } catch (error) { return fail(error) }
     viewer = spawn(program, args, { stdio: 'inherit' })
     viewer.on('error', fail)
+    onStart(viewer.pid)
     viewer.once('close', (code, signal) => {
+      onExit()
       clearTimeout(forceKill)
       forceKill = viewer = undefined
       if (stopping || pending) return
