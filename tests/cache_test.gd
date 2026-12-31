@@ -8,6 +8,7 @@ class Stub extends "res://common/story_server.gd":
 	var inputs := []
 	var busy := false
 	var cold := false
+	var order := []
 	var fault := ""
 	var overlap := false
 	var reply := {"meaningful":false,"headline":"Checking playback","workstreams":[]}
@@ -23,6 +24,12 @@ class Stub extends "res://common/story_server.gd":
 			if cold: await get_tree().create_timer(8.25).timeout
 			if fault == "load": return {}
 			return {"done":true}
+		if cold:
+			if _data.response_format.json_schema.name != "receipt":
+				order.append("summary")
+				await get_tree().create_timer(0.25).timeout
+				return {}
+			order.append("echo")
 		prompt = _data.messages[-1].content
 		if _data.response_format.json_schema.name == "receipt":
 			return {"choices":[{"message":{"content":JSON.stringify({"receipt":"Roger. You want the replay controls checked too."})}}]}
@@ -77,11 +84,14 @@ func run() -> void:
 			n.calls.clear()
 		n.fault = ""
 		n.cold = true
-		n.prepare_model()
 		append(probe.file,probe.followup)
+		while n.loading == null: await process_frame
+		n.generate({"sessions":[{"messages":[{"kind":"progress","text":"Checking now","appended":true}]}]})
+		assert(n.pending != null and host.receipt_job != null)
 		await create_timer(9.0).timeout
 		n.cold = false
-		if n.calls != ["tags","show","generate","tags","show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
+		assert(n.order == ["echo","summary"])
+		if n.calls != ["tags","show","generate","tags","show","chat/completions","show","chat/completions"] or host.live_text() != host.arg("expected"): return quit(15)
 		if JSON.parse_string(n.prompt) != {"request":"Check the replay controls too."}: return quit(20)
 		if not host.receipt.ends_with(". You want the replay controls checked too.") or n.story.streams.size() != 2: return quit(21)
 		n.calls.clear()

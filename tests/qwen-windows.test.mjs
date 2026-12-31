@@ -104,6 +104,7 @@ from pathlib import Path
 w = runpy.run_path(sys.argv[1])
 w['shared'].LOAD_TIMEOUT = w['shared'].SYNTHESIS_TIMEOUT = w['shared'].GRACE = 1
 def stall():
+    assert sys.stdin.buffer.read(1) == b'!'  # The parent has seen the connection or status.
     ctypes.PyDLL('kernel32').Sleep(15000)  # Holds the GIL, unlike time.sleep.
 def load():
     if sys.argv[3] == 'load': stall()
@@ -116,7 +117,7 @@ w['server'](*w['endpoint'](Path(sys.argv[2])), load)
 with TemporaryDirectory() as home:
     address, key = w['endpoint'](Path(home))
     for stage in ['load', 'speech', 'restart']:
-        child = subprocess.Popen([sys.executable, '-I', '-c', program, sys.argv[1], home, stage])
+        child = subprocess.Popen([sys.executable, '-I', '-c', program, sys.argv[1], home, stage], stdin=subprocess.PIPE)
         try:
             for _ in range(100):
                 try:
@@ -135,8 +136,12 @@ with TemporaryDirectory() as home:
                     if stage == 'restart':
                         assert link.poll(3) and link.recv_bytes() == w['shared'].frame(2, b'OK')
                         assert link.recv_bytes() == w['shared'].frame(2)
+                if stage != 'restart':
+                    child.stdin.write(b'!')
+                    child.stdin.flush()
             assert child.wait(timeout=5) == (0 if stage == 'restart' else 1)
         finally:
+            child.stdin.close()
             if child.poll() is None:
                 child.kill()
                 child.wait()
@@ -360,9 +365,19 @@ func run():
 	speech.qwen.saying = 1
 	speech.qwen.spent = 15.0
 	assert(speech.reading())
+	speech.qwen.windows = false
+	speech.qwen.phase = speech.qwen.QUEUED
+	speech.qwen.spent = 95.0
+	speech.qwen.wait = 1.0
+	speech.qwen.on = true
+	speech.qwen._process(0.01)
+	assert(speech.reading() and speech.qwen.saying == 1)
+	speech.qwen.on = false
 	speech.qwen.bytes = PackedByteArray([0,0,0,0,4,0,0,0,192,93,0,0])
 	speech.qwen.unpack()
 	assert(speech.qwen.loaded and speech.reading())
+	assert(speech.qwen.spent == 0)
+	speech.qwen.phase = 0
 	speech.qwen.spent = 12.0
 	assert(not speech.reading())
 	for flag in [speech.qwen.QUEUED, speech.qwen.SYNTHESIZING]:

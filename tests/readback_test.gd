@@ -175,10 +175,10 @@ func run():
 	assert(zh.ends_with("。你想检查日志。"))
 	assert(await n.acknowledge(n.Update.new(), "Progress report", []) == "")
 	for separator in [".", "!", "。", "！", ",", "，", " "]:
-		for clause in ["你想知道模型是否已经加载。", "你发现正在加载模型。"]:
+		for clause in ["你想知道模型是否已经加载。", "你发现正在加载模型。", "你发现，模型已经加载。"]:
 			var accepted: String = await n.acknowledge(n.Update.new(), "Chinese example 收到" + separator + clause, [])
 			assert(accepted.ends_with(clause))
-	for claim in ["你的请求我已经处理好了。", "你问过了，我正在处理。", "你想查日志。我会检查。", "已经处理。"]:
+	for claim in ["你的请求已经处理好了。", "你的问题正在处理中。", "你的请求我已经处理好了。", "你问过了，我正在处理。", "你想查日志。我会检查。", "已经处理。"]:
 		assert(await n.acknowledge(n.Update.new(), "Chinese example 收到，" + claim, []) == "")
 	assert(await n.acknowledge(n.Update.new(), "Wrong language", []) == "")
 	assert(await n.acknowledge(n.Update.new(), "Mixed language", []) == "")

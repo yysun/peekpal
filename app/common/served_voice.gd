@@ -136,7 +136,7 @@ func _process(delta: float) -> void:
 	else: connect_up(delta)
 	if not on or saying == 0 or held: return
 	if not complete: spent += delta # Since the last new sound.
-	if phase == QUEUED and spent > 90.0: cancel() # A busy server is still usable.
+	if loaded and phase == QUEUED and spent > 90.0: cancel() # A busy server is still usable.
 	elif spent > (180.0 if not loaded else 90.0): fail("The %s voice timed out." % engine)
 	elif not windows or complete or started or can_stream(Time.get_ticks_msec() - requested_at):
 		play_on()

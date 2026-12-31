@@ -51,7 +51,10 @@ var headlines: Array[Dictionary] = []
 var showing := {}
 var switch_by := 0 # When a waiting project switch no longer waits for headlines.
 var receipt := "" # The gold headline can outlast its reading interval.
-var receipt_job: Server.Update
+var receipt_job: Server.Update:
+	set(value):
+		receipt_job = value
+		narrator.priority = value
 
 func arg(key: String, fallback := "") -> String:
 	var prefix := "--" + key + "="
@@ -332,9 +335,10 @@ func select_view(key: String, force := false) -> void:
 
 func reset_scene() -> void:
 	if sites != null: sites.reset()
+	# Invalidate pending summaries before cancelling Echo can release them.
+	narrator.reset()
 	clear_delivery()
 	speech.cancel()
-	narrator.reset()
 	replay.go_live()
 	# Turns of the remaining sessions keep their start time and usage.
 	var kept := {}
@@ -424,6 +428,8 @@ func choose_words() -> void:
 	if view.has_method("hush"): view.hush(client.words)
 
 func clear_delivery() -> void:
+	# Clear the entire live headline on access loss before removing individual receipts.
+	if not client.up and view != null and not replay.playing: view.display_headline("")
 	cancel_receipt()
 	headlines.clear()
 	showing = {}

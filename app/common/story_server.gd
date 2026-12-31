@@ -27,6 +27,7 @@ var by := {"turn":"","app":""} # Whose message the headline is about. Others may
 # Live and replay use the same server checks, but can cancel their own requests.
 class Update:
 	signal prepared(ok: bool)
+	signal released
 	var http: HTTPRequest
 	var cancelled := false
 	var responded := false
@@ -44,6 +45,11 @@ class Update:
 
 var pending: Update
 var loading: Update
+var priority: Update:
+	set(value):
+		var old := priority
+		priority = value
+		if old != null: old.released.emit()
 var writer := Thread.new()
 var unsafe: RegEx:
 	set(value):
@@ -276,6 +282,7 @@ const ZH_OPENERS := ["收到", "明白", "好的", "了解"]
 var last_opener := ""
 var repeated_opener := false
 var han := RegEx.create_from_string(r"\p{Han}")
+var attribution := RegEx.create_from_string(r"^你(?:想|希望|需要|要求|指出|提到|发现|认为|以为|觉得|注意到|观察到|说|在问|问|怀疑|关心|确认|不确定|担心|看到|听到|反馈|表示|好奇)")
 var opening := RegEx.create_from_string("(?i)^(" + "|".join(EN_OPENERS + ZH_OPENERS) + ")(?=[.!。！,， ])")
 
 # A deterministic model often picks the same greeting. Vary just that part locally.
@@ -333,15 +340,20 @@ For Chinese messages use Chinese throughout. 中文用“收到。”“明白�
 	if not prefix: return ""
 	var body: String = line.substr(prefix.get_end()).lstrip(".!。！,， ")
 	if RegEx.create_from_string(r"我(?:们)?(?:已|正|在|将|会|刚|马上|这就)").search(body): return ""
+	# A comma after the attribution still introduces the user's observation.
+	var lead := attribution.search(body)
+	if lead: body = lead.get_string() + body.substr(lead.get_end()).lstrip("，, ")
 	for clause in RegEx.create_from_string("[。！？!?，,；;]").sub(body, "。", true).split("。"):
-		if ("已经" in clause or "正在" in clause) and not clause.strip_edges().begins_with("你"): return ""
+		if ("已经" in clause or "正在" in clause) and not attribution.search(clause.strip_edges()): return ""
 	return vary_opener(line.strip_edges())
 
 func complete(job: Update, payload: Dictionary) -> Dictionary:
 	var version := revision
-	# A fast agent reply must not start a competing cold load.
-	if loading != null:
-		await loading.prepared
+	# On a single-slot Ollama server, keep a fast summary behind the acknowledgment
+	# until it has a reply or is cancelled, including validation after a cold load.
+	while base_url == OLLAMA and (loading != null or (priority != null and priority != job)):
+		if priority != null and priority != job: await priority.released
+		else: await loading.prepared
 		if job.cancelled or version != revision: return {}
 	# A remembered name has not yet passed local model discovery.
 	if base_url == OLLAMA and model not in models:
