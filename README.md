@@ -72,9 +72,9 @@ The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex
 
 > Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 
-On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Confirm only if both codes match. For speech, choose Qwen on Windows or Qwen or Kokoro on Mac and raise **Voice** on the phone.
+On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Choose the matching computer ID. Confirm only if both codes match. For speech, choose Qwen on Windows or Qwen or Kokoro on Mac and raise **Voice** on the phone.
 
-The updated phone app remembers your computers. Use **Settings → Pair another** to add one. **Automatic** tries the last connected computer first. Pick a computer under **Settings → Computer** to stay with it.
+Use **Settings → Pair another** to add a computer. **Automatic** tries the last connection first, then other saved computers nearby. Under **Computer**, select one to stay with it, use **Rename** for a nickname on this phone, or tap **Disconnect** to pause even while searching.
 
 **Background playback is on by default.** When another app plays audio, PeekPal automatically silences music and effects and leaves media controls to that app. Keep **Voice** on for spoken updates. Set **Music** to zero to keep it muted after the other app stops. When PeekPal plays music, use **Previous** and **Next** on the Lock Screen or in Control Center to switch music genres. Private headlines can appear on the Lock Screen even when **Voice** is muted. To turn it off, tap the sky and open **Settings → Background playback**. **Stop** ends only the current session.
 
@@ -93,7 +93,7 @@ Use a private Site to watch in a browser or on your iPhone away from home. Your 
 Check that **Settings → Relay** shows **Sites live**. Keep your Mac awake and PeekPal running.
 
 - **Browser** — Open the link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust music, voice and effects.
-- **iPhone** — Connect your paired phone to your Mac once over Wi-Fi after setup. When you leave that network, PeekPal switches to Relay and may use mobile data.
+- **iPhone** — Connect your paired phone to your Mac once over Wi-Fi after setup. Without Wi-Fi, PeekPal tries the selected Mac’s Relay immediately and may use mobile data. Windows supports direct connections only.
 
 **Closing the viewer leaves sharing on.** To stop uploads, choose **Settings → Relay → Stop** on your Mac.
 

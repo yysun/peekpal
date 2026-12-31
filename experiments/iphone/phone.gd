@@ -6,11 +6,14 @@ const QUIET := 30.0 # Seconds without touch, steering or news until it draws few
 const STAY := 30.0 # Seconds at home.
 const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var remote := preload("res://common/iphone/remote.gd").new()
-var wifi: Callable
+var wifi_status: Callable
 var no_wifi := false
 var hosts := preload("res://common/iphone/hosts.gd").new()
 var trying := "" # Another saved computer, pending its authenticated greeting.
 var platform := "Mac"
+var selected_prefix := ""
+var editing := ""
+var picker_error := ""
 var cancel_pair := Button.new()
 var query := -1
 var query_until := 0
@@ -162,6 +165,11 @@ func _ready() -> void:
 	warning.transparent_bg = true # Round corners.
 	panel.computers.item_selected.connect(func(index): choose(panel.computers.get_item_metadata(index)))
 	panel.another.pressed.connect(add_computer)
+	panel.picked.connect(pick_nearby)
+	panel.cancelled.connect(cancel_add)
+	panel.rename_button.pressed.connect(edit_name)
+	panel.editor.confirmed.connect(save_name)
+	panel.editor.canceled.connect(func(): editing = "")
 	layer.add_child(cancel_pair)
 	cancel_pair.theme = panel.theme
 	cancel_pair.text = "Cancel"
@@ -200,7 +208,7 @@ func _ready() -> void:
 		button.toggled.connect(func(_on): save_sound())
 	gear.draw.connect(draw_gear)
 	gear.pressed.connect(open_settings)
-	pair.pressed.connect(retry_now)
+	pair.pressed.connect(start_connect)
 	gauges.pressed.connect(func():
 		view.instruments.tap()
 		show_buttons())
@@ -211,8 +219,8 @@ func _ready() -> void:
 		view.fly_home()
 		show_buttons())
 	view.on_sky = tap_sky
-	reconnect.pressed.connect(func(): if token != "" and not offline: go_offline() else: retry_now())
-	if Engine.has_meta("peekpal_wifi"): wifi = Engine.get_meta("peekpal_wifi")
+	reconnect.pressed.connect(start_connect)
+	if Engine.has_meta("peekpal_wifi"): wifi_status = Engine.get_meta("peekpal_wifi")
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
 	check_audio()
 	panel.settings = settings
@@ -305,8 +313,26 @@ func refresh_computers() -> void:
 		menu.set_item_metadata(menu.item_count-1,id)
 		if hosts.manual == id: menu.select(menu.item_count-1)
 	menu.visible = not hosts.saved.is_empty()
+	panel.rename_button.visible = hosts.active in hosts.saved
 	panel.another.visible = menu.visible
 	panel.another.text = "Cancel pairing" if token == "" else "Pair another"
+
+func edit_name() -> void:
+	editing = hosts.active
+	if editing not in hosts.saved: return
+	panel.editor.title = "Rename " + hosts.identity(editing)
+	panel.name_hint.text = hosts.identity(editing) + " · Clear to use the original name."
+	panel.nickname.text = hosts.saved[editing].get("nickname","")
+	panel.editor.popup_centered()
+	panel.nickname.grab_focus()
+	panel.nickname.select_all()
+
+func save_name() -> void:
+	if hosts.rename(editing,panel.nickname.text):
+		refresh_computers()
+		panel.note = ""
+	else: panel.note = "Could not save nickname. Check storage."
+	editing = ""
 
 func load_computer(id: String) -> void:
 	remote.stop()
@@ -350,6 +376,34 @@ func choose(id: String) -> void:
 var before_add := ""
 var was_offline := false
 
+func start_connect() -> void:
+	if token != "" and not offline:
+		go_offline()
+		return
+	retry_now()
+	if token == "" and hosts.browser.is_valid():
+		picker_error = ""
+		panel.browse()
+
+func pick_nearby(prefix: String, address: String) -> void:
+	if not panel.nearby.visible or token != "" or suspended or offline or no_wifi or selected_prefix != "": return
+	var now := Time.get_ticks_msec()
+	var found := hosts.choices(now)
+	if not found.has(prefix) or found[prefix].ip != address:
+		picker_error = "Computer unavailable. Choose again."
+		return
+	selected_prefix = prefix
+	platform = found[prefix].platform
+	picker_error = ""
+	panel.show_choices({},"Connecting to " + found[prefix].label + "…")
+	begin_probe(address,now)
+
+func begin_probe(address: String, now: int) -> void:
+	ip = address
+	probe = StreamPeerTCP.new()
+	deadline = now + 4000
+	if probe.connect_to_host(ip,Link.CERT_PORT) != OK: lost()
+
 func add_computer() -> void:
 	if token == "":
 		cancel_add()
@@ -358,8 +412,10 @@ func add_computer() -> void:
 	was_offline = offline
 	switch_to("")
 	panel.close()
+	start_connect()
 
 func cancel_add() -> void:
+	if panel.nearby.visible: panel.close()
 	if before_add in hosts.saved:
 		switch_to(before_add)
 		offline = was_offline
@@ -677,6 +733,9 @@ func cancel_lookup() -> void:
 	query = -1
 
 func lost() -> void:
+	if selected_prefix != "":
+		selected_prefix = ""
+		picker_error = "Could not connect. Choose a computer to retry."
 	if state == "" and ip != "" and (socket != null or probe != null):
 		hosts.failed[(trying if trying != "" else hosts.active) + ip] = Time.get_ticks_msec() + 9000
 	trying = ""
@@ -718,12 +777,13 @@ func connect_pinned(now: int) -> void:
 	if not socket: lost()
 
 func update_wifi() -> void:
-	var absent: bool = wifi.is_valid() and wifi.call() == "absent"
+	var absent: bool = wifi_status.is_valid() and wifi_status.call() == "absent"
 	if absent == no_wifi: return
 	no_wifi = absent
 	hosts.stop()
 	cancel_lookup()
 	if absent:
+		if panel.nearby.visible: panel.show_choices({},"Join Wi-Fi to find computers.")
 		if socket != null or probe != null or state != "": lost()
 		last_ip = ""
 	else:
@@ -735,12 +795,19 @@ func update_wifi() -> void:
 # Relay connects or waits. Only a verified greeting can replace its feed.
 func local_pending(now: int) -> bool:
 	if no_wifi or not hosts.browser.is_valid(): return false
-	return socket != null or not hosts.target(now,false,warning.visible).is_empty()
+	return socket != null or not hosts.target(now,warning.visible).is_empty()
 
 func discover(now: int) -> void:
 	if probe == null:
 		if not hosts.browser.is_valid() and remote.stream != null and not remote.active: return
-		var hint := hosts.target(now,token == "",warning.visible)
+		if hosts.browser.is_valid() and token == "":
+			if panel.nearby.visible:
+				var found := hosts.choices(now)
+				var prompt := "Open Pair iPhone on the computer." if found.is_empty() else "Choose the ID shown in the pairing window."
+				panel.show_choices(found,picker_error if picker_error != "" else prompt)
+				retry = now + 250
+			return
+		var hint := hosts.target(now,warning.visible)
 		if not hint.is_empty():
 			cancel_lookup()
 			ip = hint.ip
@@ -774,16 +841,15 @@ func discover(now: int) -> void:
 		if not token.is_empty():
 			connect_pinned(now)
 			return
-		probe = StreamPeerTCP.new()
-		deadline = now + 4000
-		if probe.connect_to_host(ip,Link.CERT_PORT) != OK: lost()
+		begin_probe(ip,now)
 		return
 	probe.poll()
 	var count := probe.get_available_bytes()
 	if count > 0 and count + pem.length() <= 2048:
 		pem += probe.get_string(count)
 		if pem.ends_with("-----END CERTIFICATE-----\n"):
-			if hosts.saved.has(pem.sha256_text()):
+			var id := pem.sha256_text()
+			if hosts.saved.has(id) or (selected_prefix not in ["","legacy"] and selected_prefix != id.left(16)):
 				lost()
 				return
 			probe = null
@@ -857,11 +923,12 @@ func _process(dt: float) -> void:
 		if not card.output.is_valid(): card.start(Engine.get_meta("peekpal_watch"))
 		elif now >= card.refresh: card.publish()
 	elif card.output.is_valid(): card.end()
-	if panel.visible:
+	if panel.nearby.visible and no_wifi: panel.show_choices({},"Join Wi-Fi to find computers.")
+	if panel.visible and not panel.nearby.visible:
 		if hosts.active in hosts.saved and not panel.computers.get_popup().visible:
 			panel.computers.text = ("Auto · " if hosts.manual == "" else "") + hosts.label(hosts.active)
 		panel.show_link(link_text(), token != "", token != "" and not offline)
-	cancel_pair.visible = not approved and (candidate != "" or before_add != "")
+	cancel_pair.visible = not panel.nearby.visible and not approved and (candidate != "" or before_add != "")
 	pair.visible = candidate == "" and token == ""
 	gear.visible = candidate == "" and (not live or now < peek)
 	go_home.visible = candidate == "" and now < peek
@@ -934,6 +1001,7 @@ func _process(dt: float) -> void:
 				lost()
 				return
 			before_add = ""
+			selected_prefix = ""
 			token = candidate
 			candidate = ""
 			pairing.text = ""

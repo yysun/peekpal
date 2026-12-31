@@ -74,7 +74,7 @@ func arm(output: Callable, current: String, player) -> bool:
 
 func start(phone) -> void:
 	# Snapshot before the foreground clears its connection and Relay state.
-	wifi = phone.wifi
+	wifi = phone.wifi_status
 	var remote = phone.remote
 	effects = 0.0 if voice_only else phone.settings.level("effects") / 100.0
 	voice = phone.settings.gain("voice")

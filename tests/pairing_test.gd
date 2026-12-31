@@ -14,6 +14,17 @@ class Phone extends "res://phone.gd":
 		pem = mac.pem
 		connect_pinned(now)
 
+# Exercise the actual retry loop without dialing an external Relay.
+class Locked extends "res://common/iphone/listening.gd":
+	var attempts := []
+	func poll(_peer: WebSocketPeer) -> bool: return true
+	func reconnect() -> WebSocketPeer:
+		attempts.append("local")
+		return null
+	func poll_relay(read: Relay) -> bool:
+		attempts.append(read.origin)
+		return false
+
 func _initialize() -> void:
 	run.call_deferred()
 	create_timer(55.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
@@ -207,7 +218,42 @@ func computers(phone,share) -> void:
 	phone.browsing = true
 	share.relay_info = func(): return null
 	share.preferences = null
+	var prefix := second.left(16)
+	var other := "1122334455667788"
+	services["Mac-"+first.left(16)] = "192.168.1.2"
+	services["PeekPal"] = "192.168.1.2"
+	services["Mac-"+other] = "127.0.0.1"
 	phone.add_computer()
+	var panel = phone.panel
+	await until(func(): return panel.listed.size() == 2)
+	assert(not phone.confirm.visible and phone.probe == null and panel.nearby.visible)
+	assert(panel.listed.has(prefix) and panel.listed.has(other))
+	services.erase("Windows-"+prefix)
+	phone.hosts.next_poll = 0
+	phone.pick_nearby(prefix,"127.0.0.1")
+	assert(phone.probe == null)
+	services["Windows-"+prefix] = "127.0.0.1"
+	phone.hosts.next_poll = 0
+	# A stale service points at the real listener with a different certificate.
+	phone.pick_nearby(other,"127.0.0.1")
+	assert(phone.probe != null)
+	await until(func(): return phone.probe == null and phone.selected_prefix == "")
+	assert(not phone.confirm.visible and not share.offered)
+	panel.cancel.pressed.emit()
+	assert(phone.offline and phone.hosts.active == first)
+	phone.add_computer()
+	await until(func(): return panel.listed.size() == 2)
+	var label: String = panel.listed[prefix].label
+	for button in panel.choices.get_children():
+		if button.text == label: button.pressed.emit()
+	await until(func(): return phone.confirm.visible)
+	phone.cancel_pair.pressed.emit()
+	assert(phone.offline and phone.hosts.active == first and phone.hosts.saved.size() == 1)
+	services.clear()
+	services["Windows-"+prefix] = "127.0.0.1"
+	phone.add_computer()
+	await until(func(): return panel.listed.size() == 1)
+	panel.choices.get_child(0).pressed.emit()
 	await until(func(): return phone.confirm.visible)
 	assert(phone.hosts.saved.size() == 1)
 	phone.confirm.pressed.emit()
@@ -221,24 +267,31 @@ func computers(phone,share) -> void:
 	await until(func(): return phone.view.act.turns.size() == 2)
 	assert(not phone.view.act.turns.has("private-codex"))
 	var registry = phone.hosts.get_script().new()
+	assert(phone.hosts.rename(first,"Office") and phone.hosts.rename(second,"Office"))
+	assert(phone.hosts.label(first) != phone.hosts.label(second))
+	var original: String = phone.hosts.saved[second].path
+	phone.hosts.saved[second].path = ""
+	assert(not phone.hosts.rename(second,"Lost") and phone.hosts.saved[second].nickname == "Office")
+	phone.hosts.saved[second].path = original
 	registry.restore(base)
 	assert(registry.active == second and registry.saved.size() == 2)
+	assert(registry.label(second).begins_with("Office · Windows"))
 	services["Mac-"+first.left(16)] = "192.168.1.9"
 	registry.browser = phone.hosts.browser
-	assert(registry.target(100,false,false).id == second)
+	assert(registry.target(100,false).id == second)
 	registry.failed[second + "127.0.0.1"] = 10000
-	assert(registry.target(2200,false,false).id == first)
+	assert(registry.target(2200,false).id == first)
 	services.erase("Mac-"+first.left(16))
 	services["PeekPal"] = "127.0.0.1"
-	assert(registry.target(2700,false,false).id == first)
+	assert(registry.target(2700,false).id == first)
 	registry.saved[second].platform = "Mac"
-	assert(registry.target(3200,false,false).id == first)
+	assert(registry.target(3200,false).id == first)
 	registry.failed.clear()
 	registry.saved[second].platform = "Windows"
 	registry.active = first
-	assert(registry.target(3700,false,false).id == first)
+	assert(registry.target(3700,false).id == first)
 	registry.failed[first + "127.0.0.1"] = 10000
-	assert(registry.target(4200,false,false).id == second)
+	assert(registry.target(4200,false).id == second)
 	services.erase("PeekPal")
 	phone.open_settings()
 	phone.panel.computers.item_selected.emit(1)
@@ -246,7 +299,7 @@ func computers(phone,share) -> void:
 	assert(phone.view.act.turns.is_empty() and phone.remote.read_key == "first-computer-access")
 	registry.restore(base)
 	assert(registry.manual == first and registry.active == first)
-	assert(phone.hosts.target(3000,false,false).is_empty())
+	assert(phone.hosts.target(3000,false).is_empty())
 	# A quiet relay never changes a manual choice.
 	var quiet := {"run":"a".repeat(32),"seq":1.0,"snapshot":null}
 	assert(phone.remote.apply_snapshot(quiet))
@@ -293,6 +346,7 @@ func computers(phone,share) -> void:
 	assert(phone.remote.read_key == "second-computer-access" and phone.remote.stream == null)
 	phone.forget_mac()
 	registry.restore(base)
+	assert(registry.label(first).begins_with("Office · Mac"))
 	assert(registry.saved.keys() == [first] and phone.hosts.active == first)
 	assert(vault.values() == ["first-computer-access"] and phone.remote.read_key == "first-computer-access")
 	phone.go_offline()
@@ -301,9 +355,9 @@ func computers(phone,share) -> void:
 
 func check_wifi(phone) -> void:
 	var path := ["unknown"]
-	phone.wifi = func(): return path[0]
-	var worker = phone.Listening.new()
-	worker.wifi = phone.wifi
+	phone.wifi_status = func(): return path[0]
+	var worker := Locked.new()
+	worker.wifi = phone.wifi_status
 	phone.offline = false
 	var remote = phone.remote
 	var key: String = remote.read_key
@@ -316,6 +370,20 @@ func check_wifi(phone) -> void:
 	path[0] = "absent"
 	phone.update_wifi()
 	assert(phone.no_wifi and worker.without_wifi() and phone.socket == null and phone.state == "")
+	worker.audio = func(_kind, _value = ""): return "ok"
+	worker.voice_only = true
+	worker.ip = "127.0.0.1"
+	worker.origin = remote.origin
+	worker.run(WebSocketPeer.new(),null)
+	assert(worker.attempts == [remote.origin])
+	# A Relay failure must still respect backoff. Cancel on a second poll.
+	var polls := [0]
+	worker.audio = func(_kind):
+		polls[0] += 1
+		return "ok" if polls[0] == 1 else "stop"
+	assert(worker.wait_before_retry(60000,true))
+	polls[0] = 0
+	assert(not worker.wait_before_retry(60000,false))
 	assert(not phone.local_pending(1050))
 	remote.tick(1050)
 	assert(remote.due == 1050 and phone.panel.open_relay.visible)
@@ -333,5 +401,5 @@ func check_wifi(phone) -> void:
 	remote.tick(5000)
 	assert(remote.due == 9000)
 	remote.read_key = key
-	phone.wifi = Callable()
+	phone.wifi_status = Callable()
 	phone.go_offline()

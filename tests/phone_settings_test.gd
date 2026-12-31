@@ -899,6 +899,16 @@ func run() -> void:
 	assert(root.get_visible_rect().encloses(panel.done.get_global_rect()) and root.get_visible_rect().encloses(panel.amounts.voice.get_global_rect()))
 	await press(panel.done)
 	assert(not panel.visible and not FileAccess.file_exists(phone.cache + ".sound"))
+	phone.hosts.browser = func(_cmd): return JSON.stringify({"Windows-1234567890abcdef":"192.168.1.7","Mac-abcdef1234567890":"192.168.1.8"})
+	await press(phone.pair)
+	assert(panel.nearby.visible and phone.token == "")
+	panel.show_choices(phone.hosts.choices(Time.get_ticks_msec()),"Choose a computer")
+	await frames()
+	assert(panel.choices.get_child_count() == 2 and phone.probe == null)
+	await press(panel.cancel)
+	assert(not panel.visible and phone.offline)
+	phone.hosts.browser = Callable()
+	phone.retry_now()
 
 	await rotate()
 
@@ -962,9 +972,17 @@ func run() -> void:
 	for size in [Vector2i(1200,2130),Vector2i(2596,1200)]:
 		root.content_scale_size = size
 		await frames()
-		for control in [panel.computers,panel.another,panel.forget,panel.done]:
+		for control in [panel.computers,panel.another,panel.rename_button,panel.forget,panel.done]:
 			assert(root.get_visible_rect().encloses(control.get_global_rect()))
 
+	await press(panel.rename_button)
+	assert(panel.editor.visible)
+	assert(not panel.name_hint.get_global_rect().intersects(panel.nickname.get_global_rect()))
+	assert(panel.editor.get_visible_rect().encloses(panel.nickname.get_global_rect()))
+	panel.nickname.text = "  Office PC  "
+	panel.editor.get_ok_button().pressed.emit()
+	await frames()
+	assert(panel.computers.text.contains("Office PC"))
 	# A drag on the panel, on a slider or beside it, never steers.
 	await drag(Vector2(60, 60), Vector2(400, 60))
 	assert(not phone.flight_controls.flying and phone.flight_controls.fingers.is_empty())
@@ -995,6 +1013,17 @@ func run() -> void:
 	phone.open_settings()
 	await frames()
 	assert(panel.link.text == "Looking for your Mac…")
+	assert(panel.computers.text.contains("Office PC"))
+	await press(panel.rename_button)
+	panel.nickname.text = "工作室"
+	panel.editor.get_ok_button().pressed.emit()
+	await frames()
+	assert(panel.computers.text.contains("工作室"))
+	await press(panel.rename_button)
+	panel.nickname.text = ""
+	panel.editor.get_ok_button().pressed.emit()
+	await frames()
+	assert(panel.computers.text.contains("Mac ") and not panel.computers.text.contains("工作室"))
 
 	panel.close()
 

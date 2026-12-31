@@ -41,20 +41,30 @@ func poll(now: int) -> void:
 		if found[service] is String and Link.local_ip(found[service]):
 			nearby[parts[1]] = {"ip":found[service], "platform":parts[0]}
 
+# Only offer unsaved services. Updated Macs advertise a second name for old phones.
+func choices(now: int) -> Dictionary:
+	poll(now)
+	var found := {}
+	var known := {}
+	for id in saved: known[id.left(16)] = true
+	var modern := {}
+	for prefix in nearby:
+		if prefix == "legacy": continue
+		var item: Dictionary = nearby[prefix]
+		modern[item.ip] = true
+		if prefix not in known:
+			found[prefix] = {"ip":item.ip,"platform":item.platform,"label":item.platform + " " + prefix.left(6).to_upper()}
+	if nearby.has("legacy") and not modern.has(nearby.legacy.ip):
+		found.legacy = {"ip":nearby.legacy.ip,"platform":"Mac","label":"Mac · Older viewer"}
+	return found
+
 # Give a preferred service time to resolve. A stale hint yields to other saved hosts.
-func target(now: int, adding: bool, fixed: bool) -> Dictionary:
+func target(now: int, fixed: bool) -> Dictionary:
 	poll(now)
 	var ids := saved.keys()
 	if active in ids:
 		ids.erase(active)
 		ids.push_front(active)
-	if adding:
-		for prefix in nearby:
-			if prefix == "legacy" or failed.get(nearby[prefix].ip,0) > now: continue
-			if not ids.any(func(id): return id.left(16) == prefix): return nearby[prefix]
-		if nearby.has("legacy") and failed.get(nearby.legacy.ip,0) <= now:
-			return nearby.legacy
-		return {}
 	if fixed or manual != "" or now - started < 1600: ids = [active] if active in saved else []
 	for id in ids:
 		var hint: Dictionary = nearby.get(id.left(16),{})
@@ -72,8 +82,25 @@ func preferred() -> String:
 	if last in saved: return last
 	return "" if saved.is_empty() else saved.keys()[0]
 
-func label(id: String) -> String:
+func identity(id: String) -> String:
 	return saved[id].platform + " " + id.left(6).to_upper()
+
+func label(id: String) -> String:
+	var name: String = saved[id].get("nickname","")
+	return identity(id) if name == "" else name + " · " + identity(id)
+
+func clean_name(value) -> String:
+	return value.strip_escapes().strip_edges().left(24) if value is String else ""
+
+func rename(id: String, value: String) -> bool:
+	if not saved.has(id): return false
+	var host: Dictionary = saved[id]
+	var row := {"version":1,"key":host.key,"pem":host.pem,"platform":host.platform}
+	var name := clean_name(value)
+	if name != "": row.nickname = name
+	if host.path == "" or not write(host.path,row): return false
+	host.nickname = name
+	return true
 
 func read_file(path: String):
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -96,7 +123,7 @@ func restore(base: String) -> void:
 		if cert.load_from_string(row.pem) != OK or cert.save_to_string() != row.pem: continue
 		var id: String = row.pem.sha256_text()
 		if path != base and path != base + ".host-" + id: continue
-		saved[id] = {"path":path, "pem":row.pem, "key":row.key, "platform":"Windows" if row.get("platform") == "Windows" else "Mac"}
+		saved[id] = {"path":path, "nickname":clean_name(row.get("nickname")), "pem":row.pem, "key":row.key, "platform":"Windows" if row.get("platform") == "Windows" else "Mac"}
 	var prefs = read_file(base + ".choice")
 	manual = prefs.manual if prefs is Dictionary and saved.has(prefs.get("manual")) else ""
 	last = prefs.last if prefs is Dictionary and saved.has(prefs.get("last")) else ""

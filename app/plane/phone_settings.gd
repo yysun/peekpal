@@ -3,6 +3,18 @@
 extends ColorRect
 signal changed
 signal closed
+signal picked(prefix: String, address: String)
+signal cancelled
+var middle := CenterContainer.new()
+var nearby := CenterContainer.new()
+var choices := VBoxContainer.new()
+var hint := Label.new()
+var cancel := Button.new()
+var rename_button := Button.new()
+var editor := ConfirmationDialog.new()
+var name_hint := Label.new()
+var nickname := LineEdit.new()
+var listed := {}
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
 const TITLES := {"music":"Music", "effects":"Sound effects", "voice":"Voice"}
@@ -27,7 +39,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = look()
-	var middle := CenterContainer.new()
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(middle)
@@ -53,14 +64,34 @@ func _init() -> void:
 	var mac := column(halves, "Computer", 700)
 	computers.custom_minimum_size.y = 112
 	computers.fit_to_longest_item = false
+	computers.clip_text = true
 	computers.get_popup().add_theme_font_size_override("font_size", 44)
 	computers.get_popup().add_theme_constant_override("v_separation", 58)
 	mac.add_child(computers)
+	var manage := HBoxContainer.new()
+	manage.add_theme_constant_override("separation",20)
+	mac.add_child(manage)
 	another.text = "Pair another"
-	another.custom_minimum_size.y = 112
-	mac.add_child(another)
+	rename_button.text = "Rename"
+	for button in [another,rename_button]:
+		button.custom_minimum_size = Vector2(340,112)
+		manage.add_child(button)
+		button.hide()
+	add_child(editor)
+	editor.theme = theme
+	editor.min_size = Vector2i(1000,390)
+	editor.ok_button_text = "Save"
+	var fields := VBoxContainer.new()
+	editor.add_child(fields)
+	name_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_hint.add_theme_font_size_override("font_size",36)
+	fields.add_child(name_hint)
+	nickname.placeholder_text = "Nickname on this iPhone"
+	nickname.max_length = 24
+	nickname.custom_minimum_size.y = 110
+	fields.add_child(nickname)
+	editor.register_text_enter(nickname)
 	computers.hide()
-	another.hide()
 	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	link.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	link.custom_minimum_size.y = 112
@@ -77,6 +108,52 @@ func _init() -> void:
 	open_relay.hide()
 	mac.add_child(open_relay)
 	show_link("", false, false)
+	build_picker()
+
+func build_picker() -> void:
+	add_child(nearby)
+	nearby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	nearby.hide()
+	var box := PanelContainer.new()
+	nearby.add_child(box)
+	var list := column(box,"Nearby computers",920)
+	hint.custom_minimum_size.y = 112
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(hint)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y = 460
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.add_child(scroll)
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_theme_constant_override("separation",16)
+	scroll.add_child(choices)
+	cancel.text = "Cancel"
+	cancel.custom_minimum_size.y = 112
+	cancel.pressed.connect(func(): cancelled.emit())
+	list.add_child(cancel)
+
+func browse() -> void:
+	middle.hide()
+	nearby.show()
+	show_choices({},"Looking for computers…")
+	show()
+
+func show_choices(found: Dictionary, message: String) -> void:
+	hint.text = message
+	if listed == found: return
+	listed = found.duplicate(true)
+	for child in choices.get_children():
+		choices.remove_child(child)
+		child.queue_free()
+	var ids := found.keys()
+	ids.sort()
+	for id in ids:
+		var row := Button.new()
+		row.text = found[id].label
+		row.custom_minimum_size.y = 112
+		# A late discovery must never retarget a tap already in progress.
+		row.pressed.connect(picked.emit.bind(id,found[id].ip))
+		choices.add_child(row)
 
 func arrange(portrait: bool) -> void:
 	halves.vertical = portrait
@@ -170,6 +247,8 @@ func slider(page: Control, part: String) -> void:
 	amounts[part] = amount
 
 func open() -> void:
+	middle.show()
+	nearby.hide()
 	note = ""
 	sync()
 	show()
@@ -177,6 +256,8 @@ func open() -> void:
 func close() -> void:
 	if not visible: return
 	hide()
+	nearby.hide()
+	middle.show()
 	closed.emit()
 
 func show_link(words: String, paired: bool, connecting_or_live: bool) -> void:
