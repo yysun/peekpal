@@ -7,6 +7,16 @@ import { join } from 'node:path'
 
 const win = process.platform === 'win32'
 
+// Keep stdout available for the launch result.
+const steps = {
+  checking: 'Checking Godot', waiting: 'Waiting for Godot setup',
+  downloading: 'Downloading Godot', verifying: 'Verifying Godot',
+  importing: 'Importing assets', graphics: 'Loading graphics'
+}
+export function progress(phase) {
+  if (Object.hasOwn(steps, phase)) console.error('PeekPal · ' + steps[phase] + '…')
+}
+
 export function cache() {
   if (!win) return join(homedir(), 'Library/Caches/PeekPal')
   if (!process.env.LOCALAPPDATA) throw new Error('LOCALAPPDATA is not set.')

@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 // Launch or reuse one viewer per physical workspace and session home, on macOS and Windows x64.
 import { spawn, spawnSync } from 'node:child_process'
-import { splash } from './splash.mjs'
 import { resolveEngine } from 'godotpal'
-import { cancelReservation, cleanViewerCopies, viewerCopy } from './viewer-copy.mjs'
+import { viewerCopy } from './viewer-copy.mjs'
 import { closeSync, constants, existsSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { cache, equip, slashes, windowId } from './runtime.mjs'
+import { cache, equip, progress, slashes, windowId } from './runtime.mjs'
 
 const windows = process.platform === 'win32'
 const VIEWS = { '': '', plane: 'plane', plan: 'plane', voyage: 'voyage', kart: 'kart',
@@ -93,29 +92,20 @@ async function ask({ request, log }, view, pid) {
   fail('The open PeekPal window did not answer. Close it and retry.')
 }
 
-function start(app, copy, { project, codex, claude, history, dir, log, request }, view, ollama) {
-  const { path: built, token } = copy
+function start(app, built, { project, codex, claude, history, dir, log, request }, view, ollama) {
   const messages = { 1: 'on', 0: 'off' }[process.env.PEEKPAL_SHOW_MESSAGES] || 'auto'
   const args = ['--path', built, '--log-file', log, '--', '--project=' + slashes(project), '--codex-home=' + slashes(codex),
     '--claude-home=' + slashes(claude), '--view=' + view, '--request=' + slashes(request), '--ollama=' + ollama,
     '--voice-home=' + slashes(join(homedir(), '.local/share/peekpal')), '--history-home=' + slashes(history), '--messages=' + messages,
-    '--window-id=' + basename(dir), '--cache-token=' + token]
+    '--window-id=' + basename(dir)]
   // Windows can refuse this while a window still has its log open.
-  try {
-    for (const file of [request, log]) rmSync(file, { force: true })
-  } catch {
-    cancelReservation(copy)
-    fail('Could not replace the last log. Close PeekPal for this project and retry.')
-  }
+  try { for (const file of [request, log]) rmSync(file, { force: true }) } catch { fail('Could not replace the last log. Close PeekPal for this project and retry.') }
   if (!windows) {
     // The system starts the app, so it does not belong to the terminal or agent that asked.
     if (spawnSync('/usr/bin/open', ['-n', dirname(dirname(dirname(app))), '--args', ...args], { stdio: 'inherit' }).status !== 0) fail('Could not open Godot.')
     return
   }
-  try { Object.assign(process.env, equip(built, dir)) } catch (error) {
-    cancelReservation(copy)
-    throw error
-  }
+  Object.assign(process.env, equip(built, dir))
   spawn(app, args, { cwd: dir, detached: true, stdio: 'ignore' }).on('error', () => {}).unref() // The wait below reports it.
 }
 
@@ -147,23 +137,16 @@ async function main() {
   const view = VIEWS[name]
   process.umask(0o077)
   const at = places(workspace()), release = await lock(at.dir)
-  let ui, copy
   try {
     const pid = running(at.log)
     if (pid) await ask(at, view, pid)
     else {
-      ui = splash()
-      const engine = await resolveEngine(undefined, ui.update)
-      copy = viewerCopy(dirname(import.meta.dirname), join(cache(), 'apps'))
-      ui.update('graphics')
-      start(engine, copy, at, view, ollama)
-      ui.graphics(at.log)
+      const engine = await resolveEngine(undefined, progress)
+      const path = viewerCopy(dirname(import.meta.dirname), join(cache(), 'apps'))
+      progress('graphics')
+      start(engine, path, at, view, ollama)
     }
     await confirm(at, view, ollama)
-    if (copy) cleanViewerCopies(copy.path)
-  } catch (error) {
-    ui?.close()
-    throw error
   } finally { release() }
 }
 

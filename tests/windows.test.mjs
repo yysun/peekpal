@@ -49,9 +49,6 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     assert.ok(!readdirSync(home).includes('GodotPal'))
     assert.ok(readdirSync(join(home, 'Pal/runtimes/godot/4.8-stable')).length)
     const first = pid()
-    const copies = join(cache, 'apps')
-    const pins = join(copies, readdirSync(copies)[0], '.peekpal-viewers')
-    assert.ok(readdirSync(pins).some(name => name.endsWith('.' + first)))
     // The running viewer must load later views even after npm removes this installation.
     rmSync(app, { recursive: true, maxRetries: 5 })
     app = join(home, 'second install')

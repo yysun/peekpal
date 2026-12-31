@@ -240,13 +240,23 @@ Install [Node.js](https://nodejs.org/) 22 or later and [Git](https://git-scm.com
 npx "github:yysun/peekpal#semver:*"
 ```
 
-On first use, approve the download when prompted. npm caches PeekPal outside your project. [GodotPal](https://github.com/yysun/godotpal) shares a verified Godot 4.8 installation with GitPal and can reuse an older PeekPal download. PeekPal runs from its own copy so clearing npm’s cache won’t interrupt open windows. All projects share one copy per distinct build (about 38 MB each). When a new window opens, PeekPal keeps the current build, the last other build used, and any used in the past seven days. It removes older copies only when no viewer is starting or running from them. Untracked copies from earlier versions and uncertain starts stay in place. To clear all copies manually, close all PeekPal windows and clear `~/Library/Caches/PeekPal/apps` on Mac or `%LOCALAPPDATA%\PeekPal\apps` on Windows. PeekPal opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
+On first use, approve the download when prompted. npm caches PeekPal outside your project. [GodotPal](https://github.com/yysun/godotpal) shares a verified Godot 4.8 installation with GitPal and can reuse an older PeekPal download. PeekPal runs from its own copy so clearing npm’s cache won’t interrupt open windows.
+
+PeekPal opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
 
 The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#6.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
-When opening a new window, PeekPal shows startup progress while Godot downloads or prepares graphics. You can use the viewer as soon as it draws. If Ollama or Qwen is still starting, the status bar shows which one. On systems where the native progress window is unavailable, startup continues without it.
+When you open a new window, the terminal shows progress as PeekPal checks Godot, downloads it if needed and loads graphics. You can use the viewer as soon as it draws. If Ollama or Qwen is still starting, the status bar shows which one.
 
 On a Mac, GodotPal keeps its runtime separate from the editor in Applications. If needed, it downloads the official Mac build into `~/Library/Caches/Pal/runtimes/godot/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
+
+### Clear cached desktop builds
+
+All projects share one copy of each PeekPal build (about 38 MB per build). Old copies stay on disk until you remove them.
+
+1. Wait for any launches to finish, then close every PeekPal viewer across all projects. Keep them closed until you finish.
+2. On Mac, use Finder’s **Go to Folder** to open `~/Library/Caches/PeekPal/apps`. On Windows, paste `%LOCALAPPDATA%\PeekPal\apps` into File Explorer’s address bar.
+3. Delete only the contents of `apps`. PeekPal recreates the build it needs on the next launch. Your settings, history and shared Godot installation stay intact.
 
 ### Windows x64
 

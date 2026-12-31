@@ -2,11 +2,9 @@
 
 ## Unreleased
 
-- Opening a new desktop window automatically clears old, unused production builds. Running and starting windows keep their files.
-
 - PeekPal skips asset importing on desktop startup. Open windows keep working when npm clears its cache.
 
-- New desktop windows show progress during Godot setup and graphics loading. Ollama and Qwen can finish starting while you use the viewer.
+- Desktop startup progress appears in the terminal during Godot setup and graphics loading. Ollama and Qwen can finish starting while you use the viewer.
 
 - Plane’s HUD now shows PT (PeekPal speed) instead of knots. Normal working speed reads 620 PT. Flight speeds are unchanged.
 

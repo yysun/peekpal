@@ -27,6 +27,7 @@ test('npx installs only the app and runs its launcher from the project folder', 
   for (const { path } of files) {
     assert.match(path, /^(app\/|package\.json$|README|LICENSE)/)
     assert.doesNotMatch(path, /SKILL\.md$|agents\/openai\.yaml$/)
+    assert.doesNotMatch(path, /^app\/scripts\/splash\./)
     assert.ok(!local.test(path), path)
   }
   for (const file of readdirSync(source, { recursive: true })) {

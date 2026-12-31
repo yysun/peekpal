@@ -67,12 +67,6 @@ func arg(key: String, fallback := "") -> String:
 	return fallback
 
 func _ready() -> void:
-	# A late viewer can share a log with a retry. Claim only our own launch
-	# reservation, even if the launcher has exited. Failure leaves it pinned.
-	var token := arg("cache-token")
-	if token.length() == 32 and token.is_valid_hex_number(false):
-		var pin := ProjectSettings.globalize_path("res://.peekpal-viewers/" + token)
-		DirAccess.rename_absolute(pin, pin + "." + str(OS.get_process_id()))
 	print("viewer ", OS.get_process_id())
 	request = arg("request")
 	add_child(client)
