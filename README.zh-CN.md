@@ -50,7 +50,7 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 在 **Settings → Voice** 中打开 **Play on this PC** 或 **Play on this Mac**，用普通话或英语收听进展。实时播报时，PeekPal 会为新对话分配尚未用过的音色，方便你凭声音区分对话。所有音色都用过后，优先复用空闲音色。使用 Qwen 时，同一对话的中英文播报共用一个音色。
 
-**本地语音。** Qwen TTS 可在搭载 Apple 芯片的 Mac 和 Windows 预览版上运行。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可安装。
+**本地语音。** [Kokoro](docs/guide.md#kokoro) 可在 Windows 和 Mac 上使用 CPU 运行。Qwen TTS 可在搭载 Apple 芯片的 Mac 和 Windows 预览版上运行。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可安装。
 
 > 请在这台 Mac 上为 PeekPal 配置 Qwen TTS。按 GitHub 仓库 `yysun/peekpal` 中 `docs/guide.md` 的 Qwen TTS 一节操作，使用文中链接指定的模型版本，并验证安装结果。
 
@@ -72,7 +72,7 @@ iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 安装应
 
 > 请用 Xcode 构建 PeekPal 并安装到我的 iPhone 上。按 GitHub 仓库 `yysun/peekpal` 中 `docs/iphone.md` 的 Developer setup 一节操作。
 
-让两台设备连上同一个可信的 Wi-Fi，在 Windows 电脑或 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**，选择与电脑上显示的编号相符的设备。两个配对码完全一致时再确认。要收听进展，请在 Windows 上选择 Qwen，在 Mac 上选择 Qwen 或 Kokoro，并将手机上的 **Voice** 调到零以上。
+让两台设备连上同一个可信的 Wi-Fi，在 Windows 电脑或 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**，选择与电脑上显示的编号相符的设备。两个配对码完全一致时再确认。要收听进展，请选择 Qwen 或 Kokoro，并将手机上的 **Voice** 调到零以上。
 
 点 **Settings → Pair another** 添加电脑。**Automatic** 优先连接上次使用的电脑，再尝试附近其他已配对的电脑。在 **Computer** 下选择一台即可固定连接，点 **Rename** 可设置仅本机可见的昵称。搜索时也能点 **Disconnect** 暂停连接。
 

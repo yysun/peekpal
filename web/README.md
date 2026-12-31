@@ -108,7 +108,7 @@ Tap the speaker in the bottom bar to open the audio controls. Tap it again, tap 
 
 - **Propeller** plays Godot’s engine, wind and event sounds.
 - **Music note** plays Plane’s soundtrack. The private viewer loads tracks on demand and rotates through seven sets. One active task selects Working, two or more select Airshow. The Pages demo includes a Working track and an Airshow track for formation rolls.
-- **Waveform** plays new spoken headlines in the private viewer. Choose Qwen on Windows or Kokoro or Qwen on Mac in **Settings → Voice**. Tap the waveform and wait for the next headline. The browser lowers music and effects while a line plays.
+- **Waveform** plays new spoken headlines in the private viewer. On Windows or Mac, choose Qwen or Kokoro in **Settings → Voice**. Tap the waveform and wait for the next headline. The browser lowers music and effects while a line plays.
 
 In the private live viewer, **Music**, **Voice** and **Effects** each show **Off at 0%** and **On from 1% to 100%**. Drag to zero to turn a channel off. Tap its icon to mute or restore the last positive level (100% if you have never set one). A muted channel stays at zero after reload. Turning Voice off stops speech requests. Turn it back on to hear the next new headline.
 

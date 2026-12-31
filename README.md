@@ -50,7 +50,7 @@ PeekPal saves settings, stories and pairing data in `~/.peekpal` for your OS acc
 
 In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** to hear updates in English or Mandarin. Each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
 
-**Local speech.** Qwen TTS runs on Apple silicon Macs and in the Windows preview. On a Mac, the model download is about 2 GB. To install it, ask Codex.
+**Local speech.** [Kokoro](docs/guide.md#kokoro) runs on the CPU on Windows and Mac. Qwen TTS runs on Apple silicon Macs and in the Windows preview. On a Mac, the model download is about 2 GB. To install it, ask Codex.
 
 > Set up Qwen TTS for PeekPal on this Mac. Follow the Qwen TTS section in `docs/guide.md` in the GitHub repository `yysun/peekpal`. Use the exact model version linked there and verify the installation.
 
@@ -72,7 +72,7 @@ The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex
 
 > Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 
-On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Choose the matching computer ID. Confirm only if both codes match. For speech, choose Qwen on Windows or Qwen or Kokoro on Mac and raise **Voice** on the phone.
+On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Choose the matching computer ID. Confirm only if both codes match. For speech, choose Qwen or Kokoro and raise **Voice** on the phone.
 
 Use **Settings → Pair another** to add a computer. **Automatic** tries the last connection first, then other saved computers nearby. Under **Computer**, select one to stay with it, use **Rename** for a nickname on this phone, or tap **Disconnect** to pause even while searching.
 

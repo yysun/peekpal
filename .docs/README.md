@@ -24,7 +24,7 @@ All paths below start at the repository root. [tests/](../tests/) contains the e
 | Cities and countries | Atlas labels, the country under the lead plane, free flight at idle, home selection and time-zone defaults · `app/plane/city_marks.gd`, `app/plane/countries.gd`, `app/plane/city.gd`, `app/plane/main.gd` | [Fly home](../docs/guide.md#fly-home), [idle flight](../docs/guide.md#idle-flight) | current |
 | Settings | Controls, volumes, message visibility and saved preferences · `app/common/settings.gd`, `app/common/settings_screen.gd`, `app/common/choice.gd` | [Settings](../docs/guide.md#settings) | current |
 | Local headlines | Latest agent updates, local OpenAI-compatible servers, topic matching, privacy and saved stories by project and account · `app/common/story_server.gd`, `app/common/story*.gd` | [Local headlines](../docs/guide.md#local-headlines) | current |
-| Spoken headlines | System voices, Kokoro, Qwen and the shared voice server · `app/common/speech.gd`, `app/common/voices.gd`, `app/scripts/voice_server.py` | [Voice setup and privacy](../docs/guide.md#spoken-headlines) | current |
+| Spoken headlines | System voices and adaptive playback for Kokoro and Qwen on Windows and Mac · `app/common/served_voice.gd`, `app/scripts/qwen_windows.py`, `app/common/speech.gd`, `app/common/voices.gd`, `app/scripts/voice_server.py` | [Voice setup and privacy](../docs/guide.md#spoken-headlines) | current |
 
 ## Browser
 

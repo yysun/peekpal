@@ -7,7 +7,7 @@
 - Pair an iPhone directly with Windows or Mac. The updated iPhone app lists nearby computers, remembers local nicknames and lets you pause a search. Automatic tries the last computer first, then other saved computers nearby. Without Wi-Fi it goes straight to the selected computer’s configured Relay. Building the phone app still requires Xcode on a Mac.
 - Windows can now publish to a private Site or self-hosted Relay. An updated Site can accept separate Mac and Windows keys for one shared live feed.
 
-- Windows viewers can share one Qwen voice model across windows and project switches with Python 3.12.4 or later. On both desktops, spoken headlines wait for their turn across windows and a stuck voice server can restart.
+- Windows now supports optional Kokoro speech. With Python 3.12.4 or later, Windows viewers share one local model per engine across windows and project switches. On both desktops, spoken headlines wait for their turn across windows and a stuck voice server can restart.
 - PeekPal preloads the selected local Ollama model. Echo allows time for loading after idle and recognizes Chinese questions and observations across greeting punctuation.
 
 - **Your messages → Echo** replaces Cue. All four desktop views show a gold headline and can read it aloud before the next agent reply. **On** uses the filtered start of your message. **Echo** uses the selected model and headline language to acknowledge it. Paired iPhones and Relay viewers receive the headline and can hear it with Qwen or Kokoro. Saved Cue preferences become **Off**. Update iPhone, web and Relay for matching colors.
@@ -36,7 +36,7 @@
 
 - All local models now use the same headline prompt to preserve timing and conditions in English and Chinese.
 
-- Windows Qwen TTS now prefers [1.7B on NVIDIA CUDA](docs/guide.md#windows-qwen) when installed. The 0.6B installation stays available. Playback adjusts its buffer to synthesis speed and message length to reduce mid-sentence pauses.
+- Windows Qwen TTS now prefers [1.7B on NVIDIA CUDA](docs/guide.md#windows-qwen) when installed. The 0.6B installation stays available. On Windows and Mac, Qwen and Kokoro start sooner when speech generation settles into a steady pace and buffer more when it slows down. Relay uses the same timing.
 
 - Windows Qwen TTS can now run on the CPU with [OpenVINO](docs/guide.md#windows-qwen). It falls back to CUDA if CPU synthesis fails.
 
