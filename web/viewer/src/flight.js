@@ -12,7 +12,7 @@ import { maneuver, shuffle } from './motion.js'
 import { playback } from './playback.js'
 import { narration } from './voice.js'
 import { fetchTrack, idleMusic, soundtrack } from './music.js'
-import { changes } from './changes.js'
+import { canAsk, changes } from './changes.js'
 import { watch } from './live.js'
 import { activityStrip } from './status.js'
 import { agents, formation } from './demo.js'
@@ -224,7 +224,7 @@ function start() {
       busy = !!event.busy
       idle.update(event, performance.now())
       if (event.badge !== 'LIVE') commit.group.visible = false
-      if (event.run !== state.run || event.badge !== 'LIVE') gift.reset()
+      if (event.run !== state.run || !canAsk(event)) gift.reset()
       const crew = event.crew ?? []
       const cues = event.cues ?? []
       const live = new Set(crew.map((row) => row[0]))
@@ -424,7 +424,7 @@ function start() {
     }
     const id = pick(e)
     if (id === -1) {
-      if (HOSTED && state.badge === 'LIVE') {
+      if (HOSTED && canAsk(state)) {
         const rect = canvas.getBoundingClientRect()
         const ndc = new T.Vector2(2 * (e.clientX - rect.left) / rect.width - 1, 1 - 2 * (e.clientY - rect.top) / rect.height)
         if (gift.tap(point(e), ndc, state.run)) pause(false)

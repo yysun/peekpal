@@ -4,6 +4,10 @@ import { validChanges } from '../../relay/src/schema.mjs'
 import { balloon } from './models.js'
 import { clear, measure, pop, solid } from './lettering.js'
 
+export function canAsk({ run, badge }) {
+  return !!run && (badge === 'LIVE' || badge === 'WAITING')
+}
+
 export function summary(data) {
   if (data && Object.keys(data).length === 0) return ['no Git here']
   if (!validChanges(data)) return ['Git unavailable']

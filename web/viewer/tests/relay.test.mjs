@@ -13,7 +13,7 @@ import { godot, install } from '../../../tests/app.js'
 import worker, { flight, publisherSocket, sendUpdate, subscribe } from '../../relay/src/worker.mjs'
 import { capturePoses } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
-import { summary } from '../src/changes.js'
+import { canAsk, summary } from '../src/changes.js'
 import { update, watch } from '../src/live.js'
 import { valid, lifetime } from '../../relay/src/schema.mjs'
 
@@ -1310,4 +1310,13 @@ test('Sites publisher only receives its own pending Git ID across quiet cleanup'
   assert.equal((await post({ ...source, seq: 3, snapshot: null })).status, 200)
   assert.equal((await ask(next)).status, 409)
   assert.equal(await get(now), null)
+})
+
+test('hosted Git gesture stays available across idle and a fresh waiting connection', () => {
+  const live = message()
+  const quiet = { ...live, snapshot: null }
+  for (const event of [update(live), update(quiet, live), update(quiet)])
+    assert.equal(canAsk({ ...event, run: live.run }), true)
+  assert.equal(canAsk(update(null)), false)
+  assert.equal(canAsk({ badge: 'PAUSED', run: live.run }), false)
 })

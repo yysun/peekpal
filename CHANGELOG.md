@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Double-tap the sky to check Git changes on iPhone or the web even when Relay is waiting for updates. On iPhone the same gesture can bring back a missing summary silently. Update Relay before the desktop and viewers.
+
 - On iPhone, **Previous** and **Next** on the Lock Screen or in Control Center fade music back to your chosen volume and restart the idle timer.
 
 - PeekPal skips asset importing on desktop startup. Open windows keep working when npm clears its cache.

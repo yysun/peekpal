@@ -97,7 +97,7 @@ Use the Docker approval command and a reverse proxy as above. Do not expose the 
 
 ## Data and lifecycle
 
-With the updated desktop and relay, sharing sends filtered changes even when nobody is watching. The computer sends no periodic heartbeat. Settings still control event messages. Counters and animation cues work as before. Stop sharing on the computer to end uploads.
+With the updated desktop and relay, sharing sends filtered changes even when nobody is watching. The computer sends no periodic heartbeat. While sharing, the desktop opens an authenticated WebSocket at `/api/publisher` to receive Git request IDs. Relay checks for requests about once a second even without viewers. The desktop posts the filtered reply separately to `/api/flight`. Only the requesting viewer can retrieve it, once within 12 seconds. Settings still control event messages. Counters and animation cues work as before. Stop sharing on the computer to end uploads.
 
 Only a listener requesting voice grants up to 12 seconds of speech demand. After a quiet spell, the computer checks for a listener when it sends the next eligible headline. Update the relay before the computer and viewers.
 

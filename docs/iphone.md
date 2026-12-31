@@ -25,7 +25,7 @@ In portrait, the camera widens to fit the formation. The buttons sit above the s
 | Pinch or spread two fingers | Zoom out or in. |
 | Tap a generated headline or topic | Read the filtered agent message (up to 300 characters). Tap the text again to return. |
 | Tap the sky | Recenter tilt and show the buttons for five seconds. If the buttons or flight instruments are visible, the tap hides them instead and still recenters tilt. |
-| Double-tap the sky | Return behind the plane. When live, this also asks the computer for Git changes. |
+| Double-tap the sky | Return behind the plane. Ask for Git changes while connected, even when Relay is waiting. If the headline is gone, bring back the last summary. |
 
 **Swipe for one stunt.** In free flight, flick one finger about an eighth of the screen’s short edge in under a fifth of a second. Swipe left or right to roll that way, down for a nose-up loop, or up for a nose-down loop. The camera stays on course.
 
@@ -181,7 +181,9 @@ Tap a commit balloon to pop it with confetti and a short sound. Drag with two fi
 
 ## See your current changes
 
-Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. Above the counts, **main · 2 worktrees** shows the current branch and number of checkouts, including detached worktrees. The computer sends a shortened branch label and counts only when asked. The Git report excludes file and folder paths. Over Relay, ask during live activity. The request reaches the computer on its next update and can time out during a pause. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the computer.
+A double-tap also brings back the last generated headline if the screen is empty. It stays silent and leaves a visible headline alone. The phone remembers only a summary it saw on this connection for this project. It forgets it when the computer clears the message, the project changes or the phone disconnects.
+
+Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. Above the counts, **main · 2 worktrees** shows the current branch and number of checkouts, including detached worktrees. The computer sends a shortened branch label and counts only when asked. The Git report excludes file and folder paths. This also works during **Waiting for updates**. Update Relay first, then the computer and phone. Keep the computer awake and sharing. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the computer.
 
 The two taps also turn the camera back behind the plane.
 

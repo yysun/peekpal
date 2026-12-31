@@ -62,6 +62,7 @@ var candidate := ""
 var approved := false
 var can_request_voice := false
 var requested_voice := false
+var last_summary := ""
 var can_count := false # The Mac answers "changes".
 var peek := 0 # Until then the buttons show, after a tap.
 var cache := ""
@@ -101,7 +102,9 @@ func _ready() -> void:
 	view.home_stay = STAY
 	view.first = FileAccess.get_file_as_string(AGENT) if FileAccess.file_exists(AGENT) else ""
 	view.sky_tapped.connect(func(at):
-		if remote.active and not remote.quiet:
+		if (remote.active or state == "watching") and last_summary != "" and view.live.heads.is_empty():
+			view.display_headline(last_summary)
+		if remote.active:
 			view.live.offer(view.from_star(at))
 			remote.changes()
 			return
@@ -1125,7 +1128,7 @@ func _process(dt: float) -> void:
 		if item[1] == "progress":
 			var turn = item[2].get("turn","")
 			view.speaker = turn if turn is String else ""
-			view.shared_headline(item[2])
+			show_story(item[2])
 			nudge("message")
 		elif item[1] == "agent.worked": last_worked(item[2].get("app"))
 		else:
@@ -1172,7 +1175,17 @@ func apply_home(home) -> void:
 	view.city.reset()
 	save_flight()
 
-func clear_activity() -> void:
+# A plain reply can be the original message. Remember only a distinct summary,
+# and only while connected to this project. Recalling it is silent.
+func show_story(story: Dictionary) -> void:
+	last_summary = ""
+	var text = story.get("text","")
+	if text is String and not story.has("kind") and (story.get("original","") != "" or not story.get("points",[]).is_empty()):
+		last_summary = text
+	view.shared_headline(story)
+
+func clear_activity(quiet_update := false) -> void:
+	if not quiet_update: last_summary = ""
 	voice.silence()
 	view.display_headline("")
 	var previous := [Activity.signs,Activity.events,ToolLabel.on]
@@ -1190,7 +1203,7 @@ func clear_activity() -> void:
 	view.live.sweep()
 	for balloon in view.live.balloons: balloon.node.queue_free()
 	view.live.balloons.clear()
-	view.live.take_back()
+	if not quiet_update: view.live.take_back()
 	view.earth.stops.clear()
 	acks.clear()
 

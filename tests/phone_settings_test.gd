@@ -248,7 +248,29 @@ func vibrations() -> void:
 	assert(relay.call(3.0, [[1.0, "codex", true], [2.0, "claude", false]], "Two") == "message")
 	assert(relay.call(4.0, [[1.0, "codex", true], [2.0, "claude", true]], "Three") == "question")
 	phone.alert = ""
+	var sky = phone.view
+	var title := {"text":"Build finished", "points":[], "original":"private"}
+	phone.show_story(title)
+	sky.display_headline("Current")
+	sky.sky_tapped.emit(Vector2.ZERO)
+	assert(sky.live.heads.back().name == "Current")
+	var gift = sky.live.gift
+	var waiting := {"run":"b".repeat(32), "seq":4.0, "snapshot":null}
+	assert(phone.remote.apply_snapshot(waiting))
+	assert(is_same(gift, sky.live.gift) and not gift.is_empty())
+	assert(sky.live.heads.is_empty())
+	sky.sky_tapped.emit(Vector2.ZERO)
+	assert(sky.live.heads.back().name == "Build finished" and sky.original == "")
+	assert(not sky.live.gift.is_empty() and phone.alert == "")
+	assert(phone.remote.apply_snapshot(waiting.merged({"run":"c".repeat(32)},true)))
+	assert(sky.live.gift.is_empty() and phone.last_summary == "")
+	for unsafe in [{"text":"plain"}, title.merged({"kind":"user"}), title.merged({"kind":"notice"}), {}]:
+		phone.show_story(title)
+		phone.show_story(unsafe)
+		assert(phone.last_summary == "")
+	phone.show_story(title)
 	phone.remote.clear()
+	assert(phone.last_summary == "")
 	phone.remote.message = ""
 	# Flight: once when the neutral angle is set and once at the ceiling, not on a desk.
 	felt.clear()

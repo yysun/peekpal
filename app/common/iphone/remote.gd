@@ -93,7 +93,7 @@ func authorization() -> String:
 
 # Only an explicit sky tap asks for Git data. The normal stream never carries it.
 func changes() -> void:
-	if not active or quiet or not available() or not run.is_valid_hex_number(false): return
+	if not active or not available() or not run.is_valid_hex_number(false): return
 	var gift: Dictionary = phone.view.live.gift
 	var id := run + "." + Crypto.new().generate_random_bytes(16).hex_encode()
 	var headers := PackedStringArray([authorization(), "X-PeekPal-Changes: " + id])
@@ -142,7 +142,7 @@ func clear(quiet_update := false) -> void:
 		watch.end()
 		watch.reset()
 	if active:
-		phone.clear_activity()
+		phone.clear_activity(quiet_update)
 		phone.status_bar.live.hide()
 	active = false
 	quiet = false
@@ -249,9 +249,9 @@ func apply_snapshot(packet) -> bool:
 	for row in roster:
 		var id := str(int(row[0]))
 		if view.act.turns.has(id): view.act.turns[id].touched = view.act.clock
-	if headline != story:
+	if headline != story or (story.is_empty() and phone.last_summary != ""):
 		headline = story
 		view.speaker = str(int(story.turn)) if story.has("turn") else ""
-		view.shared_headline(story)
+		phone.show_story(story)
 		if not fresh and story.get("text","") != "": phone.nudge("message")
 	return true
