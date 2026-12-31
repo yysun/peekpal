@@ -630,12 +630,17 @@ func remind() -> void:
 	var info: Dictionary = client.reminders.pop_front()
 	var branch: String = info.label
 	if branch.begins_with("detached ") or "…" in branch or client.pattern.search(branch): branch = ""
-	var chinese: bool = narrator.language == "zh" or speech.han.search(branch) != null
+	var repo: String = info.get("repo", "")
+	if client.pattern.search(repo): repo = ""
+	var chinese: bool = narrator.language == "zh" or speech.han.search(branch) != null or speech.han.search(repo) != null
 	var label := branch if branch != "" else ("工作树 %d" if chinese else "worktree %d") % info.id
 	var count := "%d uncommitted %s" % [info.files, "file" if info.files == 1 else "files"]
 	if chinese: count = "%d 个文件尚未提交" % info.files
 	var title := label + " · " + count if chinese else count + " on " + label
 	var spoken := "有 " + count + "。" if chinese else "You have " + count + "."
+	if repo != "":
+		title = repo + " · " + title
+		spoken = repo + " " + spoken if chinese else repo + " has " + count + "."
 	enqueue_headline(spoken, "notice", info.get("reader", 0), title, info.audible)
 
 func can_read_user() -> bool:

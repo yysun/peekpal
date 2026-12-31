@@ -118,6 +118,9 @@ func dirty(checkouts: RefCounted, folder: String, item: Dictionary) -> bool:
 	# Porcelain has one line per path even when the index and worktree edits cancel.
 	var rows := git(folder, ["status","--porcelain=v1","--branch","--untracked-files=all","--ignore-submodules=dirty"]).split("\n", false)
 	if rows.size() < 2 or not rows[0].begins_with("## "): return false
+	# Linked worktrees share the repository name, even for chats in a subfolder.
+	var shared := identity[0].get_file()
+	item.repo = identity[0].get_base_dir().get_file() if shared == ".git" else shared.trim_suffix(".git")
 	var label := rows[0].trim_prefix("## ").get_slice("...", 0).trim_prefix("No commits yet on ")
 	if label.begins_with("HEAD "): label = "detached " + identity[1].get_file()
 	item.label = label if label.length() <= 24 else label.left(10) + "…" + label.right(9) + " #%d" % item.id

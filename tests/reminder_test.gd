@@ -72,7 +72,7 @@ func run() -> void:
 	scene.remind()
 	if lines.size() != 1 or not voice.reading() or view.notice: return quit(3)
 	advance()
-	var one := ["You have 1 uncommitted file.", "pat", 65]
+	var one := ["project has 1 uncommitted file.", "pat", 65]
 	if lines.size() != 2 or lines[-1] != one or not voice.live: return quit(4)
 	var first = view.live.heads[-1]
 	if not first.notice or not first.name.contains("1 uncommitted file") or view.original != "": return quit(5)
@@ -98,7 +98,7 @@ func run() -> void:
 	if client.commits.checks != 5 or client.reminders.size() != 2: return quit(12)
 	for i in 2:
 		advance()
-		if lines[-1][0] != "You have 2 uncommitted files.": return quit(13)
+		if lines[-1][0] != "project has 2 uncommitted files.": return quit(13)
 	if lines.size() != 5: return quit(14)
 	advance()
 	await fixture("removed")
@@ -115,7 +115,7 @@ func run() -> void:
 	scene.clear_delivery()
 	voice.cancel()
 	lines.clear()
-	var info := {"files":3, "label":"main", "id":100}
+	var info := {"files":3, "label":"main", "id":100, "repo":"peekpal"}
 	view.set_photo(true)
 	scene.queue_changes(info.duplicate())
 	view.set_photo(false)
@@ -129,7 +129,7 @@ func run() -> void:
 	scene.headlines.clear()
 	if not lines.is_empty(): return quit(21)
 	advance()
-	if lines != [["You have 3 uncommitted files.", "pat", 65]]: return quit(22)
+	if lines != [["peekpal has 3 uncommitted files.", "pat", 65]]: return quit(22)
 	if scene.iphone != null and scene.iphone.share.snapshot != {"text":lines[-1][0],"points":[],"kind":"notice"}: return quit(36)
 	scene.enqueue_headline("Ready to commit?")
 	if not view.notice: return quit(37)
@@ -143,14 +143,14 @@ func run() -> void:
 		scene.queue_changes(info.duplicate())
 		scene.settings.write(setting, true if setting == "play_voice" else 65)
 		advance()
-		if lines.size() != 2 or not view.notice or view.live.heads[-1].name != "3 uncommitted files on main": return quit(25)
-	scene.queue_changes({"files":1,"label":"secret-branch","id":101})
+		if lines.size() != 2 or not view.notice or view.live.heads[-1].name != "peekpal · 3 uncommitted files on main": return quit(25)
+	scene.queue_changes({"files":1,"label":"secret-branch","id":101,"repo":"secret-repo"})
 	advance()
-	if lines.size() != 3 or lines[-1] != one or "secret" in view.live.heads[-1].name: return quit(26)
+	if lines.size() != 3 or lines[-1][0] != "You have 1 uncommitted file." or "secret" in view.live.heads[-1].name: return quit(26)
 	scene.settings.write("headline_language","zh")
 	scene.queue_changes(info.duplicate())
 	advance()
-	if lines.size() != 4 or lines[-1] != ["有 3 个文件尚未提交。", "lin", 65]: return quit(27)
+	if lines.size() != 4 or lines[-1] != ["peekpal 有 3 个文件尚未提交。", "lin", 65]: return quit(27)
 	# A photo must immediately discard even an outgoing notice, without
 	# stopping the unrelated headline that replaced it.
 	view.set_photo(true)
