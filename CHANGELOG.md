@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed missing headlines and speech when a Claude Code chat starts with a large image. Automatic project switching also keeps a quick reply that arrives with a large prompt from either agent.
+- Claude Code updates with several text blocks now keep each one when generating local headlines.
+
 ## 7.0.0 - 2027-01-01
 
 ### Before upgrading

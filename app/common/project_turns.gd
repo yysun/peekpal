@@ -229,16 +229,29 @@ func claude_folder(file: FileAccess, reader) -> String:
 	var path := claude_origin(file,reader)
 	return path if Checkouts.slug(path) == file.get_path().get_base_dir().get_file() else ""
 
+# Allow small metadata rows before a full-sized opening prompt with an image.
+# Stop at the first main cwd, even if it fails verification. A later cd proves nothing.
+const PREAMBLE := 262144
+const ORIGIN_LIMIT := PREAMBLE + Claude.LIMIT + 1
 func claude_origin(file: FileAccess, reader) -> String:
-	var bytes := file.get_buffer(mini(file.get_length(),262144))
+	var limit := mini(file.get_length(), ORIGIN_LIMIT)
+	var bytes := PackedByteArray()
 	var pos := 0
-	while pos < bytes.size():
-		var end := bytes.find(10,pos)
-		if end < 0: break
-		var row = Claude.decode(bytes.slice(pos,end).get_string_from_utf8())
-		pos = end + 1
-		if not row is Dictionary or row.get("isSidechain") or not row.get("cwd") is String: continue
-		return reader.physical(row.cwd)
+	while bytes.size() < limit:
+		var search := bytes.size()
+		var chunk := file.get_buffer(mini(65536, limit - search))
+		if chunk.is_empty(): break
+		bytes.append_array(chunk)
+		while pos <= PREAMBLE:
+			var end := bytes.find(10, search)
+			if end < 0: break
+			if end - pos > Claude.LIMIT: return ""
+			var row = Claude.decode(bytes.slice(pos,end).get_string_from_utf8())
+			if row is Dictionary and not row.get("isSidechain") and row.get("cwd") is String:
+				return reader.physical(row.cwd)
+			pos = end + 1
+			search = pos
+		if pos > PREAMBLE or bytes.size() - pos > Claude.LIMIT: break
 	return ""
 
 func inspect(reader, f: Dictionary, offset: int, next: Dictionary, meta := {}) -> void:
@@ -248,12 +261,13 @@ func inspect(reader, f: Dictionary, offset: int, next: Dictionary, meta := {}) -
 	var path: String = claude_folder(file,reader) if claude else meta.cwd
 	if path == "" or not admits(reader,path):
 		# A new Claude file can still be in the middle of its first record.
-		if claude and f.size < 262144: next[f.path].offset = offset
+		if claude and f.size < ORIGIN_LIMIT: next[f.path].offset = offset
 		return
 	if not claude and reader.desktop_header(file,f.path) != meta: return
 	var log = Claude.new(0,{path:path},0,0) if claude else Codex.new(0,meta.owners,0,0)
-	# Read complete appended rows, bounding even a newly copied multi-GB log.
-	var start := maxi(offset,f.size - log.LIMIT)
+	# A turn marker, a full-sized image and a quick reply can arrive in one scan.
+	# Bound the tail of a copied log, and keep the live reader’s limit on each row.
+	var start := maxi(offset, f.size - 2 * (log.LIMIT + 1))
 	file.seek(start)
 	var bytes := file.get_buffer(f.size - start)
 	var pos := 0
@@ -263,7 +277,7 @@ func inspect(reader, f: Dictionary, offset: int, next: Dictionary, meta := {}) -
 	while pos < bytes.size():
 		var end := bytes.find(10,pos)
 		if end < 0: break
-		var row = log.decode(bytes.slice(pos,end).get_string_from_utf8())
+		var row = log.decode(bytes.slice(pos,end).get_string_from_utf8()) if end - pos <= log.LIMIT else null
 		if row is Dictionary and log.starts_turn(row) and log.clock(row) and log.at > latest and log.at <= Time.get_unix_time_from_system() + 1:
 			if reader.windows and not Windows.run("workspace",path): return
 			if not DirAccess.dir_exists_absolute(path): return

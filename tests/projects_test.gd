@@ -1,3 +1,4 @@
+# Project switching, workspace boundaries and window state in a disposable home.
 extends SceneTree
 var home := OS.get_environment("HOME")
 
@@ -143,7 +144,44 @@ func same(verifier):
 	assert(current_scene.sites.note == "Stopped" and current_scene.sites.origin() == "https://relay.example.org")
 	assert(current_scene.narrator.model == "carried:1b")
 
+# A big opening image can arrive over several polls. A later cwd cannot
+# substitute for an oversized first record or a mismatched origin.
+func opening_image():
+	var reader = preload("res://common/session.gd").new()
+	reader.follow("", home + "/project", OS.get_environment("CODEX_HOME"), OS.get_environment("CLAUDE_CONFIG_DIR"))
+	var watch = preload("res://common/project_turns.gd").new()
+	watch.latest = Time.get_unix_time_from_system() - 2
+	var path := home + "/Another project"
+	var folder := home.path_join(reader.Checkouts.slug(path))
+	DirAccess.make_dir_recursive_absolute(folder)
+	var log := {"path":folder.path_join("image.jsonl"), "inode":"1"}
+	var row := JSON.stringify({"type":"user", "cwd":path, "uuid":"first", "timestamp":Time.get_datetime_string_from_system(true)+"Z",
+		"message":{"content":[{"type":"text","text":"Check"}, {"type":"image","data":"IMAGE"}]}})
+	var next := {log.path:{"offset":0}}
+	var file := FileAccess.open(log.path, FileAccess.WRITE)
+	file.store_line("{}")
+	file.store_string(row.replace("IMAGE", "A".repeat(391000)))
+	file.flush()
+	log.size = file.get_position()
+	next[log.path].offset = log.size
+	watch.inspect(reader,log,0,next)
+	assert(watch.newest.is_empty() and next[log.path].offset == 0)
+	file.store_string("\n")
+	file.flush()
+	log.size = file.get_position()
+	watch.inspect(reader,log,next[log.path].offset,next)
+	assert(watch.newest.path == path and watch.newest.offset == 3)
+	file.close()
+	for first in [row.replace("IMAGE","A".repeat(reader.ClaudeLog.LIMIT)), row.replace(path,home + "/project")]:
+		file = FileAccess.open(log.path, FileAccess.WRITE)
+		file.store_line(first)
+		file.store_line(row)
+		file.close()
+		assert(watch.claude_folder(FileAccess.open(log.path,FileAccess.READ),reader) == "")
+	reader.free()
+
 func run():
+	opening_image()
 	var host = load("res://main.tscn").instantiate()
 	root.add_child(host)
 	current_scene = host

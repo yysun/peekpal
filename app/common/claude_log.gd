@@ -287,9 +287,16 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 	# A slash command can start a session without a typed prompt. Keep its first reply.
 	if chat.turn == "": chat.open(reply_turn(id))
 	# Before the turn is looked at: an answer can follow a row that already ended it.
-	for part in parts:
-		if part is Dictionary and part.get("type") == "text":
-			story_message("answer" if stop == "end_turn" else "progress",part.get("text"),row.get("uuid"))
+	# A row can carry several updates. Give stories the same per-block identity
+	# as direct headlines so a sibling cannot replace or erase a message.
+	var has_words := false
+	var row_id = row.get("uuid")
+	for i in parts.size():
+		var part = parts[i]
+		if not part is Dictionary or part.get("type") != "text": continue
+		if str(part.get("text", "")).strip_edges() != "": has_words = true
+		var key = "%s:%d" % [row_id, i] if row_id is String and row_id != "" else null
+		story_message("answer" if stop == "end_turn" else "progress", part.get("text"), key)
 	if turn == "":
 		# One reply spans several rows. Only a new reply means Claude woke up again.
 		if id == last_reply: return
@@ -318,8 +325,8 @@ func from_claude(row: Dictionary, message: Dictionary, out: Array) -> void:
 			work(part.id, TOOLS.get(part.get("name"), "tool"), describe(part.get("name"), part.get("input")), out)
 			# One result closes the whole AskUserQuestion form, including a dismissal.
 			if part.get("name") == "AskUserQuestion": ask(part.id, 1, out)
-	# An answer often starts with a thinking row that already says end_turn. Its words come in the next row.
-	if stop == "end_turn" and not parts.any(func(part): return part is Dictionary and part.get("type") == "text"): return
+	# A thinking or blank prelude can already say end_turn before the answer arrives.
+	if stop == "end_turn" and not has_words: return
 	if stop == "end_turn" and not (helpers.is_empty() and unread.is_empty()): return rest(out)
 	var limit: bool = row.get("isApiErrorMessage") == true and row.get("error") == "rate_limit"
 	if stop is String and stop not in ["tool_use","pause_turn"]: finish(out, "completed" if stop == "end_turn" else "stopped", "limit" if limit and stop != "end_turn" else "")
