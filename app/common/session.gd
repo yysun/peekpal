@@ -314,6 +314,15 @@ func is_old(path: String) -> bool:
 	var first := first_time.search(file.get_buffer(mini(65536, file.get_length())).get_string_from_ascii())
 	return first != null and Time.get_unix_time_from_datetime_string(first.get_string(1)) < Time.get_unix_time_from_system() - 60.0
 
+# An archive move on Windows can leave the old name visible for a moment
+# after opening it fails. Recheck on the worker before resetting every chat.
+# Never read a replacement here. It needs a fresh inventory and owner check.
+func unreadable_log(path: String) -> bool:
+	if not FileAccess.file_exists(path): return false
+	if not windows: return true
+	OS.delay_msec(15)
+	return FileAccess.file_exists(path)
+
 func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 	if home != "" and not DirAccess.dir_exists_absolute(home) and not DirAccess.dir_exists_absolute(claude_home): return blocked("unavailable")
 	var codex_files = list(root, home)
@@ -327,8 +336,8 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		if entry.get("stamp") != f.stamp:
 			var file := FileAccess.open(f.path, FileAccess.READ)
 			if not file:
-				if not FileAccess.file_exists(f.path): continue
-				return blocked("unavailable")
+				if unreadable_log(f.path): return blocked("unavailable")
+				continue
 			var desktop := desktop_header(file,f.path)
 			entry = {"stamp":f.stamp, "meta":desktop}
 		inventory[f.path] = entry
@@ -417,7 +426,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			more = true
 			continue
 		var source := FileAccess.open(info.path, FileAccess.READ)
-		if not source and FileAccess.file_exists(info.path): return blocked("unavailable")
+		if not source and unreadable_log(info.path): return blocked("unavailable")
 		if not source or (not is_claude and desktop_header(source,info.path) != info.meta):
 			# Moved or replaced since it was listed. Check it afresh in the next scan.
 			cache.erase(info.path)

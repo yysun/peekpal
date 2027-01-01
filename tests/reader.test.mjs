@@ -18,7 +18,7 @@ before(() => {
   installForTest(app)
   cpSync(join(import.meta.dirname, 'reader_test.gd'), join(app, 'reader_test.gd'))
 })
-after(() => rmSync(built, { recursive: true, force: true }))
+after(() => rmSync(built, { recursive: true, force: true, maxRetries: 5 }))
 
 // Rows as if they were written some minutes ago.
 const ago = (minutes, rows) => rows.replace(/"timestamp":"[^"]+"/g,
@@ -134,8 +134,10 @@ test('moving files do no harm, and an unreadable folder is an error', async t =>
   const home = storyHome(t), { root, chat, user } = home
   const sessions = join(root, 'sessions')
   chat(user('first'))
+  home.claudeChat(home.claudeUser('second'), home.project.replace(/[^a-zA-Z0-9]/g, '-'))
   const r = reader(t, home)
-  await r.until(status('watching', 1), 'first chat')
+  await r.until(status('watching', 2), 'both chats')
+  await r.until(() => r.names().length >= 2, 'both turns')
   const busy = join(sessions, 'busy'), archive = join(root, 'archive')
   mkdirSync(busy); mkdirSync(archive)
   for (const end = Date.now() + 5000; Date.now() < end; await wait(1)) {
@@ -145,6 +147,7 @@ test('moving files do no harm, and an unreadable folder is an error', async t =>
     for (const file of files) renameSync(join(busy, file), join(archive, file))
   }
   assert.ok(!r.seen().some(([name, data]) => name === 'status' && data[0] === 'unavailable'), r.out())
+  assert.deepEqual(r.names(), ['turn.started', 'turn.started'], r.out())
   // A file in place of the inventory root also makes the scan fail on Windows.
   if (process.platform === 'win32') {
     renameSync(sessions, join(root, 'away'))
