@@ -10,21 +10,37 @@ var offsets := {}
 # Auxiliary readers never join the selected project's events, stories or replay.
 var others := {}
 var workspaces := {}
-var serial := 0
+# Remember only verified readers. A window can change projects between any
+# two appends, including halfway through a JSON row.
+var previous := {}
+var sources := {}
+var updates := []
+var opened := Time.get_unix_time_from_system()
 var nearby := {}
 var loading := false
-var latest := Time.get_unix_time_from_system()
+var latest := opened
 var newest := {}
 var locked_to := "" # The folder shown when the padlock was closed.
 
 func _init(project := "") -> void:
 	locked_to = project
 
+func prior(f: Dictionary) -> Dictionary:
+	var before: Dictionary = previous.get(f.path,{})
+	if before.get("inode") != f.inode or before.offset > f.size: return {}
+	return before
+
+func remember(path: String, inode: String, log) -> void:
+	sources[path] = {"inode":inode, "session":log.number, "offset":maxi(log.offset,log.initial_end)}
+
 func poll(reader, codex, paused: bool, resume := false) -> Dictionary:
 	var next := {}
 	var groups := {}
 	var changed := []
 	newest = {}
+	previous = sources
+	sources = {}
+	updates = []
 	# A lock holds the repository, not the worktree it was closed in, as agents remove their worktrees.
 	var slugs: Dictionary = reader.checkouts.slugs()
 	# Reuse the header inventory. Resolve ownership per physical folder before
@@ -140,8 +156,16 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 			if not workspace.trees.slugs().has(f.path.get_base_dir().get_file()): continue
 		elif workspace.owner != meta.owners: continue
 		if old.is_empty():
-			serial += 1
-			var log = Claude.new(serial,workspace.trees.folders,maxi(0,f.size-reader.HUGE),f.size) if meta.is_empty() else Codex.new(serial,meta.owners,meta.start,f.size)
+			var before := prior(f)
+			var known: int = before.get("offset",f.size)
+			# A quiet file can have an inventory boundary but no active plane.
+			var baseline: Dictionary = offsets.get(f.path,{})
+			if before.is_empty() and baseline.get("inode") == f.inode and baseline.size <= f.size:
+				known = baseline.size
+			elif before.is_empty() and baseline.is_empty() and f.changed >= floor(opened):
+				known = 0
+			var number: int = reader.chat_number(f)
+			var log = Claude.new(number,workspace.trees.folders,maxi(0,f.size-reader.HUGE),known) if meta.is_empty() else Codex.new(number,meta.owners,meta.start,known)
 			old = {"inode":f.inode,"folder":folder,"size":f.size,"meta":meta,"log":log}
 		var log = old.log
 		if meta.is_empty(): log.folders = workspace.trees.folders
@@ -158,7 +182,15 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 					loading = true
 					break
 				var before: int = log.offset
-				log.read_chunk(source,[])
+				var events := []
+				log.read_chunk(source,events)
+				# The final reply can remove its own plane in this same chunk.
+				for item in events:
+					if item.event != "progress" or item.get("restored",false): continue
+					if item.get("at",0.0) < opened: continue
+					if not meta.is_empty() and reader.window_owner.is_empty(): reader.window_owner = meta.owners
+					updates.append({"file":f.path,"session":log.number,"text":item.data.text,
+						"question":item.get("question",log.chat.question(item.data.text)), "at":item.at,"order":updates.size()})
 				log.history.clear()
 				log.completed_in.clear()
 				if log.offset == before: break
@@ -167,6 +199,7 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 					break
 		old.size = f.size
 		next[f.path] = old
+		remember(f.path,f.inode,log)
 		if log.initial_end or log.dormant: continue
 		var working: bool = log.turn != "" and now - log.last_event < Claude.QUIET
 		if not working and log.questions.is_empty(): continue
@@ -174,6 +207,7 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 		var id := "local-" + str(log.number)
 		rows[id] = {"id":id,"app":log.app,"project":workspace.name,"working":working,
 			"asking":not log.questions.is_empty(),"blocks":log.blocks,"started":log.started,"last":log.last_event}
+	updates.sort_custom(func(a,b): return a.at < b.at if a.at != b.at else a.order < b.order)
 	others = next
 	workspaces = places
 	nearby = rows
@@ -208,6 +242,9 @@ func saved_project(reader, groups: Dictionary, claude) -> Dictionary:
 
 func admits(reader, folder: String) -> bool:
 	return locked_to == "" or reader.checkouts.has(folder)
+
+func selectable(reader, folder: String) -> bool:
+	return admits(reader,folder) and DirAccess.dir_exists_absolute(folder)
 
 func baseline(f: Dictionary, next: Dictionary) -> int:
 	var old: Dictionary = offsets.get(f.path,{})
@@ -283,10 +320,10 @@ func inspect(reader, f: Dictionary, offset: int, next: Dictionary, meta := {}) -
 		var row = log.decode(bytes.slice(pos,end).get_string_from_utf8()) if end - pos <= log.LIMIT else null
 		if row is Dictionary and log.starts_turn(row) and log.clock(row) and log.at > latest and log.at <= Time.get_unix_time_from_system() + 1:
 			if reader.windows and not Windows.run("workspace",path): return
-			if not DirAccess.dir_exists_absolute(path): return
+			if not selectable(reader,path): return
 			latest = log.at
 			# The window already shows every worktree of its repository. It only moves when its own folder is gone.
-			var here: bool = reader.checkouts.has(path) and DirAccess.dir_exists_absolute(reader.project)
+			var here: bool = reader.checkouts.has(path) and reader.checkouts.has(reader.project) and DirAccess.dir_exists_absolute(reader.project)
 			newest = {"path":path,"here":here,"file":f.path,"inode":f.inode,"offset":start + pos}
 			if not claude: newest.owners = meta.owners
 		pos = end + 1

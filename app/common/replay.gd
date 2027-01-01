@@ -189,8 +189,7 @@ func present(seeking: bool) -> void:
 		if key[0] != narrator.revision or key[1] != narrator.language:
 			present(true)
 			return
-	var text := Server.Story.redact(original, owners)
-	var result := await narrator.replay_headline(job, text)
+	var result := await narrator.single_headline(job, original, owners)
 	if job.cancelled: return
 	pending = null
 	requested = []

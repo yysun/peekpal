@@ -1,3 +1,4 @@
+# Verify discovery, model readiness and isolated headline requests without a live model.
 extends SceneTree
 class Stub extends "res://common/story_server.gd":
 	var calls := []
@@ -104,7 +105,7 @@ func languages(stub) -> bool:
 		var headline_prompt: String = stub.calls[-1][1].messages[1].content
 		for example in ["上海话", "两条录音我辣海比", "新语音快伐，还勿曾晓得"]:
 			assert(headline_prompt.contains(example) == case[2])
-		stub.replay_headline(stub.Update.new(),words)
+		stub.single_headline(stub.Update.new(),words)
 		assert(stub.calls[-1][1].messages[1].content.contains("上海话") == case[2])
 		stub.reply = {"choices":[{"message":{"content":JSON.stringify({"receipt":"收到。侬想晓得播放好了伐？"})}}]}
 		var receipt = stub.acknowledge(stub.Update.new(),words,[])

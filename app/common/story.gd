@@ -83,7 +83,7 @@ func request(model: String, evidence: Dictionary, headline_only := false, shangh
 	var prompt := instructions()
 	if headline_only:
 		fields = {"headline":text}
-		if prompt != "": prompt += "\nFor replay, return only the headline. Omit meaningful and workstreams."
+		if prompt != "": prompt += "\nReturn only the headline. Omit meaningful and workstreams."
 	else:
 		var parts := {"quote":text,"name":text,"changed":text,"open":text}
 		if not streams.is_empty(): parts = {"quote":text,"updates":{"type":"integer","enum":range(streams.size() + 1)},"name":text,"changed":text,"open":text}

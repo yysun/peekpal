@@ -50,7 +50,10 @@ func refresh(git: RefCounted) -> void:
 		listed[key(folder)] = true
 		folders[key(folder)] = folder
 	for id in folders.keys():
-		if id != key(project) and not listed.has(id) and DirAccess.dir_exists_absolute(folders[id]): folders.erase(id)
+		if listed.has(id) or not DirAccess.dir_exists_absolute(folders[id]): continue
+		# A linked checkout can be replaced even at the window's launch path.
+		if id == key(project) and git.git(project,COMMON) == repository: continue
+		folders.erase(id)
 
 # Git goes on listing a folder that was replaced, such as by a clone.
 func belongs(top: String, git: RefCounted) -> bool:

@@ -117,12 +117,13 @@ func run():
 	say("Still here.")
 	host.switch_by = 1
 	host.follow_turn()
-	assert(not host.is_inside_tree())
+	assert(host.is_inside_tree() and s.reading())
+	await until(func(): return not is_instance_valid(host) or not host.is_inside_tree())
 	quit()
 `)
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--',...fixtureArgs(env), '--project='+project],
     {env,encoding:'utf8',timeout:60000})
-  assert.ifError(run.error)
+  if (run.error) assert.fail(run.error.message + run.stdout + run.stderr)
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
   assert.deepEqual(readFileSync(join(home, 'kokoro'), 'utf8').trim().split('\n').filter(row => row !== 'start').slice(0, 9),

@@ -48,7 +48,7 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 ## 语音和摘要
 
-在 **Settings → Voice** 中打开 **Play on this PC** 或 **Play on this Mac**，收听进展。使用 System、Kokoro 或 Qwen 实时播报时，PeekPal 会为新对话分配尚未用过的音色，方便你凭声音区分对话。所有音色都用过后，优先复用空闲音色。使用 Qwen 时，同一对话的中英文播报共用一个音色。
+在 **Settings → Voice** 中打开 **Play on this PC** 或 **Play on this Mac**，依次收听各个活跃项目中 Codex 和 Claude Code 的进展。锁定窗口后，只有当前项目及其关联工作树的消息会被朗读或发给标题模型。手机和浏览器仍只跟随当前项目。使用 System、Kokoro 或 Qwen 实时播报时，PeekPal 会为新对话分配尚未用过的音色，方便你凭声音区分对话。所有音色都用过后，优先复用空闲音色。使用 Qwen 时，同一对话的中英文播报共用一个音色。
 
 想听上海话，先[在本机安装 CosyVoice Wu](docs/guide.md#cosyvoice-wu)，再选 **Engine → CosyVoice Wu** 和 **Chinese dialect → Shanghainese (上海话)**。所有对话共用一种方言。中文标题用上海话朗读，英文仍用英语朗读。选用摘要模型后，PeekPal 也会请模型用上海话写中文标题和 Echo 复述。
 
@@ -62,7 +62,7 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 > 请帮我在这台 Mac 上设置 Ollama，让 PeekPal 生成摘要。优先使用已安装的模型。按 GitHub 仓库 `yysun/peekpal` 中的 `docs/guide.md` 操作。
 
-在 **Settings → Headlines → Headline source** 中选择模型。PeekPal 会把当前窗口跟随的所有项目的聊天片段发送给你配置的服务。回放时，每播到一条经过过滤的助手消息，PeekPal 就用同一个模型生成标题。选择 **Agent messages** 即可停止实时和回放模式下的模型请求。
+在 **Settings → Headlines → Headline source** 中选择模型。PeekPal 会把当前项目的聊天片段发送给你配置的服务。开启本机语音且窗口未锁定时，其他活跃项目中经过过滤的助手消息也会逐条发给该服务。回放时，每播到一条经过过滤的助手消息，PeekPal 就用同一个模型生成标题。选择 **Agent messages** 即可停止实时和回放模式下的模型请求。
 
 在 **Settings → Messages → Your messages** 中，**On** 会显示并朗读你请求的开头，**Echo** 会显示并朗读所选模型生成的简短复述。**Settings → Messages → Language** 同时控制你的复述和助手标题的语言。选择 **Automatic** 会跟随你的消息语言。读完后才会显示助手的回复。选择 **Off** 则两者都关闭。连接的 iPhone 和网页端也会收到这些标题。使用 Qwen、Kokoro 或 CosyVoice Wu 可以共享语音。
 

@@ -1,12 +1,16 @@
 # Discover Claude Code chats and eligible Codex Desktop sessions off the render thread, in every worktree of the
 # project. Resolve ownership for all of them together before dispatching activity to the scene.
 extends Node
+signal sources_checked(eligible: Dictionary)
+signal local_updates(updates: Array)
 signal nearby_changed(rows: Dictionary)
 signal project_started(item: Dictionary)
 var tracker: RefCounted
 var label := "" # The name to show for the project.
 var repository_label := "" # Flight labels use the repository even in a nested workspace.
 var arrival := {}
+var switched := false
+var selected_sessions := {} # Main-thread view of the last verified project, for an immediate lock.
 signal invalidate
 signal snapshot(rows: Array, limited: bool)
 signal activity(event: String, data: Dictionary)
@@ -57,16 +61,22 @@ const StoryCache := preload("res://common/story_cache.gd")
 var uid := ""
 var cache := {}
 var readers := {}
-var number := 0
+var numbers := {} # Anonymous window-local identities survive lock and scene changes.
+
 var account = null
 var window_owner := [] # Survives a lock or a move through a Claude-only folder.
 var codex_baseline := true
 var claude_baseline := true
 var first_time := RegEx.create_from_string(r'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
 var commits := preload("res://common/commit_watch.gd").new()
-# For text that Ollama writes. What agents say has its own rule in agent_log.gd.
-var pattern := RegEx.create_from_string(r"""(?i)[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|-----BEGIN|bearer\b|sk-[\w-]{8}|password|api[ _-]?key|secret|token\s*[:=]|authorization|cookie|[\w.+-]+@[\w.-]+|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
+# Generated headlines and speech also exclude commands, paths and quoted text.
+# Share the agents' credential filter so private strings stay out of every voice.
+var pattern := RegEx.create_from_string(preload("res://common/agent_log.gd").credential.get_pattern() + r"""|[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
 var filename := RegEx.create_from_string(r"(?i)-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$")
+
+func chat_number(file: Dictionary) -> int:
+	var key := JSON.stringify([file.path,file.inode]).sha256_text()
+	return numbers.get_or_add(key,numbers.size()+1)
 
 func follow_project(arg: Callable) -> void:
 	store_home = arg.call("history-home", "")
@@ -119,10 +129,18 @@ func _process(delta: float) -> void:
 		if batch == null:
 			reminders.clear()
 			uid = ""
+			sources_checked.emit({})
 			status.emit("unavailable", 0)
 			return
-		if tracker != null and batch.get("tracker") == tracker and not batch.started.is_empty():
-			project_started.emit(batch.started)
+		selected_sessions.clear()
+		for entry in readers.values(): selected_sessions[entry.reader.number] = true
+		# Recheck before dispatch can synchronously advance the speech queue.
+		if tracker != null and batch.get("tracker") == tracker:
+			var eligible := {}
+			for source in tracker.sources.values(): eligible[source.session] = true
+			sources_checked.emit(eligible)
+			if not batch.started.is_empty(): project_started.emit(batch.started)
+		elif batch.state == "unavailable": sources_checked.emit({})
 		dispatch(batch)
 		if batch.has("changes"): changes.emit(batch.changes)
 		if up and narrator != null and batch.get("epoch",-1) == narrator.revision:
@@ -135,6 +153,9 @@ func _process(delta: float) -> void:
 						request_received.emit(one.readback, one.data.session, batch.owners)
 				elif words:
 					activity.emit("user.words", one.data)
+		# A lock can replace the tracker while the worker still owns the old one.
+		if tracker != null and batch.get("tracker") == tracker:
+			local_updates.emit(tracker.updates)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -186,7 +207,7 @@ func dispatch(batch: Dictionary) -> void:
 		status.emit(batch.state, batch.count)
 	for item in batch.events:
 		var d: Dictionary = item.data
-		var said: bool = item.event == "progress" and d.text != ""
+		var said: bool = item.event == "progress" and d.text != "" and not (switched and item.get("restored",false))
 		saying = said
 		if said: speaker = d.app
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
@@ -291,9 +312,11 @@ func list_claude():
 		var all = list(projects,claude_home,["-mindepth","2","-maxdepth","2"])
 		if all != null: return all.filter(func(f): return names.has(f.path.get_base_dir().get_file()))
 	var roots: Array = names.keys().map(func(name): return projects.path_join(name)).filter(func(path): return DirAccess.dir_exists_absolute(path))
-	if roots.is_empty(): roots = [own]
+	if roots.is_empty():
+		if not checkouts.has(project): return []
+		roots = [own]
 	var files = list(roots[0],claude_home,["-maxdepth","1"],roots.slice(1))
-	return files if files != null or roots.size() == 1 else list(own,claude_home,["-maxdepth","1"])
+	return files if files != null or roots.size() == 1 or not checkouts.has(project) else list(own,claude_home,["-maxdepth","1"])
 
 # The account in use is the one behind the last day's chats.
 # Without recent chats it is the latest one. Two recent accounts are a conflict: null.
@@ -404,8 +427,10 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		var info: Dictionary = found[id]
 		var is_claude := not info.has("meta")
 		if not readers.has(id):
-			number += 1
+			var prior: Dictionary = watch.prior(info) if watch else {}
+			var number := chat_number(info)
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
+			if switched and not prior.is_empty(): known = prior.offset
 			# The turn that moved this window is live even if it already finished.
 			if info.path == arrival.get("file") and info.inode == arrival.inode and info.size > arrival.offset and (is_claude or info.meta.owners == arrival.owners):
 				known = arrival.offset
@@ -441,6 +466,8 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			told(readers[id])
 		readers[id].began = true
 		if log_reader.offset < info.size: more = true
+	if watch:
+		for entry in readers.values(): watch.remember(entry.path,entry.inode,entry.reader)
 	if withdrawn or found.is_empty(): commits.reset()
 	else: commits.poll(project, events)
 	codex_baseline = paused

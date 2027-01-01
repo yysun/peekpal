@@ -32,6 +32,7 @@ class Update:
 	signal prepared(ok: bool)
 	signal released
 	var http: HTTPRequest
+	var independent := false # A different project's withdrawal cannot invalidate this line.
 	var cancelled := false
 	var responded := false
 	var session := 0 # Keep its voice while this summary is being written.
@@ -46,6 +47,7 @@ class Update:
 			http.cancel_request()
 			http.queue_free()
 
+var suspended := func(): return false # Stop between requests for a desktop handoff.
 var pending: Update
 var loading: Update
 var priority: Update:
@@ -236,9 +238,12 @@ func generate(evidence: Dictionary) -> void:
 	if model == "" or evidence.sessions.is_empty(): return
 	queue.append(evidence)
 	summary_queued.emit()
+	drain()
+
+func drain() -> void:
 	if pending != null: return
 	var version := revision
-	while version == revision and not queue.is_empty():
+	while version == revision and not queue.is_empty() and not suspended.call():
 		await generate_one(queue.pop_front())
 
 func generate_one(evidence: Dictionary) -> void:
@@ -266,13 +271,15 @@ func generate_one(evidence: Dictionary) -> void:
 	print("local story ", story.streams.size(), " workstreams")
 	changed.emit()
 
-# A replay line has no live context, topics, delivery queue or saved story.
-func replay_headline(job: Update, text: String) -> String:
+# Replay and other projects use one isolated update without selected-project context or storage.
+func single_headline(job: Update, text: String, owners := [], question := "") -> String:
 	var line := Story.new()
 	line.unsafe = unsafe
 	line.language = language
-	var message := {"kind":"progress","appended":true,"text":text}
-	var evidence := {"sessions":[{"messages":[message]}]}
+	var message := {"kind":"progress","appended":true,"text":Story.redact(text,owners)}
+	var chat := {"messages":[message]}
+	if question != "": chat.asks = Story.redact(question,owners)
+	var evidence := {"sessions":[chat]}
 	await update(job, line, evidence, true)
 	return line.headline
 
@@ -365,19 +372,23 @@ commit → 明白。你想提交更改。
 
 func complete(job: Update, payload: Dictionary) -> Dictionary:
 	var version := revision
+	var endpoint := connection
+	var expired := func():
+		if job.cancelled or connection != endpoint or model != payload.model: return true
+		return not job.independent and revision != version
 	# On a single-slot Ollama server, keep a fast summary behind the acknowledgment
 	# until it has a reply or is cancelled, including validation after a cold load.
 	while base_url == OLLAMA and (loading != null or (priority != null and priority != job)):
 		if priority != null and priority != job: await priority.released
 		else: await loading.prepared
-		if job.cancelled or version != revision: return {}
+		if expired.call(): return {}
 	# A remembered name has not yet passed local model discovery.
 	if base_url == OLLAMA and model not in models:
 		var tags := await fetch("tags", {}, job.start())
-		if job.cancelled or version != revision or model not in local_names(tags): return {}
+		if expired.call() or model not in local_names(tags): return {}
 	var native := base_url == OLLAMA
 	var info := await fetch("show" if native else "models", {"model":model} if native else {}, job.start())
-	if job.cancelled or version != revision: return {}
+	if expired.call(): return {}
 	if native:
 		if not eligible(info): return {}
 		payload.keep_alive = "10m"
@@ -391,7 +402,7 @@ func complete(job: Update, payload: Dictionary) -> Dictionary:
 	if model not in models: models.append(model)
 	if payload.messages[0].content.is_empty(): return {}
 	var answer := await fetch("chat/completions", payload, job.start())
-	if job.cancelled or version != revision: return {}
+	if expired.call(): return {}
 	var choices = answer.get("choices")
 	if not choices is Array or choices.is_empty() or not choices[0] is Dictionary: return {}
 	var message = choices[0].get("message")

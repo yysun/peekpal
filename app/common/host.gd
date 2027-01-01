@@ -1,4 +1,5 @@
-# The project observer, timeline and soundtrack outlive the selected scene.
+# The project observer, timeline and soundtrack outlive the selected view.
+# Each window queues speech from all its projects, but only shows and shares the selected one.
 extends Node
 const Controls := preload("res://common/controls.gd")
 const Activity := preload("res://common/activity.gd")
@@ -52,6 +53,8 @@ var interval := 0.0
 const SPEECH_GAP_MS := 700
 var headlines: Array[Dictionary] = []
 var showing := {}
+var local_job: Server.Update
+var carried: Array[Dictionary] = [] # Revalidate in the first scan before delivery.
 var switch_by := 0 # When a waiting project switch no longer waits for headlines.
 var receipt := "" # The gold headline can outlast its reading interval.
 var echo_queue: Array[Dictionary] = [] # Private until a validated reply fills its slot.
@@ -88,8 +91,12 @@ func _ready() -> void:
 	narrator.summary_skipped.connect(func(): resolve_slot("agent", {}))
 	client.worktree_checked.connect(queue_changes)
 	client.evidence_ready.connect(narrator.generate)
+	client.sources_checked.connect(discard_local)
+	client.local_updates.connect(queue_local)
+	narrator.suspended = func(): return switching() or local_job != null
 	narrator.changed.connect(func():
 		if narrator.story.headline.is_empty():
+			discard_local({})
 			clear_delivery()
 			if not replay.playing: speech.cancel()
 			if view != null: select_view(selected,true)
@@ -130,6 +137,7 @@ func _ready() -> void:
 		if key == "project" and not destination.is_empty(): return destination.path
 		return arg(key,fallback))
 	client.arrival = destination
+	client.switched = not destination.is_empty()
 	# The launcher identifies a window by its starting folder and session homes.
 	if DisplayServer.get_name() != "headless" and client.uid != "" and client.store_home.is_absolute_path() and arg("session") == "":
 		var identity := arg("window-id", JSON.stringify([arg("project"), arg("codex-home"), arg("claude-home")]))
@@ -161,6 +169,10 @@ func _ready() -> void:
 				return
 			pending_project = {}
 			client.tracker = ProjectTurns.new(client.project if locked else "")
+			# A carried line may now belong to this repository. Before
+			# the first scan, carried lines are already held for validation.
+			if locked and not client.selected_sessions.is_empty(): discard_local(client.selected_sessions)
+			elif locked: prune_local(func(_id): return false, false)
 			view.act.show_nearby({})
 			footer()
 			screen.say("Locked to " + project_lock.project_name if locked else "Showing active chats across projects"))
@@ -174,6 +186,7 @@ func _ready() -> void:
 	add_child(speech)
 	speech.active_chats = func():
 		var active := []
+		for id in view.act.nearby: active.append(id.trim_prefix("local-").to_int())
 		for turn in view.act.live_turns(): active.append(client.active.get(turn.id, 0))
 		if narrator.pending != null: active.append(narrator.pending.session)
 		for request in narrator.queue: active.append(request.get("by", {}).get("session", 0))
@@ -384,7 +397,7 @@ func reset_scene() -> void:
 	# Invalidate pending summaries before cancelling Echo can release them.
 	narrator.reset()
 	clear_delivery()
-	speech.cancel()
+	if showing.is_empty(): speech.cancel()
 	replay.go_live()
 	# Turns of the remaining sessions keep their start time and usage.
 	var kept := {}
@@ -412,6 +425,7 @@ func tune_voice() -> void:
 	speech.qwen.faster_playback = settings.read("qwen_fast")
 	speech.set_level(settings.read("voice") / 100.0)
 	speech.set_muted(not settings.read("play_voice"))
+	if not speech.listening(): discard_local({})
 	speech.set_wanted(settings.read("speaker"))
 	if view != null: footer()
 	for key in speech.picked: speech.prefer(key, settings.read(key))
@@ -479,8 +493,59 @@ func clear_delivery() -> void:
 	# Clear the entire live headline on access loss before removing individual receipts.
 	if not client.up and view != null and not replay.playing: view.display_headline("")
 	cancel_receipt()
-	headlines.clear()
-	showing = {}
+	headlines.assign(headlines.filter(func(item): return item.kind == "local"))
+	if showing.get("kind") != "local": showing = {}
+
+# Lock, mute and a revoked reader must stop even a request that is still
+# checking the model. Do not disturb another chat at the front of the queue.
+func discard_local(eligible: Dictionary) -> void:
+	prune_local(func(id): return eligible.has(id))
+
+func prune_local(keep: Callable, checked := true) -> void:
+	if checked: carried.assign(carried.filter(func(item): return keep.call(item.session)))
+	headlines.assign(headlines.filter(func(item): return item.kind != "local" or keep.call(item.session)))
+	if local_job and not keep.call(local_job.session):
+		local_job.cancel()
+		local_job = null
+	if showing.get("kind") == "local" and not keep.call(showing.session):
+		showing = {}
+		if not replay.playing: speech.cancel()
+
+func queue_local(updates: Array) -> void:
+	if not speech.listening(): return
+	if not carried.is_empty():
+		headlines = carried + headlines
+		carried.clear()
+	# A free window reads the opening turn in its new scene. When busy,
+	# queue the reply here instead and resume after the bytes already read.
+	var immediate := not delivering() and can_switch() and pending_project.has("file") and updates.all(func(u): return u.file == pending_project.file)
+	for update in updates:
+		if update.file == pending_project.get("file"):
+			if immediate: continue
+			pending_project.offset = client.tracker.sources[update.file].offset
+		if update.text == "":
+			prune_local(func(id): return id != update.session)
+			continue
+		headlines.append(local_line(update.text,update.session,narrator.model != "",update.question))
+	advance_delivery()
+
+func local_line(text: String, session: int, summarize: bool, question := "") -> Dictionary:
+	return {"kind":"local","session":session,"text":text,"summarize":summarize,"question":question,"asks":false}
+
+# Generate only at the front. The selected project's story, cache and Echo
+# never see this chat. An unanswered question keeps its own wording.
+func summarize_local(item: Dictionary) -> void:
+	var job := Server.Update.new()
+	job.session = item.session
+	job.independent = true
+	local_job = job
+	var line := await narrator.single_headline(job,item.text,client.window_owner,item.question)
+	if local_job != job: return
+	local_job = null
+	if line != "":
+		item.text = line
+		item.summarize = false
+	else: headlines.erase(item)
 
 # Who said what the live headline tells.
 func source() -> Dictionary:
@@ -530,7 +595,7 @@ func headline_project() -> String:
 # Keep the raw headline as the identity for sharing, cancellation and replay.
 func present_headline(text: String, points := [], app := worked, turn: String = source().turn, original: String = source().get("original", ""), kind := "", label := "") -> void:
 	# A filtered replacement or a clear will never call speak() to interrupt the old line.
-	if not replay.playing and speech.last != "" and speech.last != text: speech.cancel()
+	if not replay.playing and showing.get("kind") != "local" and speech.last != "" and speech.last != text: speech.cancel()
 	tell(turn)
 	receipt = text if kind == "user" else ""
 	var title := label if selected == "plane" and label != "" else text
@@ -542,35 +607,40 @@ func present_headline(text: String, points := [], app := worked, turn: String = 
 	if iphone != null: iphone.share.headline(text,[] if kind == "user" else points,app,turn,original,kind)
 
 func present() -> void:
+	if showing.kind == "local": return
 	present_headline(showing.text, showing.points, showing.app, showing.turn, showing.original, showing.kind, showing.label)
 	footer()
 
 func voice_holds() -> bool:
 	if showing.is_empty(): return false
-	if speech.reading():
+	if speech.reading(showing.kind == "local"):
 		showing.reading = true
 		return true
-	if sites != null and sites.voice.holding(showing.text): return true
+	if showing.kind != "local" and sites != null and sites.voice.holding(showing.text): return true
 	# Start the pause once, after playback drains. An unclaimed offer stays silent.
 	if showing.erase("reading"):
 		showing.resume_at = Time.get_ticks_msec() + SPEECH_GAP_MS
 	return Time.get_ticks_msec() < showing.get("resume_at", 0)
 
 func advance_delivery() -> void:
-	if replay.playing or voice_holds(): return
-	if not showing.is_empty() and not view.headline_ready(): return
+	if replay.playing or voice_holds() or switching() or local_job or not carried.is_empty(): return
+	if not showing.is_empty() and showing.kind != "local" and not view.headline_ready(): return
 	var kind: String = showing.get("kind", "")
 	showing = {}
 	if kind == "notice" and (headlines.is_empty() or headlines[0].kind == "user"):
 		if client.reminders.is_empty() or not headlines.is_empty(): restore_notice()
 	if headlines.is_empty() or headlines[0].text == "": return
+	var local: bool = headlines[0].kind == "local"
+	if local and headlines[0].summarize:
+		if narrator.pending == null: summarize_local(headlines[0])
+		return
 	showing = headlines.pop_front()
 	present()
-	# Speak once, as the item reaches the front. View switches stay silent.
-	if showing.audible or not speech.listening():
-		if not client.pattern.search(showing.text):
-			speech.speak(showing.text, true, showing.session)
-			if speech.reading(): showing.reading = true
+	# One playback path. Only selected headlines can request remote audio.
+	var audible: bool = speech.listening() if local else showing.audible or not speech.listening()
+	if audible and not client.pattern.search(showing.text):
+		speech.speak(showing.text, not local, showing.session)
+		if speech.reading(local): showing.reading = true
 
 func resume_delivery() -> void:
 	if not showing.is_empty(): present()
@@ -581,23 +651,49 @@ func resume_delivery() -> void:
 func delivering() -> bool:
 	return not showing.is_empty() or not headlines.is_empty() or narrator.pending != null or not narrator.queue.is_empty()
 
-# A fresh scene owns every workspace-bound object, including speech, phone,
+func can_switch() -> bool:
+	return not (replay.playing or replay.waiting or screen.cover.visible or not ui.visible or (iphone and iphone.dialog.visible))
+
+func switching() -> bool:
+	return switch_by > 0 and Time.get_ticks_msec() >= switch_by and pending_project.has("file") and can_switch()
+
+# At the deadline only the current line and request may finish. Every
+# unstarted agent slot retains its position, without carrying a project story.
+func carry_lines(next: Node) -> void:
+	next.speech.rotations = speech.rotations
+	if not speech.listening(): return
+	var queued := 0
+	for item in headlines:
+		if item.kind == "local": next.carried.append(item)
+		elif item.kind == "agent":
+			if item.text != "": next.carried.append(local_line(item.text,item.session,false))
+			elif queued < narrator.queue.size():
+				var request: Dictionary = narrator.queue[queued]
+				queued += 1
+				var by: Dictionary = request.by
+				if by.original != "": next.carried.append(local_line(by.original,by.session,true,request.sessions[0].get("asks","")))
+
+# A fresh scene owns every workspace-bound object, including phone,
 # narration and replay. Keep window-wide cooldowns, never queued notices.
 func follow_turn() -> void:
 	if pending_project.is_empty() or client.worker.is_started() or client.tracker == null: return
-	if replay.playing or replay.waiting or screen.cover.visible or not ui.visible or (iphone and iphone.dialog.visible): return
+	if not can_switch() or not carried.is_empty(): return
+	if not client.tracker.selectable(client,pending_project.path):
+		pending_project = {}
+		return
 	if pending_project.has("file") and delivering():
 		if switch_by == 0: switch_by = Time.get_ticks_msec() + 30000
-		if Time.get_ticks_msec() < switch_by: return
+		if Time.get_ticks_msec() < switch_by or voice_holds() or narrator.pending or local_job: return
 	var item := pending_project
 	pending_project = {}
-	if not DirAccess.dir_exists_absolute(item.path): return
 	var next = load("res://main.tscn").instantiate()
 	next.destination = item
 	next.automatic_view = selected
 	next.automatic_model = narrator.model
 	next.narrator.configure(narrator.base_url,narrator.api_key)
 	next.client.tracker = client.tracker
+	next.client.numbers = client.numbers
+	if item.has("file"): carry_lines(next)
 	next.client.window_owner = client.window_owner
 	next.reminder_cooldowns = reminder_cooldowns
 	# Keep the pending HTTPS request alive while the reader changes folders.
@@ -652,6 +748,7 @@ func _process(d: float) -> void:
 		check_site_setup()
 	if pending_project.is_empty(): switch_by = 0
 	else: follow_turn.call_deferred()
+	if narrator.pending == null and not narrator.queue.is_empty(): narrator.drain()
 	update_music(Time.get_ticks_msec(), d)
 	if not showing.is_empty() or not headlines.is_empty(): advance_delivery()
 	if not client.reminders.is_empty(): remind()

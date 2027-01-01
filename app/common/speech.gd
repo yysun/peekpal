@@ -102,8 +102,8 @@ func busy() -> bool:
 	return listening() and (saying > 0 or servers.values().any(func(one): return one.saying > 0))
 
 # A muted desktop still plays the shared line at zero volume for remote listeners.
-func reading() -> bool:
-	if not live: return false
+func reading(local_only := false) -> bool:
+	if not live and not local_only: return false
 	if saying > 0: return true
 	var voice := served()
 	# Loading and acknowledged queue waits have their own deadlines in Served.

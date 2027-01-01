@@ -390,6 +390,13 @@ func run():
 	turn("clone again")
 	await create_timer(1.5).timeout
 	assert(current_scene.client.project == home + "/Linked worktree")
+	# Reusing the opening path for a clone must not inherit the lock.
+	assert(OS.execute("/usr/bin/git",["clone","-q",home + "/project",home + "/Linked worktree"]) == 0)
+	await create_timer(3.0).timeout
+	start("LINKED","outside")
+	message("AT_ROOT","Linked worktree","outside-too")
+	await create_timer(1.4).timeout
+	assert(flying("outside") == "" and flying("outside-too") == "")
 	start("FIRST","merged")
 	await expect("project")
 	assert(current_scene.project_lock.button_pressed)
@@ -398,6 +405,7 @@ func run():
 	await click(current_scene.project_lock)
 	turn("away again")
 	await expect("Another project")
+	assert(DirAccess.rename_absolute(home + "/Linked worktree",home + "/Replacement") == OK)
 	git(["worktree","add","--detach",home + "/Linked worktree"])
 	start("LINKED","last")
 	await expect("Linked worktree")

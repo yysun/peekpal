@@ -48,7 +48,7 @@ PeekPal saves settings, stories and pairing data in `~/.peekpal` for your OS acc
 
 ## Voice and summaries
 
-In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** to hear updates. With System, Kokoro or Qwen, each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
+In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** to hear Codex and Claude Code updates from all active projects, one at a time. Lock the window to limit speech and headline model requests to the selected project and its worktrees. Your phone and browser still follow the selected project. With System, Kokoro or Qwen, each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
 
 For Shanghai dialect, choose **Engine → CosyVoice Wu** and **Chinese dialect → Shanghainese (上海话)** after [local setup](docs/guide.md#cosyvoice-wu). All chats use the same dialect. English stays in English. PeekPal also asks your headline model to write Chinese headlines and Echo in Shanghainese.
 
@@ -62,7 +62,7 @@ Restart PeekPal, select **Qwen** under **Settings → Voice → Engine** and cho
 
 > Set up local summaries for PeekPal on this Mac. Reuse an installed Ollama model if available. Follow `yysun/peekpal/docs/guide.md` on GitHub.
 
-In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from every project you follow to the configured server. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
+In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from the selected project to the configured server. With desktop voice on and the window unlocked, it also sends filtered agent updates from other active projects individually. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
 
 Under **Settings → Messages → Your messages**, **On** shows and reads the start of your request. **Echo** shows and reads a short acknowledgment from the selected model. **Settings → Messages → Language** controls both Echo and agent headlines. **Automatic** follows the language of your message. Agent replies wait for the reading to finish. **Off** hides and silences both. Connected iPhones and web viewers receive these headlines too. Use Qwen, Kokoro or CosyVoice Wu to share speech.
 

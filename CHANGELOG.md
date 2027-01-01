@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Desktop voice now reads Codex and Claude Code updates across active projects in one queue. Lock the window to limit speech and headline model requests to the current repository. Other projects’ audio stays on the desktop.
+- A separate clone replacing a locked linked worktree no longer inherits its place in the repository.
+
 - Fixed missing headlines and speech when a Claude Code chat starts with a large image. Automatic project switching also keeps a quick reply that arrives with a large prompt from either agent.
 - Claude Code updates with several text blocks now keep each one when generating local headlines.
 

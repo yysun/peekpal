@@ -133,7 +133,10 @@ func withdraw(out: Array) -> void:
 func announce(out: Array) -> void:
 	out.append(event("turn.started", {"total":total()}))
 	if not questions.is_empty(): out.append(question_event(true))
-	if latest != "": out.append(event("progress", {"text":latest}))
+	if latest != "":
+		var snapshot := event("progress", {"text":latest})
+		snapshot.restored = true
+		out.append(snapshot)
 	if not steps.is_empty(): plan(steps, out)
 	for id in running: work(id, running[id], labels.get(id, ""), out)
 
@@ -329,4 +332,7 @@ func progress(id: String, content, out: Array) -> void:
 	if text == "" and latest_id != id: return
 	latest_id = id
 	latest = excerpt(text)
-	out.append(event("progress", {"text":latest}))
+	var update := event("progress", {"text":latest})
+	# Preserve a short closing question even when the preceding answer is clipped.
+	if text.length() > 300: update.question = chat.question(text)
+	out.append(update)
