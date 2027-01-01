@@ -27,6 +27,7 @@
 - Codex and Claude Code share one speech queue per desktop window. Automatic project switches preserve voice assignments and queued agent updates. Updates from other projects play locally without changing the visible headline.
 - Claude Code chats that start with a large image now produce headlines and speech. Local summaries keep all text blocks in a reply. Automatic project switching preserves quick replies that arrive with a large prompt from either agent.
 - Quick follow-ups and agent replies play in order, even when lines repeat. Each headline stays visible through playback and a short pause. Local windows take turns speaking and can restart a stalled voice server.
+- On macOS, starting a local voice during a project switch no longer leaves PeekPal waiting indefinitely for new headlines.
 - New chats cycle through available English and Mandarin voices before reusing idle voices. Live headlines omit session numbers.
 - Replay uses the selected local model and language without changing the saved live story. Select **Agent messages** for the original wording. Local models share a prompt that preserves timing and conditions. PeekPal preloads the selected Ollama model and gives Echo time to load after idle.
 - **CosyVoice Wu** reads Chinese headlines in Mandarin or Shanghainese (上海话). With Shanghainese selected, PeekPal also asks the model to write Chinese headlines and Echo in Shanghai dialect.
