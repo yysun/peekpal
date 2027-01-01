@@ -374,6 +374,12 @@ func check_wifi(phone) -> void:
 	path[0] = "absent"
 	phone.update_wifi()
 	assert(phone.no_wifi and worker.without_wifi() and phone.socket == null and phone.state == "")
+	path[0] = "no_network"
+	phone.update_wifi()
+	assert(phone.no_network and worker.without_wifi())
+	path[0] = "absent"
+	phone.update_wifi()
+	assert(not phone.no_network and worker.without_wifi())
 	worker.audio = func(_kind, _value = ""): return "ok"
 	worker.voice_only = true
 	worker.ip = "127.0.0.1"

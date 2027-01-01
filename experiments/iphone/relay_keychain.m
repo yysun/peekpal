@@ -157,32 +157,28 @@ static void vibrate(void *unused, const void *const *args, GDExtensionInt count,
 #include "listening.h"
 #include <arpa/inet.h>
 
-// Observe Wi-Fi separately from the default Internet route. Both the foreground
-// and locked listener read only this value, never the SSID or network addresses.
-static nw_path_monitor_t wifiMonitor;
-static atomic_int wifiState;
-static void monitorWifi(bool add) {
-    if (!add) {
-        if (wifiMonitor) nw_path_monitor_cancel(wifiMonitor);
-        wifiMonitor = nil;
-        return;
-    }
-    atomic_store(&wifiState, 0);
-    wifiMonitor = nw_path_monitor_create_with_type(nw_interface_type_wifi);
-    if (!wifiMonitor) return;
-    nw_path_monitor_set_queue(wifiMonitor, dispatch_get_main_queue());
-    nw_path_monitor_set_update_handler(wifiMonitor, ^(nw_path_t path) {
-        nw_path_status_t status = nw_path_get_status(path);
-        atomic_store(&wifiState, status == nw_path_status_satisfied ? 1 :
-            (status == nw_path_status_unsatisfied ? -1 : 0));
+// Local Wi-Fi can work without a default route. Neither status reveals the
+// Airplane Mode switch. The locked listener reads only these atomic values.
+static nw_path_monitor_t wifiMonitor, defaultMonitor;
+static atomic_int wifiState, defaultState;
+static void observePath(nw_path_monitor_t monitor, atomic_int *state) {
+    atomic_store(state, nw_path_status_invalid);
+    if (!monitor) return;
+    nw_path_monitor_set_queue(monitor, dispatch_get_main_queue());
+    nw_path_monitor_set_update_handler(monitor, ^(nw_path_t path) {
+        atomic_store(state, nw_path_get_status(path));
     });
-    nw_path_monitor_start(wifiMonitor);
+    nw_path_monitor_start(monitor);
 }
 
 static void wifiStatus(void *unused, const void *const *args, GDExtensionInt count, void *out, GDExtensionCallError *error) {
     int value = atomic_load(&wifiState);
     FN(VariantDestroy, variant_destroy)(out);
-    string_variant(out, value < 0 ? "absent" : (value > 0 ? "available" : "unknown"));
+    const char *status = "unknown";
+    if (value == nw_path_status_satisfied) status = "available";
+    if (value == nw_path_status_unsatisfied)
+        status = atomic_load(&defaultState) == nw_path_status_unsatisfied ? "no_network" : "absent";
+    string_variant(out, status);
     error->error = GDEXTENSION_CALL_OK;
 }
 
@@ -264,7 +260,16 @@ static void watchUpdate(void *unused, const void *const *args, GDExtensionInt co
 static void register_callbacks(bool add) {
 #if TARGET_OS_IOS
     if (!add) { [nearby stop]; nearby = nil; }
-    monitorWifi(add);
+    if (add) {
+        wifiMonitor = nw_path_monitor_create_with_type(nw_interface_type_wifi);
+        defaultMonitor = nw_path_monitor_create();
+        observePath(wifiMonitor, &wifiState);
+        observePath(defaultMonitor, &defaultState);
+    } else {
+        if (wifiMonitor) nw_path_monitor_cancel(wifiMonitor);
+        if (defaultMonitor) nw_path_monitor_cancel(defaultMonitor);
+        wifiMonitor = defaultMonitor = nil;
+    }
     metadata(add, "peekpal_wifi", wifiStatus);
     metadata(add, "peekpal_browse", browse);
     metadata(add, "peekpal_listen", listenAudio);

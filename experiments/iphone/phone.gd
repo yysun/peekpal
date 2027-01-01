@@ -8,6 +8,8 @@ const AGENT := "user://last-agent.txt" # Only "claude" or "codex".
 var remote := preload("res://common/iphone/remote.gd").new()
 var wifi_status: Callable
 var no_wifi := false
+var no_network := false
+const NETWORK_HINT := "Check Airplane Mode"
 var hosts := preload("res://common/iphone/hosts.gd").new()
 var trying := "" # Another saved computer, pending its authenticated greeting.
 var platform := "Mac"
@@ -785,7 +787,9 @@ func connect_pinned(now: int) -> void:
 	if not socket: lost()
 
 func update_wifi() -> void:
-	var absent: bool = wifi_status.is_valid() and wifi_status.call() == "absent"
+	var path: String = wifi_status.call() if wifi_status.is_valid() else "unknown"
+	no_network = path == "no_network"
+	var absent := no_network or path == "absent"
 	if absent == no_wifi: return
 	no_wifi = absent
 	hosts.stop()
@@ -797,7 +801,7 @@ func update_wifi() -> void:
 	else:
 		hosts.failed.clear()
 		retry = 0
-		if not offline and view.foot.text == "Waiting for Wi-Fi": view.foot.text = "Searching Wi-Fi…"
+		if not offline and view.foot.text in ["Waiting for Wi-Fi", NETWORK_HINT]: view.foot.text = "Searching Wi-Fi…"
 
 # Native Bonjour does not share the DNS queue with Relay. Keep looking while
 # Relay connects or waits. Only a verified greeting can replace its feed.
@@ -881,6 +885,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		flight_controls.press(e, view)
 
 func link_text() -> String:
+	if no_network and not offline and state == "" and not remote.active: return "No network · " + NETWORK_HINT
 	if remote.message != "": return remote.message
 	var computer := "Mac"
 	if hosts.active in hosts.saved: computer = hosts.saved[hosts.active].platform
@@ -928,6 +933,7 @@ func _process(dt: float) -> void:
 	if remote.active: route.text = "Relay"
 	elif state != "": route.text = "Wi-Fi"
 	elif offline: route.text = "Disconnected"
+	elif no_network: route.text = "No network"
 	else: route.text = "Reconnecting…"
 	route.get_theme_stylebox("normal").bg_color = StatusBar.MINT if remote.active or state != "" else StatusBar.QUIET
 	var card = remote.watch if remote.active else watch
@@ -963,6 +969,8 @@ func _process(dt: float) -> void:
 	status_bar.offset_right = -edge - (used + 40 if used > 0 and not portrait else 0.0)
 	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
 	if live or state != "": show_status(live)
+	elif no_network and not offline and not view.homing:
+		view.foot.text = NETWORK_HINT if route.visible else "Waiting for Wi-Fi"
 	elif go_home.visible and go_home.disabled and token != "":
 		view.foot.text = "Pick a home city on the computer, then connect"
 	elif remote.message != "" and not view.homing:

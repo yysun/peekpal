@@ -1053,6 +1053,28 @@ func run() -> void:
 	await frames()
 	assert(panel.link.text == "Looking for your Mac…")
 	assert(panel.computers.text.contains("Office PC"))
+	# Losing cellular while Wi-Fi is already off must override the stale Relay retry.
+	var path := ["absent"]
+	phone.wifi_status = func(): return path[0]
+	phone.remote.message = "Reconnecting to relay"
+	await frames()
+	assert(phone.route.text == "Reconnecting…" and panel.link.text == "Reconnecting to relay")
+	path[0] = "no_network"
+	await frames()
+	assert(phone.route.text == "No network" and panel.link.text == "No network · Check Airplane Mode")
+	assert(phone.view.foot.text == "Check Airplane Mode")
+	path[0] = "absent"
+	await frames()
+	assert(phone.route.text == "Reconnecting…" and panel.link.text == "Reconnecting to relay")
+	assert(not phone.view.foot.text.contains("Airplane Mode"))
+	path[0] = "no_network"
+	await press(panel.reconnect)
+	assert(phone.route.text == "Disconnected" and panel.link.text == "Disconnected")
+	await press(panel.reconnect)
+	assert(phone.route.text == "No network")
+	phone.wifi_status = Callable()
+	await frames()
+	assert(not phone.no_wifi and panel.link.text == "Looking for your Mac…")
 	await press(panel.rename_button)
 	panel.nickname.text = "工作室"
 	panel.editor.get_ok_button().pressed.emit()

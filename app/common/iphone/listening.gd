@@ -168,7 +168,7 @@ func gap(now: int) -> bool:
 	return handle(null, "voice.stop", now) and headline("Reconnecting…")
 
 func without_wifi() -> bool:
-	return wifi.is_valid() and wifi.call() == "absent"
+	return wifi.is_valid() and wifi.call() in ["absent", "no_network"]
 
 func wait_before_retry(delay: int, from_direct := false) -> bool:
 	var due := Time.get_ticks_msec() + delay

@@ -341,6 +341,7 @@ Both actions keep your saved pairing. Look for the mint **Wi-Fi** badge and the 
 | --- | --- |
 | Relay | The relay is connected. The computer may be quiet or disconnected. If new activity fails to appear, wake the computer and check **Settings → Relay**. |
 | Relay · Site paused, Windows paused or Mac paused | Check whether the computer viewer can read your session. |
+| No network | Check Airplane Mode, Wi-Fi and cellular data. PeekPal reconnects automatically when a connection returns. |
 | Reconnecting… | The phone retries automatically. Check the network, **Settings → Cellular** and whether the network and relay proxy allow WebSockets. |
 | Relay refused access | Check that the relay is up to date and **Settings → Relay** shows a live connection on the computer. Reconnect over direct Wi-Fi to refresh the phone’s access. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
