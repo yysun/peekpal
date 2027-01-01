@@ -45,18 +45,34 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
       await wait(800)
       cleanup.forEach(fn => fn())
     })
-    assert.match(launch(),/0 eligible sessions · plane/)
+    try {
+      assert.match(launch(),/0 eligible sessions · plane/)
+    } catch (error) {
+      // This first launch has empty, disposable session homes.
+      try { t.diagnostic(log()) } catch {}
+      throw error
+    }
     assert.equal(readdirSync(join(cache, 'apps')).length, 1)
     assert.ok(!readdirSync(home).includes('GodotPal'))
     assert.ok(readdirSync(join(home, 'Pal/runtimes/godot/4.8-stable')).length)
     const first = pid()
-    // A viewer attached to the console that started it would keep that window open.
+    // Godot may attach to its windowless parent, but never to the launch terminal.
     const report = join(home, 'console.txt')
     execFileSync(join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `
       $ErrorActionPreference = 'Stop'
-      $kernel = Add-Type -PassThru -Name Kernel -Namespace Test -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool FreeConsole(); [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint id);'
+      $kernel = Add-Type -PassThru -Name Kernel -Namespace Test -MemberDefinition '
+        [DllImport("kernel32.dll")] public static extern bool FreeConsole();
+        [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint id);
+        [DllImport("kernel32.dll")] public static extern uint GetConsoleProcessList([Out] uint[] ids, uint count);
+        [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+        [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);'
       $null = $kernel::FreeConsole()
-      [IO.File]::WriteAllText($env:TEST_REPORT, $kernel::AttachConsole(${first}))
+      if (!$kernel::AttachConsole(${first})) { throw 'Cannot inspect viewer console' }
+      $ids = [uint32[]]::new(256)
+      $count = $kernel::GetConsoleProcessList($ids, $ids.Length)
+      if ($count -gt $ids.Length -or $ids -notcontains ${first}) { throw 'Incomplete console process list' }
+      $visible = $kernel::IsWindowVisible($kernel::GetConsoleWindow())
+      [IO.File]::WriteAllText($env:TEST_REPORT, ($visible -or $ids -contains ${process.pid}))
     `], { windowsHide: true, timeout: 30000, env: { ...process.env, TEST_REPORT: report } })
     assert.equal(readFileSync(report, 'utf8'), 'False')
     // The running viewer must load later views even after npm removes this installation.

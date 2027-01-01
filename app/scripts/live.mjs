@@ -129,13 +129,14 @@ async function confirm({ project, log }, view, ollama) {
 }
 
 // On Windows Godot attaches to its parent's console and keeps that window open until it exits.
-// Launch from a copy of this process that has no console, and pass on its messages.
+// Give the intermediate Node process its own windowless console. Using detached here
+// leaves Godot without a console and the Windows session inventory fails at startup.
 const detached = process.env.PEEKPAL_DETACHED === '1'
 delete process.env.PEEKPAL_DETACHED
 function launchDetached(args) {
   return new Promise((done, failed) => {
     const child = spawn(process.execPath, [import.meta.filename, ...args], {
-      env: { ...process.env, PEEKPAL_DETACHED: '1' }, detached: true, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
+      env: { ...process.env, PEEKPAL_DETACHED: '1' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
     })
     child.stdout.pipe(process.stdout)
     child.stderr.pipe(process.stderr)
