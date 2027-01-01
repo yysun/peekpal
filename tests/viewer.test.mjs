@@ -174,7 +174,11 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   assert.match(output,/final balloons 6/)
 })
 
-test('turn-end headlines check each worktree once per live completion', {timeout:60000}, async t => {
+// Windows CI can spend more than 12 seconds on the first three-worktree scan.
+// Allow for the inventory and Git subprocesses across all 15 steps.
+const reminderTimeout = process.platform === 'win32' ? 300000 : 50000
+const reminderStepTimeout = process.platform === 'win32' ? 45000 : 12000
+test('turn-end headlines check each worktree once per live completion', {timeout:reminderTimeout + 10000}, async t => {
   const {home, project, env, chat, event, claudeChat, claudeUser, claudeSays} = storyHome(t)
   configureHome(app, env)
   const git = (cwd, ...args) => execFileSync(process.platform === 'win32' ? 'git' : '/usr/bin/git',
@@ -223,16 +227,17 @@ test('turn-end headlines check each worktree once per live completion', {timeout
     cancel() { unlinkSync(join(b,'new')); other.append(claudeUser('cancel',{cwd:b})+claudeSays('done')) },
   }
   const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'reminder_test.gd'),'--',
-    ...fixtureArgs(env),'--project='+slashes(project)],{env,timeout:50000})
+    ...fixtureArgs(env),'--project='+slashes(project)],{env,timeout:reminderTimeout})
   const closed = new Promise(resolve => viewer.once('close',resolve))
   t.after(async () => { viewer.kill(); await closed })
   let output = ''
   viewer.stdout.on('data', bytes => { output += bytes })
   viewer.stderr.on('data', bytes => { output += bytes })
   for (const [name,run] of Object.entries(steps)) {
-    const limit = Date.now()+12000
+    const limit = Date.now()+reminderStepTimeout
     while (!output.includes('fixture '+name)) {
-      assert.ok(viewer.exitCode === null && Date.now()<limit, name+' exit '+viewer.exitCode+'\n'+output)
+      assert.ok(viewer.exitCode === null && !viewer.signalCode, name+' exit '+(viewer.signalCode ?? viewer.exitCode)+'\n'+output)
+      assert.ok(Date.now()<limit, 'Timed out after '+reminderStepTimeout+' ms waiting for fixture '+name+'\n'+output)
       await wait(30)
     }
     run()
