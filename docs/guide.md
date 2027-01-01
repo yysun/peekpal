@@ -22,6 +22,8 @@ Switching projects keeps your current view. During replay, photo mode, Settings 
 
 PeekPal stores data in `~/.peekpal` under your OS account. All projects share settings, the last selected view and model, iPhone pairing and relay preferences. PeekPal keeps stories separate by project and Codex account when available. Codex and Claude Code keep their own session logs.
 
+If you used `PEEKPAL_HOME`, your files stay in the old folder. PeekPal no longer reads that setting. Check your message and sharing preferences before starting work, then pair your iPhone again if needed.
+
 ## Switch views
 
 Use the picker in the bottom right, or append a view name to the command. Changing views keeps the current workspace. A paused replay stays at the same position.
@@ -256,7 +258,7 @@ On first use, approve the download when prompted. npm caches PeekPal outside you
 
 PeekPal opens one window per workspace. Run the same command again to focus it. If the unlocked window has followed another project, it returns to the folder you launched it from. Close and reopen the window to load a new version.
 
-The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#6.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
+The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#7.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
 When you open a new window, the terminal shows progress as PeekPal checks Godot, downloads it if needed and loads graphics. You can use the viewer as soon as it draws. If Ollama or Qwen is still starting, the status bar shows which one.
 
@@ -272,7 +274,7 @@ All projects share one copy of each PeekPal build (about 38 MB per build). Old c
 
 ### Windows x64
 
-Preview pending a native Windows test. Run the [same command](#from-a-terminal) in the selected project. No separate Godot installation is needed.
+Windows support is in preview. Run the [same command](#from-a-terminal) in the selected project. No separate Godot installation is needed.
 
 Use 64-bit Windows 10 or 11. Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are outside this preview. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
 
@@ -385,7 +387,7 @@ An older **Cue** preference is treated as **Off**. To decide before the window o
 
 Run `npm ci` in the repository root to install GodotPal before launching from source or running tests.
 
-On Windows run `node --test tests/windows.test.mjs` to launch a real window using disposable homes. `npm run dev:godot` and `npm run demo` are meant to work there too, but have not been tried. The other commands below target macOS. All of them find or download Godot as the launcher does. Set `GODOT` to use another copy.
+On Windows run `node --test tests/windows.test.mjs` to launch a real window using disposable homes. The Windows tests also cover development restarts and the four headless views. The demo instructions below target macOS. All of them find or download Godot as the launcher does. Set `GODOT` to use another copy.
 
 Run `npm run demo` to watch the two-story Plane demo. It uses sample chats and a temporary Git project. The plane performs a vertical loop with the commit confetti. The demo closes after 20 seconds.
 
@@ -397,7 +399,7 @@ To edit with restart on save, run `npm run dev:godot` from the repo root. It ope
 
 When you save a source file, the development window reopens on the project it was following, including the folder Codex creates for a chat outside a repository. It keeps the view you picked in the menu and the padlock setting. New updates can appear and play aloud without another message from you. Stopping the development command clears that temporary project selection.
 
-On macOS and Windows, the launcher reuses imported assets across script edits and later launches. Changing an asset, project settings or Godot version triggers a fresh import. To force one, close the watcher and clear `~/Library/Caches/PeekPal/dev` or `%LOCALAPPDATA%\PeekPal\dev`.
+On macOS and Windows, the development watcher reuses imported assets across script edits and later launches. Changing an asset, project settings or Godot version triggers a fresh import. To force one, close the watcher and clear `~/Library/Caches/PeekPal/dev` or `%LOCALAPPDATA%\PeekPal\dev`.
 
 Plane ships its land mesh in `app/plane/terrain.res`. After changing terrain shapes, heights or colors, run `node tests/bake-terrain.mjs` with Godot 4.8 and commit the updated mesh with the source.
 
@@ -444,7 +446,9 @@ To add an agent, write one translator in `common/` that extends `agent_log.gd`, 
 
 [Fly offline](iphone.md#fly-offline) by tilting the phone or dragging on the screen. The small wings at the top follow your tilt. Tap the sky to recenter. Motion readings stay on the phone.
 
-Sharing is off by default. On Windows and macOS, [Pair iPhone](iphone.md) shares the current project’s name and mirrors new Codex and Claude Code progress, final answers, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the computer’s time zone. The computer keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup) with Xcode. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone. On iPhone, choose a nearby computer under **Settings → Pair another**. **Rename** saves a nickname on this phone. **Automatic** tries the last computer first, then other saved computers nearby, then the current computer’s Relay. Without Wi-Fi it goes straight to Relay. Pick one computer to stay with it. Windows and macOS both support Relay. If both use the same private Site, it displays one shared feed.
+Sharing is off by default. On Windows and macOS, [Pair iPhone](iphone.md) shares the current project’s name and mirrors new Codex and Claude Code progress, final answers, story headlines and up to four topics, activity, estimated costs and Git counts on trusted Wi-Fi. For **Fly home**, the phone receives the selected home city or the main city of the computer’s time zone. The computer keeps its device location private. The phone app is not in the App Store, so you [build and sign it yourself](iphone.md#developer-setup) with Xcode. Settings → Messages controls previews, labels and event words. Progress can contain sensitive text even with previews off. Reopening the workspace resumes sharing. Use the same button to stop or forget the phone.
+
+On iPhone, choose **Settings → Computer → Pair another** to save a second computer. **Rename** saves a nickname on this phone. With **Relay only** off for both, **Automatic** tries the last computer first and looks for a second one on Wi-Fi. Select one computer on direct Wi-Fi to follow just that one. Without Wi-Fi, the phone tries the selected computer’s Relay immediately. On a shared private Site, the updated iPhone can receive both computers through either saved connection. The browser follows one computer at a time.
 
 [Background playback](iphone.md#listen-with-the-screen-locked-device-trial) is on by default, including after an upgrade. With a live Wi-Fi or Relay connection, keep **Voice** on to hear updates over other apps. PeekPal automatically silences music and effects while another app plays audio. Its Lock Screen controls return when PeekPal music resumes. Set **Music** to zero to keep music off. Relay can use mobile data. Muting **Voice** stops speech requests but leaves headlines visible on the Lock Screen. To keep them private, tap the sky and turn off the lock beside the gear. **Stop** ends only the current session.
 

@@ -10,7 +10,7 @@ PeekPal defaults to direct progress. A fresh `npx "github:yysun/peekpal#semver:*
 
 ### Windows x64 preview
 
-All four views, replay, commit effects and narration are included, but **PeekPal has not been tested on a Windows PC yet**.
+The Windows preview includes all four views, replay, commit effects, narration, iPhone pairing and Relay. Direct pairing has been tested on Windows over loopback. A physical iPhone on the same Wi-Fi network still needs verification.
 
 - **Requirements:** 64-bit Windows 10 or 11 and [Node.js](https://nodejs.org/) 22 or later, with the project and agent folders on a local drive. Install [Git for Windows](https://git-scm.com/download/win). WSL and network drives are not supported.
 - **Godot:** GodotPal reuses a verified engine or downloads about 70 MB. It stores the shared engine in `%LOCALAPPDATA%\Pal\runtimes\godot`, outside the project. All projects share it.

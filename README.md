@@ -16,7 +16,7 @@ Keep PeekPal beside your editor or on a second screen. Each plane represents one
 
 PeekPal runs on macOS and 64-bit Windows 10 and 11 (preview). On Windows, use a local folder outside WSL.
 
-**Already using Relay?** [Update your relay first](web/README.md#upgrading-relay). Your Windows PC or Mac uploads filtered activity, including visible replies, even when nobody is watching. To pause uploads before upgrading, choose **Settings → Relay → Stop**.
+**Already using Relay?** [Update your relay first](web/README.md#upgrading-relay). Even when nobody is watching, your computer uploads filtered activity, including agent replies and, by default, the start of your requests. To pause uploads before upgrading, choose **Settings → Relay → Stop**.
 
 Open the project you want to watch in Codex Desktop or Claude Code and ask your agent to set up PeekPal.
 
@@ -42,7 +42,7 @@ Use the bottom-right menu to switch between Plane, Voyage, Kart and Living Type 
 
 An unlocked window shows active chats across projects. When active chats span different repository names, each plane shows its repository underneath between events. Gold marks the repository behind the current headline. Each desktop headline starts with the repository name. Voice skips the label. New tasks select the project for messages, replay and sharing. Click the **padlock** at the bottom left to show only that project and its linked Git worktrees. To share only that project over Relay, close other PeekPal windows. Another authorized window can take over after 15 seconds without an update.
 
-Before sharing your screen, check **Settings → Messages**. The start of your messages and agent replies can appear on your screen, a paired iPhone or a connected browser. Agent headlines always appear.
+To keep your requests off screen and out of spoken updates, choose **Settings → Messages → Your messages → Off**. Agent headlines still appear on your desktop and connected viewers and can contain sensitive details.
 
 PeekPal saves settings, stories and pairing data in `~/.peekpal` for your OS account. All projects share the same settings.
 
@@ -76,7 +76,7 @@ The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex
 
 On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Choose the matching computer ID. Confirm only if both codes match. For speech, choose Qwen, Kokoro or CosyVoice Wu and raise **Voice** on the phone.
 
-Use **Settings → Computer → Pair another** to add a computer. Choose **Automatic** and leave **Relay only** off on both computers to hear headlines from both over Wi-Fi. **Wi-Fi · 2** means both are connected. Check each computer under **Connection**, or tap **Disconnect** to pause both. Select a specific computer to follow only that one.
+Use **Settings → Computer → Pair another** to add a computer. Choose **Automatic** and leave **Relay only** off on both computers to hear headlines from both over Wi-Fi. **Wi-Fi · 2** means both are connected. Check each computer under **Connection**, or tap **Disconnect** to pause both. On direct Wi-Fi, select a specific computer to follow only that one.
 
 **Background playback is on by default.** When another app plays audio, PeekPal automatically silences music and effects and leaves media controls to that app. Keep **Voice** on for spoken updates. Set **Music** to zero to keep it muted after the other app stops. When PeekPal plays music, use **Previous** and **Next** on the Lock Screen or in Control Center to switch music genres. Private headlines can appear on the Lock Screen even when **Voice** is muted. To turn it off, tap the sky and open **Settings → Background playback**. **Stop** ends only the current session.
 
@@ -92,7 +92,7 @@ Use a private Site to watch in a browser or on your iPhone away from home. Your 
 
 > Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this computer automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
 
-Check that **Settings → Relay** shows **Sites live**. Keep your computer awake and PeekPal running. A Mac and a Windows PC can share a Site with separate publishing keys. Update the Site and iPhone app to hear both computers. **Relay · 2** means both sent recent updates. The browser shows one computer at a time.
+Check that **Settings → Relay** shows **Sites live**. Keep your computer awake and PeekPal running. A Mac and a Windows PC can share a Site with separate publishing keys. Update the Site and its database first, then the iPhone app. On a shared Site the phone can hear both computers even when you select one. **Relay · 2** means both sent recent updates. The browser shows one computer at a time.
 
 - **Browser** — Open the link from Codex and sign in with your ChatGPT account. Tap the speaker to adjust music, voice and effects.
 - **iPhone** — Connect your paired phone to your computer once over Wi-Fi after setup. Without Wi-Fi, PeekPal tries the selected computer’s Relay immediately and may use mobile data.

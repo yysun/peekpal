@@ -50,9 +50,9 @@ Visitors see a sample flight. **Watch live** takes them to a private relay they 
 
 ## Upgrading Relay
 
-**Before updating either side**, decide whether to leave sharing on. The computer now sends [filtered activity](#privacy-and-authorization) to the relay even when nobody is watching. Choose **Settings → Relay → Stop** to pause uploads across restarts.
+**Before updating either side**, decide whether to leave sharing on. The computer sends [filtered activity](#privacy-and-authorization) even when nobody is watching. By default this includes the start of your requests. Choose **Settings → Messages → Your messages → Off** to exclude request headlines. Choose **Settings → Relay → Stop** to pause uploads across restarts.
 
-1. **Update the relay and its live page first.** For [self-hosted Node](relay/README.md#cloud-hosting), redeploy and restart on the same origin and persistent disk. For an existing private ChatGPT Site, ask Codex to update it explicitly.
+1. **Update the relay and its live page first.** For [self-hosted Node](relay/README.md#cloud-hosting), redeploy and restart on the same origin and persistent disk. For an existing private ChatGPT Site, update the Worker and apply the pending database migration together.
 
    > Update my existing private PeekPal Site and live viewer to the latest release of GitHub `yysun/peekpal`. Follow `web/relay/SITES.md`. Keep the same Site, owner-only access, data and credentials.
 

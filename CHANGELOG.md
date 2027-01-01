@@ -1,69 +1,51 @@
 # Changelog
 
-## Unreleased
+## 7.0.0 - 2027-01-01
 
-- Receive both computers’ headlines and speech over one shared private Site on iPhone. **Relay · 2** shows when both are sending updates. Update the Site and its database first, then the iPhone app.
+### Before upgrading
 
-- Choose **Automatic** on iPhone to receive headlines and speech from two paired computers on Wi-Fi, including during background playback. Check both connections in Settings or look for **Wi-Fi · 2**.
-- Turn on **Settings → Connection → Relay only** on iPhone to stay on Relay even when direct Wi-Fi is available. PeekPal remembers the choice for each paired computer across restarts.
+- **Install Node.js 22 or later.** If you still need Node.js 18–21 or a custom storage folder, stay on 6.0.0 with `npx "github:yysun/peekpal#6.0.0"`.
+- **Check your settings if you used `PEEKPAL_HOME`.** PeekPal now uses `~/.peekpal` for your OS account. Files stay in the old folder. Review your message and sharing settings and pair your iPhone again if you used that folder.
+- **Your requests can now be heard and shared.** With **Your messages → On** (the default), PeekPal can read the filtered start of your request aloud and send it to connected viewers. Choose **Settings → Messages → Your messages → Off** before sensitive work. Agent replies can still contain private details. Saved **Cue** preferences become **Off**.
+- **Update Relay first.** To pause uploads, choose **Settings → Relay → Stop** before upgrading. Update the private Site and its database together, or redeploy the self-hosted relay and live page. Then restart the desktop app, reload the browser and rebuild the iPhone app if you use it. Publishing this release leaves private deployments unchanged.
 
-- Choose **CosyVoice Wu** (CosyVoice2-Wu-SFT) in desktop Voice settings to hear Chinese headlines in Mandarin or Shanghainese (上海话). When you select Shanghainese, PeekPal also asks the headline model to write Chinese headlines and Echo in Shanghai dialect.
+### Desktop
 
-- Double-tap the sky to check Git changes on iPhone or the web even when Relay is waiting for updates. On iPhone the same gesture silently restores the last available summary, even after reopening a private Site connection. The iPhone badge now shows **Wi-Fi**, **Relay**, **Reconnecting…**, **No network** or **Disconnected**. When the phone has no network, PeekPal suggests checking Airplane Mode in the app and on the Lock Screen during background playback. Update Relay before the desktop and viewers.
+- Unlocked windows show active chats across projects. Repository names appear beneath the planes when projects overlap. Gold marks the source of the current headline. Voice skips the repository label on chat updates. Lock the window to follow just the selected project and its linked worktrees.
+- All four views show open questions alongside ongoing work. Recent interruptions, early stops and usage limits stay visible for 90 seconds even if another chat succeeds. The header briefly reports when Codex or Claude Code finishes compacting context.
+- After a successful turn, PeekPal checks the worktree once. Desktop, iPhone and web can show and read the uncommitted file count. Plane adds a local branch or worktree label. Repeat reminders pause for 15 minutes per worktree. A clean check or a new checked-out commit resets the wait.
+- The terminal shows startup progress. PeekPal shares a verified Godot 4.8 installation with GitPal through GodotPal, skips asset imports and keeps running if npm clears its cache. Ollama and Qwen can finish starting after the window opens.
+- Development restarts keep the selected project and speech. PeekPal remembers minimized windows and keeps separate window state for different session homes. Windows restores active projects and rechecks moving logs before resetting chats. Copied Claude chats can continue across verified worktrees.
+- Plane shows 620 PT at normal working speed. Flight speeds are unchanged. Wing trails spread and fade after stunts. Watch for sparkles at departures, long task loops and the airshow finale.
+- During setup, Codex can add a toolbar shortcut to reopen PeekPal in your project.
 
-- iPhone Settings groups controls under **Sound**, **Computer** and **Connection**. Check the connection type and source computer above **Disconnect**. Update each paired desktop to identify the source when two computers share a private Site.
+### Headlines and speech
 
-- On iPhone, **Previous** and **Next** on the Lock Screen or in Control Center fade music back to your chosen volume and restart the idle timer.
+- **Your messages → Echo** replaces Cue. The selected model acknowledges your request in the headline language. **On** and **Echo** show gold headlines across all four views and accept short replies in any language. Stop commands stay silent. PeekPal filters likely PINs and verification codes.
+- Quick follow-ups and agent replies play in order, even when lines repeat. Each headline stays visible through playback and a short pause. Local windows take turns speaking and can restart a stalled voice server.
+- New chats cycle through available English and Mandarin voices before reusing idle voices. Live headlines omit session numbers.
+- Replay uses the selected local model and language without changing the saved live story. Select **Agent messages** for the original wording. Local models share a prompt that preserves timing and conditions. PeekPal preloads the selected Ollama model and gives Echo time to load after idle.
+- **CosyVoice Wu** reads Chinese headlines in Mandarin or Shanghainese (上海话). With Shanghainese selected, PeekPal also asks the model to write Chinese headlines and Echo in Shanghai dialect.
+- Windows adds Kokoro and Qwen speech. Qwen prefers 1.7B on NVIDIA CUDA when installed. You can also run 0.6B on CUDA or on the CPU with OpenVINO. With Python 3.12.4 or later, windows share each voice server across project switches.
+- Qwen and Kokoro adapt buffering to speech generation speed. On Windows, **Voice → Qwen → Faster playback** is off by default. Turning it on can start speech sooner but may cause pauses under GPU load. Relay keeps its usual buffer.
 
-- PeekPal skips asset importing on desktop startup. Open windows keep working when npm clears its cache.
+### Remote viewing
 
-- Desktop startup progress appears in the terminal during Godot setup and graphics loading. Ollama and Qwen can finish starting while you use the viewer.
+- Windows can pair with an iPhone and publish to a private Site or self-hosted Relay. A Mac and Windows PC can publish to one private Site with separate keys. The browser follows one computer at a time.
+- Tap a Plane headline or topic on desktop, iPhone or web to see the filtered agent message. Tap again to return. Updated remote viewers receive up to 300 characters of the original update alongside each live summary.
+- Double-click or double-tap the sky and pop the Git balloon to see the branch, worktree count and uncommitted changes. The phone and web viewer can request details even while Relay is waiting for updates.
+- Reopen a private Site to see the last generated headline while the computer is quiet. The next update replaces it. Stopping sharing clears it. Interrupted Site approval checks retry automatically.
 
-- Plane’s HUD now shows PT (PeekPal speed) instead of knots. Normal working speed reads 620 PT. Flight speeds are unchanged.
+### iPhone companion
 
-- The desktop header briefly shows “Codex is compacting context” or “Claude is compacting context” when the chat log reports that compaction finished.
+The iPhone app ships separately. Rebuild it in Xcode on a Mac for these changes.
 
-- Unlocked desktop windows show active chats across projects. When more than one project is active, repository names appear beneath the planes between events. Gold identifies the repository behind the current headline. Desktop headlines show the repository name. Voice skips the repository label on chat updates. Lock the window to see only the selected project and its linked worktrees.
-
-- PeekPal now shares a verified Godot 4.8 installation with GitPal through GodotPal. The launcher requires Node.js 22 or later.
-
-- Pair an iPhone directly with Windows or Mac. The updated iPhone app lists nearby computers, remembers local nicknames and lets you pause a search. Automatic tries the last computer first, then other saved computers nearby. Without Wi-Fi it goes straight to the selected computer’s configured Relay. Building the phone app still requires Xcode on a Mac.
-- Windows can now publish to a private Site or self-hosted Relay. An updated Site can accept separate Mac and Windows keys for one shared live feed.
-
-- Windows now supports optional Kokoro speech. With Python 3.12.4 or later, Windows viewers share one local model per engine across windows and project switches. On both desktops, spoken headlines wait for their turn across windows and a stuck voice server can restart.
-- PeekPal preloads the selected local Ollama model. Echo allows time for loading after idle and recognizes Chinese questions and observations across greeting punctuation.
-
-- **Your messages → Echo** replaces Cue. All four desktop views show a gold headline and can read it aloud before the next agent reply. **On** uses the filtered start of your message. **Echo** uses the selected model and headline language to acknowledge it. Paired iPhones and Relay viewers receive the headline and can hear it with Qwen or Kokoro. Saved Cue preferences become **Off**. Update iPhone, web and Relay for matching colors.
-- **On** and **Echo** accept short replies in any language. Stop commands stay silent and likely PINs and verification codes are filtered.
-- Quick follow-ups and agent headlines play in order, including repeated lines. Each headline stays on screen through playback, with a short pause before the next line.
-
-- After a successful turn, PeekPal checks the worktree once. Uncommitted file counts appear and can be read aloud on desktop, iPhone and web. Plane adds the branch or worktree label locally. Repeat reminders pause for 15 minutes per worktree. A clean check or a change to the checked-out commit resets the wait.
-
-- Reopen your private PeekPal Site on another device to see the last generated headline while the Mac is quiet. The saved headline is replaced on the next update and cleared when you stop sharing.
-
-- On iPhone, PeekPal automatically switches to voice only when another app plays audio, including while the phone is locked. Set **Music** to zero to keep it off when the other app stops.
-
-- On iPhone, use **Previous** and **Next** on the Lock Screen or in Control Center to switch music genres while spoken headlines continue. The same player keeps the track running as you leave and reopen PeekPal.
-
-- In Plane, tap a generated headline or topic to see the filtered agent message, then tap again to return. This works on desktop (Live and Replay), iPhone and the live web viewer. Updated iPhone and relay builds receive up to 300 characters of the original update alongside each live summary.
-
-- All four desktop views show open questions alongside ongoing work. The latest interruption, early stop or usage limit stays visible for 90 seconds even if another chat finishes successfully.
-
-- In Plane, double-click the sky and pop the changes balloon to see the current branch and worktree count above uncommitted changes. An updated iPhone or live web viewer can request the same details, including the branch name. Relay needs an update too.
-
-- PeekPal remembers which windows you minimized when you quit. Windows for separate session homes keep their own state even in the same folder.
-
-- Live chats [cycle through the available voices](docs/guide.md#spoken-headlines) in English and Mandarin before repeating, then reuse idle voices first. Live headlines no longer show or say session numbers.
-
-- Replay now uses the selected local model and headline language. It summarizes filtered agent updates as you reach them and leaves the saved live story unchanged. Choose **Agent messages** for the original wording.
-
-- All local models now use the same headline prompt to preserve timing and conditions in English and Chinese.
-
-- Windows Qwen TTS now prefers [1.7B on NVIDIA CUDA](docs/guide.md#windows-qwen) when installed. The 0.6B installation stays available. On Windows and Mac, Qwen and Kokoro start sooner when speech generation settles into a steady pace and buffer more when it slows down. Relay uses the same timing.
-
-- Windows Qwen TTS can now run on the CPU with [OpenVINO](docs/guide.md#windows-qwen). It falls back to CUDA if CPU synthesis fails.
-
-- PeekPal now always uses `~/.peekpal` for the current OS user. It no longer reads `PEEKPAL_HOME`. Files in a custom folder stay there. If you paired an iPhone using that folder, pair it again.
+- Pair nearby computers, assign nicknames and pause discovery. Turn off **Relay only** for each computer and choose **Automatic**. **Wi-Fi · 2** shows two direct connections. The phone receives both computers’ headlines and speech, including during background playback.
+- **Relay · 2** shows when both computers have sent recent updates through a shared private Site. On that Site, selecting a computer chooses saved access and can still deliver both feeds. Use direct Wi-Fi to follow just one.
+- Without Wi-Fi, the phone tries the selected computer’s Relay immediately. **Relay only** stays on across restarts for each computer you choose. Settings groups controls under **Sound**, **Computer** and **Connection**. Check the source computer and connection status there.
+- Double-tapping the sky can restore the last available Git summary silently, including after reconnecting to a private Site. When the phone loses network access, the app and Lock Screen suggest checking Airplane Mode.
+- **Previous** and **Next** on the Lock Screen or in Control Center switch music genres, restore volume and restart the idle timer without interrupting speech. When another app plays audio, PeekPal switches to voice only.
+- Background playback and Watch alerts default to on. With permission, headlines can appear in notifications, Live Activities and on a paired Watch. CarPlay can show the latest headline in Now Playing. Turn off **Watch alerts** or **Background playback** to limit what others can see.
 
 ## 6.0.0 - 2026-12-29
 
