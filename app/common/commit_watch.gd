@@ -90,7 +90,7 @@ func report(project: String, previous: String, tip: String, count: int, events: 
 		"uncommitted":{"files":0,"added":0,"deleted":0},"untracked":0}})
 
 # A completion asks once, even when two turns arrive in the same scan.
-# Only a local number and display label leave the worker, never Git paths.
+# Opaque keys keep Git paths and revisions out of the viewer.
 const Checkouts := preload("res://common/checkouts.gd")
 var checkout_numbers := {}
 
@@ -101,13 +101,13 @@ func reminders(checkouts: Checkouts, readers: Dictionary) -> Array:
 		for folder in reader.completed_in:
 			if not checkouts.has(folder) or not DirAccess.dir_exists_absolute(folder): continue
 			var info := {"reader":reader.number}
-			if dirty(checkouts, folder, info): results.append(info)
+			if read_status(checkouts, folder, info): results.append(info)
 		reader.completed_in.clear()
 	return results
 
 # Check the common directory again before reading status. A removed worktree
 # may have been replaced by an unrelated clone or a nested repository.
-func dirty(checkouts: RefCounted, folder: String, item: Dictionary) -> bool:
+func read_status(checkouts: RefCounted, folder: String, item: Dictionary) -> bool:
 	if checkouts.repository == "": return false
 	var identity := git(folder, ["rev-parse","--path-format=absolute","--git-common-dir","--git-dir","--show-toplevel"]).split("\n")
 	if identity.size() != 3 or identity[0] != checkouts.repository: return false
@@ -115,14 +115,22 @@ func dirty(checkouts: RefCounted, folder: String, item: Dictionary) -> bool:
 	if Checkouts.key(expected) != Checkouts.key(folder): return false
 	if not checkout_numbers.has(identity[1]): checkout_numbers[identity[1]] = checkout_numbers.size() + 1
 	item.id = checkout_numbers[identity[1]]
-	# Porcelain has one line per path even when the index and worktree edits cancel.
-	var rows := git(folder, ["status","--porcelain=v1","--branch","--untracked-files=all","--ignore-submodules=dirty"]).split("\n", false)
-	if rows.size() < 2 or not rows[0].begins_with("## "): return false
+	# Read the tip with the count, including when a commit leaves other edits behind.
+	var rows := git(folder, ["status","--porcelain=v2","--branch","--untracked-files=all","--ignore-submodules=dirty"]).split("\n", false)
+	var tip := ""
+	var label := ""
+	var files := 0
+	for row in rows:
+		if row.begins_with("# branch.oid "): tip = row.trim_prefix("# branch.oid ")
+		elif row.begins_with("# branch.head "): label = row.trim_prefix("# branch.head ")
+		elif not row.begins_with("# "): files += 1
+	if tip == "" or label == "": return false # A failed check is not a clean checkout.
+	item.tree = Checkouts.key(identity[1]).sha256_text()
+	item.tip = tip.sha256_text()
+	item.files = files
 	# Linked worktrees share the repository name, even for chats in a subfolder.
 	var shared := identity[0].get_file()
 	item.repo = identity[0].get_base_dir().get_file() if shared == ".git" else shared.trim_suffix(".git")
-	var label := rows[0].trim_prefix("## ").get_slice("...", 0).trim_prefix("No commits yet on ")
-	if label.begins_with("HEAD "): label = "detached " + identity[1].get_file()
+	if label == "(detached)": label = "detached " + identity[1].get_file()
 	item.label = label if label.length() <= 24 else label.left(10) + "…" + label.right(9) + " #%d" % item.id
-	item.files = rows.size() - 1
 	return true

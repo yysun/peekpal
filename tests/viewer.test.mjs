@@ -192,13 +192,25 @@ test('turn-end headlines check each worktree once per live completion', {timeout
   writeFileSync(join(a,'file'),'clean')
   writeFileSync(join(b,'new'),'new')
   const old = chat(event('task_complete'),a)
+  const peer = claudeChat(claudeUser('also here',{cwd:a}),a.replace(/[^a-zA-Z0-9]/g,'-'))
   const other = claudeChat(claudeUser('start',{cwd:b}),b.replace(/[^a-zA-Z0-9]/g,'-'))
   const clean = chat(event('user_message',{message:'clean'}))
   const finish = event('task_started')+event('task_complete')
   const steps = {
     live() { old.append(finish); other.append(claudeSays('done')); clean.append(event('task_complete')) },
     again() { writeFileSync(join(a,'second'),'extra'); old.append(finish + finish) },
-    partial() { git(a,'commit','-m','staged only'); unlinkSync(join(b,'new')) },
+    failed() { old.append(finish) },
+    early() { peer.append(claudeSays('done')) },
+    due() { old.append(finish + finish) },
+    newer() { writeFileSync(join(a,'third'),'extra'); old.append(finish) },
+    renew() { other.append(claudeUser('renew',{cwd:b})+claudeSays('done')) },
+    partial() {
+      git(a,'commit','-m','staged only')
+      unlinkSync(join(a,'third'))
+      old.append(finish)
+      other.append(claudeUser('still dirty',{cwd:b})+claudeSays('done'))
+    },
+    photo() { unlinkSync(join(b,'new')); other.append(claudeUser('clean',{cwd:b})+claudeSays('done')) },
     removed() { git(project,'worktree','remove','--force',a) },
     restart() {
       writeFileSync(join(b,'new'),'new')
@@ -209,6 +221,8 @@ test('turn-end headlines check each worktree once per live completion', {timeout
     },
     conflict() { chat(event('task_complete'),project,'another-account') },
     clear() { unlinkSync(join(b,'new')); other.append(claudeUser('check',{cwd:b})+claudeSays('done')) },
+    pending() { writeFileSync(join(b,'new'),'new'); other.append(claudeUser('pending',{cwd:b})+claudeSays('done')) },
+    cancel() { unlinkSync(join(b,'new')); other.append(claudeUser('cancel',{cwd:b})+claudeSays('done')) },
   }
   const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'reminder_test.gd'),'--',
     ...fixtureArgs(env),'--project='+slashes(project)],{env,timeout:50000})

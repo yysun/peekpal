@@ -4,6 +4,7 @@ var client
 var view
 var voice
 var forwarded := []
+var now := 0
 
 class LocalVoice extends RefCounted:
 	var lines := []
@@ -18,8 +19,11 @@ func _initialize() -> void:
 
 class CountGit extends "res://common/commit_watch.gd":
 	var checks := 0
+	var fail_status := false
 	func git(project: String, args: Array) -> String:
-		if args[0] == "status": checks += 1
+		if args[0] == "status":
+			checks += 1
+			if fail_status: return ""
 		return super(project, args)
 
 func scan() -> void:
@@ -46,6 +50,9 @@ func fixture(step: String) -> void:
 func run() -> void:
 	var scene = load("res://main.tscn").instantiate()
 	root.add_child(scene)
+	current_scene = scene
+	scene.set_process(false)
+	scene.reminder_clock = func(): return now
 	client = scene.client
 	client.set_process(false)
 	view = scene.view
@@ -71,6 +78,7 @@ func run() -> void:
 	voice.speak("Finished.", true, 1)
 	scene.remind()
 	if lines.size() != 1 or not voice.reading() or view.notice: return quit(3)
+	now = 30000 # Waiting behind speech does not consume the cooldown.
 	advance()
 	var one := ["project has 1 uncommitted file.", "pat", 65]
 	if lines.size() != 2 or lines[-1] != one or not voice.live: return quit(4)
@@ -91,31 +99,66 @@ func run() -> void:
 	var back = view.live.heads[-1]
 	if back.name != "Finished." or back.notice or back.parts.get_child_count() != 2: return quit(9)
 	if view.original != "The original answer." or lines.size() != 3: return quit(10)
+	# The same tip with more edits, a failed status, and another agent all stay quiet.
 	await fixture("again")
-	if client.commits.checks != 5 or client.reminders.size() != 2: return quit(11)
+	if client.commits.checks != 5 or not client.reminders.is_empty(): return quit(11)
+	client.commits.fail_status = true
+	await fixture("failed")
+	client.commits.fail_status = false
+	now = 30000 + 899999
+	await fixture("early")
+	if client.commits.checks != 7 or not client.reminders.is_empty(): return quit(38)
+	now += 1
+	scan()
+	if client.commits.checks != 7 or view.notice or lines.filter(func(line): return "uncommitted" in line[0]).size() != 2: return quit(39)
+	# The other agent's answer is separate from the reminder.
+	scene.clear_delivery()
+	voice.cancel()
+	lines.clear()
+	await fixture("due")
+	if client.commits.checks != 9 or client.reminders.size() != 1 or client.reminders[0].files != 2: return quit(40)
+	await fixture("newer")
+	if client.commits.checks != 10 or client.reminders.size() != 1: return quit(41)
+	advance()
+	if lines.size() != 1 or lines[-1][0] != "project has 3 uncommitted files." or not view.notice: return quit(42)
+	advance()
+	# Renew the second checkout before committing in the first.
+	await fixture("renew")
+	scene.clear_delivery()
+	voice.cancel()
+	advance()
+	if not view.notice or lines[-1] != one: return quit(43)
+	advance()
 	await fixture("partial")
 	scan()
-	if client.commits.checks != 5 or client.reminders.size() != 2: return quit(12)
-	for i in 2:
-		advance()
-		if lines[-1][0] != "project has 2 uncommitted files.": return quit(13)
-	if lines.size() != 5: return quit(14)
+	if client.commits.checks != 13 or client.reminders.size() != 1: return quit(12)
+	scene.clear_delivery()
+	voice.cancel()
 	advance()
+	if lines[-1][0] != "project has 2 uncommitted files.": return quit(13)
+	advance()
+	view.set_photo(true)
+	await fixture("photo")
+	view.set_photo(false)
 	await fixture("removed")
-	if client.commits.checks != 5 or not client.reminders.is_empty(): return quit(15)
+	if client.commits.checks != 14 or not client.reminders.is_empty(): return quit(15)
 	await fixture("restart")
-	if client.commits.checks != 7 or client.reminders.size() != 2: return quit(16)
+	if client.commits.checks != 16 or client.reminders.size() != 2: return quit(16)
 	await fixture("conflict")
 	if client.reminders.size() != 1 or not client.reminders[0].label.begins_with("detached "): return quit(17)
 	scene.clear_delivery()
 	advance()
 	if lines[-1] != one: return quit(18)
 	await fixture("clear")
-	if client.commits.checks != 8 or not client.reminders.is_empty(): return quit(19)
+	if client.commits.checks != 17 or not client.reminders.is_empty(): return quit(19)
+	await fixture("pending")
+	if client.reminders.size() != 1: return quit(44)
+	await fixture("cancel")
+	if client.commits.checks != 19 or not client.reminders.is_empty(): return quit(45)
 	scene.clear_delivery()
 	voice.cancel()
 	lines.clear()
-	var info := {"files":3, "label":"main", "id":100, "repo":"peekpal"}
+	var info := {"files":3, "label":"main", "id":100, "repo":"peekpal", "tree":"sample", "tip":"first"}
 	view.set_photo(true)
 	scene.queue_changes(info.duplicate())
 	view.set_photo(false)
@@ -140,14 +183,16 @@ func run() -> void:
 	if view.live.heads[-1].name != "Ready to commit?": return quit(24)
 	for setting in ["play_voice","voice"]:
 		scene.settings.write(setting, false if setting == "play_voice" else 0)
+		info.tip = setting
 		scene.queue_changes(info.duplicate())
 		scene.settings.write(setting, true if setting == "play_voice" else 65)
 		advance()
 		if lines.size() != 2 or not view.notice or view.live.heads[-1].name != "peekpal · 3 uncommitted files on main": return quit(25)
-	scene.queue_changes({"files":1,"label":"secret-branch","id":101,"repo":"secret-repo"})
+	scene.queue_changes({"files":1,"label":"secret-branch","id":101,"repo":"secret-repo","tree":"secret","tip":"first"})
 	advance()
 	if lines.size() != 3 or lines[-1][0] != "You have 1 uncommitted file." or "secret" in view.live.heads[-1].name: return quit(26)
 	scene.settings.write("headline_language","zh")
+	info.tip = "language"
 	scene.queue_changes(info.duplicate())
 	advance()
 	if lines.size() != 4 or lines[-1] != ["peekpal 有 3 个文件尚未提交。", "lin", 65]: return quit(27)
@@ -157,6 +202,7 @@ func run() -> void:
 	if voice.busy() or view.notice or view.live.heads.any(func(h): return h.notice): return quit(28)
 	if view.live.heads[-1].name != "Ready to commit?": return quit(29)
 	view.set_photo(false)
+	info.tip = "photo"
 	scene.queue_changes(info.duplicate())
 	advance()
 	if not view.notice: return quit(30)
@@ -165,6 +211,7 @@ func run() -> void:
 	view.set_photo(true)
 	if not voice.reading() or view.live.heads.any(func(h): return h.notice): return quit(31)
 	view.set_photo(false)
+	info.tip = "replay"
 	scene.queue_changes(info.duplicate())
 	advance()
 	if not view.notice: return quit(32)
@@ -172,5 +219,15 @@ func run() -> void:
 	scene.replay.note.emit("Loading")
 	scene.replay.load_rows([],false)
 	if voice.busy() or view.notice or view.live.heads[-1].name != "Another update.": return quit(33)
+	# Follow another project and return to the same window. Pending messages stay behind.
+	var original = client.project
+	for path in [original.get_base_dir(), original]:
+		current_scene.pending_project = {"path":path}
+		current_scene.follow_turn()
+		if current_scene.client.project != path: return quit(46)
+		current_scene.client.set_process(false)
+		current_scene.reminder_clock = func(): return now
+	current_scene.queue_changes(info.duplicate())
+	if not current_scene.client.reminders.is_empty(): return quit(47)
 	print("reminder passed")
 	quit()

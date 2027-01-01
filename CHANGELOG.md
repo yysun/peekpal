@@ -28,7 +28,7 @@
 - **On** and **Echo** accept short replies in any language. Stop commands stay silent and likely PINs and verification codes are filtered.
 - Quick follow-ups and agent headlines play in order, including repeated lines. Each headline stays on screen through playback, with a short pause before the next line.
 
-- After a successful turn, PeekPal checks the worktree once. Uncommitted file counts appear and can be read aloud on desktop, iPhone and web. Plane adds the branch or worktree label locally.
+- After a successful turn, PeekPal checks the worktree once. Uncommitted file counts appear and can be read aloud on desktop, iPhone and web. Plane adds the branch or worktree label locally. Repeat reminders pause for 15 minutes per worktree. A clean check or a change to the checked-out commit resets the wait.
 
 - Reopen your private PeekPal Site on another device to see the last generated headline while the Mac is quiet. The saved headline is replaced on the next update and cleared when you stop sharing.
 

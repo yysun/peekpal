@@ -85,6 +85,10 @@ Use **Settings → Sound → Play on this Mac** for music, engine and effects. *
 
 After a successful turn, PeekPal checks the worktree once. An **umber headline** in Plane shows the uncommitted file count and branch or worktree number after the chat update. It counts staged, unstaged and nonignored new files across the checkout, including edits from other chats. The previous agent headline returns after the reminder unless a new message replaces it.
 
+Once a reminder appears, PeekPal waits **15 minutes per worktree** before showing another, even if the file count changes. Chats in the same worktree share that wait. The next successful turn after the wait can trigger a reminder. Nothing plays just because time ran out.
+
+A clean turn-end check or a change to the checked-out commit resets the wait. For example, if you commit some files, the next successful turn can remind you about the rest. Switching projects keeps each worktree’s wait in that window. Closing the window clears it.
+
 All views and Voice include the repository name with the count when the name passes the privacy check. Only desktop Plane shows the branch or worktree number. Muted reminders stay silent when you turn desktop Voice back on.
 
 Double-click the sky in live Plane to bring up a Git changes balloon. Click it within 12 seconds. **main · 2 worktrees** shows the current branch and counts the main checkout and linked worktrees, including detached ones. Long names are shortened. A detached checkout says **detached**. The next line counts uncommitted changes in the current checkout only. For example, **3 files +120 −45 · 2 new** means three tracked files changed and two files are untracked. With **Tool labels** on, the balloon also shows the last edit label seen in Plane. The camera stays where you turned it. From far away it returns to the plane, so you can read the balloon. Press **R** to reset it yourself.

@@ -72,13 +72,13 @@ func run():
 		relay.voice.host = host
 		relay.voice.until = Time.get_ticks_msec() + 5000
 		relay.voice.line = {"end":false}
-		host.queue_changes({"files":2, "label":"main", "id":100})
+		host.queue_changes({"files":2, "label":"main", "id":100, "tree":"sample", "tip":"first"})
 		host.remind()
 		assert(host.client.reminders.size() == 1 and speech.qwen.saying == 0)
 		relay.voice.line.clear()
 		host.sites = null
 		relay.free()
-	else: host.queue_changes({"files":2, "label":"main", "id":100})
+	else: host.queue_changes({"files":2, "label":"main", "id":100, "tree":"sample", "tip":"first"})
 	host.remind()
 	if host.iphone != null:
 		assert(host.iphone.share.snapshot == {"text":"You have 2 uncommitted files.", "points":[],"kind":"notice"})

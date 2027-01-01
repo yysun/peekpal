@@ -579,7 +579,7 @@ func delivering() -> bool:
 	return not showing.is_empty() or not headlines.is_empty() or narrator.pending != null or not narrator.queue.is_empty()
 
 # A fresh scene owns every workspace-bound object, including speech, phone,
-# narration and replay. Only the window, view choice and turn offsets carry over.
+# narration and replay. Keep window-wide cooldowns, never queued notices.
 func follow_turn() -> void:
 	if pending_project.is_empty() or client.worker.is_started() or client.tracker == null: return
 	if replay.playing or replay.waiting or screen.cover.visible or not ui.visible or (iphone and iphone.dialog.visible): return
@@ -596,6 +596,7 @@ func follow_turn() -> void:
 	next.narrator.configure(narrator.base_url,narrator.api_key)
 	next.client.tracker = client.tracker
 	next.client.window_owner = client.window_owner
+	next.reminder_cooldowns = reminder_cooldowns
 	# Keep the pending HTTPS request alive while the reader changes folders.
 	next.sites = sites
 	sites = null
@@ -686,10 +687,25 @@ func dismiss_notices() -> void:
 	speech.cancel()
 	restore_notice()
 
+const REMINDER_INTERVAL_MS := 15 * 60 * 1000
+var reminder_clock := Time.get_ticks_msec
+var reminder_cooldowns := {}
+
 func queue_changes(info: Dictionary) -> void:
+	# Observe clean checkouts and new commits even while notices are hidden.
+	var last: Dictionary = reminder_cooldowns.get(info.tree, {})
+	if info.files == 0 or last.get("tip") != info.tip:
+		reminder_cooldowns.erase(info.tree)
+	elif reminder_clock.call() < last.until:
+		return
+	var pending := client.reminders.find_custom(func(one): return one.tree == info.tree)
+	if info.files == 0:
+		if pending >= 0: client.reminders.remove_at(pending)
+		return
 	if replay.playing or replay.waiting or (selected == "plane" and (view.photo or view.pops != view.live)): return
 	info.audible = speech.listening()
-	client.reminders.append(info)
+	if pending >= 0: client.reminders[pending] = info
+	else: client.reminders.append(info)
 
 # Keep each worktree check behind the turn’s pending model updates.
 func remind() -> void:
@@ -699,6 +715,8 @@ func remind() -> void:
 	if speech.busy() or delivering() or not pending_project.is_empty() or not view.headline_ready(): return
 	if sites != null and not sites.voice.line.is_empty() and sites.voice.listening(): return
 	var info: Dictionary = client.reminders.pop_front()
+	# A notice can wait behind speech or be discarded before it reaches the screen.
+	reminder_cooldowns[info.tree] = {"tip":info.tip, "until":reminder_clock.call() + REMINDER_INTERVAL_MS}
 	var branch: String = info.label
 	if branch.begins_with("detached ") or "…" in branch or client.pattern.search(branch): branch = ""
 	var repo: String = info.get("repo", "")
