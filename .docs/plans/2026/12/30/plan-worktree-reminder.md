@@ -1,5 +1,7 @@
 # Worktree reminder at turn end
 
+Repeat notice timing superseded by the [15-minute worktree cooldown](../../../../reqs/2027/01/01/req-worktree-reminder-cooldown.md). Each live completion still gets its own check.
+
 Story base 830fa85723efd4aea8e1f32cb0382e48e3e2932e. Correction starts from 815630d plus prior uncommitted verification records. Supersedes the five-minute plan and its timed acceptance tests. Preserve the earlier Git boundary and voice work. No migration.
 
 ## Phased Tasks
