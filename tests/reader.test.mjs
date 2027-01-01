@@ -24,11 +24,20 @@ after(() => rmSync(built, { recursive: true, force: true, maxRetries: 5 }))
 const ago = (minutes, rows) => rows.replace(/"timestamp":"[^"]+"/g,
   `"timestamp":"${new Date(Date.now() - minutes * 60000).toISOString()}"`)
 
+// Node runs after hooks in registration order. Windows can refuse to
+// delete an open log, so register shutdown before storyHome adds cleanup.
+const readersByTest = new WeakMap()
+test.beforeEach(t => {
+  const readers = []
+  readersByTest.set(t, readers)
+  t.after(() => Promise.all(readers.map(stop => stop())))
+})
+
 function reader(t, { env, project }, ...args) {
   configureHome(app, env)
   const child = spawn(godot, ['--headless', '--path', app, '--script', 'res://reader_test.gd', '--', ...fixtureArgs(env), '--project=' + slashes(project), ...args], { env })
   const closed = new Promise(resolve => child.on('close', resolve))
-  t.after(async () => { child.kill(); await closed })
+  readersByTest.get(t).push(() => { child.kill(); return closed })
   let out = ''
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { out += data })
   const seen = () => out.split('\n').slice(0, -1).filter(line => line[0] === '@').map(line => JSON.parse(line.slice(1)))
