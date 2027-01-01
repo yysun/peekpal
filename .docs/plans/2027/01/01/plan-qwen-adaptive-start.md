@@ -34,3 +34,5 @@ The latest selected run passed 53 with 12 skipped. The paired trial covered both
 Milestone 3e8fc40 added opt-in and snapshotted each line’s selection. The headless settings and timing fixtures passed.
 
 Windows npm test -- --since 59fc4d2 passed 136 with 32 skipped. Scenarios 8–10 passed, including identical default and control timing and skip counts. See the scenario record for both stress cases.
+
+Mac exclusion superseded by qwen-mac-start. Windows behavior remains current.

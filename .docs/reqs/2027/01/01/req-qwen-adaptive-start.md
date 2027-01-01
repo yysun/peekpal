@@ -8,3 +8,5 @@ Short headlines wait for several batches even on a fast GPU. Start desktop speec
 - [x] Demonstrate earlier warm playback when enabled and verify the original default under pressure. Preserve and disclose the observed sudden-load gap as an opt-in trade-off.
 
 One optional local boolean. No model, wire format, access or reader changes. Only the Voice guidance in docs/guide.md changes. No prior story is superseded.
+
+Mac exclusion superseded by qwen-mac-start. Windows behavior remains current.

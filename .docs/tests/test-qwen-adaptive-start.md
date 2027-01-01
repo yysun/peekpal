@@ -30,3 +30,5 @@ All ten local text requests succeeded. Relay readiness matched control timing. S
 The packaged viewer fixtures passed for invalid and absent preferences, both platform branches, switching engines, restart in another project, muted playback, live toggles and reset. Both chat sources exercised the enabled and disabled timing rules. The enabled path retains the earlier timing and its documented risk.
 
 The final Windows GPU trial paired the default player with the original on five identical PCM streams. Both started at 1633, 3500, 6431, 3166 and 2300 ms respectively. Relay readiness matched. Three synthetic requests succeeded, one concurrent and two begun at playback. On the final sudden-load line both players reported 52 missed fills. Every other line had zero. This verifies timing parity, not immunity to stalls.
+
+Mac exclusion superseded by qwen-mac-start. Windows behavior remains current.

@@ -4,14 +4,12 @@
 2. Repeat with Ollama unloaded, loaded idle, already emitting tokens and triggered immediately at first playback. Check residency, streaming overlap and completion. Check sudden contention after an actual early start on a recovered player. Keep the live viewer. Replay contaminated runs. Compare shorter MLX intervals with 400 ms on matched text, pace, start and gaps, checking PCM continuity.
 3. In isolated settings check missing and invalid values, warning, opt-in, restart, reset, other engines and pending line. Exercise both sources through playback. Verify exact acceptance and rejection timing, slow-line suppression and recovery, hold, cancel/replacement, delayed status and retries. Check that Relay waits for normal readiness even during early playback and sends completed lines. Cover disabled local speech and phone reception with existing fixtures.
 4. Compare the final enabled and disabled player against original timing on the same real streams across workloads. Check earlier warm playback where possible, no extra underruns, default and Relay parity. Report headless limits. Verify original viewer and Ollama residency, remove temporary processes and files.
-
 5. In a muted Mac host fixture, queue two Qwen lines with a matching direct listener. Delay simulated phone consumption past the fast player's drain plus normal gap, but within the original budget. Compare Off and On. The next line must not stop the first earlier. Check a listener present by first PCM, an audible Mac, and a subsequent local-only line. Use existing phone fixtures for actual socket reception.
-
 6. Replay the actual stall (400/800/1200/1600 ms at 183/358/749/2181 ms) through the Mac player. Expect conservative timing. Exercise the inclusive 360 ms recent gap and 1080 ms total deadline and rejection one ms later, including a coalesced first read without a separate pair. In the final trial compare the wall-clock reserve before every subsequent batch with the control as well as measuring generator skips.
 
 ## Trial method
 
-Apple M5, 24 GiB unified memory, Godot 4.8 stable, mlx-audio 0.6.13, MLX 0.33.0 and the installed 8-bit Qwen3-TTS 0.6B CustomVoice. Ollama ran nemotron-3.5-bolt:e4b-nvfp4 (4,096 tokens of context, 7.27 GB resident). The development viewer remained open in the original checkout.
+Apple M5, 24 GiB unified memory, Godot 4.8 stable, mlx-audio 0.6.13, MLX 0.33.0 and the installed 8-bit Qwen3-TTS 0.6B CustomVoice. Ollama ran nemotron-3.5-bolt:e4b-nvfp4 (4,096 tokens of context, 7.27 GB resident). The original checkout continued to run the development watcher and viewer.
 
 Use the installed Python environment and an isolated copy of the player. Run voice_server.py's SocketHub with Qwen on a private socket. After the worker's built-in warm-up, exercise one extra Mandarin line before each series. Seed MLX, NumPy and Python per input. Use default Ryan and Vivian and the same seeds in each condition.
 
@@ -63,3 +61,39 @@ The first npm test run reported two mock server launches instead of one in the p
 ## Rejected 800 ms candidate
 
 On the next pass, the long English line with Ollama unloaded reached 800 ms by 358 ms. The third batch took 391 ms and the fourth another 1432 ms. The 800 ms player missed 71 fills, while the original missed none. At a fixed 1200 ms start, the clock would still have run 232 ms past available audio, despite no dummy-driver skips. Cause of the system stall unknown. This supersedes the 800 ms conclusion. Requiring the third batch to take at most 360 ms caught the slowdown before playback in the regression fixture.
+
+## Final verification at 6165fdb
+
+The unmodified player from 294ced9, the disabled and enabled players and all three fixed gates received identical PCM on each tick. Off and the original started on the same tick in all 16 cases. Relay readiness or completion matched on all three paths. Zero missed fills. The lowest estimated reserve before the next batch was 906 ms for enabled playback. All times in ms. Pressure 1 is normal and 2 is warning. Idle means the model was resident without a benchmark generation request. Other applications and the live viewer were not suspended.
+
+| Ollama | Input | First PCM | Original / Off | On | Synthesis | Audio | GPU % | Pressure |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| unloaded | ES | 195 | 787 | 478 | 1570 | 4000 | 81.8 | 1 |
+| unloaded | ZS | 176 | 734 | 459 | 909 | 2400 | 70.8 | 1 |
+| unloaded | EL | 177 | 742 | 461 | 2569 | 7040 | 84.3 | 1 |
+| unloaded | ZL | 177 | 741 | 460 | 3076 | 8480 | 82.7 | 1 |
+| idle | ES | 403 | 1329 | 853 | 2360 | 4000 | 79 | 2 |
+| idle | ZS | 593 | 1462 | 1028 | 1686 | 2400 | 99.2 | 2 |
+| idle | EL | 178 | 753 | 469 | 3103 | 7040 | 87.4 | 1 |
+| idle | ZL | 177 | 736 | 452 | 3119 | 8480 | 78.7 | 1 |
+| active | ES | 428 | 1291 | 844 | 2452 | 4000 | 93.2 | 1 |
+| active | ZS | 338 | 1217 | 803 | 1470 | 2400 | 94.2 | 1 |
+| active | EL | 361 | 1252 | 787 | 4119 | 7040 | 99.1 | 1 |
+| active | ZL | 445 | 2852 | 2852 | 6161 | 8480 | 96.4 | 1 |
+| late | ES | 267 | 1349 | 724 | 2676 | 4000 | 98.7 | 1 |
+| late | ZS | 178 | 903 | 468 | 1138 | 2400 | 86.7 | 1 |
+| late | EL | 194 | 885 | 486 | 3608 | 7040 | 94.7 | 1 |
+| late | ZL | 178 | 895 | 460 | 4412 | 8480 | 97.1 | 1 |
+
+| Ollama | Original / Off | On | Speed | GPU mean / peak |
+|---|---:|---:|---:|---:|
+| Unloaded | 751 | 464 | 2.70× | 82 / 91% |
+| Idle | 1070 | 700 | 2.13× | 85 / 100% |
+| Generating | 1653 | 1322 | 1.54× | 96 / 100% |
+| At playback | 1008 | 534 | 1.85× | 96 / 100% |
+
+Mean start over 16 lines improved from 1120 to 755 ms. Short lines went from 1134 to 707 ms and long lines from 1107 to 803 ms. Seven of eight warm short starts were below a second. The idle Mandarin line started at 1028 ms under a memory warning. The long Mandarin line under generation received its third batch at 1144 ms, missed the deadline and correctly retained the 2852 ms control start. The other 15 starts had 1200 ms buffered.
+
+Before the sudden-load group, inject a four-second worker delay. The resulting 2240 ms line took 5435 ms. Slow history remained set during the next line (1854 ms for 2400 ms of speech) and cleared on completion. All four subsequent early starts triggered Ollama within 0–7 ms. First tokens followed 87–237 ms after playback began. All eight active and sudden generations emitted 540 tokens and lasted past synthesis.
+
+The revised Godot fixture passed the recorded stall, coalesced read, exact 1080/360 ms deadlines and one-ms misses. The updated phone queue fixture passed using three batches. npm test again encountered the same mock launch failure (23.0 s). The focused case passed (2.6 s), followed by an unchanged npm test pass (89 passed, 6 skipped). The model and context were restored, verified with /api/ps. The benchmark worker and players exited. The original dev watcher kept running. Its Godot child changed during independent iPhone edits in the watched checkout. The benchmark branch was isolated from those changes.
