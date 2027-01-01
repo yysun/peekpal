@@ -118,7 +118,8 @@ function main() {
   if (chosen.some(name => name.startsWith('web/viewer/'))) run(process.execPath, ['web/viewer/build.mjs', '--pages'])
   // Each Windows viewer also starts inventory processes. Leave room for the
   // audio mixer and loopback servers when many Godot imports start together.
-  const limit = process.platform === 'win32' && availableParallelism() > 7 ? ['--test-concurrency=6'] : []
+  const workers = process.env.GITHUB_ACTIONS === 'true' ? 2 : 6
+  const limit = process.platform === 'win32' && availableParallelism() > workers + 1 ? ['--test-concurrency=' + workers] : []
   run(process.execPath, ['--test', ...limit, ...chosen])
 }
 

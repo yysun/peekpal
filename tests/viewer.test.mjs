@@ -10,15 +10,11 @@ import { godot } from './app.js'
 import { configureHome, installForTest } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 
-// Import the same assets once, outside the deadlines for viewer interactions.
+// Use the same self-contained scenes as the launcher, without an editor import.
 // Each case still has its own workspace, settings and agent logs.
 const shared = storyHome({ after })
 const app = join(shared.home, 'installed peekpal')
-before(() => {
-  const { env } = shared
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 90000 })
-})
+before(() => installForTest(app, shared.env))
 
 for (const custom of [true, false]) test('project sessions with ' + (custom ? 'CODEX_HOME' : 'default home'), {timeout:60000}, async t => {
   let viewer, closed
@@ -123,7 +119,9 @@ test('packaged replay controls filter time and workspace', {timeout:75000}, asyn
   assert.match(output,/replay controls passed/)
 })
 
-test('Plane tracks commits in linked worktrees while chats outside the watched subfolder stay out', {timeout:90000}, async t => {
+// Thirteen observation intervals plus Git and Windows inventory processes on the runner.
+const worktreeTimeout = process.platform === 'win32' ? 150000 : 75000
+test('Plane tracks commits in linked worktrees while chats outside the watched subfolder stay out', {timeout:worktreeTimeout + 15000}, async t => {
   const {home, project, env, chat, agent} = storyHome(t)
   const watched = join(project,'watched')
   mkdirSync(watched)
@@ -137,7 +135,7 @@ test('Plane tracks commits in linked worktrees while chats outside the watched s
   }
   git(project,'init','-b','main')
   const other = join(home,'linked worktree')
-  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(watched)],{env,timeout:75000})
+  const viewer = spawn(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'balloon_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(watched)],{env,timeout:worktreeTimeout})
   t.after(() => viewer.kill())
   let output = ''
   viewer.stdout.on('data', bytes => {

@@ -23,7 +23,10 @@ test('only a local approval and a live Mac together can replace the publisher', 
   })
   const cli = (...args) => spawnSync(process.execPath, [join(import.meta.dirname, '../server.mjs'), ...args],
     { encoding: 'utf8', env: { ...process.env, PEEKPAL_DB: file } })
-  const post = (path, body, headers) => fetch(server.origin + '/api/' + path, { method: 'POST', headers, body })
+  // The synchronous operator CLI can outlive the server's idle socket between requests.
+  const post = (path, body, headers) => fetch(server.origin + '/api/' + path, {
+    method: 'POST', headers: { connection: 'close', ...headers }, body,
+  })
   const key = () => randomBytes(32).toString('hex')
   const hash = value => createHash('sha256').update(value).digest('hex')
   const request = (secret, headers) => post('publisher/request', hash(secret), headers)

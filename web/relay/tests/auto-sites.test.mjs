@@ -28,7 +28,7 @@ test('Windows protects Relay secrets and refuses a missing writer', { skip: !win
   const app = join(home, 'app')
   installForTest(app, env)
   const args = ['--headless', '--path', app]
-  await run(godot, [...args, '--import'], { env, timeout: 30000 })
+  // Run the credential check directly, as the packaged app does, without starting the editor.
   const result = await run(godot, [...args, '--script', join(root, 'tests/relay_windows.gd')], { env, timeout: 24000 })
   assert.doesNotMatch(result.stderr, /SCRIPT ERROR|ERROR:/)
   assert.match(result.stdout, /Windows Relay credentials passed/)
@@ -129,7 +129,6 @@ esac`)
   patch('sites','http.request(endpoint,',`http.request((${refused} if clear and tries == 0 else ${gateway}) + origin().trim_prefix("https://"),`)
   }
   const args = ['--headless','--path',app]
-  await run(godot,[...args,'--import'],{env,timeout:30000})
   const setup = async (mode, origin, { workspace = project, previous, input = token, success = true } = {}) => {
     const params = [godot, ...args, '--script', join(root,'web/relay/provision-sites.gd'), '--',
       slashes(workspace), origin, windows ? 'windows' : String(process.getuid()), mode]

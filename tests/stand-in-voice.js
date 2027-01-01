@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-export function standIn(home) {
+export function standIn(home, chunks = 4) {
   for (const name of ['kokoro', 'qwen']) {
     const python = join(home, `.local/share/peekpal/${name}/venv/bin/python`)
     mkdirSync(dirname(python), {recursive:true})
@@ -32,7 +32,7 @@ require('node:net').createServer(link => {
     if (text === 'Half.' && !existsSync(process.env.HOME + '/half')) { appendFileSync(process.env.HOME + '/half', ''); send(id, Buffer.alloc(24000)); return setTimeout(leave, 100, 1) }
     if (text === 'Broken.') return send(id, undefined, 0xffffffff)
     if (/Codex|重播/.test(text)) return
-    for (let i = 0; i < (/Long/.test(text) ? 60 : 4); i++) send(id, Buffer.alloc(24000, id % 16)) // Half a second each, too faint to hear.
+    for (let i = 0; i < (/Long/.test(text) ? 60 : ${chunks}); i++) send(id, Buffer.alloc(24000, id % 16)) // Half a second each, too faint to hear.
     if (text !== 'Endless.') send(id)
     if (text === 'Last.') setTimeout(leave, 300, 1)
   })

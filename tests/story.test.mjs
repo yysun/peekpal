@@ -1,6 +1,7 @@
+// Exercise live summaries and cold restarts from a packaged viewer, including invalid private caches.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {execFileSync, spawnSync} from 'node:child_process'
+import {spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 import {existsSync, linkSync, readdirSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import { storyHome, fixtureArgs } from './story-home.js'
@@ -14,9 +15,7 @@ test('stories send the recorded request, merge, and come back after a restart', 
   const {home, env, project, chat, event, agent, user, claudeChat, claudeRow, claudeUser} = storyHome(t)
   const app = join(home,'peekpal')
   installForTest(app, env)
-  // Stamp the live chat only after Godot has finished importing the viewer.
   const options = {env,timeout:135000,encoding:'utf8'}
-  execFileSync(godot,['--headless','--path',app,'--import'],options)
   writeFileSync(join(project,'README.md'),'Private README marker.\n')
   const ask = 'Keep replay controls aligned when resizing the window.'
   const answer = 'The replay controls and view picker now stay aligned in all four views.'
@@ -76,7 +75,10 @@ test('stories send the recorded request, merge, and come back after a restart', 
   assert.equal(JSON.parse(body).headline,replies[1].headline)
   assert.deepEqual(Object.keys(JSON.parse(body)).sort(), ['headline','version','workstreams'])
   function restart(title,points,workspace=project,probe="") {
-    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(workspace),'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout:probe ? 30000 : 18000})
+    // Every Windows restart also launches native helpers for the workspace and private files.
+    const timeout = probe || process.platform === 'win32' ? 30000 : 18000
+    const result = spawnSync(godot,['--headless','--path',app,'--script',join(import.meta.dirname,'cache_test.gd'),'--',...fixtureArgs(env), '--project=' + slashes(workspace),'--ollama=on','--probe='+probe,'--expected='+title,'--points='+points],{...options,timeout})
+    assert.ifError(result.error)
     assert.equal(result.status,0,result.stdout+result.stderr)
     assert.match(result.stdout,/cache restart passed/)
     assert.doesNotMatch(result.stdout + result.stderr, /SCRIPT ERROR/)

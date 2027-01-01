@@ -13,7 +13,8 @@ test('live headlines wait for playback and a pause, including queued progress an
   const { home, project, env } = storyHome(t)
   const app = join(home, 'app')
   install(app)
-  standIn(home)
+  // Play one second per short line. Keep the real playback clock and gap for every queue transition.
+  standIn(home, 2)
   mkdirSync(join(home, 'other'))
   writeFileSync(join(app, 'check.gd'), `extends SceneTree
 var host
@@ -121,6 +122,7 @@ func run():
 `)
   const run = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--',...fixtureArgs(env), '--project='+project],
     {env,encoding:'utf8',timeout:60000})
+  assert.ifError(run.error)
   assert.equal(run.status, 0, run.stdout + run.stderr)
   assert.doesNotMatch(run.stderr, /SCRIPT ERROR/)
   assert.deepEqual(readFileSync(join(home, 'kokoro'), 'utf8').trim().split('\n').filter(row => row !== 'start').slice(0, 9),
