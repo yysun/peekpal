@@ -111,6 +111,10 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 		for f in other_claude(reader,claude,cutoff):
 			files.append({"file":f,"meta":{},"changed":f.changed})
 	files.sort_custom(func(a,b): return a.changed > b.changed)
+	# Claude copies a chat under its original filename when moving worktrees.
+	var copies := {}
+	for path in others:
+		if others[path].meta.is_empty(): copies[path.get_file()] = path
 	var next := {}
 	var places := {}
 	var rows := {}
@@ -153,7 +157,15 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 		var workspace: Dictionary = places[key]
 		# Claude retains the original first row when copying into another checkout.
 		if meta.is_empty():
-			if not workspace.trees.slugs().has(f.path.get_base_dir().get_file()): continue
+			var slugs: Dictionary = workspace.trees.slugs()
+			if not slugs.has(f.path.get_base_dir().get_file()): continue
+			var previous_path: String = copies.get(f.path.get_file(),"")
+			if old.is_empty() and previous_path != "" and previous_path != f.path and slugs.has(previous_path.get_base_dir().get_file()):
+				var original: Dictionary = others[previous_path]
+				if original.folder == folder and original.size <= f.size:
+					old = original
+					old.inode = f.inode
+					reader.chat_number(f,old.log.number)
 		elif workspace.owner != meta.owners: continue
 		if old.is_empty():
 			var before := prior(f)
@@ -325,6 +337,10 @@ func inspect(reader, f: Dictionary, offset: int, next: Dictionary, meta := {}) -
 			# The window already shows every worktree of its repository. It only moves when its own folder is gone.
 			var here: bool = reader.checkouts.has(path) and reader.checkouts.has(reader.project) and DirAccess.dir_exists_absolute(reader.project)
 			newest = {"path":path,"here":here,"file":f.path,"inode":f.inode,"offset":start + pos}
+			# An earlier final and this new turn can arrive together. Hand off
+			# the whole verified unread suffix, never just the newest marker.
+			var before := prior(f)
+			if not before.is_empty(): newest.offset = mini(before.offset,newest.offset)
 			if not claude: newest.owners = meta.owners
 		pos = end + 1
 	next[f.path].offset = start + pos

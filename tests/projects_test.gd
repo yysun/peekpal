@@ -171,7 +171,16 @@ func opening_image():
 	log.size = file.get_position()
 	watch.inspect(reader,log,next[log.path].offset,next)
 	assert(watch.newest.path == path and watch.newest.offset == 3)
+	# A final reply and a new turn in one append must both reach the new scene.
+	var boundary = log.size
+	watch.previous[log.path] = {"inode":log.inode,"offset":boundary}
+	file.store_line(JSON.stringify({"type":"assistant","cwd":path,"message":{"role":"assistant","stop_reason":"end_turn","content":"Finished"}}))
+	file.store_line(row)
+	log.size = file.get_position()
 	file.close()
+	watch.latest = Time.get_unix_time_from_system() - 2
+	watch.inspect(reader,log,boundary,next)
+	assert(watch.newest.offset == boundary)
 	for first in [row.left(-1), row.replace("IMAGE","A".repeat(reader.ClaudeLog.LIMIT)), row.replace(path,home + "/project")]:
 		file = FileAccess.open(log.path, FileAccess.WRITE)
 		file.store_line(first)

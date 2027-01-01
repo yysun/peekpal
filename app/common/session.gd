@@ -2,7 +2,7 @@
 # project. Resolve ownership for all of them together before dispatching activity to the scene.
 extends Node
 signal sources_checked(eligible: Dictionary)
-signal local_updates(updates: Array)
+signal local_updates(updates: Array, last: bool)
 signal nearby_changed(rows: Dictionary)
 signal project_started(item: Dictionary)
 var tracker: RefCounted
@@ -74,8 +74,9 @@ var commits := preload("res://common/commit_watch.gd").new()
 var pattern := RegEx.create_from_string(preload("res://common/agent_log.gd").credential.get_pattern() + r"""|[\p{Cc}\p{Cf}`\\/]|(?:^|\s)[~>]|(?:you (?:asked|said)|user|prompt|command|output)\s*[:：]|(?:^|\s)(?:sudo|npm|npx|git|node|curl|bash|ssh|python3?)\s|\$\s|(?:^|\s)\.[\w-]+|(?:^|\s)\S+\.(?:md|jsonl?|[cm]?[jt]sx?|py|swift|txt|env|sh|sql|html|css)\b|["“”‘«»「」『』]|(?<!\p{L})['’]|['’](?!\p{L})""")
 var filename := RegEx.create_from_string(r"(?i)-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:_[a-z\d-]+)?\.jsonl$")
 
-func chat_number(file: Dictionary) -> int:
+func chat_number(file: Dictionary, inherited := 0) -> int:
 	var key := JSON.stringify([file.path,file.inode]).sha256_text()
+	if inherited: numbers[key] = inherited
 	return numbers.get_or_add(key,numbers.size()+1)
 
 func follow_project(arg: Callable) -> void:
@@ -147,6 +148,7 @@ func _process(delta: float) -> void:
 			if batch.has("saved"): narrator.restore(batch.saved,batch.owners)
 			for one in batch.get("deliveries", []):
 				if one.has("sessions"):
+					earlier_updates(batch,one.at)
 					evidence_ready.emit(one)
 				elif one.has("readback"):
 					if echo and (active.has(one.data.turn) or one.get("completed", false)):
@@ -155,7 +157,7 @@ func _process(delta: float) -> void:
 					activity.emit("user.words", one.data)
 		# A lock can replace the tracker while the worker still owns the old one.
 		if tracker != null and batch.get("tracker") == tracker:
-			local_updates.emit(tracker.updates)
+			local_updates.emit(tracker.updates,true)
 		# Between scans the UI exclusively owns the readers.
 		if up and since > 0 and not batch.more:
 			var rows := []
@@ -183,6 +185,17 @@ func count_changes() -> void:
 	count_asked = true
 	wait = 0.0
 
+# Interleave the two ordered feeds at actual delivery boundaries, leaving
+# user acknowledgments and selected-project activity in their original order.
+func earlier_updates(batch: Dictionary, at: float) -> void:
+	if tracker == null or batch.get("tracker") != tracker: return
+	var count := 0
+	while count < tracker.updates.size() and tracker.updates[count].at < at: count += 1
+	if count == 0: return
+	var first: Array = tracker.updates.slice(0,count)
+	tracker.updates = tracker.updates.slice(count)
+	local_updates.emit(first,false)
+
 func dispatch(batch: Dictionary) -> void:
 	# A direct headline can start speaking synchronously during this scan.
 	if tracker != null and (not batch.has("tracker") or batch.tracker == tracker):
@@ -208,6 +221,7 @@ func dispatch(batch: Dictionary) -> void:
 	for item in batch.events:
 		var d: Dictionary = item.data
 		var said: bool = item.event == "progress" and d.text != "" and not (switched and item.get("restored",false))
+		if said and narrator != null and narrator.model == "": earlier_updates(batch,item.get("at",0.0))
 		saying = said
 		if said: speaker = d.app
 		passing = item.event == "turn.started" or (item.event == "turn.finished" and d.get("outcome") == "completed")
@@ -374,10 +388,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			if watch: window_owner = now_owner
 		# Following Claude must not bring another Codex account along with it.
 		elif now_owner != window_owner: now_owner = []
-	var started := {}
-	if watch:
-		var resume: bool = windows and restore and found.is_empty() and claude_files.is_empty() and OS.get_cmdline_user_args().has("--resume-story=on")
-		started = watch.poll(self,codex_files,now_owner == null,resume)
+	var resume: bool = windows and restore and found.is_empty() and claude_files.is_empty() and OS.get_cmdline_user_args().has("--resume-story=on")
 	var paused: bool = now_owner == null
 	# Chats of an account used earlier stay out of both live and replay.
 	for id in found.keys():
@@ -392,6 +403,12 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		if f.changed < oldest and not readers.has(id): continue
 		if found.has(id) and (f.size < found[id].size or (f.size == found[id].size and readers.get(id,{}).get("path") != f.path)): continue
 		found[id] = f
+	var started := {}
+	if watch:
+		# Keep the selected chat numbers independent of other folders at startup.
+		for id in found:
+			if not readers.has(id): chat_number(found[id])
+		started = watch.poll(self,codex_files,now_owner == null,resume)
 	if paused and found.is_empty():
 		var mixed := blocked("mixed").merged({"tracker":watch, "started":started})
 		if watch and watch.locked_to == "":
@@ -411,6 +428,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		elif moved:
 			old.path = found[id].path
 			old.inode = found[id].inode
+			chat_number(found[id],old.reader.number)
 	# A withdrawal resets both displays. Restore only prompts from chats that survived it.
 	if withdrawn:
 		for entry in readers.values():
@@ -428,11 +446,11 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 		var is_claude := not info.has("meta")
 		if not readers.has(id):
 			var prior: Dictionary = watch.prior(info) if watch else {}
-			var number := chat_number(info)
+			var number: int = chat_number(info)
 			var known: int = info.size if (claude_baseline if is_claude else codex_baseline) or is_old(info.path) else 0
 			if switched and not prior.is_empty(): known = prior.offset
 			# The turn that moved this window is live even if it already finished.
-			if info.path == arrival.get("file") and info.inode == arrival.inode and info.size > arrival.offset and (is_claude or info.meta.owners == arrival.owners):
+			if info.path == arrival.get("file") and info.inode == arrival.inode and info.size >= arrival.offset and (is_claude or info.meta.owners == arrival.owners):
 				known = arrival.offset
 				arrival = {}
 			var reader = ClaudeLog.new(number, checkouts.folders, maxi(0, info.size - HUGE), known) if is_claude else CodexLog.new(number, account, info.meta.start, known)
@@ -499,7 +517,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 				if item.data.session == one.by.session and item.after < one.serial:
 					batch.deliveries.append(item)
 					messages.erase(item)
-			batch.deliveries.append({"cache":cache_file,"owners":owners,"sessions":one.sessions,"by":one.by})
+			batch.deliveries.append({"cache":cache_file,"owners":owners,"sessions":one.sessions,"by":one.by,"at":one.at})
 		batch.deliveries.append_array(messages)
 	return batch
 
@@ -575,5 +593,5 @@ func collect_stories(found: Dictionary, epoch: int, owners: Array) -> Array:
 			if cost <= remaining:
 				sessions.append(other.chat)
 				remaining -= cost
-		requests.append({"sessions":sessions,"by":job.by,"serial":job.serial})
+		requests.append({"sessions":sessions,"by":job.by,"serial":job.serial,"at":job.at})
 	return requests

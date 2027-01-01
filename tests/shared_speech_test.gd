@@ -50,7 +50,8 @@ func away(text, stop := "tool_use", key := "AWAY"):
 	if stop == "end_turn": append(key,row)
 
 func start_away(key):
-	append(key,{"type":"user","cwd":home+"/other","uuid":key,"message":{"role":"user","content":"Other task"}})
+	serial += 1
+	append(key,{"type":"user","cwd":home+"/other","uuid":key+str(serial),"message":{"role":"user","content":"Other task"}})
 
 func scan():
 	var c = current_scene.client
@@ -66,7 +67,7 @@ func expected(line):
 	return "Brief " + line if summary and not line.ends_with("?") else line
 
 func run():
-	create_timer(55).timeout.connect(func(): print("timeout ",played); quit(5))
+	create_timer(80).timeout.connect(func(): print("timeout ",played); quit(5))
 	var h = load("res://main.tscn").instantiate()
 	root.add_child(h)
 	current_scene = h
@@ -79,16 +80,17 @@ func run():
 	await scan()
 	assert(h.view.act.nearby.size() == 1)
 	# An idle chat announces its old progress when it wakes. Only its new row speaks.
-	say("First")
 	away("Away ready?")
 	away("Away done","end_turn")
+	OS.delay_msec(3)
+	say("First")
 	OS.delay_msec(3)
 	away("Away done","end_turn","DORMANT")
 	say("Foreign","FOREIGN")
 	await scan()
 	await idle()
-	assert(played == [expected("First"),"Away ready?",expected("Away done"),expected("Away done")],str(played))
-	assert(speakers[0] != speakers[1] and speakers[1] == speakers[2])
+	assert(played == ["Away ready?",expected("Away done"),expected("First"),expected("Away done")],str(played))
+	assert(speakers[0] == speakers[1] and speakers[1] != speakers[2])
 	assert(shared == [expected("First")])
 	# Cancel a pending model request or active audio, and the line behind it.
 	start_away("AWAY")
@@ -164,10 +166,12 @@ func run():
 	await scan()
 	await idle()
 	assert(played.slice(-5) == ["Before","Away fast","Later","Waiting","Returned"].map(expected),str(played))
-	assert(speakers[0] == speakers[-1] and speakers[1] == speakers[-4])
+	assert(speakers[2] == speakers[-1] and speakers[1] == speakers[-4])
 	assert(shared == ["First","Inside","Before"].map(expected),str(shared))
 	assert(h.iphone.share.snapshot.get("text","") == "" and h.narrator.story.headline == "")
 	# An unrelated Codex account conflict must not revoke Claude's queued final.
+	assert(DirAccess.copy_absolute(OS.get_environment("AWAY"),OS.get_environment("MOVED")) == OK)
+	OS.set_environment("AWAY",OS.get_environment("MOVED"))
 	away("Away safe","tool_use")
 	away("Away survives","end_turn")
 	await scan()
@@ -176,5 +180,22 @@ func run():
 	assert(h.codex_paused)
 	await idle()
 	assert(played.slice(-2) == [expected("Away safe"),expected("Away survives")])
+	assert(speakers[-1] == speakers[0])
+	# A turn seen on mute must stay silent if we unmute before following it.
+	var count = played.size()
+	h.screen.open()
+	h.settings.write("play_voice",false)
+	start_away("MUTE")
+	away("Away muted turn","tool_use","MUTE")
+	await scan()
+	assert(h.pending_project.has("muted_until"))
+	h.settings.write("play_voice",true)
+	h.screen.close()
+	while current_scene == h: await process_frame
+	assert(current_scene.client.label == "other")
+	await scan()
+	await scan()
+	await idle()
+	assert(played.size() == count,str(played))
 	print("shared speech passed")
 	quit()

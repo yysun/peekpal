@@ -93,7 +93,10 @@ func _ready() -> void:
 	client.evidence_ready.connect(narrator.generate)
 	client.sources_checked.connect(discard_local)
 	client.local_updates.connect(queue_local)
-	narrator.suspended = func(): return switching() or local_job != null
+	narrator.suspended = func():
+		# Once the front slot needs a summary, do not let a continuous
+		# stream of later selected-project requests take the model first.
+		return switching() or local_job != null or (showing.is_empty() and not headlines.is_empty() and headlines[0].get("summarize",false))
 	narrator.changed.connect(func():
 		if narrator.story.headline.is_empty():
 			discard_local({})
@@ -511,14 +514,18 @@ func prune_local(keep: Callable, checked := true) -> void:
 		showing = {}
 		if not replay.playing: speech.cancel()
 
-func queue_local(updates: Array) -> void:
-	if not speech.listening(): return
+func queue_local(updates: Array, last: bool) -> void:
+	if not speech.listening():
+		for update in updates:
+			if update.file == pending_project.get("file"):
+				pending_project.muted_until = client.tracker.sources[update.file].offset
+		return
 	if not carried.is_empty():
 		headlines = carried + headlines
 		carried.clear()
 	# A free window reads the opening turn in its new scene. When busy,
 	# queue the reply here instead and resume after the bytes already read.
-	var immediate := not delivering() and can_switch() and pending_project.has("file") and updates.all(func(u): return u.file == pending_project.file)
+	var immediate := last and not delivering() and can_switch() and pending_project.has("file") and updates.all(func(u): return u.file == pending_project.file)
 	for update in updates:
 		if update.file == pending_project.get("file"):
 			if immediate: continue
@@ -686,6 +693,8 @@ func follow_turn() -> void:
 		if Time.get_ticks_msec() < switch_by or voice_holds() or narrator.pending or local_job: return
 	var item := pending_project
 	pending_project = {}
+	if speech.listening() and item.has("muted_until"):
+		item.offset = maxi(item.offset,item.muted_until)
 	var next = load("res://main.tscn").instantiate()
 	next.destination = item
 	next.automatic_view = selected

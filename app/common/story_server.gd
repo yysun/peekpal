@@ -238,7 +238,7 @@ func generate(evidence: Dictionary) -> void:
 	if model == "" or evidence.sessions.is_empty(): return
 	queue.append(evidence)
 	summary_queued.emit()
-	drain()
+	await drain()
 
 func drain() -> void:
 	if pending != null: return

@@ -1,9 +1,9 @@
 // Real reader and desktop audio, with private logs, voice engine and loopback summaries.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { mkdirSync, writeFileSync, renameSync, existsSync, readFileSync, readdirSync } from 'node:fs'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -20,6 +20,15 @@ for (const summary of [false, true]) test('shared project speech, ' + (summary ?
   const slug = cwd.replace(/[^a-zA-Z0-9]/g, '-')
   const old = new Date(Date.now() - 3600000).toISOString()
   env.AWAY = claudeChat(claudeUser('Other task', { cwd }), slug).file
+  const linked = join(home, 'linked')
+  const git = (...args) => execFileSync('git', args, { cwd, env })
+  git('init', '-q')
+  git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit', '-qm', 'base', '--allow-empty')
+  git('worktree', 'add', '-q', '--detach', linked)
+  const copy = join(env.CLAUDE_CONFIG_DIR, 'projects', linked.replace(/[^a-zA-Z0-9]/g, '-'))
+  mkdirSync(copy)
+  env.MOVED = join(copy, basename(env.AWAY))
+  env.MUTE = claudeChat(claudeUser('Done', { cwd }) + claudeSays('Stale', 'end_turn', { cwd }), slug).file
   env.DORMANT = claudeChat(claudeUser('Earlier', { cwd, timestamp: old }) + claudeSays('Stale', 'tool_use', { cwd, timestamp: old }), slug).file
   env.HOME_CHAT = chat(user('First project'), project).file
   env.THIRD = chat(event('task_complete'), third).file
@@ -56,7 +65,7 @@ for (const summary of [false, true]) test('shared project speech, ' + (summary ?
     base = 'http://127.0.0.1:' + server.address().port + '/v1'
   }
   const child = spawn(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'shared_speech_test.gd'), '--',
-    ...fixtureArgs(env), '--project=' + project, '--messages=off', '--view=plane', '--base=' + base], { env, timeout: 65000, killSignal: 'SIGKILL' })
+    ...fixtureArgs(env), '--project=' + project, '--messages=off', '--view=plane', '--base=' + base], { env, timeout: 95000, killSignal: 'SIGKILL' })
   let output = ''
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { output += data })
   const [code] = await once(child, 'close')
