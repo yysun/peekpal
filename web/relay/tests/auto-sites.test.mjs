@@ -115,8 +115,9 @@ esac`)
   const gateway = 'OS.get_environment("TEST_GATEWAY")', refused = '"http://127.0.0.1:1/"'
   // Windows times out on a closed TCP port. Inject the same Godot result directly.
   if (windows) {
+    // Lose the response to the empty writer probe, after the first probe succeeded.
     patch('relay_approval','if request(url + path,',`if tries == 0:
-		completed.call_deferred(RESULT_CANT_CONNECT,0,PackedStringArray(),PackedByteArray())
+		completed.call_deferred(RESULT_CONNECTION_ERROR if checking_writer else RESULT_CANT_CONNECT,0,PackedStringArray(),PackedByteArray())
 		return
 	if request(${gateway} + url.trim_prefix("https://"),`)
     patch('sites','if http.request(endpoint,',`if clear and tries == 0:

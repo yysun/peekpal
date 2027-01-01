@@ -83,6 +83,9 @@ func valid() -> bool:
 
 func _process(_delta: float) -> void:
 	if not valid() or Time.get_ticks_msec() < due: return
+	if tries > 0:
+		post(sent[0],sent[1],sent[2])
+		return
 	due = Time.get_ticks_msec() + 1500
 	if Address.sites(url):
 		handoff()
@@ -132,10 +135,12 @@ func post(path: String, headers: Array, body: String) -> void:
 
 func completed(result: int, status: int, _headers: PackedStringArray, data: PackedByteArray) -> void:
 	if not valid(): return
-	# Godot can fail to connect just after a helper such as the Keychain one ran. Nothing was sent, so try again.
-	if result == RESULT_CANT_CONNECT and tries < 3:
+	# A failed connection sent nothing. Only the empty Site probes are safe
+	# to repeat if a connection dropped after sending. Never retry a denial.
+	var interrupted := status == 0 and Address.sites(url) and result in [RESULT_CONNECTION_ERROR, RESULT_NO_RESPONSE, RESULT_TIMEOUT]
+	if tries < 3 and (result == RESULT_CANT_CONNECT or interrupted):
 		tries += 1
-		post(sent[0],sent[1],sent[2])
+		due = Time.get_ticks_msec() + 150 * tries
 		return
 	tries = 0
 	var reply := data.get_string_from_utf8()
