@@ -36,6 +36,8 @@ var unsent := {} # Waits until the line before has gone out.
 var bytes := PackedByteArray()
 var spent := 0.0
 var requested_at := 0
+var fast_start_until := 0
+var relay_ready := false
 var pace_at := -1
 var pace_audio_ms := 0
 var fast_intervals := 0
@@ -136,6 +138,9 @@ func speak(text: String, language: String, voice: String) -> void:
 	begin(rate)
 	reset_pace()
 	requested_at = Time.get_ticks_msec()
+	# A delayed SYNTHESIZING notification can arrive with the first audio.
+	# Only a new request opens this window, never a status update or retry.
+	fast_start_until = requested_at + 900
 	spent = 0.0
 	job = {"id":line, "language":language, "voice":voice, "text":text, "status":true}
 	send(job)
@@ -171,10 +176,20 @@ func _process(delta: float) -> void:
 	if not complete: spent += delta # Since the last new sound.
 	if loaded and phase == QUEUED and spent > 90.0: cancel() # A busy server is still usable.
 	elif spent > (180.0 if not loaded else 90.0): fail("The %s voice timed out." % engine)
-	elif complete or started or can_stream(Time.get_ticks_msec() - requested_at):
-		play_on()
+	else: play_buffered(Time.get_ticks_msec())
+
+func play_buffered(now: int) -> void:
+	# Keep measuring Relay's usual lead after desktop playback has started.
+	if not complete and not relay_ready:
+		relay_ready = can_stream(now - requested_at)
+		if not relay_ready and not started:
+			# Windows Qwen sends 400 ms, then another 560 ms. Wait for both.
+			if not windows or engine != "qwen" or now > fast_start_until: return
+			if sound.size() * 1000 < 960 * 2 * rate: return
+	play_on()
 
 func reset_pace() -> void:
+	relay_ready = false
 	pace_at = -1
 	pace_audio_ms = 0
 	fast_intervals = 0

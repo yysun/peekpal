@@ -128,10 +128,10 @@ func sample(story: Dictionary, now := Time.get_ticks_msec()) -> Dictionary:
 		cancel()
 		return out
 	# Mono signed little-endian PCM, 24 kHz as in all local voice servers.
-	# Local engines produce uneven bursts. Wait for the desktop's adaptive
-	# buffer (also used when muted), or send the whole short line once complete.
+	# Keep the full adaptive buffer even when desktop Qwen starts early.
 	if line.chunks.is_empty():
-		if not complete and not host.speech.served().started: return out
+		var player = host.speech.served()
+		if not complete and not (player.started and player.relay_ready): return out
 		next = now
 	# Stay three half-second chunks ahead, with two more slots
 	# for overlap. A late poll can still recover the beginning of the line.

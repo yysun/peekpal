@@ -1,3 +1,4 @@
+// Exercise local voice workers and desktop playback with isolated Godot fixtures.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
@@ -429,7 +430,7 @@ func run():
 	assert(speech.qwen.phase == 0 and speech.reading())
 	speech.free()
 	for windows in [false, true]:
-		for engine in ["qwen", "kokoro"]:
+		for engine in ["qwen", "kokoro", "cosyvoice"]:
 			check_player(windows, engine)
 	quit()
 
@@ -441,13 +442,52 @@ func check_player(windows: bool, engine: String):
 	root.add_child(voice)
 	session.narration.connect(func(text): voice.speak(text, "en", "ryan"))
 	for agent in ["codex", "claude"]:
+		var update := {"app":agent, "turn":"fast", "text":"Comparing both recordings."}
+		session.dispatch({"state":"watching", "count":1, "events":[{"event":"progress", "data":update}]})
+		assert(voice.job.text == update.text)
+		voice.sound.resize(19200)
+		voice.play_buffered(voice.requested_at + 400)
+		assert(not voice.started)
+		voice.sound.resize(46080)
+		voice.hold(true)
+		voice._process(0.01)
+		assert(not voice.started)
+		voice.hold(false)
+		voice.play_buffered(voice.requested_at + 900)
+		assert(voice.started == (windows and engine == "qwen"))
+		assert(not voice.relay_ready)
+		voice.sound.resize(138240)
+		voice.play_buffered(voice.requested_at + 2200)
+		assert(voice.started and voice.relay_ready)
+		voice.cancel()
+		voice.speak("A slower replacement.", "en", "ryan")
+		voice.sound.resize(46080)
+		voice.play_buffered(voice.requested_at + 901)
+		assert(not voice.started and not voice.relay_ready)
+		# A worker retry delivers status and the first audio in one read.
+		voice.sound.clear()
+		voice.reset_pace()
+		voice.send(voice.job)
+		voice.bytes.resize(16 + 19200)
+		voice.bytes.encode_u32(0, voice.saying)
+		voice.bytes.encode_u32(4, voice.SYNTHESIZING)
+		voice.bytes.encode_u32(8, voice.saying)
+		voice.bytes.encode_u32(12, 19200)
+		voice.fast_start_until = Time.get_ticks_msec() - 1
+		voice.unpack()
+		assert(voice.sound.size() == 19200)
+		voice.sound.resize(46080)
+		voice.play_buffered(voice.requested_at + 800)
+		assert(not voice.started)
+		voice.cancel()
 		for slow in [true, false]:
 			var data := {"app":agent, "turn":"one", "text":"The update is ready for review."}
 			session.dispatch({"state":"watching", "count":1, "events":[{"event":"progress", "data":data}]})
 			assert(voice.job.text == data.text)
+			if slow: voice.fast_start_until = 0
 			voice.sound.resize(2 * voice.rate)
 			voice._process(0.01)
-			assert(not voice.started)
+			assert(voice.started == (windows and engine == "qwen" and not slow))
 			voice.sound.resize(6 * voice.rate)
 			assert(not voice.can_stream(3000))
 			voice.sound.resize(8 * voice.rate)
@@ -478,6 +518,7 @@ func check_player(windows: bool, engine: String):
 			assert(not voice.can_stream(3300))
 			voice.sound.resize(138240)
 			voice.requested_at = Time.get_ticks_msec() - 3767
+			voice.fast_start_until = voice.requested_at + 900
 			voice._process(0.01)
 			assert(voice.started == (not uneven))
 			voice.cancel()
