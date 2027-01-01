@@ -142,6 +142,7 @@ func _ready() -> void:
 	settings.changed.connect(func(key):
 		if key in ["messages", "labels", "events", ""]: choose_words()
 		if key in ["headline_language", ""]: narrator.language = settings.read("headline_language")
+		if key == "qwen_fast": speech.qwen.faster_playback = settings.read(key)
 		if key in ["voice", "play_voice", "speaker", ""] or speech.picked.has(key): tune_voice())
 	narrator.language = settings.read("headline_language")
 	tune_voice()
@@ -408,6 +409,7 @@ func status(state: String, count: int) -> void:
 	print(state, " ", count)
 
 func tune_voice() -> void:
+	speech.qwen.faster_playback = settings.read("qwen_fast")
 	speech.set_level(settings.read("voice") / 100.0)
 	speech.set_muted(not settings.read("play_voice"))
 	speech.set_wanted(settings.read("speaker"))

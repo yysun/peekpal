@@ -37,6 +37,8 @@ var bytes := PackedByteArray()
 var spent := 0.0
 var requested_at := 0
 var submitted_at := 0
+var faster_playback := false
+var fast_line := false # A settings change applies to the next request.
 var last_line_slow := false
 var relay_ready := false
 var pace_at := -1
@@ -142,6 +144,7 @@ func speak(text: String, language: String, voice: String) -> void:
 	# A delayed SYNTHESIZING notification can arrive with the first audio.
 	# Only a new request opens this window, never a status update or retry.
 	submitted_at = requested_at
+	fast_line = windows and engine == "qwen" and faster_playback
 	spent = 0.0
 	job = {"id":line, "language":language, "voice":voice, "text":text, "status":true}
 	send(job)
@@ -186,7 +189,7 @@ func play_buffered(now: int) -> void:
 		if not relay_ready and not started:
 			# Windows Qwen sends 400 ms, then 560 ms, then 960 ms batches.
 			# Allow one more batch to catch up if the first pair was late.
-			if not windows or engine != "qwen" or last_line_slow: return
+			if not fast_line or last_line_slow: return
 			var elapsed := now - submitted_at
 			var reserve := 960 if elapsed <= 864 else 1920
 			if elapsed > reserve * 0.9 or sound.size() * 1000 < reserve * 2 * rate: return

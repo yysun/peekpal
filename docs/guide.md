@@ -192,7 +192,9 @@ Windows prefers **Qwen 1.7B CustomVoice on CUDA** when installed. Use an NVIDIA 
 
 With Python 3.12.4 or later, windows using the same Qwen installation share one local voice server. It stays loaded across project switches and exits about 15 seconds after the last window disconnects. Earlier Python versions load a separate model per window.
 
-On Windows, Qwen can start speaking with 0.96 seconds of audio when it arrives quickly. If the voice takes a little longer to get going, PeekPal checks again at 1.92 seconds of audio. After a slow line, PeekPal uses the usual buffer until a complete line arrives comfortably faster than it plays. If generation is much slower than playback, PeekPal waits for the whole message to avoid pauses.
+On Windows, select **Qwen** in **Settings → Voice** and turn on **Faster playback** to start the next line sooner. It’s off by default. Leave it off if you prefer steadier speech, since a sudden increase in GPU use can cause pauses.
+
+With Faster playback on, Qwen checks whether it can start with 0.96 or 1.92 seconds of audio. After a slow line, it uses the usual buffer until a complete line arrives comfortably faster than it plays. Relay keeps its usual timing.
 
 For a new installation, run these commands once in PowerShell with Python 3.12. Allow several GB for PyTorch and its dependencies plus about 4.5 GB for 1.7B. For CPU only, replace `cu128` with `cpu` and skip the 1.7B download.
 

@@ -30,6 +30,7 @@ var amounts := {}
 var sound_playback := {}
 var voice_playback := {}
 var speakers := {}
+var qwen_fast := {}
 var no_kokoro: Label
 var heavy: Label
 var chinese_label: Label
@@ -462,6 +463,11 @@ func build_voice(page: Control) -> void:
 	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"], ["cosyvoice", "CosyVoice Wu"]], func(value): host.settings.write("speaker", value); sync())
 	no_kokoro = text("Kokoro is not installed, so the system voice reads. Install Kokoro separately to use it on this computer.", 22, AMBER); page.add_child(no_kokoro)
 	heavy = text("", 22, AMBER); page.add_child(heavy)
+	qwen_fast = choices(page, "Faster playback", [[true, "On"], [false, "Off"]], func(on): host.settings.write("qwen_fast", on); sync())
+	var warning := text("Speech may pause if the GPU gets busy.", 22, AMBER)
+	warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	warning.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	qwen_fast[false].get_parent().add_child(warning)
 	for one in [["en", "English"], ["zh", "Mandarin"]]:
 		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
 		var name_it := text(one[1], 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
@@ -613,6 +619,8 @@ func sync() -> void:
 	languages_text.text = "Choose a model in Headlines to set the language for Echo and agent headlines." if model == "" else "Applies to your Echo and agent headlines. Automatic follows your messages. Agent questions stay in the original language."
 	tabs[PAGES.find("Voice")].visible = host.speech.engine() != ""
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
+	qwen_fast[false].get_parent().visible = host.speech.qwen.windows and host.speech.engine() == "qwen"
+	mark(qwen_fast, host.settings.read("qwen_fast"))
 	var cosy: bool = host.speech.engine() == "cosyvoice"
 	chinese_label.text = "Chinese dialect" if cosy else "Mandarin"
 	heavy.visible = cosy or host.speech.engine() == "qwen"

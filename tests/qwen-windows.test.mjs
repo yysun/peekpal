@@ -443,8 +443,18 @@ func check_player(windows: bool, engine: String):
 	session.narration.connect(func(text): voice.speak(text, "en", "ryan"))
 	for agent in ["codex", "claude"]:
 		var update := {"app":agent, "turn":"fast", "text":"Comparing both recordings."}
+		assert(not voice.faster_playback)
+		session.dispatch({"state":"watching", "count":1, "events":[{"event":"progress", "data":update}]})
+		voice.faster_playback = true
+		for batch in [1, 2]:
+			voice.sound.resize(46080 * batch)
+			voice.play_buffered(voice.submitted_at + 800 * batch)
+			assert(not voice.started and not voice.relay_ready)
+		voice.cancel()
+		update.text = "Checking both recordings."
 		session.dispatch({"state":"watching", "count":1, "events":[{"event":"progress", "data":update}]})
 		assert(voice.job.text == update.text)
+		voice.faster_playback = false
 		voice.sound.resize(19200)
 		voice.play_buffered(voice.requested_at + 400)
 		assert(not voice.started)
@@ -460,6 +470,7 @@ func check_player(windows: bool, engine: String):
 		voice.play_buffered(voice.requested_at + 2200)
 		assert(voice.started and voice.relay_ready)
 		voice.cancel()
+		voice.faster_playback = true
 		voice.speak("A slower replacement.", "en", "ryan")
 		voice.sound.resize(46080)
 		for elapsed in [865, 900, 901]:
@@ -495,8 +506,10 @@ func check_player(windows: bool, engine: String):
 		voice.bytes.encode_u32(4, voice.SYNTHESIZING)
 		voice.bytes.encode_u32(8, voice.saying)
 		voice.bytes.encode_u32(12, 19200)
-		voice.submitted_at = Time.get_ticks_msec() - 2100
+		var submitted := Time.get_ticks_msec() - 2100
+		voice.submitted_at = submitted
 		voice.unpack()
+		assert(voice.submitted_at == submitted)
 		assert(voice.sound.size() == 19200)
 		voice.sound.resize(46080)
 		voice.play_buffered(voice.requested_at + 800)
@@ -559,6 +572,7 @@ func check_player(windows: bool, engine: String):
 			voice.sound.resize(46080 * batch)
 			assert(not voice.can_stream(3800))
 		voice.cancel()
+		voice.faster_playback = false
 	session.free()
 	voice.free()
 

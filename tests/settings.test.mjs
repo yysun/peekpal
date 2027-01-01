@@ -44,6 +44,11 @@ test('settings work in every view, last for all projects and survive a damaged f
   }
   writeFileSync(file, '{"version":1,"voice_muted":true,"play_voice":true}')
   assert.match(launch('voice'), /voice on$/)
+  writeFileSync(file, '{"version":1,"speaker":"qwen","qwen_fast":"true"}')
+  assert.match(launch('fast'), /voice fast on$/)
+  assert.equal(JSON.parse(readFileSync(file)).qwen_fast, true)
+  assert.match(launch('restore-fast', other), /voice fast reset$/)
+  assert.deepEqual(JSON.parse(readFileSync(file)), { version: 1 })
   // Existing CosyVoice users keep both explicit Shanghai and the old implicit Mandarin choice.
   for (const dialect of ['shanghai', undefined]) {
     writeFileSync(file, JSON.stringify({version:1, speaker:'cosyvoice3', cosyvoice3_zh:dialect}))

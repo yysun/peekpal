@@ -99,7 +99,49 @@ func run() -> void:
 	var screen = host.screen
 	print("start ", values())
 	match host.arg("step"):
-		"read": return quit()
+		"read":
+			assert(not host.speech.qwen.faster_playback)
+			return quit()
+		"fast", "restore-fast":
+			var player = host.speech.qwen
+			player.available = true
+			host.speech.kokoro.available = true
+			player.windows = false
+			screen.open()
+			screen.show_page(screen.PAGES.find("Voice"))
+			var buttons = screen.qwen_fast
+			assert(not buttons[true].is_visible_in_tree())
+			player.windows = true
+			screen.sync()
+			await process_frame
+			assert(buttons[true].is_visible_in_tree() and not host.speech.listening())
+			assert(buttons[false].get_parent().get_child(-1).text.contains("pause"))
+			# Submit synchronously and close before the next frame can start a worker.
+			if host.arg("step") == "fast":
+				assert(buttons[false].button_pressed and not player.faster_playback)
+				player.speak("Original.", "en", "ryan")
+				for value in [true, false, true]:
+					var pending = player.saying
+					click_choice(buttons, value)
+					assert(player.saying == pending and player.fast_line != value)
+					player.speak("Next.", "en", "ryan")
+					assert(player.fast_line == value and not host.speech.listening())
+				player.close()
+				click_choice(screen.speakers, "kokoro")
+				assert(not buttons[true].is_visible_in_tree())
+				click_choice(screen.speakers, "qwen")
+				assert(buttons[true].is_visible_in_tree() and buttons[true].button_pressed)
+				print("voice fast on")
+			else:
+				assert(buttons[true].button_pressed and player.faster_playback)
+				screen.ask_reset()
+				screen.ask_reset()
+				player.speak("Default.", "en", "ryan")
+				assert(not player.fast_line and buttons[false].button_pressed)
+				player.close()
+				print("voice fast reset")
+			screen.close()
+			return quit()
 		"language":
 			print("language ", host.narrator.language)
 			return quit()
