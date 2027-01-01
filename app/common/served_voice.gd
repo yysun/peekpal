@@ -288,7 +288,7 @@ func connect_up(delta: float) -> void:
 		if second: wait = 2.0 # The other one is about to be ready, or to leave.
 		else: trouble()
 		return
-	starter = preload("res://common/shell.gd").start(python, ["-I", ProjectSettings.globalize_path(SCRIPT), engine, path])
+	starter = preload("res://common/shell.gd").start_when_idle(python, ["-I", ProjectSettings.globalize_path(SCRIPT), engine, path])
 
 func listen() -> void:
 	link.poll()

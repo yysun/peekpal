@@ -7,6 +7,43 @@ import { spawnSync } from 'node:child_process'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { godot, install } from './app.js'
 
+test('a Mac voice retries after a concurrent scan without holding its output pipe open', {skip: process.platform !== 'darwin'}, t => {
+  const { home, env } = storyHome(t)
+  const app = join(home, 'app')
+  install(app)
+  writeFileSync(join(app, 'check.gd'), `extends SceneTree
+const Shell := preload("res://common/shell.gd")
+func _initialize(): run.call_deferred()
+func scan():
+	return Shell.run("/bin/sh", ["-c", 'touch "$HOME/scanning"; for i in {1..100}; do test -e "$HOME/resume" && exit 0; sleep 0.05; done; exit 1'])
+func run():
+	var home := OS.get_environment("HOME")
+	var voice = preload("res://common/served_voice.gd").new("qwen")
+	voice.python = "/usr/bin/true" # Observe the launch without starting a server.
+	voice.path = home + "/voice.sock"
+	var worker := Thread.new()
+	assert(worker.start(scan) == OK)
+	while not FileAccess.file_exists(home + "/scanning"): await process_frame
+	voice.connect_up(0)
+	var deferred = voice.starter.is_empty()
+	FileAccess.open(home + "/resume", FileAccess.WRITE).close()
+	var status = worker.wait_to_finish()
+	if not deferred or status != 0:
+		voice.free()
+		print("Voice did not defer until the scan completed")
+		quit(1)
+		return
+	voice.connect_up(0.3)
+	assert(not voice.starter.is_empty())
+	voice.free()
+	quit()
+`)
+  const result = spawnSync(godot, ['--headless','--path',app,'--script','check.gd','--',...fixtureArgs(env)],
+    {env, encoding:'utf8', timeout:12000, killSignal:'SIGKILL'})
+  assert.equal(result.status, 0, result.stdout + result.stderr)
+  assert.doesNotMatch(result.stderr, /SCRIPT ERROR/)
+})
+
 test('Qwen loads with the window and outlasts a project switch, only when this Mac plays it', {skip: process.platform !== 'darwin'}, t => {
   const { home, project, env } = storyHome(t)
   const app = join(home, 'app')
