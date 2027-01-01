@@ -917,6 +917,44 @@ func cruise_view() -> void:
 	view.chase_pitch = pitch
 	view.film(0.0)
 
+func shared_site_source() -> void:
+	# Access is saved under the Mac. The same Site switches to Windows,
+	# then goes quiet, then receives activity from an older desktop.
+	var site := preload("res://common/sites.gd").new()
+	site.endpoint = "https://example.owner.chatgpt.site/api/flight"
+	var mac: String = phone.hosts.active
+	var windows := "f90501" + "c".repeat(58)
+	var key := "b".repeat(64)
+	phone.hosts.saved[windows] = {"key":key,"platform":"Windows","nickname":"Desk"}
+	phone.remote.origin = site.origin()
+	phone.remote.due = Time.get_ticks_msec() + 60000
+	var snapshot := {"ready":true,"flight":{"crew":[]}}
+	site.new_feed(phone.token.sha256_text())
+	var first := site.project_id
+	assert(phone.remote.apply_snapshot({"run":first,"seq":1.0,"snapshot":snapshot}))
+	assert(phone.link_text() == "Relay · From " + phone.hosts.identity(mac))
+	site.new_feed(key.sha256_text())
+	assert(phone.remote.apply_snapshot({"run":site.project_id,"seq":1.0,"snapshot":snapshot}))
+	await frames()
+	assert(panel.link.text == "Relay · From Windows F90501")
+	assert(panel.computers.text.begins_with("Access · ") and panel.computers.text.contains(phone.hosts.identity(mac)))
+	assert(phone.hosts.active == mac and phone.token == phone.hosts.saved[mac].key)
+	assert(phone.remote.apply_snapshot({"run":site.project_id,"seq":1.0,"snapshot":null}))
+	assert(phone.link_text() == "Relay · Last from Windows F90501")
+	site.endpoint = "https://other.owner.chatgpt.site/api/flight"
+	site.new_feed(key.sha256_text())
+	assert(phone.remote.apply_snapshot({"run":site.project_id,"seq":2.0,"snapshot":snapshot}))
+	assert(phone.link_text() == "Relay · Source unknown")
+	site.new_feed("")
+	assert(phone.remote.apply_snapshot({"run":site.project_id,"seq":3.0,"snapshot":snapshot}))
+	assert(phone.link_text() == "Relay · Source unknown")
+	site.free()
+	phone.remote.stop()
+	phone.remote.origin = ""
+	phone.hosts.saved.erase(windows)
+	await frames()
+	assert(not panel.computers.text.begins_with("Access · "))
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
@@ -1004,15 +1042,22 @@ func run() -> void:
 	assert(not view.airshow and view.queued_stunts == 0 and view.star.stunt == move)
 	assert(view.music.target == view.music.IDLE and phone.show_button.tooltip_text == "Start airshow")
 	await press(phone.gear)
-	assert(panel.visible and panel.link.text == "Wi-Fi · Watching Mac" and panel.forget.visible and panel.amounts.music.text == "40%")
+	assert(panel.visible and panel.link.text == "Wi-Fi · Direct to " + phone.hosts.identity(phone.hosts.active))
+	assert(panel.forget.visible and panel.amounts.music.text == "40%")
 
 	assert(panel.computers.visible and panel.computers.item_count == 2 and panel.another.visible)
 	assert(panel.computers.text.contains(phone.hosts.label(phone.hosts.active)))
 	for size in [Vector2i(1200,2130),Vector2i(2596,1200)]:
 		root.content_scale_size = size
 		await frames()
-		for control in [panel.computers,panel.another,panel.rename_button,panel.forget,panel.done]:
+		for control in [panel.computers,panel.link,panel.reconnect,panel.another,panel.rename_button,panel.forget,panel.done]:
 			assert(root.get_visible_rect().encloses(control.get_global_rect()))
+		assert(panel.computers.get_global_rect().end.y < panel.link.get_global_rect().position.y)
+		assert(panel.link.get_global_rect().end.y < panel.reconnect.get_global_rect().position.y)
+		assert(panel.computers.get_global_rect().end.y < panel.another.get_global_rect().position.y)
+		assert(panel.forget.get_global_rect().end.y < panel.link.get_global_rect().position.y)
+		assert(panel.another.get_global_rect().end.x < panel.rename_button.get_global_rect().position.x)
+		assert(panel.rename_button.get_global_rect().end.x < panel.forget.get_global_rect().position.x)
 
 	await press(panel.rename_button)
 	assert(panel.editor.visible)
@@ -1053,6 +1098,7 @@ func run() -> void:
 	await frames()
 	assert(panel.link.text == "Looking for your Mac…")
 	assert(panel.computers.text.contains("Office PC"))
+	await shared_site_source()
 	# Losing cellular while Wi-Fi is already off must override the stale Relay retry.
 	var path := ["absent"]
 	phone.wifi_status = func(): return path[0]

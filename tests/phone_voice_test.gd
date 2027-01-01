@@ -1018,9 +1018,46 @@ func check_native_music() -> void:
 	assert(active.is_empty())
 	native.free()
 
+func check_locked_network() -> void:
+	var worker := preload("res://common/iphone/listening.gd").new()
+	var out := Output.new()
+	var cards := []
+	var path := ["no_network"]
+	worker.audio = out.play
+	worker.wifi = func(): return path[0]
+	worker.watch.background = true
+	worker.watch.start(func(cmd, state, project, line): cards.append([cmd, state, project, line]))
+	worker.watch.display("Old project")
+	worker.watch.story("Old headline")
+	cards.clear()
+	var relay := preload("res://common/iphone/relay_listener.gd").new("https://example.test", "", "", -1, false, Callable(), Callable())
+	# A locked Relay should notice network loss without waiting for its socket timeout.
+	assert(worker.poll_relay(relay) and relay.socket == null)
+	assert(worker.gap(1000) and worker.running(1100))
+	assert(cards == [["update", "No network", "", "Check Airplane Mode"]])
+	assert(out.headlines == ["No network · Check Airplane Mode"])
+	path[0] = "absent" # Cellular is back, still waiting for the server.
+	assert(worker.running(1200) and worker.running(1300))
+	assert(cards.size() == 2 and cards.back() == ["update", "Reconnecting", "", ""])
+	assert(out.headlines == ["No network · Check Airplane Mode", "Reconnecting…"])
+	path[0] = "no_network"
+	assert(worker.running(1400) and worker.expires == 301000)
+	assert(cards.back()[1] == "No network" and out.headlines.back() == "No network · Check Airplane Mode")
+	path[0] = "available"
+	assert(worker.handle(null, "pong", 1500) and worker.expires == 0)
+	assert(cards.back() == ["update", "Waiting", "", ""] and out.headlines.back() == "")
+	# Voice-only sessions update the Live Activity without taking over Now Playing.
+	worker.voice_only = true
+	path[0] = "no_network"
+	out.headlines.clear()
+	assert(worker.gap(2000) and not worker.running(302000))
+	assert(cards.back()[1] == "No network" and out.headlines.is_empty())
+	worker.watch.end()
+
 func background() -> void:
 	check_native_music()
 	check_watch()
+	check_locked_network()
 	check_idle_music()
 	phone.cache = reader.store_home.path_join("phone.json")
 	var out := Output.new()

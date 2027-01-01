@@ -10,6 +10,14 @@ static func local_ip(ip: String) -> bool:
 static func code(pem: String, challenge: String) -> String:
 	return (pem + challenge).sha256_text().left(12).to_upper()
 
+# A shared Site returns the temporary project ID to every viewer. Only a
+# paired phone can match its suffix to a saved computer. Display only:
+# the ID grants no access, carries no stable name and changes on each reset.
+static func site_feed(site: String, verifier: String, nonce: String) -> String:
+	var scope := JSON.stringify(["peekpal-feed", site, nonce]).to_utf8_buffer()
+	var tag := Crypto.new().hmac_digest(HashingContext.HASH_SHA256, verifier.to_utf8_buffer(), scope)
+	return nonce + tag.hex_encode().left(12)
+
 # A Mac from before sound accepts any path and simply serves mirror1. No new client commands.
 const AUDIO_PATH := "/audio1"
 # Ends like the older path, so that a Mac without the phone voice still sends the sound controls.

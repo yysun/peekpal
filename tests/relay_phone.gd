@@ -177,7 +177,7 @@ func run() -> void:
 	phone._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active)
-	assert(phone.link_text() == "Relay · Watching " + phone.platform)
+	assert(phone.link_text() == "Relay · From " + phone.hosts.identity(phone.hosts.active))
 	print("Node fallback showed both agents and a headline")
 	phone.wifi = true
 	phone.retry = 0
@@ -201,7 +201,7 @@ func run() -> void:
 	await wait_for(func(): return phone.remote.active)
 	assert(not phone.panel.open_relay.visible and phone.remote.roster.size() == 3)
 	await wait_for(func(): return phone.route.text == "Relay" and not phone.gear.visible)
-	assert(phone.link_text() == "Relay · Watching Site")
+	assert(phone.link_text() == "Relay · Source unknown")
 	await relay_audio(phone, host, "claude")
 	phone.remote.stop()
 	phone.remote.due = 1
@@ -217,7 +217,7 @@ func run() -> void:
 	# Let the next socket restore the flight without a manual reconnect.
 	phone.remote.due = 1
 	await wait_for(func(): return phone.remote.active and phone.remote.roster.size() == 3)
-	assert(phone.link_text() == "Relay · Watching Site")
+	assert(phone.link_text() == "Relay · Source unknown")
 	# A restarted Mac does not know yet whether it may share the key. The phone keeps its own.
 	mac.relay_info = func(): return null
 	phone.wifi = true

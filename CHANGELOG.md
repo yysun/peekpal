@@ -4,7 +4,9 @@
 
 - Choose **CosyVoice Wu** (CosyVoice2-Wu-SFT) in desktop Voice settings to hear Chinese headlines in Mandarin or Shanghainese (上海话). When you select Shanghainese, PeekPal also asks the headline model to write Chinese headlines and Echo in Shanghai dialect.
 
-- Double-tap the sky to check Git changes on iPhone or the web even when Relay is waiting for updates. On iPhone the same gesture silently restores the last available summary, even after reopening a private Site connection. The iPhone badge now shows **Wi-Fi**, **Relay**, **Reconnecting…**, **No network** or **Disconnected**. When the phone has no network, PeekPal suggests checking Airplane Mode. Update Relay before the desktop and viewers.
+- Double-tap the sky to check Git changes on iPhone or the web even when Relay is waiting for updates. On iPhone the same gesture silently restores the last available summary, even after reopening a private Site connection. The iPhone badge now shows **Wi-Fi**, **Relay**, **Reconnecting…**, **No network** or **Disconnected**. When the phone has no network, PeekPal suggests checking Airplane Mode in the app and on the Lock Screen during background playback. Update Relay before the desktop and viewers.
+
+- iPhone Settings groups controls under **Sound**, **Computer** and **Connection**. Check the connection type and source computer above **Disconnect**. Update each paired desktop to identify the source when two computers share a private Site.
 
 - On iPhone, **Previous** and **Next** on the Lock Screen or in Control Center fade music back to your chosen volume and restart the idle timer.
 

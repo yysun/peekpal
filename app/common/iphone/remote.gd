@@ -12,6 +12,7 @@ var initial_wait := true
 var active := false
 var quiet := false
 var run := ""
+var publisher := ""
 var sequence := -1
 var roster := []
 var headline := {}
@@ -147,6 +148,7 @@ func clear(quiet_update := false) -> void:
 	active = false
 	quiet = false
 	run = ""
+	publisher = ""
 	sequence = -1
 	roster = []
 	headline = {}
@@ -182,11 +184,26 @@ func tick(now: int) -> void:
 	close_stream()
 	clear()
 
-func computer() -> String:
-	# A shared Site can be showing a different computer than the one that granted access.
-	if Address.sites(origin): return "Site"
-	var id: String = phone.hosts.active
-	return phone.hosts.saved[id].platform if id in phone.hosts.saved else "Mac"
+func set_feed(id: String) -> void:
+	if run == id: return
+	run = id
+	publisher = ""
+	# A self-hosted read key belongs to one pairing. A Site can switch
+	# publishers without changing the phone's selected access or its socket.
+	if not Address.sites(origin):
+		publisher = phone.hosts.active
+		return
+	for saved_id in phone.hosts.saved:
+		var key: String = phone.hosts.saved[saved_id].key
+		if preload("res://common/iphone/link.gd").site_feed(origin, key.sha256_text(), id.left(20)) == id:
+			if publisher != "":
+				publisher = "" # Ambiguous. Never guess from the picker.
+				return
+			publisher = saved_id
+
+func connection_text() -> String:
+	if publisher not in phone.hosts.saved: return "Relay · Source unknown"
+	return ("Relay · Last from " if quiet else "Relay · From ") + phone.hosts.identity(publisher)
 
 # Render only the bounded, anonymized roster and the visible story.
 func apply_snapshot(packet) -> bool:
@@ -200,7 +217,7 @@ func apply_snapshot(packet) -> bool:
 		var same: bool = run == packet.run and sequence == int(packet.seq)
 		if not quiet or not same: clear(same)
 		if packet.has("headline"): phone.last_summary = packet.headline
-		run = packet.run
+		set_feed(packet.run)
 		sequence = int(packet.seq)
 		active = true
 		quiet = true
@@ -210,7 +227,7 @@ func apply_snapshot(packet) -> bool:
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
 	if not sample.ready:
 		clear()
-		message = "Relay · " + computer() + " paused"
+		message = "Relay · Sharing paused"
 		return true
 	var flight = sample.get("flight")
 	if not flight is Dictionary or not flight.get("crew") is Array or flight.crew.size() > 8: return false
@@ -229,14 +246,14 @@ func apply_snapshot(packet) -> bool:
 	if run == packet.run and packet.seq <= sequence: return true
 	var fresh: bool = not active or run != packet.run # Already there, so not news.
 	if run != packet.run: clear()
-	run = packet.run
+	set_feed(packet.run)
 	sequence = int(packet.seq)
 	if not active: print("PeekPal remote connected via ", "Sites" if Address.sites(origin) else "Node")
 	active = true
 	quiet = false
 	watch.relay(sample)
 	phone.idle_music.relay(sample, Time.get_ticks_msec())
-	message = "Relay · Watching " + computer()
+	message = connection_text()
 	phone.status_bar.live.show()
 	var view = phone.view
 	if roster != flight.crew:

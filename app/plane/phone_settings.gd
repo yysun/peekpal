@@ -57,26 +57,49 @@ func _init() -> void:
 	done.pressed.connect(close)
 	top.add_child(done)
 	all.add_child(halves)
-	var sound := column(halves, "Sound on this iPhone", 1000)
+	var sound := column(halves, "Sound", 1000)
 	for part in TITLES: slider(sound, part)
 	preference(sound, "Background playback", listen)
 	preference(sound, "Watch alerts", alerts)
-	var mac := column(halves, "Computer", 700)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 40)
+	halves.add_child(right)
+	var computer := column(right, "Computer", 760)
 	computers.custom_minimum_size.y = 112
 	computers.fit_to_longest_item = false
 	computers.clip_text = true
 	computers.get_popup().add_theme_font_size_override("font_size", 44)
 	computers.get_popup().add_theme_constant_override("v_separation", 58)
-	mac.add_child(computers)
-	var manage := HBoxContainer.new()
-	manage.add_theme_constant_override("separation",20)
-	mac.add_child(manage)
+	computer.add_child(computers)
+	computers.hide()
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 20)
+	computer.add_child(actions)
 	another.text = "Pair another"
 	rename_button.text = "Rename"
-	for button in [another,rename_button]:
-		button.custom_minimum_size = Vector2(340,112)
-		manage.add_child(button)
-		button.hide()
+	forget.text = "Forget"
+	another.hide()
+	rename_button.hide()
+	for button in [another, rename_button, forget]:
+		button.custom_minimum_size.y = 112
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 36)
+		button.flat = true
+		actions.add_child(button)
+	forget.add_theme_color_override("font_color", Color("#ffa9a5"))
+
+	var connection := column(right, "Connection", 760)
+	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	link.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	link.custom_minimum_size.y = 96
+	link.add_theme_font_size_override("font_size", 36)
+	connection.add_child(link)
+	reconnect.custom_minimum_size.y = 112
+	connection.add_child(reconnect)
+	open_relay.text = "Open relay"
+	open_relay.custom_minimum_size.y = 100
+	open_relay.hide()
+	connection.add_child(open_relay)
 	add_child(editor)
 	editor.theme = theme
 	editor.min_size = Vector2i(1000,390)
@@ -91,22 +114,6 @@ func _init() -> void:
 	nickname.custom_minimum_size.y = 110
 	fields.add_child(nickname)
 	editor.register_text_enter(nickname)
-	computers.hide()
-	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	link.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	link.custom_minimum_size.y = 112
-	mac.add_child(link)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 20)
-	mac.add_child(buttons)
-	forget.text = "Forget"
-	for button in [reconnect, forget]:
-		button.custom_minimum_size = Vector2(340, 112)
-		buttons.add_child(button)
-	open_relay.text = "Open relay"
-	open_relay.custom_minimum_size.y = 100
-	open_relay.hide()
-	mac.add_child(open_relay)
 	show_link("", false, false)
 	build_picker()
 
@@ -261,6 +268,7 @@ func close() -> void:
 	closed.emit()
 
 func show_link(words: String, paired: bool, connecting_or_live: bool) -> void:
+	computers.get_parent().visible = computers.visible
 	link.text = words if note == "" else note
 	reconnect.text = "Disconnect" if connecting_or_live else ("Reconnect" if paired else "Connect")
 	forget.visible = paired

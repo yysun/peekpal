@@ -133,6 +133,12 @@ func running(now: int) -> bool:
 	interrupted = state == "paused"
 	stopped = not interrupted and (state != "ok" or (expires != 0 and now >= expires))
 	if stopped or interrupted: return false
+	# Connectivity can change during backoff, before the next socket attempt.
+	if expires != 0 and watch.status in ["Reconnecting", Watch.NO_NETWORK]:
+		var missing := no_network()
+		if missing != (watch.status == Watch.NO_NETWORK) and not show_gap(missing):
+			stopped = true
+			return false
 	if now >= watch.refresh and watch.output.is_valid(): watch.publish()
 	var level := music * idle_music.factor(now)
 	if not voice_only and level != gain:
@@ -162,10 +168,16 @@ func resume_after_call() -> bool:
 	return false
 
 func gap(now: int) -> bool:
-	watch.reset("Reconnecting")
 	if expires == 0: expires = now + GAP_MS
 	watching = false
-	return handle(null, "voice.stop", now) and headline("Reconnecting…")
+	return handle(null, "voice.stop", now) and show_gap(no_network())
+
+func show_gap(missing: bool) -> bool:
+	watch.reset(Watch.NO_NETWORK if missing else "Reconnecting")
+	return headline(Watch.NETWORK_LINE if missing else "Reconnecting…")
+
+func no_network() -> bool:
+	return wifi.is_valid() and wifi.call() == "no_network"
 
 func without_wifi() -> bool:
 	return wifi.is_valid() and wifi.call() in ["absent", "no_network"]
@@ -246,6 +258,7 @@ func poll_relay(read: Relay) -> bool:
 	read.watch = watch
 	watching = true
 	while running(Time.get_ticks_msec()):
+		if no_network(): return true
 		if not read.step(Time.get_ticks_msec()): return read.retry
 		if read.live and expires != 0:
 			# Stay on this route until the owner reopens the app.
@@ -300,13 +313,13 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 		return true
 	if packet == "pong":
 		watch.confirmed = true
-		if watch.status == "Reconnecting":
+		if watch.status in ["Reconnecting", Watch.NO_NETWORK]:
 			watch.status = "Waiting"
 			watch.publish()
 		idle_music.confirm_mirror(now)
 		var recovering := expires != 0
 		expires = 0
-		return not recovering or subtitle != "Reconnecting…" or headline("")
+		return not recovering or subtitle not in ["Reconnecting…", Watch.NETWORK_LINE] or headline("")
 	if packet.begins_with("relay "):
 		# Never adopt new credentials on a worker. A changed grant revokes fallback.
 		var grant = JSON.parse_string(packet.substr(6))

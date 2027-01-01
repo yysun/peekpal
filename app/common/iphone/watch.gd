@@ -1,6 +1,10 @@
 # One foreground connection and the locked listening session that follows it.
 # The worker takes exclusive ownership before the foreground clears its mirror.
 extends RefCounted
+const NO_NETWORK := "No network"
+const NETWORK_HINT := "Check Airplane Mode"
+const NETWORK_LINE := NO_NETWORK + " · " + NETWORK_HINT
+
 var output: Callable
 var background := false
 var confirmed := false
@@ -28,6 +32,8 @@ func publish(command := "update") -> void:
 	if not output.is_valid(): return
 	var now := Time.get_ticks_msec()
 	var card := ["Question" if not quiet and (hidden or not questions.is_empty()) else status, project, headline]
+	# A connection hint belongs only on the card. Never send it as a story or alert.
+	if card[0] == NO_NETWORK: card[2] = NETWORK_HINT
 	if command == "update" and card == previous and now < refresh: return
 	previous = card
 	refresh = now + 60000

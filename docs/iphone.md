@@ -12,7 +12,7 @@ Open PeekPal to fly and hear music even before pairing. These controls work onli
 
 The plane cruises around 3,000 ft. At cruise the camera looks 8° farther down than on desktop. It follows the nose up as you climb. A full climb reaches about 5,000 ft and a full dive about 800 ft. Both heights vary with the route.
 
-In portrait, the camera widens to fit the formation. The buttons sit above the status line, and the Computer controls appear below Sound in Settings. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
+In portrait, the camera widens to fit the formation. The buttons sit above the status line. If the screen stays upright when you turn the phone, check Portrait Orientation Lock in Control Center.
 
 | Gesture | What happens |
 |---|---|
@@ -86,8 +86,11 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 
 | Section | What you can do |
 |---|---|
-| Sound on this iPhone | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Use the iPhone’s volume buttons for everything at once. |
-| Computer | Pick a saved computer, choose **Automatic**, tap **Pair another**, **Disconnect**, **Reconnect** or **Forget**. |
+| Sound | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Manage **Background playback** and **Watch alerts** here. |
+| Computer | Pick a saved computer or **Automatic**. **Pair another**, **Rename** and **Forget** manage your pairings. |
+| Connection | Check how the phone connects and which computer is sending updates. **Disconnect** or **Reconnect** without removing your pairing. |
+
+**Wi-Fi · Direct to Mac 82016F** means the phone is connected directly to that Mac. With a shared Site, the picker might say **Access · Mac 82016F** while the status reads **Relay · From Windows F90501**. The phone is using the Mac’s saved access to watch the Windows PC. **Last from** identifies the most recent source when the feed goes quiet.
 
 To add a computer, open **Pair iPhone** there, then choose **Pair another** on the phone. Tap the matching ID in **Nearby computers**. Compare the codes. **Cancel** returns to the previous computer. The six characters beside Windows or Mac in the desktop pairing window identify that entry in Settings. Always compare the full 12-character code when pairing.
 
@@ -111,7 +114,9 @@ The computer supplies messages, headlines and the home city. It also selects the
 
 When you leave that network, look for **Relay** on the phone. It switches back to **Wi-Fi** when you return.
 
-When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected computer’s configured Relay immediately. This may use mobile data. A computer without Relay waits for Wi-Fi. When a Windows PC and a Mac share a private Site, **Relay · Watching Site** follows whichever computer is publishing. Selecting a computer chooses its saved access. Only direct Wi-Fi guarantees that computer’s feed.
+When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected computer’s configured Relay immediately. This may use mobile data. A computer without Relay waits for Wi-Fi. A shared private Site follows whichever computer is publishing. Only direct Wi-Fi guarantees the selected computer’s feed.
+
+To identify the source on a shared Site, update PeekPal on each computer and keep iPhone sharing enabled for this phone. The phone matches a temporary feed ID against its pairings locally. Computer names and nicknames stay off the relay. **Relay · Source unknown** means the phone can read the feed but cannot match it to a paired computer.
 
 With Wi-Fi available or still being checked, the foreground app gives local discovery four seconds and allows extra time for pending connections before trying Relay over a secure WebSocket. It receives the current roster, pending questions, headline and topics. Updated relays also send the filtered agent message with each live summary. With **Voice** above zero, the relay streams binary audio on that same socket. Each listening device tracks its own position. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and desktop controls still require a direct connection.
 
@@ -264,7 +269,7 @@ For **voice only**, set **Music** to zero and keep **Voice** above zero. Switch 
 1. For music and media controls, check for **Wi-Fi** or **Relay** and raise **Music** above zero. Switch apps or lock the screen.
 2. The same player keeps the current track looping while the screen is locked. Use **Previous** and **Next** on the Lock Screen or in Control Center to move through shuffled genres for the same activity. When you return, the track keeps playing and music follows live activity again once the phone reconnects. New spoken headlines continue if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off.
 3. Look for **PeekPal** and its icon on the Lock Screen or in Control Center. The second line shows the current headline, or **Live agent updates** when there is none. It updates over Wi-Fi and Relay even when **Voice** is muted. Long headlines may be shortened. Anyone who can see the Lock Screen or connected media displays may see private details in the headline. Turn off **Background playback** to keep it off those displays.
-4. If the connection drops, **Reconnecting…** replaces the headline. Music is stored on the phone and continues while PeekPal retries for up to five minutes. With Wi-Fi it tries the same computer address first. Without Wi-Fi it can go straight to that computer’s authorized Relay over mobile data. A session that started on Relay retries that relay. Reopen the app to find a new computer address or return to Wi-Fi.
+4. If the connection drops, the media controls and Live Activity show **No network · Check Airplane Mode** when the phone has no network. Once a network is available, they show **Reconnecting** until updates resume. Local music continues while PeekPal retries for up to five minutes. With Wi-Fi it tries the same computer address first. Without Wi-Fi it can go straight to that computer’s authorized Relay over mobile data. A session that started on Relay retries that relay. Reopen the app to find a new computer address or return to Wi-Fi.
 5. With the updated desktop and relay, **Relay** means the relay is reachable but the computer may be quiet or disconnected. Music and listening continue until you stop. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal or removing headphones ends playback.
 6. An incoming call pauses music and clears speech. If iOS recommends resuming when the call ends, PeekPal continues the same track and reconnects for new spoken headlines. It skips lines interrupted or missed during the call. A call during reconnection starts a fresh five-minute retry window after playback resumes. If iOS withholds permission or terminates the app, reopen PeekPal to listen again.
 7. **Stop** (or **Pause**) ends playback and cancels retries. Your saved switch stays on. Leaving again starts a new session if eligible.

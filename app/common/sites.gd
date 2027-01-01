@@ -36,6 +36,7 @@ var kinds := {}
 var counts := {}
 var commits := 0
 var project_id := ""
+var feed_verifier := ""
 var sent_project := ""
 var requests: WebSocketPeer
 var listen := false
@@ -165,11 +166,23 @@ func show_note(text: String) -> void:
 		host.footer()
 		if host.screen.cover.visible: host.screen.sync()
 
-func reset() -> void:
+func paired_viewer() -> String:
+	if destination != "Sites" or writer == "" or not is_instance_valid(host) or host.iphone == null: return ""
+	var share = host.iphone.share
+	return share.verifier if share.enabled and not share.stale else ""
+
+func new_feed(verifier: String) -> void:
 	close_requests()
+	feed_verifier = verifier
 	project_id = Crypto.new().generate_random_bytes(16).hex_encode()
+	if verifier != "":
+		project_id = preload("res://common/iphone/link.gd").site_feed(origin(), verifier, project_id.left(20))
 	changes_id = ""
 	answer = {}
+	last = ""
+
+func reset() -> void:
+	new_feed(paired_viewer())
 	voice.reset()
 	finished = {}
 	filter.turns.clear()
@@ -181,7 +194,6 @@ func reset() -> void:
 	for app in kinds:
 		counts[app] = {"tools":0,"failed":0,"events":{
 			"starts":0,"ends":0,"asks":0,"clears":0,"launches":0,"replies":0,"followups":0,"edits":0}}
-	last = ""
 
 func receive(event: String, data: Dictionary) -> void:
 	if token.is_empty() or stopping or not host.client.up: return
@@ -436,6 +448,8 @@ func _process(_delta: float) -> void:
 		status("access ended")
 		return
 	if now >= check_cache: check_cache = now + 5000
+	var verifier := paired_viewer()
+	if not stopping and verifier != feed_verifier: new_feed(verifier)
 	var clear := stopping
 	var sample = null if clear else snapshot(now)
 	# The viewer ticks locally. Elapsed time alone should not trigger a write.
