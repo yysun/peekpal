@@ -189,10 +189,14 @@ func play_buffered(now: int) -> void:
 		if not relay_ready and not started:
 			if not fast_line or last_line_slow: return
 			var elapsed := now - submitted_at
-			# Two 400 ms MLX batches. Windows sends 400 + 560 ms,
-			# then gets another chance with the next 960 ms batch.
-			var reserve := 800
-			if windows: reserve = 960 if elapsed <= 864 else 1920
+			var reserve := 1200
+			if windows:
+				# 400 + 560 ms, with a second chance one batch later.
+				reserve = 960 if elapsed <= 864 else 1920
+			# MLX sends 400 ms batches. A fast first pair can hide a
+			# slowdown. Require the third batch within its own 90% budget.
+			elif pace_audio_ms != 800 or now - requested_at - pace_at > 360:
+				return
 			if elapsed > reserve * 0.9 or sound.size() * 1000 < reserve * 2 * rate: return
 	play_on()
 

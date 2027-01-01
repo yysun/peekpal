@@ -7,6 +7,8 @@
 
 5. In a muted Mac host fixture, queue two Qwen lines with a matching direct listener. Delay simulated phone consumption past the fast player's drain plus normal gap, but within the original budget. Compare Off and On. The next line must not stop the first earlier. Check a listener present by first PCM, an audible Mac, and a subsequent local-only line. Use existing phone fixtures for actual socket reception.
 
+6. Replay the actual stall (400/800/1200/1600 ms at 183/358/749/2181 ms) through the Mac player. Expect conservative timing. Exercise the inclusive 360 ms recent gap and 1080 ms total deadline and rejection one ms later, including a coalesced first read without a separate pair. In the final trial compare the wall-clock reserve before every subsequent batch with the control as well as measuring generator skips.
+
 ## Trial method
 
 Apple M5, 24 GiB unified memory, Godot 4.8 stable, mlx-audio 0.6.13, MLX 0.33.0 and the installed 8-bit Qwen3-TTS 0.6B CustomVoice. Ollama ran nemotron-3.5-bolt:e4b-nvfp4 (4,096 tokens of context, 7.27 GB resident). The development viewer remained open in the original checkout.
@@ -51,3 +53,13 @@ Only the temporary worker varied streaming_interval. Each row covers the four se
 | Generating | 160 | 183 | 609 | 1697 | 1.46× |
 
 All 24 runs had zero missed fills. Matched waveforms had the same sample counts and 62.8–74.4 dB signal-to-difference ratio against 400 ms using summed squared samples. This checks large discontinuities but cannot establish perceived quality. The 400 ms reference ran first for each input, alternating the order of the two candidates. Headless fixtures also ran during part of the concurrent series. Only the dedicated comparison and final pass are used for the playback decision. Keep 400 ms for both modes.
+
+## Player and sharing checks
+
+At 3501fe0 both reader fixtures exercised the last missing sample, the inclusive 720 ms deadline and 721 ms rejection, Windows 864/865 and 1728/1729 ms boundaries, an old submission with coalesced status, slow history, cancellation, recovery, hold and relay readiness. Settings tests checked default, malformed preference, On/Off while pending, engine selection, restart and reset. A simulated muted Mac with a matching direct listener and a second line queued started at 800 ms without the listener guard. With the guard, both modes waited for the remaining audio and kept the first line for the simulated three-second phone budget. An audible Mac also waited for a listener joining during synthesis and a subsequent unshared line could start early. Phone and Relay integration ran over local fixtures.
+
+The first npm test run reported two mock server launches instead of one in the project-switch fixture (22.6 s). It passed alone (2.4 s) and on an unchanged npm test rerun (89 passed, 6 Windows-only skips, 0 failed). The cause of the transient failure was not established. No physical iPhone, speakers or native Windows trial.
+
+## Rejected 800 ms candidate
+
+On the next pass, the long English line with Ollama unloaded reached 800 ms by 358 ms. The third batch took 391 ms and the fourth another 1432 ms. The 800 ms player missed 71 fills, while the original missed none. At a fixed 1200 ms start, the clock would still have run 232 ms past available audio, despite no dummy-driver skips. Cause of the system stall unknown. This supersedes the 800 ms conclusion. Requiring the third batch to take at most 360 ms caught the slowdown before playback in the regression fixture.

@@ -242,7 +242,7 @@ On a Mac with Apple silicon, install the voice engine and model locally.
 3. Restart PeekPal. In **Settings → Voice**, turn on **Play on this Mac** and set **Engine** to **Qwen**.
 4. Choose a voice under **English** or **Mandarin** to hear a sample. The first sample can take a few seconds while the model loads.
 
-**Faster playback** in **Settings → Voice** is off by default. Turn it on to let the next local Qwen line start with 0.8 seconds of audio if it arrives within 0.72 seconds of the request. A sudden increase in GPU use can still cause pauses. After a slow line, PeekPal waits for a full line to arrive comfortably faster than it plays before trying again. When an iPhone or Relay listener is already receiving the headline, PeekPal keeps the usual timing.
+**Faster playback** in **Settings → Voice** is off by default. Turn it on to let the next local Qwen line start after three 0.4-second batches. PeekPal needs all three within 1.08 seconds of the request and the third within 0.36 seconds of the second. A sudden increase in GPU use can still cause pauses. After a slow line, PeekPal waits for a full line to arrive comfortably faster than it plays before trying again. When an iPhone or Relay listener is already receiving the headline, PeekPal keeps the usual timing.
 
 ## Setup
 

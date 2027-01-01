@@ -64,9 +64,10 @@ func shared_qwen(s):
 		assert(s.last == "Shared." and s.reading())
 		var first = Time.get_ticks_msec()
 		audio(s.qwen, 800)
+		audio(s.qwen, 400)
 		assert(not s.qwen.started)
 		await create_timer(0.55).timeout
-		audio(s.qwen, 1200)
+		audio(s.qwen, 800)
 		audio(s.qwen, 0)
 		assert(s.qwen.started)
 		# A phone starting a second late needs three seconds before voice.stop.
@@ -81,11 +82,13 @@ func shared_qwen(s):
 	say("Shared.")
 	mac.listening = true # Joined after submission but before the first PCM.
 	audio(s.qwen, 800)
+	audio(s.qwen, 400)
 	assert(not s.qwen.started)
 	host.clear_delivery()
 	s.cancel()
 	say("Local.")
 	audio(s.qwen, 800)
+	audio(s.qwen, 400)
 	assert(s.qwen.started and not s.qwen.relay_ready)
 	host.settings.write("speaker", "kokoro")
 	assert(not s.qwen.saying and not s.qwen.opened)
