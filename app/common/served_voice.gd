@@ -184,10 +184,12 @@ func play_buffered(now: int) -> void:
 	if not complete and not relay_ready:
 		relay_ready = can_stream(now - requested_at)
 		if not relay_ready and not started:
-			# Windows Qwen sends 400 ms, then another 560 ms. Wait for both.
+			# Windows Qwen sends 400 ms, then 560 ms, then 960 ms batches.
+			# Allow one more batch to catch up if the first pair was late.
 			if not windows or engine != "qwen" or last_line_slow: return
-			if now - submitted_at > 864: return # 90% of the first 960 ms.
-			if sound.size() * 1000 < 960 * 2 * rate: return
+			var elapsed := now - submitted_at
+			var reserve := 960 if elapsed <= 864 else 1920
+			if elapsed > reserve * 0.9 or sound.size() * 1000 < reserve * 2 * rate: return
 	play_on()
 
 func reset_pace() -> void:

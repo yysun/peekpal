@@ -465,6 +465,14 @@ func check_player(windows: bool, engine: String):
 		for elapsed in [865, 900, 901]:
 			voice.play_buffered(voice.submitted_at + elapsed)
 			assert(not voice.started and not voice.relay_ready)
+		voice.sound.resize(92160)
+		voice.play_buffered(voice.submitted_at + 1728)
+		assert(voice.started == (windows and engine == "qwen"))
+		assert(not voice.relay_ready)
+		voice.speak("Too late to catch up.", "en", "ryan")
+		voice.sound.resize(92160)
+		voice.play_buffered(voice.submitted_at + 1729)
+		assert(not voice.started and not voice.relay_ready)
 		if windows and engine == "qwen":
 			voice.submitted_at -= 2000
 			end_line(voice)
@@ -472,6 +480,9 @@ func check_player(windows: bool, engine: String):
 			voice.speak("Cancelled during recovery.", "en", "ryan")
 			voice.sound.resize(46080)
 			voice.play_buffered(voice.submitted_at + 800)
+			assert(not voice.started)
+			voice.sound.resize(92160)
+			voice.play_buffered(voice.submitted_at + 1600)
 			assert(not voice.started)
 			voice.cancel()
 			voice.speak("Still queued.", "en", "ryan")
