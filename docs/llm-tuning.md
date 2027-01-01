@@ -4,6 +4,8 @@ Choose the smallest local chat model that keeps the facts straight and keeps up 
 
 **Separate two waits.** The language model writes the headline. The voice engine reads it. If the right text is already on screen when the delay begins, [tune speech playback](tts-tuning.md) instead.
 
+For a measured comparison on your hardware, give your coding agent the [LLM and speech tuning procedure](agent-tuning.md).
+
 ## Set up a fair comparison
 
 Use a project with non-sensitive test messages. Note your current headline source, language, voice and message settings. The server and model selection apply across projects. Finish any updates you care about before switching models because switching clears pending work.

@@ -2,6 +2,8 @@
 
 **Start with the symptom.** If the words appear promptly but you wait for the voice, try Qwen’s **Faster playback**. If the voice pauses in the middle of a sentence, leave it **Off** while you test. If the text itself is late, [tune the headline model](llm-tuning.md) first.
 
+For a measured comparison on your hardware, give your coding agent the [LLM and speech tuning procedure](agent-tuning.md).
+
 ## Choose an engine
 
 Open **Settings → Voice**, turn on **Play on this Mac** or **Play on this PC**, and choose **Engine**. Pick a voice under **English** or **Mandarin** to hear a sample. If **Faster playback** is missing, check that Qwen is the selected engine and your build includes the option for your platform.
