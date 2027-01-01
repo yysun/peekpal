@@ -36,7 +36,8 @@ var unsent := {} # Waits until the line before has gone out.
 var bytes := PackedByteArray()
 var spent := 0.0
 var requested_at := 0
-var fast_start_until := 0
+var submitted_at := 0
+var last_line_slow := false
 var relay_ready := false
 var pace_at := -1
 var pace_audio_ms := 0
@@ -140,7 +141,7 @@ func speak(text: String, language: String, voice: String) -> void:
 	requested_at = Time.get_ticks_msec()
 	# A delayed SYNTHESIZING notification can arrive with the first audio.
 	# Only a new request opens this window, never a status update or retry.
-	fast_start_until = requested_at + 900
+	submitted_at = requested_at
 	spent = 0.0
 	job = {"id":line, "language":language, "voice":voice, "text":text, "status":true}
 	send(job)
@@ -184,7 +185,8 @@ func play_buffered(now: int) -> void:
 		relay_ready = can_stream(now - requested_at)
 		if not relay_ready and not started:
 			# Windows Qwen sends 400 ms, then another 560 ms. Wait for both.
-			if not windows or engine != "qwen" or now > fast_start_until: return
+			if not windows or engine != "qwen" or last_line_slow: return
+			if now - submitted_at > 864: return # 90% of the first 960 ms.
 			if sound.size() * 1000 < 960 * 2 * rate: return
 	play_on()
 
@@ -334,6 +336,10 @@ func unpack() -> void:
 			phase = 0
 			spent = 0.0
 			if count == 0:
+				# A fast prefix can hide a stalled tail. Only a whole line
+				# delivered with 10% to spare can restore early starts.
+				if windows and engine == "qwen" and not sound.is_empty():
+					last_line_slow = Time.get_ticks_msec() - submitted_at > 900.0 * sound.size() / (2 * rate)
 				complete = true
 				troubles = 0
 				line_ended.emit()

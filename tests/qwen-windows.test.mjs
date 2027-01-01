@@ -453,7 +453,7 @@ func check_player(windows: bool, engine: String):
 		voice._process(0.01)
 		assert(not voice.started)
 		voice.hold(false)
-		voice.play_buffered(voice.requested_at + 900)
+		voice.play_buffered(voice.submitted_at + 864)
 		assert(voice.started == (windows and engine == "qwen"))
 		assert(not voice.relay_ready)
 		voice.sound.resize(138240)
@@ -462,8 +462,19 @@ func check_player(windows: bool, engine: String):
 		voice.cancel()
 		voice.speak("A slower replacement.", "en", "ryan")
 		voice.sound.resize(46080)
-		voice.play_buffered(voice.requested_at + 901)
-		assert(not voice.started and not voice.relay_ready)
+		for elapsed in [865, 900, 901]:
+			voice.play_buffered(voice.submitted_at + elapsed)
+			assert(not voice.started and not voice.relay_ready)
+		if windows and engine == "qwen":
+			voice.submitted_at -= 2000
+			end_line(voice)
+			assert(voice.last_line_slow)
+			voice.speak("Cancelled during recovery.", "en", "ryan")
+			voice.sound.resize(46080)
+			voice.play_buffered(voice.submitted_at + 800)
+			assert(not voice.started)
+			voice.cancel()
+			voice.speak("Still queued.", "en", "ryan")
 		# A worker retry delivers status and the first audio in one read.
 		voice.sound.clear()
 		voice.reset_pace()
@@ -473,18 +484,28 @@ func check_player(windows: bool, engine: String):
 		voice.bytes.encode_u32(4, voice.SYNTHESIZING)
 		voice.bytes.encode_u32(8, voice.saying)
 		voice.bytes.encode_u32(12, 19200)
-		voice.fast_start_until = Time.get_ticks_msec() - 1
+		voice.submitted_at = Time.get_ticks_msec() - 2100
 		voice.unpack()
 		assert(voice.sound.size() == 19200)
 		voice.sound.resize(46080)
 		voice.play_buffered(voice.requested_at + 800)
 		assert(not voice.started)
+		if windows and engine == "qwen":
+			voice.sound.resize(96000)
+			end_line(voice)
+			assert(voice.last_line_slow)
+			voice.speak("This one arrives quickly.", "en", "ryan")
+			voice.sound.resize(46080)
+			voice.play_buffered(voice.submitted_at + 800)
+			assert(not voice.started)
+			end_line(voice)
+			assert(not voice.last_line_slow)
 		voice.cancel()
 		for slow in [true, false]:
 			var data := {"app":agent, "turn":"one", "text":"The update is ready for review."}
 			session.dispatch({"state":"watching", "count":1, "events":[{"event":"progress", "data":data}]})
 			assert(voice.job.text == data.text)
-			if slow: voice.fast_start_until = 0
+			if slow: voice.submitted_at -= 5000
 			voice.sound.resize(2 * voice.rate)
 			voice._process(0.01)
 			assert(voice.started == (windows and engine == "qwen" and not slow))
@@ -518,7 +539,7 @@ func check_player(windows: bool, engine: String):
 			assert(not voice.can_stream(3300))
 			voice.sound.resize(138240)
 			voice.requested_at = Time.get_ticks_msec() - 3767
-			voice.fast_start_until = voice.requested_at + 900
+			voice.submitted_at = voice.requested_at
 			voice._process(0.01)
 			assert(voice.started == (not uneven))
 			voice.cancel()
@@ -529,6 +550,13 @@ func check_player(windows: bool, engine: String):
 		voice.cancel()
 	session.free()
 	voice.free()
+
+func end_line(voice):
+	voice.bytes = PackedByteArray()
+	voice.bytes.resize(8)
+	voice.bytes.encode_u32(0, voice.saying)
+	voice.unpack()
+	assert(voice.complete)
 `)
   const run = spawnSync(godot, ['--headless', '--path', app, '--script', 'check.gd'],
     {timeout:15000, windowsHide:true, encoding:'utf8'})
