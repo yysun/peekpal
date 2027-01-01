@@ -10,6 +10,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { storyHome, fixtureArgs } from '../../../tests/story-home.js'
 import { godot, install } from '../../../tests/app.js'
+import { installForTest } from '../../../tests/godot.js'
 import worker, { flight, publisherSocket, sendUpdate, subscribe } from '../../relay/src/worker.mjs'
 import { capturePoses } from '../capture.mjs'
 import { maneuver, sample as poseAt, shuffle } from '../src/motion.js'
@@ -1176,7 +1177,7 @@ test(
     git('init', '-q', '-b', 'idle-test')
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'start', '--allow-empty')
     writeFileSync(join(project, 'new.txt'), 'test')
-    install(app)
+    installForTest(app, env)
     const args = ['--headless', '--path', app, '--log-file', join(home, 'idle.log')]
     execFileSync(godot, [...args, '--import'], { env, timeout: 25000, stdio: 'pipe' })
     const db = openStore(file)
