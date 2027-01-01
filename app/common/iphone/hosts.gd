@@ -67,6 +67,7 @@ func target(now: int, fixed: bool) -> Dictionary:
 		ids.push_front(active)
 	if fixed or manual != "" or now - started < 1600: ids = [active] if active in saved else []
 	for id in ids:
+		if saved[id].get("relay_only", false): continue
 		var hint: Dictionary = nearby.get(id.left(16),{})
 		if not hint.is_empty() and failed.get(id + hint.ip,0) <= now:
 			return {"ip":hint.ip,"id":id}
@@ -127,6 +128,9 @@ func restore(base: String) -> void:
 	var prefs = read_file(base + ".choice")
 	manual = prefs.manual if prefs is Dictionary and saved.has(prefs.get("manual")) else ""
 	last = prefs.last if prefs is Dictionary and saved.has(prefs.get("last")) else ""
+	if prefs is Dictionary and prefs.get("relay_only") is Array:
+		for id in prefs.relay_only:
+			if id is String and id in saved: saved[id].relay_only = true
 	active = preferred()
 
 func write(path: String, data: Dictionary) -> bool:
@@ -158,4 +162,7 @@ func preference(base: String) -> bool:
 	if base == "": return true
 	if saved.is_empty():
 		return not FileAccess.file_exists(base+".choice") or DirAccess.remove_absolute(base+".choice") == OK
-	return write(base+".choice",{"manual":manual,"last":last})
+	var prefs := {"manual":manual,"last":last}
+	var forced := saved.keys().filter(func(id): return saved[id].get("relay_only", false))
+	if not forced.is_empty(): prefs.relay_only = forced
+	return write(base+".choice",prefs)

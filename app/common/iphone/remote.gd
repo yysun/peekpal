@@ -164,7 +164,7 @@ func stop() -> void:
 func tick(now: int) -> void:
 	if not available(): return
 	if due == 0: due = now + 4000
-	if initial_wait and phone.no_wifi: due = now
+	if initial_wait and phone.skip_direct(): due = now
 	if now < due: return
 	# Let the first LAN attempts finish, including a stale last address.
 	# Bound the delay so repeated stale advertisements cannot starve Relay.

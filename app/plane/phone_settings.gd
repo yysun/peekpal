@@ -22,6 +22,7 @@ var settings
 var listen := Button.new()
 var alerts := Button.new()
 var open_relay := Button.new()
+var relay_only := Button.new()
 var reconnect := Button.new()
 var computers := OptionButton.new()
 var another := Button.new()
@@ -94,6 +95,8 @@ func _init() -> void:
 	link.custom_minimum_size.y = 96
 	link.add_theme_font_size_override("font_size", 36)
 	connection.add_child(link)
+	preference(connection, "Relay only", relay_only)
+	relay_only.set_pressed_no_signal(false)
 	reconnect.custom_minimum_size.y = 112
 	connection.add_child(reconnect)
 	open_relay.text = "Open relay"
@@ -274,7 +277,7 @@ func show_link(words: String, paired: bool, connecting_or_live: bool) -> void:
 	forget.visible = paired
 
 func sync() -> void:
-	for button in [listen, alerts]:
+	for button in [listen, alerts, relay_only]:
 		button.text = "On" if button.button_pressed else "Off"
 	for part in sliders:
 		var value: float = settings.level(part)

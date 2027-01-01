@@ -88,9 +88,11 @@ Tap the sky, then tap the gear at the bottom right. While live, the gear hides w
 |---|---|
 | Sound | Set **Music**, **Sound effects** and **Voice**. Zero turns one off. Manage **Background playback** and **Watch alerts** here. |
 | Computer | Pick a saved computer or **Automatic**. **Pair another**, **Rename** and **Forget** manage your pairings. |
-| Connection | Check how the phone connects and which computer is sending updates. **Disconnect** or **Reconnect** without removing your pairing. |
+| Connection | Check how the phone connects and which computer is sending updates. Choose **Relay only**, **Disconnect** or **Reconnect** without removing your pairing. |
 
 **Wi-Fi · Direct to Mac 82016F** means the phone is connected directly to that Mac. With a shared Site, the picker might say **Access · Mac 82016F** while the status reads **Relay · From Windows F90501**. The phone is using the Mac’s saved access to watch the Windows PC. **Last from** identifies the most recent source when the feed goes quiet.
+
+To stay on the shared feed even beside a paired computer, turn on **Connection → Relay only**. The switch appears once the selected computer has shared Relay access. The phone remembers this choice separately for each computer, including after a restart. If Relay goes down, the phone retries without switching to a nearby computer. Turn it off to allow direct Wi-Fi again. **Disconnect** still pauses both routes.
 
 To add a computer, open **Pair iPhone** there, then choose **Pair another** on the phone. Tap the matching ID in **Nearby computers**. Compare the codes. **Cancel** returns to the previous computer. The six characters beside Windows or Mac in the desktop pairing window identify that entry in Settings. Always compare the full 12-character code when pairing.
 
@@ -118,7 +120,7 @@ When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected 
 
 To identify the source on a shared Site, update PeekPal on each computer and keep iPhone sharing enabled for this phone. The phone matches a temporary feed ID against its pairings locally. Computer names and nicknames stay off the relay. **Relay · Source unknown** means the phone can read the feed but cannot match it to a paired computer.
 
-With Wi-Fi available or still being checked, the foreground app gives local discovery four seconds and allows extra time for pending connections before trying Relay over a secure WebSocket. It receives the current roster, pending questions, headline and topics. Updated relays also send the filtered agent message with each live summary. With **Voice** above zero, the relay streams binary audio on that same socket. Each listening device tracks its own position. Foreground viewing switches back to direct Wi-Fi automatically. Detailed event playback and desktop controls still require a direct connection.
+With **Relay only** off and Wi-Fi available or still being checked, the foreground app gives local discovery four seconds and allows extra time for pending connections before trying Relay over a secure WebSocket. It switches back to direct Wi-Fi automatically. Relay receives the current roster, pending questions, headline and topics. Updated relays also send the filtered agent message with each live summary. With **Voice** above zero, the relay streams binary audio on that same socket. Each listening device tracks its own position. Detailed event playback and desktop controls still require a direct connection.
 
 A private Site requires the separate desktop publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 

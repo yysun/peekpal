@@ -131,6 +131,21 @@ func run() -> void:
 	assert(not FileAccess.get_file_as_string(phone.cache+".relay").contains(host.sites.token))
 	print("Direct pairing shared read access")
 	await fallback(phone, host, mac)
+	# The paired desktop remains reachable throughout a forced Relay session.
+	phone.open_settings()
+	await wait_for(func(): return phone.panel.relay_only.is_visible_in_tree())
+	phone.panel.relay_only.button_pressed = true
+	assert(phone.socket == null and phone.skip_direct() and not phone.no_wifi)
+	await wait_for(func(): return phone.remote.active and not mac.paired)
+	assert(phone.panel.relay_only.text == "On" and phone.state == "")
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	await wait_for(func(): return phone.remote.active)
+	assert(not mac.paired and phone.socket == null)
+	phone.panel.relay_only.button_pressed = false
+	assert(phone.remote.active)
+	await wait_for(func(): return mac.mirror and not phone.remote.active)
+	phone.panel.close()
 	phone.wifi = false
 	phone.lost()
 	phone.remote.stop()

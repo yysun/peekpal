@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Turn on **Settings → Connection → Relay only** on iPhone to stay on Relay even when direct Wi-Fi is available. PeekPal remembers the choice for each paired computer across restarts.
+
 - Choose **CosyVoice Wu** (CosyVoice2-Wu-SFT) in desktop Voice settings to hear Chinese headlines in Mandarin or Shanghainese (上海话). When you select Shanghainese, PeekPal also asks the headline model to write Chinese headlines and Echo in Shanghai dialect.
 
 - Double-tap the sky to check Git changes on iPhone or the web even when Relay is waiting for updates. On iPhone the same gesture silently restores the last available summary, even after reopening a private Site connection. The iPhone badge now shows **Wi-Fi**, **Relay**, **Reconnecting…**, **No network** or **Disconnected**. When the phone has no network, PeekPal suggests checking Airplane Mode in the app and on the Lock Screen during background playback. Update Relay before the desktop and viewers.

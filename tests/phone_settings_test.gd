@@ -955,6 +955,31 @@ func shared_site_source() -> void:
 	await frames()
 	assert(not panel.computers.text.begins_with("Access · "))
 
+func remember_relay_only() -> void:
+	assert(not panel.relay_only.is_visible_in_tree())
+	phone.remote.read_key = "test-only"
+	await frames()
+	assert(panel.relay_only.text == "Off")
+	for size in [Vector2i(1200,2130),Vector2i(2596,1200)]:
+		root.content_scale_size = size
+		await frames()
+		assert(panel.link.get_global_rect().end.y < panel.relay_only.get_global_rect().position.y)
+		assert(panel.relay_only.get_global_rect().end.y < panel.reconnect.get_global_rect().position.y)
+		assert(root.get_visible_rect().encloses(panel.reconnect.get_global_rect()))
+	await press(panel.relay_only)
+	assert(phone.skip_direct() and not phone.no_wifi and panel.relay_only.text == "On")
+	# Relaunch with the pairing intact but no usable Relay key. The user can
+	# explicitly recover via Wi-Fi without silently falling back to another PC.
+	phone.free()
+	await start()
+	phone.open_settings()
+	await frames()
+	assert(phone.searches == 0 and panel.relay_only.text == "On" and panel.link.text.contains("refresh access"))
+	await press(panel.relay_only)
+	assert(not phone.skip_direct() and phone.searches > 0)
+	phone.hosts.restore(phone.cache)
+	assert(not phone.hosts.saved[phone.hosts.active].get("relay_only",false))
+
 func run() -> void:
 	# Before pairing the gear and Connect are there without a tap, and the sound can be set.
 	await start()
@@ -1099,6 +1124,7 @@ func run() -> void:
 	assert(panel.link.text == "Looking for your Mac…")
 	assert(panel.computers.text.contains("Office PC"))
 	await shared_site_source()
+	await remember_relay_only()
 	# Losing cellular while Wi-Fi is already off must override the stale Relay retry.
 	var path := ["absent"]
 	phone.wifi_status = func(): return path[0]

@@ -300,6 +300,14 @@ func computers(phone,share) -> void:
 	registry.restore(base)
 	assert(registry.manual == first and registry.active == first)
 	assert(phone.hosts.target(3000,false).is_empty())
+	phone.panel.relay_only.button_pressed = true
+	registry.restore(base)
+	assert(registry.saved[first].relay_only and not registry.saved[second].get("relay_only", false))
+	phone.choose(second)
+	assert(not phone.skip_direct())
+	phone.choose(first)
+	assert(phone.skip_direct())
+	phone.panel.relay_only.button_pressed = false
 	# A quiet relay never changes a manual choice.
 	var quiet := {"run":"a".repeat(32),"seq":1.0,"snapshot":null}
 	assert(phone.remote.apply_snapshot(quiet))

@@ -225,6 +225,7 @@ func _ready() -> void:
 		show_buttons())
 	view.on_sky = tap_sky
 	reconnect.pressed.connect(start_connect)
+	panel.relay_only.toggled.connect(change_route)
 	if Engine.has_meta("peekpal_wifi"): wifi_status = Engine.get_meta("peekpal_wifi")
 	if Engine.has_meta("peekpal_listen"): audio_output = Engine.get_meta("peekpal_listen")
 	check_audio()
@@ -350,6 +351,8 @@ func load_computer(id: String) -> void:
 	view.city.reset()
 	last_ip = ""
 	hosts.active = id
+	panel.relay_only.set_pressed_no_signal(hosts.saved.get(id, {}).get("relay_only", false))
+	panel.relay_only.text = "On" if panel.relay_only.button_pressed else "Off"
 	token = ""
 	pem = ""
 	if id != "":
@@ -380,6 +383,22 @@ func choose(id: String) -> void:
 
 var before_add := ""
 var was_offline := false
+
+func skip_direct() -> bool:
+	return no_wifi or panel.relay_only.button_pressed
+
+func change_route(forced: bool) -> void:
+	if hosts.active not in hosts.saved: return
+	hosts.saved[hosts.active].relay_only = forced
+	panel.note = "" if hosts.preference(cache) else "Could not save connection preference."
+	if forced:
+		hosts.stop()
+		cancel_lookup()
+		if socket != null or probe != null or state != "": lost()
+	else:
+		# Keep a working stream until the direct greeting is authenticated.
+		hosts.failed.clear()
+		retry = 0
 
 func start_connect() -> void:
 	if token != "" and not offline:
@@ -805,7 +824,7 @@ func update_wifi() -> void:
 # Native Bonjour does not share the DNS queue with Relay. Keep looking while
 # Relay connects or waits. Only a verified greeting can replace its feed.
 func local_pending(now: int) -> bool:
-	if no_wifi or not hosts.browser.is_valid(): return false
+	if skip_direct() or not hosts.browser.is_valid(): return false
 	return socket != null or not hosts.target(now,warning.visible).is_empty()
 
 func discover(now: int) -> void:
@@ -893,6 +912,9 @@ func link_text() -> String:
 		var source: String = hosts.identity(hosts.active) if hosts.active in hosts.saved else computer
 		return "Wi-Fi · Direct to " + source + ("" if state == "watching" else "\n" + STATUS[state])
 	if offline: return "Disconnected"
+	if panel.relay_only.button_pressed:
+		if remote.read_key == "": return "Turn off Relay only to refresh access over Wi-Fi."
+		return "Connecting to Relay…"
 	if no_wifi: return "Waiting for Wi-Fi"
 	return "Not paired yet" if token == "" else "Looking for your " + computer + "…"
 
@@ -945,6 +967,7 @@ func _process(dt: float) -> void:
 	elif card.output.is_valid(): card.end()
 	if panel.nearby.visible and no_wifi: panel.show_choices({},"Join Wi-Fi to find computers.")
 	if panel.visible and not panel.nearby.visible:
+		panel.relay_only.get_parent().visible = token != "" and (remote.read_key != "" or panel.relay_only.button_pressed)
 		if hosts.active in hosts.saved and not panel.computers.get_popup().visible:
 			var prefix := "Auto · " if hosts.manual == "" else ""
 			if remote.active: prefix = "Access · " + prefix
@@ -984,7 +1007,7 @@ func _process(dt: float) -> void:
 		view.foot.text = "Waiting for Wi-Fi"
 	elif candidate == "" and token != "":
 		view.foot.text = view.flight_note() if view.homing else ""
-	if suspended or offline or no_wifi or now < retry: return
+	if suspended or offline or skip_direct() or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()
 		return
