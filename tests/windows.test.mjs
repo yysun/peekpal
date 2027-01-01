@@ -50,6 +50,15 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     assert.ok(!readdirSync(home).includes('GodotPal'))
     assert.ok(readdirSync(join(home, 'Pal/runtimes/godot/4.8-stable')).length)
     const first = pid()
+    // A viewer attached to the console that started it would keep that window open.
+    const report = join(home, 'console.txt')
+    execFileSync(join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `
+      $ErrorActionPreference = 'Stop'
+      $kernel = Add-Type -PassThru -Name Kernel -Namespace Test -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool FreeConsole(); [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint id);'
+      $null = $kernel::FreeConsole()
+      [IO.File]::WriteAllText($env:TEST_REPORT, $kernel::AttachConsole(${first}))
+    `], { windowsHide: true, timeout: 30000, env: { ...process.env, TEST_REPORT: report } })
+    assert.equal(readFileSync(report, 'utf8'), 'False')
     // The running viewer must load later views even after npm removes this installation.
     rmSync(app, { recursive: true, maxRetries: 5 })
     app = join(home, 'second install')

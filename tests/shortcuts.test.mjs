@@ -115,64 +115,32 @@ test('desktop shortcut uses a stable folder and leaves other desktop items alone
   }
 })
 
-test('Windows upgrades the minimized shortcut and starts a console program without a window', {
-  skip: process.platform !== 'win32'
-}, t => {
-  const { home, desktop, cwd } = fixture(t)
+test('Windows replaces the shortcut that ran a native launcher', { skip: process.platform !== 'win32' }, t => {
+  const { home, desktop } = fixture(t)
   const folder = desktopFolder(home)
   mkdirSync(folder, { recursive: true })
-  const nodeDir = dirname(process.execPath)
-  const npx = join(nodeDir, 'node_modules/npm/bin/npx-cli.js')
-  const args = command.slice(4)
+  const native = join(folder, 'PeekPal-' + 'a'.repeat(64) + '.exe')
+  writeFileSync(native, '')
   const powershell = join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe')
   const link = script => execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', `
     $ErrorActionPreference = 'Stop'
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_LINK)
     ${script}
-  `], { windowsHide: true, timeout: 20000, stdio: 'pipe', env: {
-    ...process.env, TEST_LINK: join(desktop, 'PeekPal.lnk'), TEST_FOLDER: folder, TEST_NODE: process.execPath,
-    TEST_OLD: '"' + npx + '" ' + args, TEST_NEW: '"' + nodeDir + '" ' + args, TEST_PROBE: '"' + cwd + '" ' + args
-  } })
+  `], { windowsHide: true, timeout: 20000, stdio: 'pipe', encoding: 'utf8', env: {
+    ...process.env, TEST_LINK: join(desktop, 'PeekPal.lnk'), TEST_FOLDER: folder, TEST_NATIVE: native
+  } }).trim()
   link(`
-    $link.TargetPath = $env:TEST_NODE
-    $link.Arguments = $env:TEST_OLD
+    $link.TargetPath = $env:TEST_NATIVE
     $link.WorkingDirectory = $env:TEST_FOLDER
     $link.Description = 'Open PeekPal'
-    $link.WindowStyle = 7
     $link.Save()
   `)
   assert.match(addToDesktop({ desktop, base: home }), /Updated/)
   assert.match(addToDesktop({ desktop, base: home }), /Already installed/)
-
-  // Run the actual .lnk with a local console probe in place of Node. Never fetch a release.
-  writeFileSync(join(cwd, 'probe.cs'), `
-    using System;
-    using System.IO;
-    using System.Runtime.InteropServices;
-    class Probe {
-      [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
-      [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
-      static void Main(string[] args) {
-        File.WriteAllLines("probe.tmp", new[] { IsWindowVisible(GetConsoleWindow()).ToString(),
-          args[0], args[1], args[2] });
-        File.Move("probe.tmp", "probe.txt");
-      }
-    }`)
-  execFileSync(join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),
-    ['/nologo', '/target:exe', '/out:node.exe', 'probe.cs'], { cwd, windowsHide: true })
-  link(`
-    if ($link.Arguments -cne $env:TEST_NEW) { throw 'Unexpected Node arguments' }
-    $bytes = [IO.File]::ReadAllBytes($link.TargetPath)
-    $pe = [BitConverter]::ToInt32($bytes, 60)
-    if ([BitConverter]::ToUInt16($bytes, $pe + 92) -ne 2) { throw 'Not a GUI executable' }
-    $link.Arguments = $env:TEST_PROBE
-    $link.Save()
-    Start-Process -FilePath $env:TEST_LINK -Wait
-    $report = Join-Path $env:TEST_FOLDER 'probe.txt'
-    for ($i = 0; $i -lt 100 -and !(Test-Path -LiteralPath $report); $i++) { Start-Sleep -Milliseconds 50 }
-  `)
-  assert.deepEqual(readFileSync(join(folder, 'probe.txt'), 'utf8').trim().split(/\r?\n/),
-    ['False', join(cwd, 'node_modules/npm/bin/npx-cli.js'), '--yes', 'github:yysun/peekpal#semver:*'])
+  assert.ok(!existsSync(native))
+  assert.equal(link('$link.TargetPath').toLowerCase(), process.execPath.toLowerCase())
+  link(`$link.Arguments = 'mine'; $link.Save()`)
   assert.throws(() => addToDesktop({ desktop, base: home }), /different desktop item/)
 })
 

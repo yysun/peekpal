@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { constants, copyFileSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -14,29 +13,15 @@ function conflict(path) {
   throw Error('A different desktop item already exists at ' + path)
 }
 
-// Keep the GUI executable and its embedded icon outside npm's cache.
-function windowsLauncher(folder) {
-  const source = join(import.meta.dirname, 'desktop.cs')
-  const icon = join(import.meta.dirname, 'peekpal.ico')
-  const hash = createHash('sha256').update(readFileSync(source)).update(readFileSync(icon)).digest('hex')
-  const launcher = join(folder, 'PeekPal-' + hash + '.exe')
-  const info = exists(launcher)
-  if (info && !info.isFile()) conflict(launcher)
-  if (!info) {
-    const compiler = join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe')
-    execFileSync(compiler, ['/nologo', '/target:winexe', '/win32icon:' + icon, '/out:' + launcher, source],
-      { windowsHide: true, stdio: 'pipe', timeout: 30000 })
-  }
-  return launcher
-}
-
 // Use the Windows known folder so redirected desktops (including OneDrive) work.
 // Pass paths as data, never as PowerShell source.
 function windowsShortcut(desktop, folder) {
-  const nodeDir = dirname(process.execPath)
-  const npx = join(nodeDir, 'node_modules', 'npm', 'bin', 'npx-cli.js')
+  const npx = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js')
   if (!exists(npx)) throw Error('Cannot find npx alongside Node.js at ' + npx)
-  const launcher = windowsLauncher(folder)
+  const icon = join(folder, 'peekpal.ico')
+  const asset = new URL('./peekpal.ico', import.meta.url)
+  if (!exists(icon)) copyFileSync(asset, icon, constants.COPYFILE_EXCL)
+  else if (!exists(icon).isFile() || !readFileSync(icon).equals(readFileSync(asset))) conflict(icon)
 
   const script = `
     $ErrorActionPreference = 'Stop'
@@ -47,26 +32,29 @@ function windowsShortcut(desktop, folder) {
     $shell = New-Object -ComObject WScript.Shell
     $link = $shell.CreateShortcut($file)
     $result = 'Created'
+    $native = ''
     if (Test-Path -LiteralPath $file) {
       $sameFolder = $link.WorkingDirectory -eq $env:PEEKPAL_FOLDER
-      if ($sameFolder -and $link.TargetPath -eq $env:PEEKPAL_LAUNCHER -and $link.Arguments -ceq $env:PEEKPAL_ARGS) {
+      if ($sameFolder -and $link.TargetPath -eq $env:PEEKPAL_NODE -and $link.Arguments -ceq $env:PEEKPAL_ARGS) {
         "Already installed at $file"
         exit 0
       }
-      # Upgrade only the old PeekPal shortcut that ran node.exe minimized.
-      if (!$sameFolder -or $link.TargetPath -ne $env:PEEKPAL_NODE -or $link.Arguments -cne $env:PEEKPAL_OLD_ARGS -or
-          $link.Description -cne 'Open PeekPal' -or $link.WindowStyle -ne 7) {
+      # Replace only the PeekPal shortcut that ran a launcher built in this folder.
+      $native = $link.TargetPath
+      if (!$sameFolder -or (Split-Path $native) -ne $env:PEEKPAL_FOLDER -or $link.Description -cne 'Open PeekPal' -or
+          (Split-Path $native -Leaf) -notmatch '^PeekPal-[0-9a-f]{64}\\.exe$') {
         throw "A different desktop item already exists at $file"
       }
       $result = 'Updated'
     }
-    $link.TargetPath = $env:PEEKPAL_LAUNCHER
+    $link.TargetPath = $env:PEEKPAL_NODE
     $link.Arguments = $env:PEEKPAL_ARGS
     $link.WorkingDirectory = $env:PEEKPAL_FOLDER
     $link.Description = 'Open PeekPal'
-    $link.IconLocation = $env:PEEKPAL_LAUNCHER + ',0'
-    $link.WindowStyle = 1
+    $link.IconLocation = $env:PEEKPAL_ICON + ',0'
+    $link.WindowStyle = 7
     $link.Save()
+    if ($native) { Remove-Item -LiteralPath $native -ErrorAction SilentlyContinue }
     "$result $file"
   `
   const powershell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -74,8 +62,7 @@ function windowsShortcut(desktop, folder) {
     return execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
       windowsHide: true, encoding: 'utf8', stdio: 'pipe', timeout: 30000,
       env: { ...process.env, PEEKPAL_DESKTOP: desktop ?? '', PEEKPAL_NODE: process.execPath,
-        PEEKPAL_OLD_ARGS: '"' + npx + '" ' + launch, PEEKPAL_FOLDER: folder,
-        PEEKPAL_LAUNCHER: launcher, PEEKPAL_ARGS: '"' + nodeDir + '" ' + launch }
+        PEEKPAL_ARGS: '"' + npx + '" ' + launch, PEEKPAL_FOLDER: folder, PEEKPAL_ICON: icon }
     }).trim()
   } catch (error) {
     // Keep the embedded PowerShell script out of the viewer's error dialog.

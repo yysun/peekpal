@@ -128,6 +128,28 @@ async function confirm({ project, log }, view, ollama) {
   fail(`PeekPal did not confirm the project within 30 seconds. Check permissions and ${log}, then retry.`)
 }
 
+// On Windows Godot attaches to its parent's console and keeps that window open until it exits.
+// Launch from a copy of this process that has no console, and pass on its messages.
+const detached = process.env.PEEKPAL_DETACHED === '1'
+delete process.env.PEEKPAL_DETACHED
+function launchDetached(args) {
+  return new Promise((done, failed) => {
+    const child = spawn(process.execPath, [import.meta.filename, ...args], {
+      env: { ...process.env, PEEKPAL_DETACHED: '1' }, detached: true, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
+    })
+    child.stdout.pipe(process.stdout)
+    child.stderr.pipe(process.stderr)
+    // Ctrl+C reaches only this console.
+    process.once('SIGINT', () => { child.kill(); process.exit(130) })
+    child.once('error', failed).once('exit', code => {
+      process.exitCode = code ?? 1
+      // The last messages normally arrive at once. Never wait longer for a pipe something else holds.
+      setTimeout(() => process.exit(), 1000).unref()
+      done()
+    })
+  })
+}
+
 async function main() {
   if (parseInt(process.versions.node) < 22) fail(`PeekPal needs Node 22 or later. This is ${process.version}.`)
   if (process.platform !== 'darwin' && !(windows && process.arch === 'x64')) fail('PeekPal runs on macOS and Windows x64.')
@@ -141,6 +163,7 @@ async function main() {
   }
   const name = args.filter(arg => arg !== '--ollama').join(' ')
   if (!Object.hasOwn(VIEWS, name)) fail('Choose plane, voyage, kart or live-type, and optional --ollama.', 2)
+  if (windows && !detached) return launchDetached(args)
   const view = VIEWS[name]
   process.umask(0o077)
   const at = places(workspace()), release = await lock(at.dir)

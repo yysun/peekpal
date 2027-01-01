@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add PeekPal to the current project’s Codex toolbar, install the personal Claude Code command `/peekpal`, or create a desktop shortcut from **Settings → Shortcuts**.
+- On Windows, the terminal that starts PeekPal no longer stays open until PeekPal closes.
 
 - Desktop voice now reads Codex and Claude Code updates across active projects in one queue. Lock the window to limit speech and headline model requests to the current repository. Other projects’ audio stays on the desktop.
 - A separate clone replacing a locked linked worktree no longer inherits its place in the repository.

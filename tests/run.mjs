@@ -23,7 +23,7 @@ const RELAY = [...tests('web/relay/tests'), ...LINK]
 export const rules = [
   ['Codex toolbar', /^\.codex\/environments\/.*\.toml$/, own('launch')],
   ['app package', /^(package(-lock)?\.json|app\/(icon.*|splash)\.png|app\/LICENSE|app\/common\/local-update\.md)$/, own('package')],
-  ['shortcuts', /^app\/scripts\/(shortcuts\.mjs|desktop\.(mjs|cs)|peekpal\.ico)$/, own('shortcuts settings package')],
+  ['shortcuts', /^app\/scripts\/(shortcuts\.mjs|desktop\.mjs|peekpal\.ico)$/, own('shortcuts settings package')],
   ['startup', /^(app\/scripts\/(runtime|live)\.mjs|tools\/restart\.mjs)$/, own('launch package dev windows views shortcuts')],
   ['docs and design', /\.md$|^(\.docs|docs|design|skills|tools)\/|(^|\/)(LICENSE|\.gitignore)$/, []],
 
