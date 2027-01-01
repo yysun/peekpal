@@ -147,6 +147,10 @@ func run():
 	host.narrator.summary_queued.emit()
 	host.narrator.changed.emit()
 	assert(line == k.saying)
+	# The next line waits for both the display interval and the silent voice.
+	# Finish the real display interval before advancing the voice clock.
+	await until(func(): return host.view.headline_ready())
+	assert(line == k.saying and host.speech.reading())
 	k.spent = 12.0 # This voice stays silent. It no longer holds the next headline.
 	await wait_for_read("en")
 	assert(k.saying == line + 1)

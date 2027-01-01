@@ -78,6 +78,10 @@ func run():
 		assert(h.narrator.configure(h.arg("base"),""))
 		h.narrator.resume_model("fixture")
 	await scan()
+	# Project discovery can span several 200 ms batches on a busy runner.
+	# Read the worker's loading flag only while it is handing off a batch.
+	while h.client.worker.is_started() or h.client.tracker.loading:
+		await h.client.local_updates
 	assert(h.view.act.nearby.size() == 1)
 	# An idle chat announces its old progress when it wakes. Only its new row speaks.
 	away("Away ready?")
