@@ -17,6 +17,6 @@
     "test:minimize": "node --test tests/minimize.mjs",
     "record:stunts": "node tests/record-stunts.mjs",
     "test": "node tests/run.mjs",
-    "test:all": "node --test tests/*.test.mjs"
+    "test:all": "node --test --test-concurrency=4 tests/*.test.mjs"
   }
 }
