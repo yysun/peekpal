@@ -1,16 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Add PeekPal to the current project’s Codex toolbar, install the personal Claude Code command `/peekpal`, or create a desktop shortcut from **Settings → Shortcuts**.
-- On Windows, the terminal that starts PeekPal no longer stays open until PeekPal closes.
-
-- Desktop voice now reads Codex and Claude Code updates across active projects in one queue. Lock the window to limit speech and headline model requests to the current repository. Other projects’ audio stays on the desktop.
-- A separate clone replacing a locked linked worktree no longer inherits its place in the repository.
-
-- Fixed missing headlines and speech when a Claude Code chat starts with a large image. Automatic project switching also keeps a quick reply that arrives with a large prompt from either agent.
-- Claude Code updates with several text blocks now keep each one when generating local headlines.
-
 ## 7.0.0 - 2027-01-01
 
 ### Before upgrading
@@ -18,6 +7,7 @@
 - **Install Node.js 22 or later.** If you still need Node.js 18–21 or a custom storage folder, stay on 6.0.0 with `npx "github:yysun/peekpal#6.0.0"`.
 - **Check your settings if you used `PEEKPAL_HOME`.** PeekPal now uses `~/.peekpal` for your OS account. Files stay in the old folder. Review your message and sharing settings and pair your iPhone again if you used that folder.
 - **Your requests can now be heard and shared.** With **Your messages → On** (the default), PeekPal can read the filtered start of your request aloud and send it to connected viewers. Choose **Settings → Messages → Your messages → Off** before sensitive work. Agent replies can still contain private details. Saved **Cue** preferences become **Off**.
+- **Check the padlock before turning on desktop voice.** An unlocked window now reads updates from all active projects. If you choose a headline model, it receives each filtered update from other projects separately. Lock the window to limit speech and model requests to the selected repository and its linked worktrees. Remote viewers still follow the selected project.
 - **Update Relay first.** To pause uploads, choose **Settings → Relay → Stop** before upgrading. Update the private Site and its database together, or redeploy the self-hosted relay and live page. Then restart the desktop app, reload the browser and rebuild the iPhone app if you use it. Publishing this release leaves private deployments unchanged.
 
 ### Desktop
@@ -28,11 +18,14 @@
 - The terminal shows startup progress. PeekPal shares a verified Godot 4.8 installation with GitPal through GodotPal, skips asset imports and keeps running if npm clears its cache. Ollama and Qwen can finish starting after the window opens.
 - Development restarts keep the selected project and speech. PeekPal remembers minimized windows and keeps separate window state for different session homes. Windows restores active projects and rechecks moving logs before resetting chats. Copied Claude chats can continue across verified worktrees.
 - Plane shows 620 PT at normal working speed. Flight speeds are unchanged. Wing trails spread and fade after stunts. Watch for sparkles at departures, long task loops and the airshow finale.
-- During setup, Codex can add a toolbar shortcut to reopen PeekPal in your project.
+- Open **Settings → Shortcuts** to add PeekPal to the project’s Codex toolbar, install the personal Claude Code command `/peekpal` or create a desktop shortcut. The Mac and Windows shortcuts run the latest release through `npx`. On Windows the launch terminal can close while PeekPal keeps running.
+- A separate clone that replaces a locked worktree no longer inherits its place in the repository.
 
 ### Headlines and speech
 
 - **Your messages → Echo** replaces Cue. The selected model acknowledges your request in the headline language. **On** and **Echo** show gold headlines across all four views and accept short replies in any language. Stop commands stay silent. PeekPal filters likely PINs and verification codes.
+- Codex and Claude Code share one speech queue per desktop window. Automatic project switches preserve voice assignments and queued agent updates. Updates from other projects play locally without changing the visible headline.
+- Claude Code chats that start with a large image now produce headlines and speech. Local summaries keep all text blocks in a reply. Automatic project switching preserves quick replies that arrive with a large prompt from either agent.
 - Quick follow-ups and agent replies play in order, even when lines repeat. Each headline stays visible through playback and a short pause. Local windows take turns speaking and can restart a stalled voice server.
 - New chats cycle through available English and Mandarin voices before reusing idle voices. Live headlines omit session numbers.
 - Replay uses the selected local model and language without changing the saved live story. Select **Agent messages** for the original wording. Local models share a prompt that preserves timing and conditions. PeekPal preloads the selected Ollama model and gives Echo time to load after idle.

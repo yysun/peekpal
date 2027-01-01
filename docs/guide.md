@@ -14,7 +14,7 @@ Open **Settings → Shortcuts** and choose where to add PeekPal. Each shortcut r
 
 - **Codex toolbar** adds **Run → PeekPal** to the selected Git worktree’s `.codex/environments/` or the current folder outside Git. Check the folder in Settings first if PeekPal has switched projects. With multiple environments, add the action manually to the active one. Use `npx --yes "github:yysun/peekpal#semver:*"` as its command. To remove it, delete just the PeekPal action.
 - **Claude Code** adds a personal `/peekpal` skill that opens the viewer in the chat’s working folder. Remove its `skills/peekpal/SKILL.md` from `CLAUDE_CONFIG_DIR` or `~/.claude` to uninstall it. Existing commands and custom skills are left alone.
-- **Desktop** creates `PeekPal.app` on macOS or `PeekPal.lnk` on Windows. It starts in a separate folder and follows new turns across projects. On Windows a minimized terminal closes once PeekPal has started. To remove it, delete the desktop item. If you move Node.js, delete the old shortcut and add it again.
+- **Desktop** creates `PeekPal.app` on macOS or `PeekPal.lnk` on Windows. Both shortcuts run `npx` in a separate folder and follow new turns across projects. Keep Node.js and Git installed. On Windows a minimized terminal closes once PeekPal has started. To remove it, delete the desktop item. If you move Node.js, delete the old shortcut and add it again.
 
 ## Follow projects
 
