@@ -120,6 +120,7 @@ func run() -> void:
 	phone.retry = Time.get_ticks_msec()+60000
 	root.add_child(phone)
 	await wait_for(func(): return phone.is_processing() and mac.address != "")
+	await shared_relay(phone)
 	phone.token = "a".repeat(64)
 	phone.pem = mac.pem
 	phone.platform = "Windows" if OS.get_name() == "Windows" else "Mac"
@@ -645,6 +646,51 @@ func check_pacing(host, engine: String) -> void:
 	player.available = previous[1]
 	speech.muted = previous[2]
 	print("Relay voice pacing passed for ", engine)
+
+func shared_relay(phone) -> void:
+	phone.token = "a".repeat(64)
+	phone.remote.origin = "https://fixture.owner.chatgpt.site"
+	phone.remote.read_key = "fixture-both"
+	phone.panel.relay_only.set_pressed_no_signal(true)
+	phone.voice.hold(true)
+	await wait_for(func(): return phone.lines.complete and phone.route.text == "Relay · 2",8,"Both Relay publishers")
+	assert(phone.voice.sound == PackedByteArray([1,0]) and phone.lines.sound == PackedByteArray([2,0]))
+	var titles = phone.view.live.heads.map(func(h): return h.name)
+	assert("Mac progress" in titles and "Windows progress" in titles)
+	phone.voice.hold(false)
+	await wait_for(func(): return phone.voice.sound == PackedByteArray([2,0]))
+	await wait_for(func(): return not phone.voice.opened)
+	# Stop one publisher, then deliver a late frame from the other one.
+	# Neither may erase the still-live current title or replay its audio.
+	var stream = phone.remote.stream
+	var now := Time.get_ticks_msec()
+	var stopped := {"feed":0,"event":null,"audio":0}
+	assert(stream.frame(JSON.stringify(stopped).to_utf8_buffer(),true,now))
+	assert(not stream.both_live() and phone.remote.active and phone.remote.run == "1".repeat(32))
+	var stale := {"feed":1,"event":{"run":"1".repeat(32),"seq":1,"snapshot":null},"audio":0}
+	assert(stream.frame(JSON.stringify(stale).to_utf8_buffer(),true,now))
+	assert(phone.remote.headline.text == "Windows progress" and not phone.voice.opened)
+	stopped.feed = 1
+	assert(not stream.frame(JSON.stringify(stopped).to_utf8_buffer(),true,now) and stream.retry)
+	phone.remote.stop()
+	phone.remote.read_key = ""
+	phone.remote.origin = ""
+	phone.panel.relay_only.set_pressed_no_signal(false)
+	var out := Sink.new()
+	var session := preload("res://common/iphone/listening.gd").new()
+	var start := Time.get_ticks_msec()
+	session.voice = 0.4
+	session.audio = func(kind, value := "", bytes := PackedByteArray()):
+		if kind == "playing" and (out.pcm.size() >= 4 or Time.get_ticks_msec() > start + 5000): return ""
+		return out.play(kind,value,bytes)
+	var listener = preload("res://common/iphone/relay_listener.gd").new(
+		"https://fixture.owner.chatgpt.site","OAI-Sites-Authorization: Bearer fixture-both",
+		"", -1, true, session.relay_sound, session.headline)
+	session.poll_relay(listener)
+	listener.close()
+	assert(out.pcm == PackedByteArray([1,0,2,0]))
+	assert("Mac progress" in out.headlines and "Windows progress" in out.headlines)
+	print("Both Sites publishers reached the foreground and locked player")
 
 func check_cursor() -> void:
 	var sent := []

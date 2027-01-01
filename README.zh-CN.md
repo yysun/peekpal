@@ -76,7 +76,7 @@ iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 安装应
 
 让两台设备连上同一个可信的 Wi-Fi，在 Windows 电脑或 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**，选择与电脑上显示的编号相符的设备。两个配对码完全一致时再确认。要收听进展，请选择 Qwen、Kokoro 或 CosyVoice Wu，并将手机上的 **Voice** 调到零以上。
 
-点 **Settings → Pair another** 添加电脑。**Automatic** 优先连接上次使用的电脑，再尝试附近其他已配对的电脑。在 **Computer** 下选择一台即可固定连接，点 **Rename** 可设置仅本机可见的昵称。搜索时也能点 **Disconnect** 暂停连接。
+点 **Settings → Computer → Pair another** 添加电脑。把两台电脑各自的 **Relay only** 都关掉，再选 **Automatic**，就能通过 Wi-Fi 同时接收两台电脑的标题和语音。**Wi-Fi · 2** 表示两台都已连接。在 **Connection** 下可查看各自的连接状态，点 **Disconnect** 可暂停两台。只想看一台时，在 **Computer** 下选中它。
 
 **后台播放默认开启。** 其他应用播放音频时，PeekPal 会自动静音音乐和音效，媒体控制仍由其他应用使用。开启 **Voice** 即可收听语音播报。将 **Music** 调到零，其他应用停止播放后，音乐也会保持静音。PeekPal 播放音乐时，在锁屏或控制中心轻点「上一首」或「下一首」即可切换曲风。即使将 **Voice** 调到零，锁屏仍可能显示含有私密信息的标题。轻点天空，打开**设置 → Background playback** 即可关闭后台播放。**Stop** 只结束本次播放。
 
@@ -92,7 +92,7 @@ iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 安装应
 
 > 请从 GitHub 的 `yysun/peekpal` 安装或复用我的私有 PeekPal Site，自动连接这台电脑。若还没有服务令牌，请创建一个。按 `web/relay/SITES.md` 操作。
 
-确认 **Settings → Relay** 显示 **Sites live**。让电脑保持唤醒，并保持 PeekPal 运行。Mac 和 Windows 电脑可以使用各自的发布密钥共享一个站点。所有观看者看到的都是同一条动态流，每次只显示一台电脑的内容。
+确认 **Settings → Relay** 显示 **Sites live**。让电脑保持唤醒，并保持 PeekPal 运行。Mac 和 Windows 电脑可以使用各自的发布密钥共享一个站点。更新站点和 iPhone 应用后，手机可收听两台电脑的播报。**Relay · 2** 表示两台电脑最近都发来了动态。浏览器每次显示一台电脑的内容。
 
 - **浏览器** — 打开 Codex 提供的链接，用你的 ChatGPT 账号登录。轻点扬声器，分别调节音乐、语音和音效。
 - **iPhone** — 设置完成后，让已配对的手机通过 Wi-Fi 再连接一次电脑。没有 Wi-Fi 时，PeekPal 会立即尝试连接所选电脑的中继，可能消耗移动数据。

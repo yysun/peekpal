@@ -119,7 +119,11 @@ func changes() -> void:
 	if is_same(gift, phone.view.live.gift): phone.view.live.fill("Git unavailable")
 
 func close_stream() -> void:
-	if stream: stream.close()
+	if stream:
+		if stream.dual:
+			phone.lines = phone.Speech.new()
+			phone.voice.silence()
+		stream.close()
 	stream = null
 
 func voice_changed() -> void:
@@ -140,10 +144,10 @@ func play(kind: String, bytes: PackedByteArray) -> bool:
 func clear(quiet_update := false) -> void:
 	if quiet_update: watch.waiting()
 	else:
-		watch.end()
+		if not stream or not stream.dual: watch.end()
 		watch.reset()
 	if active:
-		phone.clear_activity(quiet_update)
+		phone.clear_activity(quiet_update, stream != null and stream.dual)
 		phone.status_bar.live.hide()
 	active = false
 	quiet = false
@@ -178,30 +182,35 @@ func tick(now: int) -> void:
 		initial_wait = false
 		stream = Listener.new(origin, authorization(), run, sequence, phone.voice.level > 0, play, Callable())
 		stream.foreground = apply_snapshot
+		stream.shared_sound = phone.shared_sound
 	if stream.step(now): return
 	message = "Reconnecting to relay" if stream.retry else "Relay refused access"
 	due = now + (2000 if stream.retry else 7000)
 	close_stream()
 	clear()
 
+func publisher_id(id: String) -> String:
+	if not Address.sites(origin): return phone.hosts.active
+	var match_id := ""
+	for saved_id in phone.hosts.saved:
+		var key: String = phone.hosts.saved[saved_id].key
+		if preload("res://common/iphone/link.gd").site_feed(origin,key.sha256_text(),id.left(20)) == id:
+			if match_id != "": return "" # Ambiguous. Never guess from the picker.
+			match_id = saved_id
+	return match_id
+
 func set_feed(id: String) -> void:
 	if run == id: return
 	run = id
-	publisher = ""
-	# A self-hosted read key belongs to one pairing. A Site can switch
-	# publishers without changing the phone's selected access or its socket.
-	if not Address.sites(origin):
-		publisher = phone.hosts.active
-		return
-	for saved_id in phone.hosts.saved:
-		var key: String = phone.hosts.saved[saved_id].key
-		if preload("res://common/iphone/link.gd").site_feed(origin, key.sha256_text(), id.left(20)) == id:
-			if publisher != "":
-				publisher = "" # Ambiguous. Never guess from the picker.
-				return
-			publisher = saved_id
+	publisher = publisher_id(id)
+
+func source_label(id: String) -> String:
+	return phone.hosts.identity(id) if id in phone.hosts.saved else "Source unknown"
 
 func connection_text() -> String:
+	if stream and stream.both_live():
+		var other = stream.feeds[1 - stream.focus]
+		return "Relay · " + source_label(publisher) + "\nRelay · " + source_label(publisher_id(other.run))
 	if publisher not in phone.hosts.saved: return "Relay · Source unknown"
 	return ("Relay · Last from " if quiet else "Relay · From ") + phone.hosts.identity(publisher)
 
@@ -273,6 +282,6 @@ func apply_snapshot(packet) -> bool:
 	if headline != story or (story.is_empty() and phone.last_summary != ""):
 		headline = story
 		view.speaker = str(int(story.turn)) if story.has("turn") else ""
-		phone.show_story(story)
+		phone.show_story(story,source_label(publisher) if stream and stream.dual else "")
 		if not fresh and story.get("text","") != "": phone.nudge("message")
 	return true

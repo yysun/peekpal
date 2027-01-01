@@ -67,6 +67,9 @@ test('the viewer stays usable while the iPhone pairs with one tap', { skip: !['d
   // The restarted listener is reachable before its Bonjour name is advertised.
   const cert = await new Promise(done => { const free = createServer().listen(0, '127.0.0.1', () => { const { port } = free.address(); free.close(() => done(port)) }) })
   writeFileSync(link, readFileSync(link, 'utf8').replace('47630', cert).replace('47631', port).replace('peekpal-plane.local', `peekpal-test-${port}.local`))
+  // Route a second synthetic Bonjour address to another real loopback TLS listener.
+  writeFileSync(link, readFileSync(link, 'utf8').replace('[ip,PORT,path]',
+    '[("127.0.0.1" if ip == "10.0.0.12" else ip),(int(OS.get_environment("SECOND_PORT")) if ip == "10.0.0.12" else PORT),path]'))
   // Stay off the LAN. Exercise the real Windows helper on loopback only.
   const mac = join(app, 'common/iphone/mac.gd'), source = readFileSync(mac, 'utf8')
   let local = source.replace(/func lan_address[\s\S]*?func advertise\(/, `func lan_address() -> String:
@@ -85,6 +88,7 @@ func listen()`)
     ...fixtureArgs(env), '--project=' + slashes(project), '--view=plane'], { env, encoding: 'utf8', timeout: 65000 })
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:|can't grab focus/, stdout + stderr)
   t.diagnostic(stdout.split('\n').find(line => line.startsWith('Automatic reconnect')))
+  assert.match(stdout, /^Two Wi-Fi mirrors passed$/m, stdout + stderr)
   assert.match(stdout, /^Saved computers passed$/m, stdout + stderr)
   assert.match(stdout, /^pairing window passed$/m, stdout + stderr)
 })

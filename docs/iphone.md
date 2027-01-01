@@ -98,7 +98,11 @@ To add a computer, open **Pair iPhone** there, then choose **Pair another** on t
 
 Use **Rename** to save a nickname such as “Office PC” on this iPhone. Clear the name and save to restore the original label. The computer ID distinguishes computers with the same nickname.
 
-**Automatic** tries the last connected computer first, then other saved computers on the network, then the current computer’s configured Relay. Forgetting the selected computer returns to Automatic and prefers the last successful computer if still saved. A working direct connection stays in place. Choose a specific computer to wait for it even across restarts. Only one feed plays at a time. Background listening and Relay stay with the current computer.
+To follow two computers, pair each one, turn **Relay only** off for both on this phone, then choose **Computer → Automatic**. The phone tries the last successful computer first and looks for a second saved computer on the same Wi-Fi. **Connection** lists each computer by ID. **Searching…** means the phone is still trying to connect. **Wi-Fi · 2** appears once both computers have accepted the phone.
+
+Headlines identify their source. Speech from the second computer waits for the current line to finish. Both can keep sending headlines and speech during background playback if they were connected when you locked the phone. The computer shown beside **Auto** supplies the project details, planes, home city and Git changes. Choose a specific computer to follow it alone across restarts. Forgetting a computer returns to Automatic.
+
+If one connection drops, the other keeps working. If neither computer can connect directly, PeekPal can use the primary computer’s Relay. A shared Site can carry both computers when the Site and phone are updated.
 
 The app uses its saved levels as soon as it opens, even offline. The Mac sends no playback settings. The app ignores any levels sent by older Macs. Forgetting the last computer restores the three volume defaults and keeps your background playback and Watch alert choices.
 
@@ -114,9 +118,13 @@ The computer supplies messages, headlines and the home city. It also selects the
 2. [Connect your computer to a private ChatGPT Site](../web/README.md#private-sites-deployment). Once you see **Sites live**, you can skip the browser sign-in.
 3. Connect your iPhone directly over Wi-Fi once more. The computer sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
 
-When you leave that network, look for **Relay** on the phone. It switches back to **Wi-Fi** when you return.
+When you leave that network, look for **Relay** on the phone. It switches back to **Wi-Fi** when you return unless **Relay only** is on.
 
-When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected computer’s configured Relay immediately. This may use mobile data. A computer without Relay waits for Wi-Fi. A shared private Site follows whichever computer is publishing. Only direct Wi-Fi guarantees the selected computer’s feed.
+When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected computer’s configured Relay immediately. This may use mobile data. A computer without Relay waits for Wi-Fi. On a shared private Site, the computer picker selects saved access. The phone can receive both publishers through that access. To follow just one computer, select it on direct Wi-Fi.
+
+**Relay · 2** means both computers have sent live updates in the last ten seconds. Check **Settings → Connection** for the sources. A quiet computer can still be connected. The badge returns to **Relay** when only one or neither is sending updates. The latest headline determines the project shown and the target of a Git check. When speech overlaps, one line waits for the other to finish, including during background playback. A newer line from the same computer can replace its pending line.
+
+Update the shared Site first, then the iPhone app. Older iPhone builds, the browser and self-hosted Node show one publisher at a time. Two windows sharing one publishing key still take turns.
 
 To identify the source on a shared Site, update PeekPal on each computer and keep iPhone sharing enabled for this phone. The phone matches a temporary feed ID against its pairings locally. Computer names and nicknames stay off the relay. **Relay · Source unknown** means the phone can read the feed but cannot match it to a paired computer.
 

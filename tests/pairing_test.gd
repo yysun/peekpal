@@ -184,6 +184,13 @@ func pair(share, dialog: ConfirmationDialog) -> void:
 func computers(phone,share) -> void:
 	phone.go_offline()
 	var first: String = phone.pem.sha256_text()
+	var mac = share.get_script().new()
+	mac.key = share.key
+	mac.cert = share.cert
+	mac.pem = share.pem
+	mac.verifier = share.verifier
+	mac.source = share.source
+	mac.store = share.store
 	var base: String = phone.cache
 	# The original version has no platform or preference.
 	assert(phone.hosts.write(base,{"version":1,"pem":phone.pem,"key":phone.token}))
@@ -266,6 +273,7 @@ func computers(phone,share) -> void:
 		share.forward("turn.started",{"turn":"private-"+app,"app":app})
 	await until(func(): return phone.view.act.turns.size() == 2)
 	assert(not phone.view.act.turns.has("private-codex"))
+	await two_mirrors(phone,share,mac,services,first,second)
 	var registry = phone.hosts.get_script().new()
 	assert(phone.hosts.rename(first,"Office") and phone.hosts.rename(second,"Office"))
 	assert(phone.hosts.label(first) != phone.hosts.label(second))
@@ -364,6 +372,98 @@ func computers(phone,share) -> void:
 	phone.go_offline()
 	share.forget()
 	print("Saved computers passed")
+
+func two_mirrors(phone,windows,mac,services,first,second) -> void:
+	assert(mac.server.listen(0,"127.0.0.1") == OK)
+	OS.set_environment("SECOND_PORT",str(mac.server.get_local_port()))
+	mac.address = "127.0.0.1"
+	mac.next_check = Time.get_ticks_msec() + 3600000
+	mac.enabled = true
+	root.add_child(mac)
+	mac.status("watching",1)
+	phone.open_settings()
+	await until(func(): return phone.panel.link.text.contains("Searching"))
+	assert(phone.panel.link.text.contains(phone.hosts.identity(first)) and phone.route.text == "Wi-Fi")
+	services["Mac-"+first.left(16)] = "10.0.0.12"
+	await until(func(): return mac.listening and windows.listening and phone.route.text == "Wi-Fi · 2")
+	assert(phone.panel.link.text.count("Wi-Fi connected") == 2)
+	assert(phone.hosts.active == second and phone.remote.read_key == "second-computer-access")
+	for app in ["codex","claude"]:
+		mac.headline("Mac "+app,[],app)
+		await until(func(): return phone.extra_story and phone.view.live.heads.back().name == "Mac "+app)
+		assert(phone.view.live.heads.back().project == phone.hosts.identity(first))
+		windows.headline("PC "+app,[],app)
+		await until(func(): return not phone.extra_story and phone.view.live.heads.back().name == "PC "+app)
+		assert(phone.view.live.heads.back().project == phone.hosts.identity(second))
+	assert(phone.view.act.turns.size() == 2)
+	# Keep the first line open while the other computer finishes its line.
+	var sample := PackedByteArray([1,0,2,0])
+	windows.socket.send_text("voice.start 24000")
+	windows.socket.send(sample)
+	await until(func(): return phone.voice.sound == sample)
+	mac.socket.send_text("voice.start 16000")
+	mac.socket.send(sample)
+	mac.socket.send_text("voice.end")
+	await until(func(): return phone.lines.complete)
+	assert(phone.voice.rate == 24000 and phone.lines.sound == sample)
+	windows.socket.send_text("voice.end")
+	await until(func(): return phone.voice.rate == 16000 and phone.voice.complete)
+	await until(func(): return not phone.voice.opened)
+	# Keep the second connection during a primary outage, without pulling
+	# the shared Relay or trying a second login to the remaining desktop.
+	windows.drop()
+	await until(func(): return phone.state == "" and phone.route.text == "Wi-Fi")
+	mac.headline("Mac still live",[],"codex")
+	await until(func(): return phone.extra_story and phone.view.live.heads.back().name == "Mac still live")
+	assert(phone.remote.stream == null and mac.paired)
+	await until(func(): return windows.listening and phone.route.text == "Wi-Fi · 2")
+	# Lock the phone with both mirrors alive. One audio worker owns both
+	# sockets until unlock. Check both cards and both PCM lines in order.
+	var first_line := Semaphore.new()
+	var second_line := Semaphore.new()
+	var first_audio := Semaphore.new()
+	var second_audio := Semaphore.new()
+	var idle := Semaphore.new()
+	phone.watch.output = func(_cmd,_status,_project,line):
+		if _status == "Waiting" and line == "": idle.post()
+		if line.ends_with("Mac locked"): first_line.post()
+		if line.ends_with("PC locked"): second_line.post()
+	phone.settings.keep("music",0)
+	phone.audio_output = func(kind,_value := "",bytes := PackedByteArray()):
+		if kind == "pcm":
+			if bytes[0] == 1: first_audio.post()
+			if bytes[0] == 2: second_audio.post()
+		return "ok"
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert(phone.listener and phone.listener.thread.is_started())
+	mac.headline("Mac locked",[],"codex")
+	await until(first_line.try_wait)
+	windows.headline("PC locked",[],"claude")
+	await until(second_line.try_wait)
+	for host in [mac,windows]:
+		host.socket.send_text("voice.start 24000")
+		host.socket.send(sample if host == mac else PackedByteArray([2,0,2,0]))
+		host.socket.send_text("voice.end")
+	await until(first_audio.try_wait)
+	await until(second_audio.try_wait)
+	windows.status("watching",0)
+	await until(idle.try_wait)
+	mac.socket.send_text("voice.start 24000")
+	mac.socket.send(sample)
+	mac.socket.send_text("voice.end")
+	await until(first_audio.try_wait)
+	windows.status("watching",1)
+	phone.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	phone.audio_output = Callable()
+	phone.settings.keep("music",40)
+	await until(func(): return phone.extra.confirmed and phone.route.text == "Wi-Fi · 2")
+	mac.shutdown()
+	await until(func(): return phone.route.text == "Wi-Fi" and phone.panel.link.text.contains("Searching"))
+	assert(windows.paired and phone.state == "watching")
+	services.erase("Mac-"+first.left(16))
+	mac.queue_free()
+	phone.panel.close()
+	print("Two Wi-Fi mirrors passed")
 
 func check_wifi(phone) -> void:
 	var path := ["unknown"]

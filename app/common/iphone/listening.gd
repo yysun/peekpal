@@ -1,5 +1,5 @@
 # Keep one local player through calls and network gaps. Only the foreground reads Nodes.
-# The worker owns one transport at a time and can reuse only existing credentials.
+# The worker takes over the direct mirrors or Relay, using only existing credentials.
 extends RefCounted
 const Link := preload("res://common/iphone/link.gd")
 const Relay := preload("res://common/iphone/relay_listener.gd")
@@ -38,6 +38,14 @@ var relay_key := ""
 var relay_voice := false
 var last_run := ""
 var last_seq := -1
+const Speech := preload("res://common/iphone/direct_speech.gd")
+var lines := Speech.new()
+const Second := preload("res://common/iphone/second.gd")
+var extra: Second
+var primary := ""
+var extra_story := false
+var played_until := 0
+var finished := false
 
 # Only the live headline belongs on iOS media displays. Bound by characters
 # before crossing the native bridge, which accepts at most 2048 UTF-8 bytes.
@@ -94,7 +102,13 @@ func start(phone) -> void:
 		ip = phone.last_ip
 		pin = phone.pem
 		token = phone.token
-		peer = phone.socket
+		if phone.extra.state != "":
+			primary = phone.hosts.identity(phone.hosts.active)
+			extra = phone.extra
+			phone.extra = Second.new()
+			extra_story = phone.extra_story
+			phone.extra_story = false
+		peer = phone.socket if phone.state != "" else null
 		watching = phone.state == "watching"
 		for id in phone.acks:
 			if peer.send_text(id) != OK:
@@ -120,6 +134,39 @@ func stop(resuming := false) -> void:
 	elif audio.is_valid(): audio.call("end")
 	watch.end()
 
+func second_story(story: Dictionary) -> bool:
+	var text := Watch.media_line(story.get("text"))
+	if text == "" and not extra_story: return true
+	extra_story = text != ""
+	var line := extra.label + " · " + text if extra_story else ""
+	var was_confirmed := watch.confirmed
+	watch.confirmed = extra.confirmed
+	watch.story(line)
+	watch.confirmed = was_confirmed
+	return headline(line)
+
+func speak(kind: String, bytes: PackedByteArray) -> bool:
+	if kind == "pcm": return feed(bytes)
+	finished = kind == "voice.end"
+	if not finished: played_until = 0
+	return handle(null,kind,Time.get_ticks_msec())
+
+func second_speech(kind: String, bytes: PackedByteArray) -> bool:
+	return lines.receive(Speech.SECOND,kind,bytes,speak)
+
+func poll_second(now: int) -> bool:
+	if finished and now >= played_until:
+		finished = false
+		if not lines.advance(speak): return false
+	if not extra: return true
+	if not extra.socket and not without_wifi() and now >= extra.retry:
+		extra.connect_saved(now)
+	if extra.socket and (without_wifi() or not extra.step(now,voice > 0,second_story,second_speech)):
+		extra.close()
+		extra.retry = now + 3000
+		return second_speech("voice.stop",PackedByteArray()) and second_story({})
+	return true
+
 func running(now: int) -> bool:
 	if stopped or interrupted: return false
 	if cancel.try_wait():
@@ -131,7 +178,10 @@ func running(now: int) -> bool:
 		state = "ok"
 	# A suspended phone can return long after the previous network deadline.
 	interrupted = state == "paused"
-	stopped = not interrupted and (state != "ok" or (expires != 0 and now >= expires))
+	stopped = not interrupted and state != "ok"
+	if not stopped and not interrupted:
+		stopped = not poll_second(now) or (expires != 0 and now >= expires)
+		if extra and extra.state != "": expires = 0
 	if stopped or interrupted: return false
 	# Connectivity can change during backoff, before the next socket attempt.
 	if expires != 0 and watch.status in ["Reconnecting", Watch.NO_NETWORK]:
@@ -150,6 +200,10 @@ func running(now: int) -> bool:
 
 # Both transports have closed. Acknowledge only after dropping all partial speech.
 func resume_after_call() -> bool:
+	if extra: extra.close()
+	lines = Speech.new()
+	finished = false
+	extra_story = false
 	watch.reset("Paused")
 	pending.clear()
 	rate = 0
@@ -168,9 +222,16 @@ func resume_after_call() -> bool:
 	return false
 
 func gap(now: int) -> bool:
-	if expires == 0: expires = now + GAP_MS
 	watching = false
-	return handle(null, "voice.stop", now) and show_gap(no_network())
+	if extra:
+		if not lines.receive(Speech.MAIN,"voice.stop",PackedByteArray(),speak): return false
+		if extra.state != "": return true
+	else:
+		lines = Speech.new()
+		finished = false
+		if not handle(null,"voice.stop",now): return false
+	if expires == 0: expires = now + GAP_MS
+	return show_gap(no_network())
 
 func show_gap(missing: bool) -> bool:
 	watch.reset(Watch.NO_NETWORK if missing else "Reconnecting")
@@ -216,8 +277,12 @@ func run(peer: WebSocketPeer, read: Relay) -> void:
 			peer = reconnect()
 			if peer: continue
 		if origin != "" and running(Time.get_ticks_msec()):
+			if extra and extra.state != "": continue
+			if extra: extra.close()
+			extra = null
 			read = Relay.new(origin, authorization, last_run, last_seq, relay_voice, relay_sound, headline)
 			read.rejoining = true
+	if extra: extra.close()
 	watch.end()
 	# Only an explicit return to the foreground may keep music running.
 	var result: String = audio.call("end", "foreground" if returning.try_wait() else "")
@@ -253,7 +318,11 @@ func reconnect() -> WebSocketPeer:
 	return null
 
 # A false result ends the session. Only transport failures enter recovery.
+func shared_sound(kind: String, bytes: PackedByteArray, source: int) -> bool:
+	return lines.receive(source,kind,bytes,speak)
+
 func poll_relay(read: Relay) -> bool:
+	read.shared_sound = shared_sound
 	read.idle_music = idle_music
 	read.watch = watch
 	watching = true
@@ -287,7 +356,13 @@ func poll(peer: WebSocketPeer) -> bool:
 			var bytes := peer.get_packet()
 			deadline = now + 8000
 			if peer.was_string_packet():
-				if not handle(peer, bytes.get_string_from_utf8(), now): return ack_failed
+				var packet := bytes.get_string_from_utf8()
+				if extra and packet.begins_with("voice."):
+					if packet != "voice.stop" and (not watching or voice <= 0): continue
+					if not lines.receive(Speech.MAIN,packet,PackedByteArray(),speak): return false
+				elif not handle(peer,packet,now): return ack_failed
+			elif extra:
+				if not lines.receive(Speech.MAIN,"pcm",bytes,speak): return false
 			elif not feed(bytes): return false
 		OS.delay_msec(40)
 	return false
@@ -302,6 +377,10 @@ func feed(bytes: PackedByteArray) -> bool:
 
 func flush_pcm() -> bool:
 	if pending.is_empty(): return true
+	# Native playback drains after the last packet. Keep the other line queued
+	# through the duration of the samples already handed to the audio engine.
+	if lines.owner and rate > 0:
+		played_until = maxi(played_until,Time.get_ticks_msec()) + ceili(pending.size() * 500.0 / rate)
 	var ok: bool = audio.call("pcm", str(voice), pending) == "ok"
 	pending = PackedByteArray()
 	return ok
@@ -330,28 +409,38 @@ func handle(peer: WebSocketPeer, packet: String, now: int) -> bool:
 	if packet in ["reset","waiting","mixed","unavailable"]:
 		idle_music.clear_turns(now)
 		watch.clear_project()
-		if not headline(""): return false
+		if not extra_story and not headline(""): return false
+		if extra: return lines.receive(Speech.MAIN,"voice.stop",PackedByteArray(),speak)
 	if packet in ["reset","voice.stop","waiting","mixed","unavailable"] or packet.begins_with("voice.start "):
 		rate = 0
 		pending.clear()
 		received = 0
 		if audio.call("voice.stop") != "ok": return false
-		if packet.begins_with("voice.start ") and watching and voice > 0:
+		var speaking := extra.state == "watching" if extra and lines.owner == Speech.SECOND else watching
+		if packet.begins_with("voice.start ") and speaking and voice > 0:
 			var value := packet.substr(12)
 			if not value.is_valid_int() or int(value) < 8000 or int(value) > 48000: return false
 			rate = int(value)
 			return audio.call("voice.start", str(rate)) == "ok"
 		return true
 	if packet == "voice.end":
+		var ok := flush_pcm()
 		rate = 0
 		received = 0
-		return flush_pcm()
+		return ok
 	if not packet.begins_with("["): return true # Ignore foreground preferences.
 	var item = JSON.parse_string(packet)
 	if not watching or not item is Array or item.size() != 3 or not item[0] is String or not item[0].is_valid_int() or not item[2] is Dictionary: return false
 	if peer.send_text(item[0]) != OK:
 		ack_failed = true
 		return false
+	if item[1] == "progress" and extra:
+		var text := Watch.media_line(item[2].get("text"))
+		if text == "" and extra_story: return true
+		extra_story = false
+		var line := primary + " · " + text if text != "" else ""
+		watch.story(line)
+		return headline(line)
 	watch.direct(item[1], item[2])
 	if item[1] == "progress": return headline(item[2].get("text"))
 	if item[1] is String: idle_music.direct(item[1], item[2], now)

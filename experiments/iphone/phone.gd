@@ -1,4 +1,4 @@
-# One authenticated computer at a time. Discovery and pairing never authorize a switch on their own.
+# Automatic keeps one detailed mirror and listens for stories from a second paired desktop.
 extends Node
 const Link := preload("res://common/iphone/link.gd")
 const STATUS := {"mixed":"Paused · Multiple accounts","unavailable":"Source unavailable","waiting":"Connected · Waiting for activity"}
@@ -10,6 +10,11 @@ var wifi_status: Callable
 var no_wifi := false
 var no_network := false
 var hosts := preload("res://common/iphone/hosts.gd").new()
+const Second := preload("res://common/iphone/second.gd")
+const Speech := preload("res://common/iphone/direct_speech.gd")
+var extra := Second.new()
+var lines := Speech.new()
+var extra_story := false
 var trying := "" # Another saved computer, pending its authenticated greeting.
 var platform := "Mac"
 var selected_prefix := ""
@@ -364,6 +369,7 @@ func load_computer(id: String) -> void:
 	refresh_computers()
 
 func switch_to(id: String) -> void:
+	stop_second()
 	end_listening()
 	hosts.stop()
 	cancel_lookup()
@@ -392,6 +398,7 @@ func change_route(forced: bool) -> void:
 	hosts.saved[hosts.active].relay_only = forced
 	panel.note = "" if hosts.preference(cache) else "Could not save connection preference."
 	if forced:
+		stop_second()
 		hosts.stop()
 		cancel_lookup()
 		if socket != null or probe != null or state != "": lost()
@@ -502,7 +509,7 @@ func check_audio() -> void:
 		audio_check = Time.get_ticks_msec() + 250
 
 func eligible() -> bool:
-	return audio_output.is_valid() and (settings.gain("music") > 0 or settings.gain("voice") > 0) and (remote.active or (can_request_voice and socket != null and state != ""))
+	return audio_output.is_valid() and (settings.gain("music") > 0 or settings.gain("voice") > 0) and (remote.active or extra.state != "" or (can_request_voice and socket != null and state != ""))
 
 func end_listening(resuming := false) -> void:
 	if listener:
@@ -514,7 +521,9 @@ func set_voice_level() -> void:
 	var muted := voice.level == 0.0
 	voice.set_level(settings.gain("voice"))
 	if muted != (voice.level == 0.0): remote.voice_changed()
-	if voice.level == 0.0 and voice.opened: voice.silence()
+	if voice.level == 0.0:
+		lines = Speech.new()
+		if voice.opened: voice.silence()
 	check_mix_at = Time.get_ticks_msec() + 2200
 
 func open_settings() -> void:
@@ -664,6 +673,7 @@ func reset_music() -> void:
 	settings.music_scale = 1.0
 
 func go_offline() -> void:
+	stop_second()
 	hosts.stop()
 	cancel_lookup()
 	reset_music()
@@ -733,6 +743,8 @@ func _notification(what: int) -> void:
 				listener.watch.background = true
 				listener.start(self)
 				if not remote.active: socket = null
+			stop_second()
+			lines = Speech.new()
 			music.suspend(listener != null and not listener.voice_only and listener.thread.is_started())
 			remote.stop()
 			lost()
@@ -746,6 +758,7 @@ func _notification(what: int) -> void:
 		retry = 0
 
 func _exit_tree() -> void:
+	stop_second()
 	hosts.stop()
 	cancel_lookup()
 	end_listening()
@@ -774,6 +787,7 @@ func lost() -> void:
 	can_request_voice = false
 	requested_voice = false
 	if state != "": clear_activity()
+	if extra.state == "": stop_second()
 	# A failed socket must not restart a pending lookup for a changed address.
 	if suspended or token == "": cancel_lookup()
 	probe = null
@@ -813,6 +827,7 @@ func update_wifi() -> void:
 	hosts.stop()
 	cancel_lookup()
 	if absent:
+		stop_second()
 		if panel.nearby.visible: panel.show_choices({},"Join Wi-Fi to find computers.")
 		if socket != null or probe != null or state != "": lost()
 		last_ip = ""
@@ -837,7 +852,7 @@ func discover(now: int) -> void:
 				panel.show_choices(found,picker_error if picker_error != "" else prompt)
 				retry = now + 250
 			return
-		var hint := hosts.target(now,warning.visible)
+		var hint := hosts.target(now,warning.visible or extra.state != "")
 		if not hint.is_empty():
 			cancel_lookup()
 			ip = hint.ip
@@ -902,10 +917,87 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and e.pressed and candidate == "":
 		flight_controls.press(e, view)
 
+func play_direct(kind: String, bytes: PackedByteArray) -> bool:
+	match kind:
+		"pcm":
+			if voice.sound.size() + bytes.size() > Link.MAX_VOICE: return false
+			if voice.opened: voice.sound.append_array(bytes)
+		"voice.stop": voice.silence()
+		"voice.end": voice.complete = true
+		_: voice.begin(int(kind.substr(12)))
+	return true
+
+func shared_sound(kind: String, bytes: PackedByteArray, source: int) -> bool:
+	return lines.receive(source,kind,bytes,play_direct)
+
+func second_speech(kind: String, bytes: PackedByteArray) -> bool:
+	return lines.receive(Speech.SECOND, kind, bytes, play_direct)
+
+func second_story(story: Dictionary) -> bool:
+	var text = story.get("text","")
+	if not text is String or text.length() > 8192: return false
+	if text == "":
+		if extra_story:
+			view.display_headline("")
+			watch.story("")
+			extra_story = false
+		return true
+	var points = story.get("points",[])
+	if not points is Array or points.size() > 4: return false
+	for point in points:
+		if not point is Dictionary or not point.get("name") is String: return false
+	view.speaker = ""
+	last_summary = ""
+	extra_story = true
+	view.display_headline(text,points,story.get("original",""),story.get("kind",""),extra.label)
+	watch.story(extra.label + " · " + text)
+	if extra.confirmed: nudge("message")
+	return true
+
+func stop_second() -> void:
+	if extra.id == "": return
+	extra.close()
+	second_speech("voice.stop", PackedByteArray())
+	second_story({})
+	extra = Second.new()
+
+func check_second(now: int) -> void:
+	if hosts.manual != "" or skip_direct() or offline or not hosts.browser.is_valid(): return
+	if state == "" and extra.state == "": return
+	if extra.socket == null and now >= extra.retry and hosts.saved.size() > 1:
+		hosts.poll(now)
+		extra.retry = now + 1000
+		for id in hosts.saved:
+			if id == hosts.active or hosts.saved[id].get("relay_only",false): continue
+			if extra.id == "": extra.id = id
+			var hint: Dictionary = hosts.nearby.get(id.left(16),{})
+			if hint.is_empty() or hint.ip == last_ip or hosts.failed.get(id + hint.ip,0) > now: continue
+			extra.id = id
+			extra.label = hosts.identity(id)
+			extra.ip = hint.ip
+			extra.pem = hosts.saved[id].pem
+			extra.token = hosts.saved[id].key
+			extra.connect_saved(now)
+			hosts.stop()
+			break
+	if extra.socket and not extra.step(now,voice.level > 0,second_story,second_speech):
+		hosts.failed[extra.id + extra.ip] = now + 3000
+		stop_second()
+
+func wifi_line(id: String, status: String) -> String:
+	var words := "Wi-Fi connected"
+	match status:
+		"": words = "Searching…"
+		"mixed": words = "Multiple accounts"
+		"unavailable": words = "Source unavailable"
+	return hosts.identity(id) + " · " + words
+
 func link_text() -> String:
 	if no_network and not offline and state == "" and not remote.active: return Watch.NETWORK_LINE
 	if remote.active: return remote.connection_text()
 	if remote.message != "": return remote.message
+	if extra.id in hosts.saved and (state != "" or extra.state != ""):
+		return wifi_line(hosts.active,state) + "\n" + wifi_line(extra.id,extra.state)
 	var computer := "Mac"
 	if hosts.active in hosts.saved: computer = hosts.saved[hosts.active].platform
 	if state != "":
@@ -939,6 +1031,7 @@ func _process(dt: float) -> void:
 	if Engine.max_fps != fps: Engine.max_fps = fps
 	show_tilt()
 	voice.play_on()
+	if lines.owner and not voice.opened: lines.advance(play_direct)
 	var now := Time.get_ticks_msec()
 	if now >= audio_check: check_audio()
 	if alert != "" and now >= alert_at:
@@ -946,19 +1039,21 @@ func _process(dt: float) -> void:
 		alert = ""
 		alerted = now
 	update_wifi()
-	remote.tick(now)
-	if remote.active or offline or token == "": music.awaiting_activity = false
+	check_second(now)
+	if extra.state == "": remote.tick(now)
+	if remote.active or extra.state != "" or offline or token == "": music.awaiting_activity = false
 	settings.music_scale = idle_music.factor(now)
 	music.set_primary(listen.button_pressed and settings.gain("music") > 0 and (eligible() or music.awaiting_activity))
-	var live: bool = state == "watching" or remote.active
+	var live: bool = state == "watching" or extra.state == "watching" or remote.active
 	status_bar.live.visible = live
 	route.visible = live or (token != "" and candidate == "")
-	if remote.active: route.text = "Relay"
-	elif state != "": route.text = "Wi-Fi"
+	if remote.active: route.text = "Relay · 2" if remote.stream and remote.stream.both_live() else "Relay"
+	elif state != "" and extra.state != "": route.text = "Wi-Fi · 2"
+	elif state != "" or extra.state != "": route.text = "Wi-Fi"
 	elif offline: route.text = "Disconnected"
 	elif no_network: route.text = Watch.NO_NETWORK
 	else: route.text = "Reconnecting…"
-	route.get_theme_stylebox("normal").bg_color = StatusBar.MINT if remote.active or state != "" else StatusBar.QUIET
+	route.get_theme_stylebox("normal").bg_color = StatusBar.MINT if remote.active or state != "" or extra.state != "" else StatusBar.QUIET
 	var card = remote.watch if remote.active else watch
 	# Start ActivityKit in the foreground, once for each eligible connection.
 	if alerts.button_pressed and listen.button_pressed and eligible() and Engine.has_meta("peekpal_watch"):
@@ -1036,11 +1131,10 @@ func _process(dt: float) -> void:
 	while socket.get_available_packet_count():
 		var bytes := socket.get_packet()
 		if not socket.was_string_packet():
-			if state == "" or bytes.size() % 2 != 0 or voice.sound.size() + bytes.size() > Link.MAX_VOICE:
+			if state == "" or not lines.receive(Speech.MAIN, "pcm", bytes, play_direct):
 				lost()
 				return
 			deadline = now + 8000
-			if voice.opened: voice.sound.append_array(bytes) # Otherwise it was stopped on the way.
 			continue
 		var packet := bytes.get_string_from_utf8()
 		deadline = now + 8000
@@ -1094,12 +1188,10 @@ func _process(dt: float) -> void:
 				can_count = legacy.get("changes") == true
 			continue
 		if state != "" and packet.begins_with("voice."):
-			if packet == "voice.stop": voice.silence()
-			elif packet == "voice.end": voice.complete = true
-			elif int(packet.substr(12)) not in range(8000,48001):
+			if packet != "voice.stop" and (state != "watching" or voice.level <= 0): continue
+			if not lines.receive(Speech.MAIN,packet,PackedByteArray(),play_direct):
 				lost()
 				return
-			elif state == "watching" and voice.level > 0.0: voice.begin(int(packet.substr(12)))
 			continue
 		if packet.begins_with("display ") and state != "":
 			var flags = JSON.parse_string(packet.substr(8))
@@ -1165,12 +1257,17 @@ func _process(dt: float) -> void:
 		if state != "watching" or not item is Array or item.size() != 3:
 			lost()
 			return
-		if item[2] is Dictionary: watch.direct(item[1], item[2])
+		if item[2] is Dictionary and item[1] != "progress": watch.direct(item[1], item[2])
 		if item[1] == "progress":
 			var turn = item[2].get("turn","")
 			view.speaker = turn if turn is String else ""
-			show_story(item[2])
-			nudge("message")
+			var text: String = item[2].get("text","")
+			if not extra_story or text != "":
+				extra_story = false
+				var source := hosts.identity(hosts.active) if extra.state != "" else ""
+				watch.story(source + " · " + text if source != "" and text != "" else text)
+				show_story(item[2],source)
+				nudge("message")
 		elif item[1] == "agent.worked": last_worked(item[2].get("app"))
 		else:
 			idle_music.direct(item[1], item[2], now)
@@ -1218,17 +1315,22 @@ func apply_home(home) -> void:
 
 # A plain reply can be the original message. Remember only a distinct summary,
 # and only while connected to this project. Recalling it is silent.
-func show_story(story: Dictionary) -> void:
+func show_story(story: Dictionary, source := "") -> void:
 	last_summary = ""
 	var text = story.get("text","")
 	if text is String and not story.has("kind") and (story.get("original","") != "" or not story.get("points",[]).is_empty()):
 		last_summary = text
-	view.shared_headline(story)
+	if source == "": view.shared_headline(story)
+	else: view.display_headline(text,story.get("points",[]),story.get("original",""),story.get("kind",""),source)
 
-func clear_activity(quiet_update := false) -> void:
+func clear_activity(quiet_update := false, shared := false) -> void:
 	if not quiet_update: last_summary = ""
-	voice.silence()
-	view.display_headline("")
+	# On a shared Site each decoder stops its own audio. Changing the
+	# displayed publisher must not cut off a line from the other computer.
+	if not shared:
+		lines.receive(Speech.MAIN,"voice.stop",PackedByteArray(),play_direct)
+		if not lines.owner: voice.silence()
+	if not extra_story and not (shared and remote.stream.both_live()): view.display_headline("")
 	var previous := [Activity.signs,Activity.events,ToolLabel.on]
 	Activity.signs = false
 	Activity.events = false

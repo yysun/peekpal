@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Receive both computers’ headlines and speech over one shared private Site on iPhone. **Relay · 2** shows when both are sending updates. Update the Site and its database first, then the iPhone app.
+
+- Choose **Automatic** on iPhone to receive headlines and speech from two paired computers on Wi-Fi, including during background playback. Check both connections in Settings or look for **Wi-Fi · 2**.
 - Turn on **Settings → Connection → Relay only** on iPhone to stay on Relay even when direct Wi-Fi is available. PeekPal remembers the choice for each paired computer across restarts.
 
 - Choose **CosyVoice Wu** (CosyVoice2-Wu-SFT) in desktop Voice settings to hear Chinese headlines in Mandarin or Shanghainese (上海话). When you select Shanghainese, PeekPal also asks the headline model to write Chinese headlines and Echo in Shanghai dialect.

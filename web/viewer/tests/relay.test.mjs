@@ -22,6 +22,7 @@ function database(t) {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   db.exec(readFileSync(new URL('../../relay/drizzle/0000_flight.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../../relay/drizzle/0001_windows_flight.sql', import.meta.url), 'utf8'))
   return {
     prepare(sql) {
       const statement = db.prepare(sql)
@@ -63,7 +64,7 @@ test('private Sites viewers can read but cannot publish, replace or clear a flig
   assert.deepEqual(await (await worker.fetch(new Request(url), env)).json(), message())
 })
 
-test('a shared Site keeps the active computer through competing writes, quiet cleanup and Stop', async t => {
+test('two Sites publishers send overlapping speech and stop independently on one phone socket', async t => {
   const keys = ['c'.repeat(64), 'd'.repeat(64)]
   const [primary, windows] = keys.map(key => createHash('sha256').update(key).digest('hex'))
   const env = { DB: database(t), PEEKPAL_PUBLISHER_SHA256: primary, PEEKPAL_WINDOWS_PUBLISHER_SHA256: windows }
@@ -71,31 +72,59 @@ test('a shared Site keeps the active computer through competing writes, quiet cl
     'X-PeekPal-Publisher': key, 'X-PeekPal-Events': '1',
   }), config).then(response => response.status)
   const read = async () => (await worker.fetch(new Request(url), env)).json()
-  const age = ms => env.DB.prepare('UPDATE flight SET received=?').bind(Date.now() - ms).run()
-  assert.equal(await post(keys[1], message(), { ...env, PEEKPAL_PUBLISHER_SHA256: undefined }), 403)
+  assert.equal(await post(keys[1], message(), { ...env, PEEKPAL_WINDOWS_PUBLISHER_SHA256: undefined }), 403)
   assert.equal(await post('e'.repeat(64), message()), 403)
-  let prior
-  for (const [index, owner] of keys.entries()) {
-    const other = keys[1 - index]
-    assert.equal(await post(owner, message()), 200)
-    const { run } = await read()
-    assert.match(run, /^[0-9a-f]{32}$/)
-    assert.notEqual(run, prior)
-    prior = run
-    assert.equal(await post(other, message()), 409)
-    age(10500)
-    assert.deepEqual(await read(), { run, seq: 1, snapshot: null })
-    for (const snapshot of [sample(), null]) {
-      assert.equal(await post(other, { run, seq: 2, snapshot }), 409)
-      assert.equal(await post(other, { ...message(), seq: 2, snapshot }), 409)
-    }
-    assert.equal(await post(owner, { ...message(), seq: 2 }), 200)
-    assert.equal((await read()).run, run)
-    if (index === 0) age(lifetime + 1)
-    else assert.equal(await post(owner, { ...message(), seq: 3, snapshot: null }), 200)
+  const data = (i, seq) => {
+    const line = { id: 1, first: 0, end: true, chunks: [Buffer.from([i + 1, 0]).toString('base64')] }
+    return { ...message(), seq, snapshot: { ...sample(), flight: { crew: [], cursor: 0, recent: [] },
+      story: { text: 'PC ' + i, points: [] }, voice: seq === 1 ? { state: 'ready' } : { state: 'listening', line } } }
   }
+  const both = seq => Promise.all(keys.map((key,i) => post(key, data(i, seq))))
+  assert.deepEqual(await both(1), [200, 200])
+  for (const key of keys) {
+    assert.equal(await post(key, message()), 409)
+    assert.equal(await post(key, { ...message(), run: 'e'.repeat(32) }), 409)
+    assert.equal(await post(key, { ...message(), run: 'e'.repeat(32), snapshot: null }), 409)
+  }
+  class Socket extends EventTarget {
+    readyState = 1
+    frames = []
+    send(data) {
+      if (typeof data === 'string') this.frames.push(JSON.parse(data))
+      else {
+        const bytes = Buffer.from(data)
+        const start = bytes.readUInt32LE() + 4
+        this.frames.push({ ...JSON.parse(bytes.subarray(4,start)), pcm: [...bytes.subarray(start)] })
+      }
+    }
+    close() { this.readyState = 3; this.dispatchEvent(new Event('close')) }
+  }
+  const phone = new Socket(), legacy = new Socket()
+  t.after(() => { phone.close(); legacy.close() })
+  const stream = new URL('https://example.test/api/stream?activity=4&notify=1&voice=2')
+  subscribe(phone, stream, env.DB, true, true, true)
+  subscribe(legacy, stream, env.DB, true, true)
+  await wait(10)
+  assert.deepEqual(phone.frames.map(frame => frame.feed), [0,1])
+  assert.notEqual(phone.frames[0].event.run, phone.frames[1].event.run)
+  assert.equal(legacy.frames.length, 1)
+  assert.equal(legacy.frames[0].feed, undefined)
+  assert.deepEqual(await both(2), [200, 200])
+  for (let n = 0; n < 80 && phone.frames.length < 4; n++) await wait(25)
+  for (const i of [0,1]) {
+    const frame = phone.frames.at(2+i)
+    assert.equal(frame.feed, i)
+    assert.equal(frame.audio, 1)
+    assert.equal(frame.event.snapshot.story.text, 'PC ' + i)
+    assert.deepEqual(frame.pcm, [i+1,0])
+  }
+  env.DB.prepare('UPDATE flight SET received=?').bind(Date.now()-10500).run()
+  assert.equal((await read()).run, phone.frames[1].event.run)
+  assert.equal(await post(keys[1], { ...message(), seq: 3, snapshot: null }), 200)
+  assert.deepEqual(await read(), { run: phone.frames[0].event.run, seq: 2, snapshot: null })
+  assert.equal(await post(keys[0], data(0, 3)), 200)
+  assert.equal(await post(keys[0], { ...message(), seq: 4, snapshot: null }), 200)
   assert.equal(await read(), null)
-  assert.equal(await post(keys[0], message()), 200)
 })
 
 test('a burst keeps the ordered 32-cue tail and the newest headline on the shared Site', async t => {
@@ -120,7 +149,7 @@ test('a burst keeps the ordered 32-cue tail and the newest headline on the share
   assert.equal(update(current, initial).title, 'Update 50')
   assert.deepEqual(update(current, initial).cues, cues.slice(-32))
   assert.deepEqual(update(await read(), current).cues, [])
-  env.DB.prepare('UPDATE flight SET received=1').bind().run()
+  env.DB.prepare('UPDATE windows_flight SET received=1').bind().run()
   assert.equal((await send(1, keys[0])).status, 200)
   assert.deepEqual(update(await read(), current).cues, [])
 })
@@ -1314,14 +1343,18 @@ test('Sites publisher only receives its own pending Git ID across quiet cleanup'
   assert.equal((await post(answer)).status, 409)
   assert.equal((await ask(next)).status, 202)
   db.prepare('UPDATE flight SET received=?').bind(now - lifetime - 1).run()
-  const takeover = { ...headers, 'X-PeekPal-Publisher': other, 'X-PeekPal-Project': '8'.repeat(32) }
-  assert.equal((await post(source, takeover)).status, 200)
-  assert.equal((await ask(next)).status, 409)
-  assert.equal((await post(answer, { ...headers, 'X-PeekPal-Project': next })).status, 409)
-  assert.equal((await ask(takeover['X-PeekPal-Project'])).status, 202)
-  assert.equal((await post({ ...source, seq: 3, snapshot: null }, takeover)).status, 200)
-  assert.equal((await ask(takeover['X-PeekPal-Project'])).status, 409)
-  assert.equal(await get(now), null)
+  const otherHeaders = { ...headers, 'X-PeekPal-Publisher': other, 'X-PeekPal-Project': '8'.repeat(32) }
+  assert.equal((await post(source, otherHeaders)).status, 200)
+  const tap = run => worker.fetch(new Request(url, { headers: { 'X-PeekPal-Changes': run + '.' + id } }), env)
+  assert.equal((await tap(next)).status, 202)
+  assert.equal((await tap(otherHeaders['X-PeekPal-Project'])).status, 202)
+  assert.equal((await post(answer, { ...otherHeaders, 'X-PeekPal-Project': next })).status, 409)
+  assert.equal((await post(answer, otherHeaders)).status, 200)
+  assert.equal((await tap(otherHeaders['X-PeekPal-Project'])).status, 200)
+  assert.equal((await tap(next)).status, 202)
+  assert.equal((await post({ ...source, seq: 3, snapshot: null }, otherHeaders)).status, 200)
+  assert.equal((await tap(otherHeaders['X-PeekPal-Project'])).status, 409)
+  assert.equal((await tap(next)).status, 202)
 })
 
 test('hosted Git gesture stays available across idle and a fresh waiting connection', () => {

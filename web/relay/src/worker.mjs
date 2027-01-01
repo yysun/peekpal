@@ -15,6 +15,31 @@ export const installTypes = {
 const headers = { 'Cache-Control': 'private, no-store' }
 const reply = (status, data = null) => Response.json(data, { status, headers })
 
+// Each credential owns a separate one-row table with the same atomic write,
+// cleanup, voice and Git rules. Only the Worker chooses the table.
+function publisherDB(db, slot) {
+  if (slot !== '1') return db
+  return { prepare: sql => db.prepare(sql.replace(/\bflight\b/g, 'windows_flight')) }
+}
+
+// Older players follow one computer. Hold that choice while it is sending
+// updates. An explicit Git tap must stay with the project the viewer saw.
+async function selectFeed(db, now, preferred, key) {
+  const rows = `SELECT '0' AS slot, run, received, snapshot FROM flight
+    UNION ALL SELECT '1', run, received, snapshot FROM windows_flight`
+  if (key) {
+    const project = key.split('.')[0]
+    const match = await db.prepare(`SELECT min(slot) AS slot FROM (${rows})
+      WHERE coalesce(json_extract(snapshot,'$.project'),run)=? HAVING count(*)=1`).bind(project).first()
+    return match?.slot
+  }
+  const current = await db.prepare(`SELECT slot FROM (${rows}) WHERE snapshot!='null'
+    AND (received>? OR json_extract(snapshot,'$.onChange'))
+    ORDER BY CASE WHEN slot=? AND received>? THEN 0 ELSE 1 END, received DESC, slot LIMIT 1`)
+    .bind(now - lifetime, preferred ?? '', now - 10000).first()
+  return current?.slot
+}
+
 // Only a viewer read or an open subscription can renew demand.
 async function renew(db, row, snapshot, now, voice) {
   const renewBefore = now + 6000
@@ -199,7 +224,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
   if (length > eventLimit && length - input.snapshot.voice.line.chunks.reduce((n, c) => n + c.length, 0) > eventLimit)
     return reply(413)
   // A visible run ID is not proof of ownership. Dual publishers get disjoint
-  // run IDs while D1 continues to arbitrate the same atomic lease and sequence.
+  // run IDs. Windows of the same computer still compete for its single lease.
   input.run = await publisherRun(input.run, site)
   const { run, seq, snapshot } = input
   // Clear the payload but retain its sequence for the lease. An old request
@@ -250,7 +275,7 @@ export async function flight(request, db, now = Date.now(), viewer = true, site 
 
 // Worker requests may run in different isolates. D1 holds the single source of
 // truth. Bound each subscription and let the viewer renew at the current cursor.
-function stream(request, db) {
+function stream(request, db, shared) {
   const url = new URL(request.url)
   const origin = request.headers.get('Origin')
   if (origin && origin !== url.origin) return reply(403)
@@ -258,7 +283,7 @@ function stream(request, db) {
   const [client, server] = Object.values(new WebSocketPair())
   server.accept()
   const native = request.headers.get('X-PeekPal-Original') === '1'
-  subscribe(server, url, db, native)
+  subscribe(server, url, db, native, shared, request.headers.get('X-PeekPal-Feeds') === '2')
   return new Response(null, { status: 101, webSocket: client })
 }
 
@@ -281,9 +306,11 @@ export async function notification(read, db, site = false) {
 // Keep only offsets per listener. A new socket can overlap the previous one.
 export function sendUpdate(socket, state, { event, line, headline, kind }) {
   const audio = line?.id ?? 0
-  const value = JSON.stringify(state.notify ? { event, audio, headline, kind } : event)
+  const feed = state.feed
+  const value = JSON.stringify(state.notify ? { event, audio, headline, kind, feed } : event)
   if (value === state.previous && Date.now() - state.sent < 8000) return
-  if (socket.bufferedAmount > 128 * 1024) {
+  // A dual update may queue the other publisher's full frame in this tick.
+  if (socket.bufferedAmount > (feed === undefined ? 128 : 384) * 1024) {
     if (socket.terminate) socket.terminate()
     else socket.close(1011, 'Slow listener')
     return
@@ -292,7 +319,7 @@ export function sendUpdate(socket, state, { event, line, headline, kind }) {
     const same = state.run === event.run && state.id === audio
     const skip = same ? Math.max(0, Math.min(line.chunks.length, state.next - line.first)) : 0
     const first = line.first + skip
-    const header = new TextEncoder().encode(JSON.stringify({ event, audio, kind, first, end: line.end }))
+    const header = new TextEncoder().encode(JSON.stringify({ event, audio, kind, first, end: line.end, feed }))
     const chunks = line.chunks.slice(skip).map(chunk => atob(chunk))
     const frame = new Uint8Array(4 + header.length + chunks.reduce((n, chunk) => n + chunk.length, 0))
     new DataView(frame.buffer).setUint32(0, header.length, true)
@@ -309,12 +336,14 @@ export function sendUpdate(socket, state, { event, line, headline, kind }) {
   state.sent = Date.now()
 }
 
-export function subscribe(server, url, db, native = false) {
+export function subscribe(server, url, db, native = false, shared = false, both = false) {
   const wants = native ? '4' : url.searchParams.get('activity')
   const notify = url.searchParams.get('notify') === '1'
   const binary = notify && url.searchParams.get('voice') === '2'
   const sound = binary || (notify && url.searchParams.get('voice') === '1')
-  const state = { notify, binary }
+  const dual = shared && both && notify
+  const states = dual ? [0, 1].map(feed => ({ notify, binary, feed })) : [{ notify, binary }]
+  let preferred
   const read = new Request(url.origin + '/api/flight?events=' + (sound ? '5' : '4') +
     (['1', '2', '3', '4'].includes(wants) ? '&activity=' + wants : ''), {
       headers: sound ? { 'X-PeekPal-Voice': '0.0' } : {},
@@ -327,13 +356,17 @@ export function subscribe(server, url, db, native = false) {
   async function next() {
     try {
       if (server.readyState !== 1) return
-      const update = await notification(read, db, true)
-      // Only the live page and foreground phones opting into activity 4 can recall a title.
-      if (url.searchParams.get('activity') !== '4') delete update.headline
-      if (server.readyState !== 1) return
-      sendUpdate(server, state, update)
-      if (++reads >= 40) return server.close(1000, 'Renew')
-      timer = setTimeout(next, update.line ? 320 : sound ? 500 : update.event ? 750 : 2000)
+      if (shared && !dual) preferred = await selectFeed(db, Date.now(), preferred)
+      const updates = await Promise.all(states.map(state =>
+        notification(read, publisherDB(db, dual ? String(state.feed) : preferred), true)))
+      for (const [i, update] of updates.entries()) {
+        if (server.readyState !== 1) return
+        if (url.searchParams.get('activity') !== '4') delete update.headline
+        sendUpdate(server, states[i], update)
+      }
+      reads += shared ? 2 : 1
+      if (reads >= 40) return server.close(1000, 'Renew')
+      timer = setTimeout(next, updates.some(u => u.line) ? 320 : sound ? 500 : updates.some(u => u.event) ? 750 : 2000)
     } catch {
       server.close(1011, 'Reconnect')
     }
@@ -344,20 +377,27 @@ export function subscribe(server, url, db, native = false) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname
-    if (path === '/api/stream') return stream(request, env.DB)
+    const windows = env.PEEKPAL_WINDOWS_PUBLISHER_SHA256
+    const shared = /^[a-f0-9]{64}$/.test(windows) && windows !== env.PEEKPAL_PUBLISHER_SHA256
+    if (path === '/api/stream') return stream(request, env.DB, shared)
     if (path === '/api/flight' || path === '/api/publisher') {
       // Sites authenticates the reader before dispatch. Only a registered desktop has
       // the additional publishing key. A missing verifier must fail closed.
-      if (path === '/api/flight' && request.method !== 'POST')
-        return flight(request, env.DB, Date.now(), true, {})
+      if (path === '/api/flight' && request.method !== 'POST') {
+        const now = Date.now()
+        const key = request.headers.get('X-PeekPal-Changes')
+        const slot = shared && await selectFeed(env.DB, now, null, key)
+        if (shared && key && !slot) return reply(409)
+        return flight(request, publisherDB(env.DB, slot), now, true, {})
+      }
       const key = request.headers.get('X-PeekPal-Publisher')
       if (!key || !/^[a-f0-9]{64}$/.test(key)) return reply(403)
       const primary = env.PEEKPAL_PUBLISHER_SHA256
-      const windows = env.PEEKPAL_WINDOWS_PUBLISHER_SHA256
       if (!/^[a-f0-9]{64}$/.test(primary)) return reply(403)
       const digest = await digestOf(key)
       if (digest !== primary && digest !== windows) return reply(403)
-      const slot = windows ? (digest === primary ? '0' : '1') : null
+      const slot = shared ? (digest === primary ? '0' : '1') : null
+      const db = publisherDB(env.DB, slot)
       if (path === '/api/publisher') {
         if (request.headers.has('Origin') || request.headers.has('Sec-Fetch-Site') ||
             request.headers.has('oai-authenticated-user-id')) return reply(403)
@@ -367,10 +407,10 @@ export default {
         if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reply(426)
         const [client, server] = Object.values(new WebSocketPair())
         server.accept()
-        publisherSocket(server, env.DB, await publisherRun(run, { slot }), project)
+        publisherSocket(server, db, await publisherRun(run, { slot }), project)
         return new Response(null, { status: 101, webSocket: client })
       }
-      const response = await flight(request, env.DB, Date.now(), true, { slot })
+      const response = await flight(request, db, Date.now(), true, { slot })
       if (response.ok) response.headers.set('X-PeekPal-Write-Guard', '1')
       return response
     }

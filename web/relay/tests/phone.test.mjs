@@ -128,6 +128,25 @@ process.exitCode = result.status ?? 1`)
     if (mode() === 'old' || mode() === 'revoked') return socket.close(1008)
     if (mode() === 'down') return socket.terminate()
     const token = req.headers['oai-sites-authorization']
+    if (token === 'Bearer fixture-both') {
+      assert.equal(req.headers['x-peekpal-feeds'], '2')
+      const shared = openStore(':memory:')
+      shared.prepare(readFileSync(join(root,'web/relay/drizzle/0001_windows_flight.sql'),'utf8')).bind().run()
+      const put = (seq) => {
+        for (const [i,table] of ['flight','windows_flight'].entries()) {
+          const voice = seq === 1 ? {state:'ready'} : {state:'listening', line:{
+            id:1, first:0, chunks:[Buffer.from([i+1,0]).toString('base64')], end:true}}
+          const story = { text: seq === 1 ? '' : ['Mac progress','Windows progress'][i], points:[] }
+          shared.prepare('INSERT OR REPLACE INTO '+table+' VALUES (1,?,?,?,?)')
+            .bind(String(i).repeat(32),seq,Date.now(),JSON.stringify({...snapshot, story, voice, listenUntil:Date.now()+12000})).run()
+        }
+      }
+      put(1)
+      const timer = setTimeout(() => put(2), 160)
+      subscribe(socket, new URL(req.url,'https://fixture.owner.chatgpt.site'),shared,req.headers['x-peekpal-original'] === '1',true,true)
+      socket.on('close', () => { clearTimeout(timer); shared.close() })
+      return
+    }
     if (token) {
       assert.ok(['Bearer fixture-quiet', 'Bearer test-site-access-token'].includes(token))
       const trial = token === 'Bearer fixture-quiet'
@@ -256,6 +275,7 @@ esac`)
   for (const agent of ['codex', 'claude']) assert.ok(result.stdout.includes('Foreground and background voice passed for ' + agent))
   assert.match(result.stdout, /Direct to Relay recovery passed/)
   assert.match(result.stdout, /Temporary Relay outage recovered/)
+  assert.match(result.stdout, /Both Sites publishers reached the foreground and locked player/)
   assert.match(result.stdout, /Revoked listener stopped and denied upgrades stayed offline/)
   assert.ok(claims >= 2)
   assert.match(result.stdout,/Browser paired from Settings/)

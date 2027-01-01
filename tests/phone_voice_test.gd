@@ -44,11 +44,12 @@ func _initialize() -> void:
 	create_timer(115.0).timeout.connect(quit.bind(1)) # A failed check stops run() for good.
 
 func until(what: Callable, seconds := 8.0) -> void:
+	var caller := get_stack().slice(1,2)
 	var end := Time.get_ticks_msec() + seconds * 1000
 	while Time.get_ticks_msec() < end:
 		if what.call(): return
 		await process_frame
-	assert(false, "Waited too long")
+	assert(false, "Waited too long at " + str(caller))
 
 func say(text: String, kind := "") -> void:
 	heard.clear()
