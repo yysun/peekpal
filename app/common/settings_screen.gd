@@ -32,6 +32,7 @@ var voice_playback := {}
 var speakers := {}
 var no_kokoro: Label
 var heavy: Label
+var chinese_label: Label
 var installed := {} # A list of voices per language.
 var yours := {}
 var yours_text: Label
@@ -458,18 +459,19 @@ func build_voice(page: Control) -> void:
 	voice_playback = choices(page, "Play on this PC" if OS.get_name() == "Windows" else "Play on this Mac", [[true, "On"], [false, "Off"]], func(on): host.settings.write("play_voice", on); sync())
 	slider(page, "voice", "Volume")
 	page.add_child(text("Voice choices apply to all projects. Samples play only on this computer.", 24, QUIET))
-	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"]], func(value): host.settings.write("speaker", value); sync())
+	speakers = choices(page, "Engine", [["kokoro", "Kokoro"], ["system", "System"], ["qwen", "Qwen"], ["cosyvoice", "CosyVoice Wu"]], func(value): host.settings.write("speaker", value); sync())
 	no_kokoro = text("Kokoro is not installed, so the system voice reads. Install Kokoro separately to use it on this computer.", 22, AMBER); page.add_child(no_kokoro)
-	heavy = text("Qwen uses several GB of memory. The first headline can take a while as the voice loads.", 22, AMBER); page.add_child(heavy)
+	heavy = text("", 22, AMBER); page.add_child(heavy)
 	for one in [["en", "English"], ["zh", "Mandarin"]]:
 		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
 		var name_it := text(one[1], 26, Color.WHITE); name_it.custom_minimum_size.x = 260; name_it.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(name_it)
+		if one[0] == "zh": chinese_label = name_it
 		var menu := OptionButton.new(); menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL; menu.clip_text = true; row.add_child(menu)
 		menu.item_selected.connect(func(index):
 			host.settings.write(host.speech.key(one[0]), menu.get_item_metadata(index))
 			host.speech.sample(one[0]))
 		installed[one[0]] = menu
-	page.add_child(text("Each viewer controls its own playback. Kokoro and Qwen can read live headlines for a listening phone or browser even when this computer is silent.", 22, QUIET))
+	page.add_child(text("Each viewer controls its own playback. Local engines other than System can read live headlines for a listening phone or browser even when this computer is silent.", 22, QUIET))
 
 func slider(page: Control, key: String, title: String) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); page.add_child(row)
@@ -611,7 +613,12 @@ func sync() -> void:
 	languages_text.text = "Choose a model in Headlines to set the language for Echo and agent headlines." if model == "" else "Applies to your Echo and agent headlines. Automatic follows your messages. Agent questions stay in the original language."
 	tabs[PAGES.find("Voice")].visible = host.speech.engine() != ""
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
-	heavy.visible = host.speech.engine() == "qwen"; lock(speakers.qwen, not host.speech.qwen.available)
+	var cosy: bool = host.speech.engine() == "cosyvoice"
+	chinese_label.text = "Chinese dialect" if cosy else "Mandarin"
+	heavy.visible = cosy or host.speech.engine() == "qwen"
+	heavy.text = "CosyVoice2-Wu-SFT uses the same dialect for all chats. Shanghainese also asks the model to write Chinese headlines and Echo in 上海话." if cosy else "Qwen uses several GB of memory. The first headline can take a while as the voice loads."
+	lock(speakers.cosyvoice, not host.speech.cosyvoice.available)
+	lock(speakers.qwen, not host.speech.qwen.available)
 	lock(speakers.kokoro, not host.speech.kokoro.available); lock(speakers.system, not host.speech.system)
 	fill_voices()
 	saved.text = "Could not save. These settings last until you close this window." if host.settings.failed else ""

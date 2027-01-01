@@ -103,6 +103,9 @@ func run() -> void:
 		"language":
 			print("language ", host.narrator.language)
 			return quit()
+		"dialect":
+			print("voice ", host.settings.read("speaker"), " ", host.settings.read("cosyvoice_zh"))
+			return quit()
 		"voice":
 			screen.open()
 			print("voice ", "on" if host.speech.listening() and screen.voice_playback[true].button_pressed else "off")

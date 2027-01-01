@@ -1,6 +1,6 @@
-# Reads headlines with an optional local Kokoro or Qwen installation, or with the voice of the system.
+# Reads headlines with an optional local voice server, or with the voice of the system.
 extends Node
-# A live line, as Kokoro or Qwen makes it, for the iPhone. It stops with every cancel, as the phone runs behind.
+# A live line, as a local server makes it, for the iPhone. It stops with every cancel, as the phone runs behind.
 signal live_requested(text: String, session: int)
 signal line_started(rate: int)
 signal line_sound(bytes: PackedByteArray)
@@ -12,12 +12,14 @@ const Voices := preload("res://common/voices.gd")
 const SAMPLES := {"en":"This is how headlines will sound.", "zh":"标题读出来是这样的。"}
 var kokoro := Served.new("kokoro")
 var qwen := Served.new("qwen")
+var cosyvoice := Served.new("cosyvoice")
+var servers := {"kokoro":kokoro, "qwen":qwen, "cosyvoice":cosyvoice}
 var system := false
 var wanted := "kokoro" # From the settings. Another one steps in when it is missing.
 var tts: Object = DisplayServer
 var voices := [] # The system takes a moment to list them, so ask once.
 # Voice ids from the settings. The system has "voice_en" and "voice_zh". Empty means the best one installed.
-var picked := {"voice_en":"", "voice_zh":"", "kokoro_en":"", "kokoro_zh":"", "qwen_en":"", "qwen_zh":""}
+var picked := {"voice_en":"", "voice_zh":"", "kokoro_en":"", "kokoro_zh":"", "qwen_en":"", "qwen_zh":"", "cosyvoice_en":"english", "cosyvoice_zh":"shanghai"}
 var line := 0 # Numbers the lines given to the system. A cancelled line may report its end late.
 var saying := 0 # The line the system reads now.
 var spent := 0.0
@@ -32,7 +34,7 @@ var elsewhere := func(_text): return false # Only for a matching live headline.
 var han := RegEx.create_from_string(r"\p{Han}")
 
 func _ready() -> void:
-	for one in [kokoro, qwen]:
+	for one in servers.values():
 		add_child(one)
 		one.line_started.connect(func(rate): if live: line_started.emit(rate))
 		one.line_sound.connect(func(bytes): if live: line_sound.emit(bytes))
@@ -41,7 +43,7 @@ func _ready() -> void:
 
 func configure(client: Node) -> void:
 	var own := Cache.new(client.project, client.store_home, client.uid, [])
-	for one in [kokoro, qwen]: one.look(client.uid, own)
+	for one in servers.values(): one.look(client.uid, own)
 	system = tts.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH)
 	if engine() == "": return
 	if system:
@@ -51,11 +53,11 @@ func configure(client: Node) -> void:
 	# new window. Connecting now also keeps the server of the last one.
 	if engine() == "qwen" and listening(): qwen.open()
 
-# Who reads now: "kokoro", "system", "qwen" or, with none of them, "".
 func engine() -> String:
-	var here := {"kokoro":kokoro.available, "system":system, "qwen":qwen.available}
-	for one in [wanted, "kokoro", "system", "qwen"]:
-		if here[one]: return one
+	for one in [wanted, "kokoro", "system", "qwen", "cosyvoice"]:
+		if one == "system":
+			if system: return one
+		elif servers[one].available: return one
 	return ""
 
 func set_wanted(value: String) -> void:
@@ -63,7 +65,7 @@ func set_wanted(value: String) -> void:
 	wanted = value
 	if engine() == before: return
 	cancel()
-	for one in [kokoro, qwen]:
+	for one in servers.values():
 		if one.on: one.close()
 
 func done(id: int) -> void:
@@ -72,7 +74,7 @@ func done(id: int) -> void:
 # The system keeps the volume a line started with.
 func set_level(value: float) -> void:
 	level = value
-	for one in [kokoro, qwen]: one.set_level(0.0 if muted else level)
+	for one in servers.values(): one.set_level(0.0 if muted else level)
 
 func set_muted(on: bool) -> void:
 	muted = on
@@ -83,21 +85,21 @@ func listening() -> bool:
 	return not muted and level > 0.0
 
 func heard(now: bool, text: String) -> bool:
-	return listening() or (now and engine() in ["kokoro", "qwen"] and elsewhere.call(text))
+	return listening() or (now and engine() in servers and elsewhere.call(text))
 
 # A phone can disconnect or the last browser request can expire during a line.
 func release_if_idle() -> void:
 	if listening(): return
 	hush()
-	if not (kokoro.on or qwen.on) or heard(live, last): return
+	if not servers.values().any(func(one): return one.on) or heard(live, last): return
 	last = ""
 	live = false
-	for one in [kokoro, qwen]:
+	for one in servers.values():
 		if one.on: one.close()
 
 # A replay waits for this. It is heard on this Mac only.
 func busy() -> bool:
-	return listening() and (saying > 0 or kokoro.saying > 0 or qwen.saying > 0)
+	return listening() and (saying > 0 or servers.values().any(func(one): return one.saying > 0))
 
 # A muted desktop still plays the shared line at zero volume for remote listeners.
 func reading() -> bool:
@@ -105,11 +107,11 @@ func reading() -> bool:
 	if saying > 0: return true
 	var voice := served()
 	# Loading and acknowledged queue waits have their own deadlines in Served.
-	return voice.saying > 0 and (not voice.loaded or voice.phase != 0 or voice.complete or voice.spent < 12.0)
+	return voice != null and voice.saying > 0 and (not voice.loaded or voice.phase != 0 or voice.complete or voice.spent < 12.0)
 
 func hold(value: bool) -> void:
 	held = value
-	for one in [kokoro, qwen]: one.hold(value)
+	for one in servers.values(): one.hold(value)
 	if saying > 0:
 		if value: tts.tts_pause()
 		else: tts.tts_resume()
@@ -119,7 +121,7 @@ func cancel() -> void:
 	live = false
 	last = ""
 	hush()
-	for one in [kokoro, qwen]: one.cancel()
+	for one in servers.values(): one.cancel()
 
 func hush() -> void:
 	if saying == 0: return
@@ -139,6 +141,8 @@ func prefer(option: String, value: String) -> void:
 # never been used. An idle chat keeps its recording until the voice is reclaimed.
 func speaker(session: int, language: String) -> String:
 	var option := key(language)
+	# CosyVoice has one speaker. A dialect is a choice for all chats, never a rotation.
+	if engine() == "cosyvoice": return picked[option]
 	var pool := "qwen" if engine() == "qwen" else option
 	if session == 0 or not rotations.has(pool):
 		var available := choices(option)
@@ -206,7 +210,7 @@ func read_line(text: String, now: bool, session: int) -> void:
 	if now: live_requested.emit(text, session)
 
 func served() -> Served:
-	return kokoro if engine() == "kokoro" else qwen
+	return servers.get(engine())
 
 # The setting that holds the voice of the one who reads now.
 func key(language: String) -> String:
@@ -253,7 +257,10 @@ func sample(language: String) -> void:
 	if not listening(): return
 	cancel()
 	if engine() == "system": speak(SAMPLES[language])
-	elif engine() != "": served().speak(SAMPLES[language], language, picked[key(language)])
+	elif engine() != "":
+		var voice: String = picked[key(language)]
+		var example: String = "代码改好啦，侬看一看。" if engine() == "cosyvoice" and voice == "shanghai" else SAMPLES[language]
+		served().speak(example, language, voice)
 
 func speak_system(text: String, voice: String) -> void:
 	line += 1

@@ -48,7 +48,9 @@ PeekPal saves settings, stories and pairing data in `~/.peekpal` for your OS acc
 
 ## Voice and summaries
 
-In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** to hear updates in English or Mandarin. Each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
+In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** to hear updates. With System, Kokoro or Qwen, each new live chat gets an unused voice so you can tell chats apart by ear. Once every voice has had a turn, PeekPal reuses idle voices first. With Qwen, a chat keeps the same voice in both languages.
+
+For Shanghai dialect, choose **Engine → CosyVoice Wu** and **Chinese dialect → Shanghainese (上海话)** after [local setup](docs/guide.md#cosyvoice-wu). All chats use the same dialect. English stays in English. PeekPal also asks your headline model to write Chinese headlines and Echo in Shanghainese.
 
 **Local speech.** [Kokoro](docs/guide.md#kokoro) runs on the CPU on Windows and Mac. Qwen TTS runs on Apple silicon Macs and in the Windows preview. On a Mac, the model download is about 2 GB. To install it, ask Codex.
 
@@ -62,7 +64,7 @@ Restart PeekPal, select **Qwen** under **Settings → Voice → Engine** and cho
 
 In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from every project you follow to the configured server. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
 
-Under **Settings → Messages → Your messages**, **On** shows and reads the start of your request. **Echo** shows and reads a short acknowledgment from the selected model. **Settings → Messages → Language** controls both Echo and agent headlines. **Automatic** follows the language of your message. Agent replies wait for the reading to finish. **Off** hides and silences both. Connected iPhones and web viewers receive these headlines too. Use Qwen or Kokoro to share speech.
+Under **Settings → Messages → Your messages**, **On** shows and reads the start of your request. **Echo** shows and reads a short acknowledgment from the selected model. **Settings → Messages → Language** controls both Echo and agent headlines. **Automatic** follows the language of your message. Agent replies wait for the reading to finish. **Off** hides and silences both. Connected iPhones and web viewers receive these headlines too. Use Qwen, Kokoro or CosyVoice Wu to share speech.
 
 In Plane on desktop, iPhone or the live web viewer, tap a generated headline or topic to read up to 300 characters of the original agent message as plain text. Tap again to return. Paired devices and the relay receive this filtered text along with the headline.
 
@@ -72,7 +74,7 @@ The iPhone app updates separately. Connect your iPhone to your Mac and ask Codex
 
 > Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 
-On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Choose the matching computer ID. Confirm only if both codes match. For speech, choose Qwen or Kokoro and raise **Voice** on the phone.
+On trusted Wi-Fi, click **Pair iPhone** on your Windows PC or Mac and tap **Connect** on the phone. Choose the matching computer ID. Confirm only if both codes match. For speech, choose Qwen, Kokoro or CosyVoice Wu and raise **Voice** on the phone.
 
 Use **Settings → Pair another** to add a computer. **Automatic** tries the last connection first, then other saved computers nearby. Under **Computer**, select one to stay with it, use **Rename** for a nickname on this phone, or tap **Disconnect** to pause even while searching.
 

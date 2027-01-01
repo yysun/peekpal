@@ -95,6 +95,23 @@ func languages(stub) -> bool:
 	if not prompt.call("zh").contains("翻译示例") or not prompt.call("auto").contains("Pick one complete fact"): return bad.call(83)
 	messages.erase(user)
 	if not prompt.call("auto").contains("翻译示例"): return bad.call(84)
+	stub.shanghainese = func(): return true
+	for case in [["zh","Check playback",true], ["auto","检查播放",true], ["auto","Check playback",false], ["en","检查播放",false]]:
+		stub.language = case[0]
+		var words: String = case[1]
+		stub.reply = {"choices":[{"message":{"content":JSON.stringify({"headline":"检查播放"})}}]}
+		stub.update(stub.Update.new(),stub.story,{"sessions":[{"messages":[{"kind":"user","text":words},update]}]})
+		var headline_prompt: String = stub.calls[-1][1].messages[1].content
+		for example in ["上海话", "两条录音我辣海比", "新语音快伐，还勿曾晓得"]:
+			assert(headline_prompt.contains(example) == case[2])
+		stub.replay_headline(stub.Update.new(),words)
+		assert(stub.calls[-1][1].messages[1].content.contains("上海话") == case[2])
+		stub.reply = {"choices":[{"message":{"content":JSON.stringify({"receipt":"收到。侬想晓得播放好了伐？"})}}]}
+		var receipt = stub.acknowledge(stub.Update.new(),words,[])
+		assert(stub.calls[-1][1].messages[0].content.contains("上海话") == case[2])
+		if case[2]: assert(receipt.ends_with("侬想晓得播放好了伐？"))
+	stub.shanghainese = func(): return false
+	stub.language = "auto"
 	return true
 
 func run() -> void:

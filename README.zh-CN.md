@@ -48,7 +48,9 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 ## 语音和摘要
 
-在 **Settings → Voice** 中打开 **Play on this PC** 或 **Play on this Mac**，用普通话或英语收听进展。实时播报时，PeekPal 会为新对话分配尚未用过的音色，方便你凭声音区分对话。所有音色都用过后，优先复用空闲音色。使用 Qwen 时，同一对话的中英文播报共用一个音色。
+在 **Settings → Voice** 中打开 **Play on this PC** 或 **Play on this Mac**，收听进展。使用 System、Kokoro 或 Qwen 实时播报时，PeekPal 会为新对话分配尚未用过的音色，方便你凭声音区分对话。所有音色都用过后，优先复用空闲音色。使用 Qwen 时，同一对话的中英文播报共用一个音色。
+
+想听上海话，先[在本机安装 CosyVoice Wu](docs/guide.md#cosyvoice-wu)，再选 **Engine → CosyVoice Wu** 和 **Chinese dialect → Shanghainese (上海话)**。所有对话共用一种方言。中文标题用上海话朗读，英文仍用英语朗读。选用摘要模型后，PeekPal 也会请模型用上海话写中文标题和 Echo 复述。
 
 **本地语音。** [Kokoro](docs/guide.md#kokoro) 可在 Windows 和 Mac 上使用 CPU 运行。Qwen TTS 可在搭载 Apple 芯片的 Mac 和 Windows 预览版上运行。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可安装。
 
@@ -62,7 +64,7 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 在 **Settings → Headlines → Headline source** 中选择模型。PeekPal 会把当前窗口跟随的所有项目的聊天片段发送给你配置的服务。回放时，每播到一条经过过滤的助手消息，PeekPal 就用同一个模型生成标题。选择 **Agent messages** 即可停止实时和回放模式下的模型请求。
 
-在 **Settings → Messages → Your messages** 中，**On** 会显示并朗读你请求的开头，**Echo** 会显示并朗读所选模型生成的简短复述。**Settings → Messages → Language** 同时控制你的复述和助手标题的语言。选择 **Automatic** 会跟随你的消息语言。读完后才会显示助手的回复。选择 **Off** 则两者都关闭。连接的 iPhone 和网页端也会收到这些标题。使用 Qwen 或 Kokoro 可以共享语音。
+在 **Settings → Messages → Your messages** 中，**On** 会显示并朗读你请求的开头，**Echo** 会显示并朗读所选模型生成的简短复述。**Settings → Messages → Language** 同时控制你的复述和助手标题的语言。选择 **Automatic** 会跟随你的消息语言。读完后才会显示助手的回复。选择 **Off** 则两者都关闭。连接的 iPhone 和网页端也会收到这些标题。使用 Qwen、Kokoro 或 CosyVoice Wu 可以共享语音。
 
 在桌面端、iPhone 或网页版的 Plane 实时画面中，点一下生成的标题或话题即可查看纯文本格式的助手原文（最多 300 个字符），再点一次即可切回标题。已配对的设备和中继服务会随标题一起收到过滤后的原文。
 
@@ -72,7 +74,7 @@ iPhone 应用需要单独更新。将 iPhone 连接到 Mac，请 Codex 安装应
 
 > 请用 Xcode 构建 PeekPal 并安装到我的 iPhone 上。按 GitHub 仓库 `yysun/peekpal` 中 `docs/iphone.md` 的 Developer setup 一节操作。
 
-让两台设备连上同一个可信的 Wi-Fi，在 Windows 电脑或 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**，选择与电脑上显示的编号相符的设备。两个配对码完全一致时再确认。要收听进展，请选择 Qwen 或 Kokoro，并将手机上的 **Voice** 调到零以上。
+让两台设备连上同一个可信的 Wi-Fi，在 Windows 电脑或 Mac 上点击 **Pair iPhone**，在 iPhone 上轻点 **Connect**，选择与电脑上显示的编号相符的设备。两个配对码完全一致时再确认。要收听进展，请选择 Qwen、Kokoro 或 CosyVoice Wu，并将手机上的 **Voice** 调到零以上。
 
 点 **Settings → Pair another** 添加电脑。**Automatic** 优先连接上次使用的电脑，再尝试附近其他已配对的电脑。在 **Computer** 下选择一台即可固定连接，点 **Rename** 可设置仅本机可见的昵称。搜索时也能点 **Disconnect** 暂停连接。
 

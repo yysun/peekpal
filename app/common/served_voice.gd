@@ -44,16 +44,22 @@ func _init(name: String) -> void:
 	engine = name
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--voice-home="):
-			installation = arg.trim_prefix("--voice-home=").path_join(engine)
+			# Wu-SFT shares the CosyVoice 3 runtime. Its weights live in cosyvoice2-wu.
+			installation = arg.trim_prefix("--voice-home=").path_join("cosyvoice3" if engine == "cosyvoice" else engine)
 			python = installation.path_join("venv/Scripts/python.exe" if windows else "venv/bin/python")
 			break
 
 func look(user: String, checker: RefCounted) -> void:
+	if engine == "cosyvoice" and not has_cosyvoice():
+		available = false
+		return
 	if windows:
 		available = false
 		if not installation.is_absolute_path() or not FileAccess.file_exists(python) or not FileAccess.file_exists(WINDOWS_SCRIPT): return
 		var packages := installation.path_join("venv/Lib/site-packages")
-		if engine == "kokoro":
+		if engine == "cosyvoice":
+			available = true
+		elif engine == "kokoro":
 			available = (FileAccess.file_exists(packages.path_join("sherpa_onnx/__init__.py"))
 				and FileAccess.file_exists(packages.path_join("numpy/__init__.py"))
 				and has_kokoro("english") and has_kokoro("model"))
@@ -66,6 +72,17 @@ func look(user: String, checker: RefCounted) -> void:
 	# Another version of our files or another installation gets its own server. A socket path must be short.
 	var version := python + FileAccess.get_file_as_string(SCRIPT) + FileAccess.get_file_as_string(WORDS)
 	path = "/tmp/peekpal-%s/%s-%s.sock" % [user, engine, version.sha256_text().left(16)]
+
+func has_cosyvoice() -> bool:
+	# Reuse the CosyVoice runtime, without loading or requiring the v3 weights.
+	if not installation.is_absolute_path(): return false
+	for item in ["src/cosyvoice/cli/cosyvoice.py", "src/third_party/Matcha-TTS/matcha/utils/audio.py", "src/asset/zero_shot_prompt.wav"]:
+		if not FileAccess.file_exists(installation.path_join(item)): return false
+	var wu := installation.get_base_dir().path_join("cosyvoice2-wu")
+	for item in ["src/figs/A0002_S0003_0_G0003_G0004_33.wav", "model/cosyvoice2.yaml", "model/CosyVoice-BlankEN/model.safetensors",
+			"model/campplus.onnx", "model/speech_tokenizer_v2.onnx", "model/llm.pt", "model/flow.pt", "model/hift.pt"]:
+		if not FileAccess.file_exists(wu.path_join(item)): return false
+	return true
 
 func has_kokoro(folder: String) -> bool:
 	var base := installation.path_join(folder)

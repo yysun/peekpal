@@ -1,4 +1,4 @@
-# The voices of Kokoro and Qwen that read well in English or Mandarin. The first of each list is the default.
+# The voice menu for each local engine. The first of each list is the default.
 # The ids are the names inside the models. The server knows them from there.
 const KOKORO_EN := ["af_heart", "af_alloy", "af_aoede", "af_bella", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky",
 	"am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa",
@@ -15,6 +15,8 @@ const QWEN := {"ryan":"Ryan (male, dynamic)", "aiden":"Aiden (male, US)", "vivia
 static func of(key: String) -> Dictionary:
 	var found := {}
 	match key:
+		"cosyvoice_en": return {"english":"English"}
+		"cosyvoice_zh": return {"shanghai":"Shanghainese (上海话)", "mandarin":"Mandarin"}
 		"kokoro_en":
 			for id in KOKORO_EN: found[id] = "%s (%s)" % [id.substr(3).capitalize(), KINDS[id.left(2)]]
 		"kokoro_zh":

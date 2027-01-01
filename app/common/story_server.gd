@@ -13,6 +13,7 @@ var discovery_error := ""
 const DEFAULT := "gemma4:e4b"
 const Story := preload("res://common/story.gd")
 var story := Story.new()
+var shanghainese := func(): return false # Check the active voice when a request starts.
 var language := "auto":
 	set(value):
 		if language == value: return
@@ -277,7 +278,7 @@ func replay_headline(job: Update, text: String) -> String:
 
 func update(job: Update, target: Story, evidence: Dictionary, headline_only := false) -> bool:
 	print("story input ", evidence.sessions.size(), " sessions")
-	var reply := await complete(job, target.request(model,evidence,headline_only))
+	var reply := await complete(job, target.request(model,evidence,headline_only,shanghainese.call()))
 	if job.cancelled or not job.responded: return false
 	var open: Array = evidence.sessions.filter(func(s): return s.has("asks"))
 	if target.merge(reply, "" if open.is_empty() else open[0].asks): return true
@@ -289,7 +290,7 @@ const ZH_OPENERS := ["收到", "明白", "好的", "了解"]
 var last_opener := ""
 var repeated_opener := false
 var han := RegEx.create_from_string(r"\p{Han}")
-var attribution := RegEx.create_from_string(r"^你(?:想|希望|需要|要求|指出|提到|发现|认为|以为|觉得|注意到|观察到|说|在问|问|怀疑|关心|确认|不确定|担心|看到|听到|反馈|表示|好奇)")
+var attribution := RegEx.create_from_string(r"^(?:你|侬)(?:想|希望|需要|要求|指出|提到|发现|认为|以为|觉得|注意到|观察到|说|在问|问|怀疑|关心|确认|不确定|担心|看到|听到|反馈|表示|好奇)")
 var opening := RegEx.create_from_string("(?i)^(" + "|".join(EN_OPENERS + ZH_OPENERS) + ")(?=[.!。！,， ])")
 
 # A deterministic model often picks the same greeting. Vary just that part locally.
@@ -336,6 +337,12 @@ For Chinese messages use Chinese throughout. 中文用“收到。”“明白�
 能离线同步吗 → 收到。你想知道能否离线同步。
 commit → 明白。你想提交更改。
 加个重试按钮 → 好的。你想加个重试按钮。"""
+	if shanghainese.call() and (language == "zh" or (language == "auto" and Story.text_hint(text) == Story.AUTO_ZH)):
+		prompt += """
+
+保留规定的开头，后一句用简体字写成自然的上海话（吴语），用“侬”称呼用户。只复述原意，不回答问题。
+能离线同步吗 → 收到。侬想晓得断了网还能同步伐？
+加个重试按钮 → 好的。侬想加只重试按钮。"""
 	var schema := {"type":"object","properties":{"receipt":{"type":"string"}},"required":["receipt"]}
 	var reply := await complete(job, {"model":model,"stream":false,"temperature":0,"max_tokens":96,
 		"response_format":{"type":"json_schema","json_schema":{"name":"receipt","schema":schema}},

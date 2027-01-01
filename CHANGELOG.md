@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Choose **CosyVoice Wu** (CosyVoice2-Wu-SFT) in desktop Voice settings to hear Chinese headlines in Mandarin or Shanghainese (上海话). When you select Shanghainese, PeekPal also asks the headline model to write Chinese headlines and Echo in Shanghai dialect.
+
 - Double-tap the sky to check Git changes on iPhone or the web even when Relay is waiting for updates. On iPhone the same gesture silently restores the last available summary, even after reopening a private Site connection. The iPhone badge now shows **Wi-Fi**, **Relay**, **Reconnecting…** or **Disconnected**. Update Relay before the desktop and viewers.
 
 - On iPhone, **Previous** and **Next** on the Lock Screen or in Control Center fade music back to your chosen volume and restart the idle timer.

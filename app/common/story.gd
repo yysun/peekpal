@@ -5,11 +5,19 @@ const PICKED := {
 	"en":["English","Now answer in English. The headline, name, changed and open must all be in English. Translate anything else. Only quote stays verbatim."],
 	"zh":["Simplified Chinese","现在用简体中文回答。标题（headline）、名称（name）、进展（changed）和待办（open）都必须是中文，英文内容要翻译。只有引用（quote）保留原文。"]}
 const HEADLINE_EN := 'For the headline, use only the latest agent message marked "appended": true in Chats, never On screen now. Pick one complete fact you can say plainly. Keep its subject, action and qualifiers together. Prefer a clear result over a next step. If unsure, describe the check. Preserve “earlier”, “so far”, “I’ll” and “I’d” when they matter.'
-const HEADLINE_ZH := """标题只取自 Chats 中最后一条标有 "appended": true 的助手消息，不能取自 On screen now。用自然的中文只说一件事，优先说已确认的结果。按上下文理解整组词，保留动作的对象和必要条件。术语难译时，选另一条清楚的事实。分清“之前”“目前”“正在”“打算”和“建议”。原因未明就只说正在查什么。
-翻译示例（仅示范措辞）：
+const HEADLINE_ZH := """标题只取自 Chats 中最后一条标有 "appended": true 的助手消息，不能取自 On screen now。用自然的中文只说一件事，优先说已确认的结果。按上下文理解整组词，保留动作的对象和必要条件。术语难译时，选另一条清楚的事实。分清“之前”“目前”“正在”“打算”和“建议”。原因未明就只说正在查什么。"""
+const EXAMPLES_ZH := """翻译示例（仅示范措辞）：
 “The backup verification failed. I’ll check the logs.” → “备份校验失败了，我会查看日志”
 “I’m comparing two sets of changes to the settings.” → “我正在对比两组设置改动”
 “The camera follows the kart through the bend.” → “镜头跟着卡丁车过弯”"""
+const SHANGHAI := """标题（headline）用简体字写成上海人日常讲的上海话（吴语），按上海话的词汇和语序来写，别只给普通话加语气词。常用说法：“都”→“侪”，“没有”→“呒没”，“还没”→“还勿曾”，“现在”→“搿歇”，“但是”→“不过”。事实准确优先。保留原文否定的对象和不确定性。原因不明时只说原因还不清楚，不能否定故障本身。话题用简短中文，引用保留原文。
+翻译示例（仅示范措辞）：
+“All twelve tests passed.” → “十二项测试侪通过了”
+“I’m checking the settings.” → “我辣海查设置”
+“I’m comparing the two recordings.” → “两条录音我辣海比”
+“The fix is in, but we haven’t verified it yet.” → “改是改好了，不过还勿曾验过”
+“We still don’t know whether the new voice is faster.” → “新语音快伐，还勿曾晓得”
+“We don’t know why the download failed.” → “下载失败了，啥个缘故还勿清爽”"""
 const AUTO_ZH := "请用中文写标题（headline）和每一项的名称（name）、进展（changed）、待办（open）。引用（quote）保留原文。"
 const PROMPT := "res://common/local-update.md"
 var headline := ""
@@ -54,7 +62,7 @@ static func text_hint(text: String) -> String:
 	if latin > han: return "Write the headline, name, changed and open in the user's language using the Latin alphabet. Keep quote verbatim."
 	return ""
 
-func request(model: String, evidence: Dictionary, headline_only := false) -> Dictionary:
+func request(model: String, evidence: Dictionary, headline_only := false, shanghainese := false) -> Dictionary:
 	var content := "## Chats\n\n" + JSON.stringify({"sessions":evidence.sessions},"",false)
 	if not streams.is_empty():
 		var owners: Array = evidence.get("owners",[])
@@ -67,9 +75,11 @@ func request(model: String, evidence: Dictionary, headline_only := false) -> Dic
 	var text := {"type":"string"}
 	var fields := {"meaningful":{"type":"boolean"},"headline":text}
 	var hint: String = PICKED[language][1] if PICKED.has(language) else language_hint(evidence.sessions)
-	var reminder := HEADLINE_ZH if language == "zh" or hint == AUTO_ZH else HEADLINE_EN
-	content += "\n\n" + reminder
+	var chinese := language == "zh" or hint == AUTO_ZH
+	content += "\n\n" + (HEADLINE_ZH if chinese else HEADLINE_EN)
+	if chinese and not shanghainese: content += "\n" + EXAMPLES_ZH
 	if hint != "": content += "\n\n" + hint
+	if chinese and shanghainese: content += "\n\n" + SHANGHAI
 	var prompt := instructions()
 	if headline_only:
 		fields = {"headline":text}

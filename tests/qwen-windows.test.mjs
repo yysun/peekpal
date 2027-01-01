@@ -496,7 +496,7 @@ func check_player(windows: bool, engine: String):
 })
 
 // Opt in for each local model. A temporary voice home can hold test installations.
-for (const engine of ['Qwen', 'Kokoro']) test(`Windows ${engine} reads English and Mandarin through the Godot audio player`, {
+for (const engine of ['Qwen', 'Kokoro', 'CosyVoice']) test(`Windows ${engine} reads English and Mandarin through the Godot audio player`, {
   skip: process.platform !== 'win32' || process.env['PEEKPAL_TEST_' + engine.toUpperCase()] !== '1'
 }, t => {
   const app = mkdtempSync(join(tmpdir(), 'peekpal-voice-'))
@@ -525,9 +525,9 @@ func run():
 	if not voice.loaded:
 		quit(5)
 		return
-	var english := "ryan" if voice.engine == "qwen" else "af_heart"
-	var chinese := "vivian" if voice.engine == "qwen" else "zf_001"
-	voice.speak("Discard this before the next line starts. Skip this part, too.", "en", english)
+	var english: String = {"qwen":"ryan", "kokoro":"af_heart", "cosyvoice":"english"}[voice.engine]
+	var chinese: String = {"qwen":"vivian", "kokoro":"zf_001", "cosyvoice":"mandarin"}[voice.engine]
+	voice.speak("Discard this." if voice.engine == "cosyvoice" else "Discard this before the next line starts. Skip this part, too.", "en", english)
 	# Qwen starts with 0.4 s, Kokoro generates a clause at a time.
 	while voice.saying and audio.size() < (19200 if voice.engine == "qwen" else 1):
 		await process_frame
@@ -535,7 +535,10 @@ func run():
 		quit(6)
 		return
 	voice.cancel()
-	for sample in [["The tests passed and the update is ready for review, including the changes we made to the settings panel and the new keyboard shortcuts.", "en", english], ["语音已就绪。", "zh", chinese]]:
+	var samples := [["The tests passed and the update is ready for review, including the changes we made to the settings panel and the new keyboard shortcuts.", "en", english], ["语音已就绪。", "zh", chinese]]
+	if voice.engine == "cosyvoice":
+		samples = [["Tests passed.", "en", english], ["语音已就绪。", "zh", chinese], ["代码改好啦，侬看一看。", "zh", "shanghai"]]
+	for sample in samples:
 		audio.clear()
 		ended = false
 		var played := false

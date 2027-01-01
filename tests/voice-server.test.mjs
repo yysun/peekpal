@@ -17,6 +17,42 @@ sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("voice_server", ${JSON.stringify(server)})
 v = importlib.util.module_from_spec(spec); spec.loader.exec_module(v)
 `
+const python = process.platform === 'win32' ? 'python' : 'python3'
+test('CosyVoice caches each dialect separately and passes the headline through as text', {
+  skip: spawnSync(python, ['--version']).status !== 0
+}, () => {
+  const result = spawnSync(python, ['-I', '-c', load + `
+from unittest.mock import Mock
+sys.modules["numpy"] = Mock()
+voice = v.CosyVoiceWu.__new__(v.CosyVoiceWu)
+voice.model, voice.reference, voice.wu_reference, voice.cached = Mock(), "mandarin.wav", "wu.wav", set()
+voice.model.inference_zero_shot.side_effect = lambda *a, **kw: iter(())
+voice.model.inference_cross_lingual.side_effect = lambda *a, **kw: iter(())
+for dialect in ["shanghai", "mandarin", ""]:
+    list(voice.speak("完成了。", "zh", dialect))
+    call = voice.model.inference_zero_shot.call_args
+    wu = dialect != "mandarin"
+    assert call.args == ("完成了。", voice.shanghai if wu else voice.mandarin, "wu.wav" if wu else "mandarin.wav")
+    assert call.kwargs["zero_shot_spk_id"] == (dialect or "shanghai")
+list(voice.speak("Done.", "en", ""))
+assert voice.model.inference_cross_lingual.call_args.args == ("Done.", "mandarin.wav")
+assert voice.model.add_zero_shot_spk.call_count == 2
+assert not list(voice.speak("Done.", "en", "shanghai"))
+assert voice.model.inference_zero_shot.call_count == 3
+assert voice.model.inference_cross_lingual.call_count == 1
+headline = "改是改好了，不过测试还勿曾跑过"
+generate = voice.model.inference_zero_shot
+generate.reset_mock()
+list(voice.speak(headline, "zh", "shanghai"))
+assert generate.call_count == 1 and generate.call_args.args[0] == headline
+assert not generate.call_args.kwargs["stream"]
+generate.reset_mock()
+list(voice.speak(headline * 2, "zh", "shanghai"))
+assert generate.call_count > 1 and all(c.kwargs["stream"] for c in generate.call_args_list)
+`], { encoding:'utf8', windowsHide:true })
+  assert.equal(result.status, 0, result.stderr)
+})
+
 const stand = load + `
 v.GRACE, v.LOOK = 1, 0.2
 class Voice:

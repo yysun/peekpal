@@ -41,7 +41,7 @@ func listening() -> bool:
 # The first eligible headline after silence doubles as a demand check.
 # Never synthesize just for Relay until its own POST confirms a listener.
 func requested(text: String, session: int) -> void:
-	if (listening() and until - Time.get_ticks_msec() > 1500) or host.speech.engine() not in ["kokoro","qwen"]: return
+	if (listening() and until - Time.get_ticks_msec() > 1500) or host.speech.served() == null: return
 	if host.iphone == null or host.iphone.share.snapshot.get("text","") != text: return
 	offer = text
 	offered_session = session
@@ -54,7 +54,7 @@ func needs_check(now: int, story: Dictionary) -> bool:
 	if not listening() or until - now > 2000 or until <= checked_until: return false
 	var speech = host.speech
 	if not speech.live or speech.last == "" or speech.last != story.get("text",""): return false
-	if speech.engine() not in ["kokoro","qwen"] or (not line.is_empty() and not line.chunks.is_empty()): return false
+	if speech.served() == null or (not line.is_empty() and not line.chunks.is_empty()): return false
 	var engine = speech.served()
 	if not engine.saying or engine.complete or engine.spent >= 12.0: return false
 	checked_until = now + 2500
@@ -115,7 +115,7 @@ func finish() -> void:
 
 func state() -> String:
 	if host.speech.engine() == "": return "off"
-	if host.speech.engine() not in ["kokoro","qwen"]: return "system"
+	if host.speech.served() == null: return "system"
 	return "listening" if listening() else "ready"
 
 func sample(story: Dictionary, now := Time.get_ticks_msec()) -> Dictionary:
@@ -127,8 +127,8 @@ func sample(story: Dictionary, now := Time.get_ticks_msec()) -> Dictionary:
 	if out.state != "listening" or story.get("text","") != title or not host.speech.live or (retire > 0 and now >= retire):
 		cancel()
 		return out
-	# Mono signed little-endian PCM, 24 kHz as in both local voice servers.
-	# Both engines produce uneven bursts. Wait for the desktop's adaptive
+	# Mono signed little-endian PCM, 24 kHz as in all local voice servers.
+	# Local engines produce uneven bursts. Wait for the desktop's adaptive
 	# buffer (also used when muted), or send the whole short line once complete.
 	if line.chunks.is_empty():
 		if not complete and not host.speech.served().started: return out

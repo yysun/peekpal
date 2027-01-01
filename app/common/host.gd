@@ -75,6 +75,7 @@ func _ready() -> void:
 	ui.layer = 10
 	add_child(ui)
 	narrator.unsafe = client.pattern
+	narrator.shanghainese = func(): return speech.engine() == "cosyvoice" and speech.picked.cosyvoice_zh == "shanghai"
 	add_child(narrator)
 	models.narrator = narrator
 	style_picker(ui, picker, -244, -68) # The gear is right of it.

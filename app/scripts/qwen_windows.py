@@ -207,8 +207,8 @@ def prefer(primary, backup):
     return speak
 
 
-def load_kokoro():
-    model = shared.Kokoro()
+def load_shared(make):
+    model = make()
 
     def generate(job, stale, emit):
         for sound in model.speak(job["text"], job["language"], job["voice"]):
@@ -447,9 +447,10 @@ if __name__ == "__main__":
         import argparse
         args = argparse.ArgumentParser()
         args.add_argument("--server", action="store_true")
-        args.add_argument("engine", nargs="?", choices=("qwen", "kokoro"), default="qwen")
+        args.add_argument("engine", nargs="?", choices=("qwen", "kokoro", "cosyvoice"), default="qwen")
         options = args.parse_args()
-        factory = load_kokoro if options.engine == "kokoro" else load
+        factory = {"qwen": load, "kokoro": lambda: load_shared(shared.Kokoro),
+                   "cosyvoice": lambda: load_shared(shared.CosyVoiceWu)}[options.engine]
         if options.server:
             server(*endpoint(Path(sys.prefix), options.engine), factory)
             sys.exit(0)

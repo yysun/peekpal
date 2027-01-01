@@ -43,6 +43,7 @@ func next():
 	host.showing = {}
 	speech.qwen.saying = 0
 	speech.kokoro.saying = 0
+	speech.cosyvoice.saying = 0
 	speech.saying = 0
 	host.advance_delivery()
 
@@ -234,11 +235,51 @@ func run():
 	say(d, "Fresh task.")
 	assert(speech.tts.said[-1] == ["Fresh task.", "zed"])
 	host.free()
+	cosy_dialect()
 	project_cues()
 	delayed_summaries()
 	preference_order()
 	print("Chat voices passed")
 	quit()
+
+func cosy_dialect():
+	host = load("res://main.tscn").instantiate()
+	root.add_child(host)
+	host.client.set_process(false)
+	speech = host.speech
+	speech.cosyvoice.available = true
+	speech.kokoro.available = true
+	var screen = host.screen
+	screen.open()
+	screen.show_page(screen.PAGES.find("Voice"))
+	assert(not screen.speakers.cosyvoice.disabled)
+	screen.speakers.cosyvoice.pressed.emit()
+	assert(speech.engine() == "cosyvoice" and screen.chinese_label.text == "Chinese dialect")
+	host.settings.write("play_voice", true)
+	var menu = screen.installed.zh
+	assert(menu.item_count == 2 and menu.get_item_metadata(0) == "shanghai" and menu.get_item_metadata(1) == "mandarin")
+	menu.item_selected.emit(0)
+	var voice = speech.cosyvoice
+	assert(host.narrator.shanghainese.call())
+	assert(voice.job.voice == "shanghai" and voice.job.text.contains("侬") and not speech.live)
+	screen.close()
+	speech.cancel()
+	for reader in [host.client.CodexLog.new(12, [], 0, 0), host.client.ClaudeLog.new(4, {"here":host.client.project}, 0, 0)]:
+		start(reader, "dialect")
+		for line in ["检查中。", "Tests passed.", "完成了。"]:
+			next()
+			say(reader, line)
+			assert(voice.job.text == line and speech.live)
+			assert(voice.job.voice == ("english" if line == "Tests passed." else "shanghai"))
+	host.settings.write("speaker", "kokoro")
+	assert(not host.narrator.shanghainese.call())
+	assert(not voice.on and voice.saying == 0)
+	host.settings.write("speaker", "cosyvoice")
+	assert(speech.speaker(4, "zh") == "shanghai")
+	host.settings.write("cosyvoice_zh", "mandarin")
+	assert(not host.narrator.shanghainese.call())
+	assert(speech.speaker(4, "zh") == "mandarin")
+	host.free()
 
 func delayed_summaries():
 	host = load("res://main.tscn").instantiate()

@@ -229,7 +229,7 @@ When the last Codex or Claude Code task ends, music fades to 50% of your **Music
 
 The bottom line shows the current connection and music, for example **Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
-In **Settings → Voice**, choose Qwen or Kokoro on your computer to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this desktop version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the computer. PeekPal can sound even in Silent Mode. Voice can play alongside other apps. iPhone media volume and output routing remain under your control.
+In **Settings → Voice**, choose Qwen, Kokoro or CosyVoice Wu on your computer to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this desktop version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the computer. PeekPal can sound even in Silent Mode. Voice can play alongside other apps. iPhone media volume and output routing remain under your control.
 
 ```mermaid
 sequenceDiagram
@@ -239,7 +239,7 @@ sequenceDiagram
         P->>M: Request speech
     end
     M->>P: Live headline over encrypted Wi-Fi
-    opt Phone requested speech and computer uses Kokoro or Qwen
+    opt Phone requested speech and computer uses Kokoro, Qwen or CosyVoice Wu
         M->>P: Stream the spoken headline
     end
     P->>P: Apply local voice, music and effects levels
@@ -271,7 +271,7 @@ For **voice only**, set **Music** to zero and keep **Voice** above zero. Switch 
 
 **Battery and Relay.** The locked phone listens on a WebSocket without polling for updates. When Voice is on, speech arrives as binary messages on the same connection. The relay still checks for activity on the server. If the socket drops, the phone reconnects. It can use HTTPS to check access after a failed connection, but it cannot receive live updates on networks that block WebSockets. Update the relay before installing the new phone build.
 
-While sharing is on, the updated computer sends filtered changes to the updated relay even without viewers. It sends no periodic heartbeat. A voice request expires within 12 seconds. On both Windows and Mac, Qwen and Kokoro buffer more audio when speech arrives unevenly. Short lines can play as soon as they finish generating. The relay keeps only the current line’s short audio window. Speech from before listening started, interruptions, replaced lines and long network delays cannot be recovered. Use the current Site or Node relay with the updated app.
+While sharing is on, the updated computer sends filtered changes to the updated relay even without viewers. It sends no periodic heartbeat. A voice request expires within 12 seconds. On both Windows and Mac, local voice servers buffer more audio when speech arrives unevenly. Short lines can play as soon as they finish generating. The relay keeps only the current line’s short audio window. Speech from before listening started, interruptions, replaced lines and long network delays cannot be recovered. Use the current Site or Node relay with the updated app.
 
 ## What the code protects
 

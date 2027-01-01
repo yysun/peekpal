@@ -1,6 +1,6 @@
 """Keep one voice loaded for all PeekPal windows of this user. No audio or chat files, and no network.
 
-Usage: voice_server.py kokoro|qwen SOCKET, with the Python of that voice's installation. The first window starts it.
+Usage: voice_server.py kokoro|qwen|cosyvoice SOCKET, with the Python of that voice's installation. The first window starts it.
 It leaves soon after the last window has left.
 
 In: one JSON line per headline, {"id", "language", "voice", "text"}. Only an empty voice uses the default.
@@ -78,6 +78,63 @@ class Kokoro:
                 samples[:edge] *= ramp
                 samples[-edge:] *= ramp[::-1]
             yield (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
+
+
+class CosyVoiceWu:
+    rate = 24000
+    shanghai = "最少辰光阿拉是做撒呃喃，有钞票就是到银行里保本保息。"
+    mandarin = "希望你以后能够做的比我还好呦。"
+
+    def __init__(self):
+        import logging
+        # Upstream logs the input at INFO. Never let chat text enter its logs.
+        logging.disable(logging.CRITICAL)
+        os.environ.update(HF_HUB_OFFLINE="1", MODELSCOPE_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+        runtime = Path(sys.prefix).parent
+        home = runtime.parent / "cosyvoice2-wu"
+        source = runtime / "src"
+        sys.path[:0] = [str(source), str(source / "third_party/Matcha-TTS")]
+        import torch
+        from cosyvoice.cli.cosyvoice import CosyVoice2
+        torch.set_num_threads(min(6, os.cpu_count() or 1))
+        self.model = CosyVoice2(str(home / "model"), fp16=torch.cuda.is_available())
+        self.wu_reference = str(home / "src/figs/A0002_S0003_0_G0003_G0004_33.wav")
+        self.reference = str(source / "asset/zero_shot_prompt.wav")
+        self.cached = set()
+        if self.model.sample_rate != self.rate:
+            raise ValueError("Expected 24 kHz CosyVoice2-Wu-SFT")
+
+    def speak(self, text, language, voice):
+        voice = voice or ("english" if language == "en" else "shanghai")
+        if voice not in (("english",) if language == "en" else ("shanghai", "mandarin")):
+            return
+        import numpy as np
+        # Wu-SFT uses the reference recording and its transcript. A dialect tag is read aloud.
+        wu = voice == "shanghai"
+        reference = self.wu_reference if wu else self.reference
+        transcript = self.shanghai if wu else self.mandarin
+        speaker = "shanghai" if wu else "mandarin"
+        if speaker not in self.cached:
+            self.model.add_zero_shot_spk(transcript, reference, speaker)
+            self.cached.add(speaker)
+        text = text.replace("<|", "").replace("|>", "").strip()
+        if not text:
+            return
+        # A second synthesis at a comma can cost more than the playback buffer saves.
+        short = wu and len(text) <= 18
+        for part in ([text] if short else clauses(text)):
+            options = dict(zero_shot_spk_id=speaker, stream=not short, text_frontend=False)
+            if language == "en":
+                chunks = self.model.inference_cross_lingual(part, reference, **options)
+            else:
+                chunks = self.model.inference_zero_shot(part, transcript, reference, **options)
+            try:
+                for chunk in chunks:
+                    samples = chunk["tts_speech"].flatten().cpu().numpy()
+                    yield (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
+            finally:
+                # The model releases its per-line thread and buffers only on exhaustion.
+                deque(chunks, maxlen=0)
 
 
 class Qwen:
@@ -513,4 +570,4 @@ def serve(make, path):
 
 
 if __name__ == "__main__":
-    serve({"kokoro": Kokoro, "qwen": Qwen}[sys.argv[1]], sys.argv[2])
+    serve({"kokoro": Kokoro, "qwen": Qwen, "cosyvoice": CosyVoiceWu}[sys.argv[1]], sys.argv[2])

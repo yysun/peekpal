@@ -44,6 +44,11 @@ test('settings work in every view, last for all projects and survive a damaged f
   }
   writeFileSync(file, '{"version":1,"voice_muted":true,"play_voice":true}')
   assert.match(launch('voice'), /voice on$/)
+  // Existing CosyVoice users keep both explicit Shanghai and the old implicit Mandarin choice.
+  for (const dialect of ['shanghai', undefined]) {
+    writeFileSync(file, JSON.stringify({version:1, speaker:'cosyvoice3', cosyvoice3_zh:dialect}))
+    assert.ok(launch('dialect').endsWith('voice cosyvoice ' + (dialect || 'mandarin')))
+  }
   // Each bad value falls back alone.
   writeFileSync(file, '{"version":1,"main":"loud","music":30,"effects":900,"muted":3,"home":"city","city":"Atlantis","headline_language":"klingon","later":true}')
   assert.match(launch('language'), /language auto$/)
