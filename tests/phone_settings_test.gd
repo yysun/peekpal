@@ -271,6 +271,23 @@ func vibrations() -> void:
 	phone.show_story(title)
 	phone.remote.clear()
 	assert(phone.last_summary == "")
+	# Reopen after the desktop is already idle. Exercise the wire envelope and real gesture.
+	var listener = preload("res://common/iphone/relay_listener.gd").new("https://example.test", "", "", -1, false, Callable(), Callable())
+	listener.foreground = phone.remote.apply_snapshot
+	var frame := {"event":waiting, "audio":0, "headline":"Recovered build"}
+	assert(listener.frame(JSON.stringify(frame).to_utf8_buffer(),true,0))
+	assert(phone.remote.message == "Relay connected" and sky.live.heads.is_empty())
+	phone.show_status(true)
+	assert(not sky.foot.text.contains("Relay"))
+	sky.sky_tapped.emit(Vector2.ZERO)
+	assert(sky.live.heads.back().name == "Recovered build" and sky.original == "" and phone.alert == "")
+	assert(not sky.live.gift.is_empty())
+	frame.erase("headline")
+	frame.event.seq += 1
+	assert(listener.frame(JSON.stringify(frame).to_utf8_buffer(),true,1))
+	sky.sky_tapped.emit(Vector2.ZERO)
+	assert(sky.live.heads.is_empty() and phone.last_summary == "")
+	phone.remote.clear()
 	phone.remote.message = ""
 	# Flight: once when the neutral angle is set and once at the ceiling, not on a desk.
 	felt.clear()
@@ -695,7 +712,7 @@ func home_flight() -> void:
 	# Paired without a city, the faint house says what is missing.
 	phone.show_buttons()
 	await frames()
-	assert(phone.go_home.disabled and phone.view.foot.text == "Offline · Pick a home city on the computer, then connect")
+	assert(phone.go_home.disabled and phone.view.foot.text == "Pick a home city on the computer, then connect")
 	view.city.given = ["Montreal", 45.5, -73.6]
 	view.city.reset()
 	phone.remote.message = "Cannot reach relay · Looking for Mac"
@@ -708,7 +725,7 @@ func home_flight() -> void:
 	assert(controls.stick.x > 0.5)
 	await press(phone.go_home)
 	assert(view.homing and view.star.stick == Vector2.ZERO and not phone.tilt.visible)
-	assert(view.foot.text.begins_with("Offline · ") and view.foot.text.contains("Flying home to Montreal"))
+	assert(phone.route.text == "Disconnected" and view.foot.text.contains("Flying home to Montreal"))
 	for i in 400:
 		view._process(0.02)
 		if view.flight == view.Flight.HOME and view.star.stunt == "": break
@@ -1066,7 +1083,7 @@ func run() -> void:
 	phone.notification(NOTIFICATION_APPLICATION_RESUMED)
 	phone.searches = 0
 	await frames(10)
-	assert(phone.offline and phone.searches == 0 and phone.view.foot.text == "Offline · Tap the gear to reconnect")
+	assert(phone.offline and phone.searches == 0 and phone.view.foot.text == "Tap the gear to reconnect" and phone.route.is_visible_in_tree() and phone.route.text == "Disconnected")
 	await press(panel.reconnect)
 	assert(not phone.offline and phone.searches > 0 and panel.link.text == "Looking for your Mac…")
 	assert(panel.reconnect.text == "Disconnect")

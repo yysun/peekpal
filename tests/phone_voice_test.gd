@@ -263,7 +263,7 @@ func run() -> void:
 	var music = phone.view.music
 	for i in 2:
 		await until(func(): return bar.track.is_visible_in_tree() and bar.track.text == music.track_caption(music.current))
-		assert(bar.live.get_child(0).text == "LIVE" and phone.view.foot.text == phone.view.flight_note())
+		assert(bar.badge.text == "Wi-Fi" and bar.badge.is_visible_in_tree() and phone.view.foot.text == phone.view.flight_note())
 		assert(bar.track.get_theme_font_size("font_size") == 32)
 		if i == 0:
 			var was: int = music.current

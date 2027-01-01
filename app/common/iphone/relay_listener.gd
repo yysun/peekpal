@@ -1,6 +1,7 @@
 # The foreground and background share one authorized stream. Each binary
 # frame carries the matching headline and its new signed 16-bit PCM samples.
 extends RefCounted
+const CONNECTED := "Relay connected"
 const Voice := preload("res://common/iphone/relay_voice.gd")
 var socket: WebSocketPeer
 var client := HTTPClient.new()
@@ -55,7 +56,8 @@ func step(now: int) -> bool:
 		socket.inbound_buffer_size = 256 * 1024
 		socket.handshake_headers = PackedStringArray([authorization])
 		if foreground.is_valid(): socket.handshake_headers = PackedStringArray([authorization, "X-PeekPal-Original: 1"])
-		var path := "/api/stream?activity=3&notify=1" + ("&voice=2" if enabled else "")
+		var activity := "4" if foreground.is_valid() else "3"
+		var path := "/api/stream?activity=" + activity + "&notify=1" + ("&voice=2" if enabled else "")
 		var url := "wss://" + origin.trim_prefix("https://") + path
 		if socket.connect_to_url(url, TLSOptions.client()) != OK: return outage()
 		fresh_until = now + 7000
@@ -108,6 +110,9 @@ func frame(bytes: PackedByteArray, text: bool, now: int) -> bool:
 	elif id: return false
 	var changed: bool = packet.run != run
 	if foreground.is_valid():
+		if value.has("headline"):
+			if sample != null or not value.headline is String or value.headline.length() > 8192: return false
+			packet.headline = value.headline
 		if not foreground.call(packet): return false
 		run = packet.run
 		seq = int(packet.seq)
@@ -166,7 +171,7 @@ func accept(packet, now: int) -> bool:
 		rejoining = false
 		fresh_until = now + 15000
 		live = true
-		if not headline.call("Waiting for updates"): return false
+		if not headline.call(CONNECTED): return false
 		return true
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
 	if not sample.ready:

@@ -7,6 +7,7 @@ const MINT := Color("#85efce")
 const QUIET := Color("#bbcce0")
 
 var live := HBoxContainer.new()
+var badge := Label.new()
 var track := Button.new()
 const Music := preload("res://plane/music.gd")
 var music: Music
@@ -26,7 +27,6 @@ func _init(note: Label, player: Music, project_lock: Button = null) -> void:
 		add_child(project_lock)
 	add_child(live)
 	live.add_theme_constant_override("separation", gap)
-	var badge := Label.new()
 	badge.text = "LIVE"
 	style(badge, face, roundi(14 * ratio), INK)
 	badge.add_theme_stylebox_override("normal", badge_box(ratio))

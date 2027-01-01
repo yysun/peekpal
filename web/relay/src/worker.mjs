@@ -328,7 +328,8 @@ export function subscribe(server, url, db, native = false) {
     try {
       if (server.readyState !== 1) return
       const update = await notification(read, db, true)
-      if (native || wants !== '4') delete update.headline
+      // Only the live page and foreground phones opting into activity 4 can recall a title.
+      if (url.searchParams.get('activity') !== '4') delete update.headline
       if (server.readyState !== 1) return
       sendUpdate(server, state, update)
       if (++reads >= 40) return server.close(1000, 'Renew')

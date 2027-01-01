@@ -237,7 +237,7 @@ func run() -> void:
 	phone.lost()
 	phone.remote.due = 1
 	await wait_for(func(): return phone.panel.open_relay.visible)
-	assert(not phone.route.is_visible_in_tree() and phone.gear.visible)
+	assert(phone.route.is_visible_in_tree() and phone.route.text == "Reconnecting…" and phone.gear.visible)
 	assert(phone.remote.stream == null)
 	phone.go_offline()
 	assert(not phone.panel.open_relay.visible and not phone.remote.available())
@@ -543,7 +543,7 @@ func check_recovery() -> void:
 		packet.snapshot[app].active = 0.0
 		start += 320000
 	var quiet = {"run":packet.run,"seq":packet.seq,"snapshot":null}
-	assert(resume.accept(quiet, start) and resume.live and output.headlines[-1] == "Waiting for updates")
+	assert(resume.accept(quiet, start) and resume.live and output.headlines[-1] == "Relay connected")
 	assert(resume.idle_music.idle_since == -1)
 	var cold = preload("res://common/iphone/relay_listener.gd").new("https://relay.example.org", "", "", -1, false, Callable(), func(_text): return true)
 	assert(cold.accept(quiet, start))
@@ -686,7 +686,7 @@ func quiet_listening() -> void:
 		chunk.resize(24000)
 		chunk.fill(n + 1)
 		expected.append_array(chunk)
-	assert(out.headlines[0] == "Waiting for updates")
+	assert(out.headlines[0] == "Relay connected")
 	assert(out.pcm == expected and reader.decoder.cursor() == "2.9")
 	assert(wakes[0] > 0 and wakes[0] < 120)
 	print("Quiet loop checks in 5 seconds: ", wakes[0])

@@ -77,7 +77,7 @@ const ToolLabel := preload("res://common/tool_label.gd")
 var view
 const StatusBar := preload("res://common/status.gd")
 var status_bar: StatusBar
-var route := Label.new()
+var route: Label
 var acks: Array[String] = []
 var started := 0
 var frames := 0
@@ -129,10 +129,11 @@ func _ready() -> void:
 	view.awake_to = 1.0
 	view.foot.add_theme_font_size_override("font_size",32)
 	status_bar = StatusBar.new(view.foot, view.music)
-	# The live route stays visible when music is muted or the controls hide.
-	status_bar.style(route,view.foot.get_theme_font("font"),32,StatusBar.MINT)
-	status_bar.live.add_child(route)
-	status_bar.live.move_child(route,1)
+	# Keep the connection visible even when the track and controls hide.
+	route = status_bar.badge
+	route.reparent(status_bar, false)
+	status_bar.move_child(route, 0)
+	route.hide()
 	status_bar.live.hide()
 	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	view.foot.text = "Looking for PeekPal · Click Pair iPhone on the computer"
@@ -699,7 +700,7 @@ func _notification(what: int) -> void:
 				var current := ""
 				if (remote.active or state == "watching") and not view.live.heads.is_empty():
 					current = view.live.heads[-1].name
-				if remote.quiet: current = "Waiting for updates"
+				if remote.quiet: current = remote.message
 				if session.arm(audio_output, current, music if settings.level("music") > 0 else null): listener = session
 			if listener:
 				voice.finish()
@@ -775,7 +776,7 @@ func lost() -> void:
 		ip = ""
 		view.foot.text = "Looking for PeekPal · Click Pair iPhone on the computer"
 	else:
-		view.foot.text = "Disconnected · Reconnecting to computer…"
+		view.foot.text = ""
 	print("Disconnected")
 
 func connect_pinned(now: int) -> void:
@@ -894,7 +895,7 @@ func show_status(live: bool) -> void:
 	var flight: String = view.flight_note(live)
 	if view.home_warning > 0.0: flight = "cannot find your city"
 	elif go_home.visible and go_home.disabled: flight = "Pick a home city on the computer"
-	var message: String = remote.message if remote.quiet else STATUS.get(state, "")
+	var message: String = STATUS.get(state, "")
 	view.foot.text = message + ("  ·  " if message != "" and flight != "" else "") + flight
 
 func _process(dt: float) -> void:
@@ -923,7 +924,12 @@ func _process(dt: float) -> void:
 	music.set_primary(listen.button_pressed and settings.gain("music") > 0 and (eligible() or music.awaiting_activity))
 	var live: bool = state == "watching" or remote.active
 	status_bar.live.visible = live
-	if live: route.text = "Relay" if remote.active else "Wi-Fi"
+	route.visible = live or (token != "" and candidate == "")
+	if remote.active: route.text = "Relay"
+	elif state != "": route.text = "Wi-Fi"
+	elif offline: route.text = "Disconnected"
+	else: route.text = "Reconnecting…"
+	route.get_theme_stylebox("normal").bg_color = StatusBar.MINT if remote.active or state != "" else StatusBar.QUIET
 	var card = remote.watch if remote.active else watch
 	# Start ActivityKit in the foreground, once for each eligible connection.
 	if alerts.button_pressed and listen.button_pressed and eligible() and Engine.has_meta("peekpal_watch"):
@@ -958,14 +964,15 @@ func _process(dt: float) -> void:
 	go_home.tooltip_text = "Fly freely" if view.homing else "Fly home"
 	if live or state != "": show_status(live)
 	elif go_home.visible and go_home.disabled and token != "":
-		view.foot.text = "Offline · Pick a home city on the computer, then connect"
-	elif remote.message != "" and not view.homing: view.foot.text = remote.message
+		view.foot.text = "Pick a home city on the computer, then connect"
+	elif remote.message != "" and not view.homing:
+		view.foot.text = "" if remote.message == "Reconnecting to relay" else remote.message
 	elif offline:
-		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Tap the gear to reconnect")
+		view.foot.text = view.flight_note() if view.homing else "Tap the gear to reconnect"
 	elif no_wifi and not view.homing:
 		view.foot.text = "Waiting for Wi-Fi"
-	elif candidate == "" and (view.homing or view.foot.text.begins_with("Offline")):
-		view.foot.text = "Offline · " + (view.flight_note() if view.homing else "Reconnecting…")
+	elif candidate == "" and token != "":
+		view.foot.text = view.flight_note() if view.homing else ""
 	if suspended or offline or no_wifi or now < retry: return
 	if deadline > 0 and now > deadline:
 		lost()

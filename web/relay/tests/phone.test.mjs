@@ -123,7 +123,8 @@ process.exitCode = result.status ?? 1`)
   const sockets = new WebSocketServer({ server: secure })
   sockets.on('connection', (socket, req) => {
     socket.on('error', () => {})
-    assert.match(req.url, /^\/api\/stream[?]activity=3&notify=1(&voice=2)?$/)
+    assert.match(req.url, /^\/api\/stream[?]activity=[34]&notify=1(&voice=2)?$/)
+    assert.equal(req.url.includes('activity=4'), req.headers['x-peekpal-original'] === '1')
     if (mode() === 'old' || mode() === 'revoked') return socket.close(1008)
     if (mode() === 'down') return socket.terminate()
     const token = req.headers['oai-sites-authorization']

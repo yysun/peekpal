@@ -1069,17 +1069,21 @@ test('a reopened Site receives only the last generated headline until a replacem
     delete globalThis.document
     delete globalThis.location
   })
-  const read = (native = false) => new Promise((resolve, reject) => {
+  const read = (native = false, activity = 4) => new Promise((resolve, reject) => {
     const server = new EventTarget()
     server.readyState = 1
     server.send = frame => resolve(JSON.parse(frame))
     server.close = () => reject(Error('stream closed'))
-    subscribe(server, sockets.at(-1).url, db, native)
+    const stream = new URL(sockets.at(-1).url)
+    stream.searchParams.set('activity', activity)
+    subscribe(server, stream, db, native)
     t.after(() => server.dispatchEvent(new Event('close')))
   })
   watch(event => seen.push(event))
   assert.equal(seen.length, 0)
-  assert.equal((await read(true)).headline, undefined)
+  assert.equal((await read(true, 3)).headline, undefined)
+  assert.equal((await read(false, 3)).headline, undefined)
+  assert.deepEqual(await read(true), {event:{run:data.run, seq:data.seq, snapshot:null}, audio:0, headline:'Build passed'})
   const receive = async () => sockets.at(-1).onmessage({ data: JSON.stringify(await read()) })
   await receive()
   assert.deepEqual(seen.at(-1), { title: 'Build passed', detail: 'Last update', badge: 'WAITING', pilot: 0, run: data.run })
@@ -1089,6 +1093,7 @@ test('a reopened Site receives only the last generated headline until a replacem
   await receive()
   assert.equal(seen.at(-1).title, 'Waiting for updates')
   assert.equal(stored().headline, undefined)
+  assert.equal((await read(true)).headline, undefined)
   snapshot.story = { text: 'New headline', points: [], original: 'Another private message' }
   await site.publish()
   await site.advance(30000)

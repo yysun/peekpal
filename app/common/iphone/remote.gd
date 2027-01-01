@@ -195,13 +195,17 @@ func apply_snapshot(packet) -> bool:
 	var sample = packet.get("snapshot")
 	if packet.has("snapshot") and sample == null:
 		if run == packet.run and packet.seq < sequence: return true
-		if not quiet or run != packet.run: clear(run == packet.run)
+		# Idle Sites frames can restore a generated title after a fresh launch.
+		# A newer quiet sequence may already belong to a cleared or replaced message.
+		var same: bool = run == packet.run and sequence == int(packet.seq)
+		if not quiet or not same: clear(same)
+		if packet.has("headline"): phone.last_summary = packet.headline
 		run = packet.run
 		sequence = int(packet.seq)
 		active = true
 		quiet = true
 		phone.idle_music.quiet_relay(Time.get_ticks_msec())
-		message = "Relay · Waiting for updates"
+		message = Listener.CONNECTED
 		return true
 	if not sample is Dictionary or not sample.get("ready") is bool: return false
 	if not sample.ready:

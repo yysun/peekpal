@@ -82,7 +82,7 @@ Pair once to bring over your home city. Until a city arrives, the house is faint
 
 ## Phone settings
 
-Tap the sky, then tap the gear at the bottom right. While live, the gear hides with the other controls after five seconds. It stays visible offline. The label beside **LIVE** shows **Wi-Fi** for a direct connection to your computer or **Relay** for remote viewing, even when the phone itself is on Wi-Fi.
+Tap the sky, then tap the gear at the bottom right. While live, the gear hides with the other controls after five seconds. It stays visible offline. The badge shows **Wi-Fi** for a direct connection to your computer or **Relay** for remote viewing, even when the phone itself is on Wi-Fi. **Reconnecting…** means the phone is retrying. **Disconnected** means you paused the connection.
 
 | Section | What you can do |
 |---|---|
@@ -109,7 +109,7 @@ The computer supplies messages, headlines and the home city. It also selects the
 2. [Connect your computer to a private ChatGPT Site](../web/README.md#private-sites-deployment). Once you see **Sites live**, you can skip the browser sign-in.
 3. Connect your iPhone directly over Wi-Fi once more. The computer sends the viewing token over the encrypted connection. Repeat this step if the address or token changes.
 
-When you leave that network, look for **LIVE · Relay** on the phone. It switches back to **LIVE · Wi-Fi** when you return.
+When you leave that network, look for **Relay** on the phone. It switches back to **Wi-Fi** when you return.
 
 When iOS reports no Wi-Fi, PeekPal skips local discovery and tries the selected computer’s configured Relay immediately. This may use mobile data. A computer without Relay waits for Wi-Fi. When a Windows PC and a Mac share a private Site, **Relay · Watching Site** follows whichever computer is publishing. Selecting a computer chooses its saved access. Only direct Wi-Fi guarantees that computer’s feed.
 
@@ -117,7 +117,7 @@ With Wi-Fi available or still being checked, the foreground app gives local disc
 
 A private Site requires the separate desktop publishing key. The phone stores the Site service token in device-only Keychain and opens no browser. This token can read the private Site, including other content hosted there. Use a dedicated owner-only Site. Older Macs that send just an address still offer **Open relay** in a browser.
 
-**Disconnect** pauses viewing. **Forget** on the phone removes its saved access. **If the phone is lost, rotate the Sites service token.** Forgetting a phone on the computer alone cannot revoke an existing copy of that token. After **Sites sign-in needed** appears, ask Codex to [refresh Site access](../web/README.md#private-sites-deployment) and reconnect a trusted phone over Wi-Fi. Sign out of any separate browser sessions on shared devices. After ten seconds of silence the updated relay hides old activity and shows **Waiting for updates**.
+**Disconnect** pauses viewing. **Forget** on the phone removes its saved access. **If the phone is lost, rotate the Sites service token.** Forgetting a phone on the computer alone cannot revoke an existing copy of that token. After **Sites sign-in needed** appears, ask Codex to [refresh Site access](../web/README.md#private-sites-deployment) and reconnect a trusted phone over Wi-Fi. Sign out of any separate browser sessions on shared devices. After ten seconds of silence old activity disappears and the badge still shows **Relay**.
 
 ## First flight
 
@@ -128,7 +128,7 @@ A private Site requires the separate desktop publishing key. The phone stores th
 5. Read the three groups of four characters on the **computer**. Compare them left to right with your **phone**. For example, if the computer shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the computer and check the devices and network before trying again. The comparison expires after two minutes. The computer shows a new code whenever a phone leaves without confirming.
 7. If all 12 match, tap **Codes match** on the phone. The computer needs no second click. Close its window once it says **Connected**. If it says so but your phone does not, another device answered first: choose **Forget iPhone** at once.
-8. Look for the mint **LIVE** badge. USB is optional. A wall charger is fine. Start a new Codex task in that folder, for example ask Codex to run the project's tests. The phone restores the current headline or story. Previous activity and message previews do not replay.
+8. Look for the mint **Wi-Fi** badge. USB is optional. A wall charger is fine. Start a new Codex task in that folder, for example ask Codex to run the project's tests. The phone restores the current headline or story. Previous activity and message previews do not replay.
 
 ## How an event reaches the screen
 
@@ -181,9 +181,9 @@ Tap a commit balloon to pop it with confetti and a short sound. Drag with two fi
 
 ## See your current changes
 
-A double-tap also brings back the last generated headline if the screen is empty. It stays silent and leaves a visible headline alone. The phone remembers only a summary it saw on this connection for this project. It forgets it when the computer clears the message, the project changes or the phone disconnects.
+A double-tap also brings back the last generated headline if the screen is empty. It stays silent and leaves a visible headline alone. A private ChatGPT Site can restore the current project’s last generated headline even after you reopen the app. Direct Wi-Fi and self-hosted Relay can recall a summary seen during the current connection. Plain messages, originals and topics are excluded. A project change or cleared message ends recall.
 
-Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. Above the counts, **main · 2 worktrees** shows the current branch and number of checkouts, including detached worktrees. The computer sends a shortened branch label and counts only when asked. The Git report excludes file and folder paths. This also works during **Waiting for updates**. Update Relay first, then the computer and phone. Keep the computer awake and sharing. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the computer.
+Tap the sky twice. A balloon comes up where you tapped, each time in another color, and stays for 12 seconds. From far away it comes up beside the plane instead. More changed lines make it larger. Tap it to see what is not committed yet, for example **3 files +120 −45 · 2 new**. It counts the whole checkout of the workspace, whoever made the changes. Above the counts, **main · 2 worktrees** shows the current branch and number of checkouts, including detached worktrees. The computer sends a shortened branch label and counts only when asked. The Git report excludes file and folder paths. You can ask over Relay even when no agent is working. Update Relay first, then the computer and phone. Keep the computer awake and sharing. If **Tool labels** is on, the phone adds the last file an agent edited since it connected. This needs a current version on the computer.
 
 The two taps also turn the camera back behind the plane.
 
@@ -227,7 +227,7 @@ In [phone settings](#phone-settings), **Music**, **Sound effects** and **Voice**
 
 When the last Codex or Claude Code task ends, music fades to 50% of your **Music** setting after two minutes and 5% after five. Music returns to your chosen level when work resumes or you switch genres with **Previous** or **Next**. If work is idle, either button restarts the two- and five-minute timers. Each fade takes five seconds, even with the screen locked. **Voice** stays at its own level. A quiet task still counts as active over Wi-Fi or Relay. Tapping the screen or receiving a headline leaves the timer alone. The slider stays where you set it. For example, a 40% setting gives 20% after the first fade and 2% after the second. Choosing to fly offline restores the selected level.
 
-The bottom line shows the current connection and music, for example **LIVE　Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
+The bottom line shows the current connection and music, for example **Wi-Fi　♪ Ambient · Open Sky**. Tap the genre or track name to skip to the next shuffled genre on your phone. The new track keeps the same [activity](guide.md#switch-views) even during an airshow. Muting the music hides the track while the connection stays visible.
 
 In **Settings → Voice**, choose Qwen or Kokoro on your computer to stream live headlines over encrypted Wi-Fi or a compatible private relay. Rebuild older iPhone apps to request voice, receive home city updates and ask for Git change counts with this desktop version. The phone never saves the audio. Set **Voice** to zero to stop requesting speech. Relay listening uses data even while locked and sends short clips of private speech through the relay. It can hold up to five half-second chunks per live snapshot. Treat its storage and backups as private. For remote listening, check the [Relay requirements](#watch-away-from-wi-fi). The system voice and replays stay on the computer. PeekPal can sound even in Silent Mode. Voice can play alongside other apps. iPhone media volume and output routing remain under your control.
 
@@ -261,11 +261,11 @@ No audio session means no monitoring. Missed alerts do not replay. Relay skips i
 
 For **voice only**, set **Music** to zero and keep **Voice** above zero. Switch apps or lock the phone while connected. PeekPal speaks new headlines over other audio, skips background sound effects and leaves Now Playing to the other app. Music stays muted even if that app stops. To stop speech, reopen PeekPal and mute Voice or turn off background playback. If iOS suspends listening during a quiet stretch, reopen PeekPal to reconnect.
 
-1. For music and media controls, check for **LIVE · Wi-Fi** or **LIVE · Relay** and raise **Music** above zero. Switch apps or lock the screen.
+1. For music and media controls, check for **Wi-Fi** or **Relay** and raise **Music** above zero. Switch apps or lock the screen.
 2. The same player keeps the current track looping while the screen is locked. Use **Previous** and **Next** on the Lock Screen or in Control Center to move through shuffled genres for the same activity. When you return, the track keeps playing and music follows live activity again once the phone reconnects. New spoken headlines continue if Voice is on. Direct Wi-Fi also carries new message and commit cues. Flight and haptics pause. A sentence already underway can be cut off.
 3. Look for **PeekPal** and its icon on the Lock Screen or in Control Center. The second line shows the current headline, or **Live agent updates** when there is none. It updates over Wi-Fi and Relay even when **Voice** is muted. Long headlines may be shortened. Anyone who can see the Lock Screen or connected media displays may see private details in the headline. Turn off **Background playback** to keep it off those displays.
 4. If the connection drops, **Reconnecting…** replaces the headline. Music is stored on the phone and continues while PeekPal retries for up to five minutes. With Wi-Fi it tries the same computer address first. Without Wi-Fi it can go straight to that computer’s authorized Relay over mobile data. A session that started on Relay retries that relay. Reopen the app to find a new computer address or return to Wi-Fi.
-5. With the updated desktop and relay, **Waiting for updates** means the relay is reachable but the computer may be quiet or disconnected. Music and listening continue until you stop. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal or removing headphones ends playback.
+5. With the updated desktop and relay, **Relay** means the relay is reachable but the computer may be quiet or disconnected. Music and listening continue until you stop. Voice resumes with new lines, skipping interrupted or missed speech. A connection gap lasting five minutes, a relay access refusal or removing headphones ends playback.
 6. An incoming call pauses music and clears speech. If iOS recommends resuming when the call ends, PeekPal continues the same track and reconnects for new spoken headlines. It skips lines interrupted or missed during the call. A call during reconnection starts a fresh five-minute retry window after playback resumes. If iOS withholds permission or terminates the app, reopen PeekPal to listen again.
 7. **Stop** (or **Pause**) ends playback and cancels retries. Your saved switch stays on. Leaving again starts a new session if eligible.
 
@@ -327,7 +327,7 @@ Use either device if the display looks stuck, even when it says **Live**. You on
 - **iPhone** — Tap the screen, tap the gear and choose **Disconnect**, then **Reconnect**. If the button already says **Reconnect**, one tap searches for the computer again. Before pairing, tap the chain icon at the bottom right.
 - **computer** — Click **iPhone connected** or **iPhone waiting** at the top, then **Reconnect**. This restarts the Wi-Fi listener and advertises the workspace again. Leave the phone open. If sharing is paused, resume it first.
 
-Both actions keep your saved pairing. Look for the mint **LIVE** badge and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the computer and **Forget** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.
+Both actions keep your saved pairing. Look for the mint **Wi-Fi** badge and the current headline. If one device lost its pairing, reconnect cannot recreate it. Choose **Forget iPhone** on the computer and **Forget** on the phone wherever the old pairing remains. Then click **Pair iPhone** and compare both codes again.
 
 ### Manage access
 
@@ -339,9 +339,9 @@ Both actions keep your saved pairing. Look for the mint **LIVE** badge and the c
 
 | Symptom | Check |
 | --- | --- |
-| Relay · Waiting for updates | The relay is connected. The computer may be quiet or disconnected. If new activity fails to appear, wake the computer and check **Settings → Relay**. |
+| Relay | The relay is connected. The computer may be quiet or disconnected. If new activity fails to appear, wake the computer and check **Settings → Relay**. |
 | Relay · Site paused, Windows paused or Mac paused | Check whether the computer viewer can read your session. |
-| Reconnecting to relay | The phone retries automatically. Check the network, **Settings → Cellular** and whether the network and relay proxy allow WebSockets. |
+| Reconnecting… | The phone retries automatically. Check the network, **Settings → Cellular** and whether the network and relay proxy allow WebSockets. |
 | Relay refused access | Check that the relay is up to date and **Settings → Relay** shows a live connection on the computer. Reconnect over direct Wi-Fi to refresh the phone’s access. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, desktop firewall and guest network isolation. |
