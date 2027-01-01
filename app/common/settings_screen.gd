@@ -4,7 +4,7 @@ extends CanvasLayer
 const City := preload("res://plane/city.gd")
 const AMBER := Color(1.0, 0.74, 0.40)
 const QUIET := Color(0.84, 0.88, 0.95)
-const PAGES := ["Home", "Sound", "Headlines", "Voice", "Messages", "Controls", "Relay"]
+const PAGES := ["Home", "Sound", "Headlines", "Voice", "Messages", "Controls", "Relay", "Shortcuts"]
 const YOURS := {
 	"on":"Show and read the start of your message. Connected phones and web viewers receive it too.",
 	"echo":"Show and read a local model’s acknowledgment. Connected phones and web viewers receive it too.",
@@ -48,6 +48,9 @@ var languages := {}
 var languages_text: Label
 var launched: Label
 var keys := GridContainer.new()
+var shortcuts := {}
+var shortcut_note: Label
+var installer := Thread.new()
 var relay_url := LineEdit.new()
 const Approval := preload("res://common/relay_approval.gd")
 var approval: Approval
@@ -111,6 +114,7 @@ func _ready() -> void:
 		var page := VBoxContainer.new(); page.add_theme_constant_override("separation", 18); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_child(page); pages.append(page)
 	build_relay(pages[6])
+	build_shortcuts(pages[7])
 	build_home(pages[0]); build_sound(pages[1]); build_headlines(pages[2]); build_voice(pages[3]); build_messages(pages[4])
 	keys.columns = 2; keys.add_theme_constant_override("h_separation", 48); keys.add_theme_constant_override("v_separation", 16); pages[5].add_child(keys)
 	var low := HBoxContainer.new(); all.add_child(low)
@@ -118,6 +122,57 @@ func _ready() -> void:
 	reset.pressed.connect(ask_reset); low.add_child(reset)
 	host.settings.changed.connect(func(_key): if cover.visible: sync())
 	show_page(0)
+
+func build_shortcuts(page: Control) -> void:
+	page.add_child(text("Add PeekPal to", 36, Color.WHITE))
+	page.add_child(text("Each shortcut opens the latest release.", 24, QUIET))
+	var rows := GridContainer.new()
+	rows.columns = 2
+	rows.add_theme_constant_override("h_separation", 26)
+	rows.add_theme_constant_override("v_separation", 28)
+	page.add_child(rows)
+	for item in [
+		["codex", "Codex toolbar", "Add a Run action to this project’s .codex folder. You can share it through Git."],
+		["claude", "Claude Code", "Type /peekpal in any local project to open PeekPal there."],
+		["desktop", "Desktop", "Open PeekPal without a project and follow new tasks automatically."]]:
+		var button := Button.new()
+		button.text = item[1]
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.pressed.connect(add_shortcut.bind(item[0]))
+		rows.add_child(button)
+		shortcuts[item[0]] = button
+		var description := text(item[2], 24, QUIET)
+		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_child(description)
+	var project := text("Current folder  ·  " + str(host.client.label), 23, QUIET)
+	project.max_lines_visible = 2
+	project.tooltip_text = host.client.project
+	page.add_child(project)
+	shortcut_note = text("", 24, AMBER)
+	shortcut_note.max_lines_visible = 4
+	page.add_child(shortcut_note)
+	tabs[7].visible = host.arg("node").is_absolute_path() and host.arg("session") == ""
+
+func add_shortcut(target: String) -> void:
+	if installer.is_started(): return
+	var script := ProjectSettings.globalize_path("res://scripts/shortcuts.mjs")
+	var args := [script, target, host.client.project, host.client.claude_home]
+	if installer.start(install_shortcut.bind(host.arg("node"), args)) != OK:
+		shortcut_note.text = "Could not start the shortcut installer."
+		return
+	for button in shortcuts.values(): button.disabled = true
+	shortcut_note.text = "Adding PeekPal…"
+
+# A desktop permission prompt can stay open while the viewer keeps running.
+static func install_shortcut(node: String, args: Array) -> String:
+	var pipe := preload("res://common/shell.gd").start(node, args)
+	if not pipe.is_empty():
+		var message: String = pipe.stdio.get_line()
+		if message != "": return message
+	return "Could not run the shortcut installer. Reopen PeekPal from the terminal and retry."
+
+func _exit_tree() -> void:
+	if installer.is_started(): installer.wait_to_finish()
 
 func build_relay(page: Control) -> void:
 	page.add_child(text("Remote viewing",36,Color.WHITE))
@@ -666,6 +721,10 @@ func ask_reset() -> void:
 	sync()
 
 func _process(d: float) -> void:
+	if installer.is_started() and not installer.is_alive():
+		shortcut_note.text = installer.wait_to_finish()
+		shortcut_note.tooltip_text = shortcut_note.text
+		for button in shortcuts.values(): button.disabled = false
 	if cover.visible:
 		pair_browser.visible = can_pair()
 		if pair_until != 0 and not pair_current(): clear_pair()

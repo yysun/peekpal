@@ -22,13 +22,15 @@ Open the project you want to watch in Codex Desktop or Claude Code and ask your 
 
 > Set up PeekPal using the skill from GitHub yysun/peekpal.
 
-The agent checks your computer, opens PeekPal and offers to set up summaries, voice and remote viewing. In Codex Desktop, accept the toolbar shortcut to reopen PeekPal from the same project with one click.
+The agent checks your computer, opens PeekPal and offers to set up summaries, voice and remote viewing.
 
 **Prefer the terminal?** Install Node.js 22 or later and Git. Run this command in your project folder to start the latest release. Approve the download when prompted.
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
+
+To reopen PeekPal, go to **Settings → Shortcuts**. Choose **Codex toolbar** for the current project, **Claude Code** for the personal `/peekpal` command, or **Desktop** to follow new tasks across projects.
 
 ## Follow your work
 

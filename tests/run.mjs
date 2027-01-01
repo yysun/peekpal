@@ -23,11 +23,12 @@ const RELAY = [...tests('web/relay/tests'), ...LINK]
 export const rules = [
   ['Codex toolbar', /^\.codex\/environments\/.*\.toml$/, own('launch')],
   ['app package', /^(package(-lock)?\.json|app\/(icon.*|splash)\.png|app\/LICENSE|app\/common\/local-update\.md)$/, own('package')],
-  ['startup', /^(app\/scripts\/(runtime|live)\.mjs|tools\/restart\.mjs)$/, own('launch package dev windows views')],
+  ['shortcuts', /^app\/scripts\/(shortcuts\.mjs|desktop\.(mjs|cs)|peekpal\.ico)$/, own('shortcuts settings package')],
+  ['startup', /^(app\/scripts\/(runtime|live)\.mjs|tools\/restart\.mjs)$/, own('launch package dev windows views shortcuts')],
   ['docs and design', /\.md$|^(\.docs|docs|design|skills|tools)\/|(^|\/)(LICENSE|\.gitignore)$/, []],
 
   ['phone discovery', /^app\/common\/iphone\/advertise\.mjs$/, own('pairing package')],
-  ['launcher', /^app\/scripts\/.*\.mjs$/, own('launch package views windows')],
+  ['launcher', /^app\/scripts\/.*\.mjs$/, own('launch package views windows shortcuts')],
   ['voice server', /^app\/scripts\//, own('voice-server speech qwen-windows')],
   ['Windows', /^app\/(inventory\.cs|common\/windows\.gd)$/, own('windows reader projects')],
 
@@ -45,7 +46,7 @@ export const rules = [
   ['sessions and commits', /^app\/common\/(session|checkouts|commit_watch|project_turns|project_lock)\.gd$/, [...own('headline-parity shared-speech readback reader log viewer projects story'), ...E2E]],
   ['stories', /^app\/common\/story/, own('headline-parity shared-speech readback story story-server replay-headlines claude-story question choice speech spoken-delivery')],
   ['speech', /^app\/common\/(speech|served_voice|streamed_sound|voices)\.gd$/, [...own('headline-parity shared-speech readback speech qwen-windows spoken-delivery phone-voice settings plane'), ...LINK]],
-  ['settings', /^app\/common\/(settings|settings_screen|model_picker|choice|saved_file)\.gd$/, [...own('settings readback log choice story-server projects views plane speech phone-settings phone-voice'), ...RELAY]],
+  ['settings', /^app\/common\/(settings|settings_screen|model_picker|choice|saved_file)\.gd$/, [...own('settings shortcuts readback log choice story-server projects views plane speech phone-settings phone-voice'), ...RELAY]],
   ['replay and status', /^app\/common\/(replay|status)\.gd$/, own('viewer replay-headlines speech plane views settings log phone-settings phone-voice')],
   ['shared drawing', /^app\/common\/(activity|pulse|controls|chase|solid_text|word)\./, [...own('plane views viewer reader spoken-delivery'), ...E2E]],
 

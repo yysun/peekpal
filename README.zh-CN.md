@@ -22,13 +22,15 @@
 
 > 请使用 GitHub 仓库 yysun/peekpal 中的技能为我设置 PeekPal。
 
-助手会检查运行环境，打开 PeekPal，再询问你是否需要摘要、语音或远程观看。使用 Codex Desktop 时，同意添加工具栏快捷方式，下次就能在这个项目里一键打开 PeekPal。
+助手会检查运行环境，打开 PeekPal，再询问你是否需要摘要、语音或远程观看。
 
 **习惯用终端？** 安装 Node.js 22 或更高版本和 Git，在项目文件夹中运行以下命令，启动最新发布版。看到下载提示时，确认即可。
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
+
+要快速重新打开 PeekPal，在 **Settings → Shortcuts** 中选择 **Codex toolbar**，为当前项目添加工具栏按钮。选择 **Claude Code** 可添加个人命令 `/peekpal`，选择 **Desktop** 可从桌面启动并自动跟随不同项目的新任务。
 
 ## 查看任务进展
 

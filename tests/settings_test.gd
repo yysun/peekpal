@@ -99,6 +99,26 @@ func run() -> void:
 	var screen = host.screen
 	print("start ", values())
 	match host.arg("step"):
+		"shortcuts":
+			screen.open()
+			await process_frame
+			var tab = screen.tabs[screen.PAGES.find("Shortcuts")]
+			if not tab.is_visible_in_tree(): return fail(90)
+			click(tab.get_global_rect().get_center())
+			for key in ["codex", "claude", "codex", "desktop"]:
+				if key == "desktop" and OS.get_name() != "macOS": continue
+				for i in 3: await process_frame
+				var button = screen.shortcuts[key]
+				if not button.is_visible_in_tree() or button.disabled: return fail(91, key)
+				click(button.get_global_rect().get_center())
+				if not button.disabled: return fail(92, key)
+				while button.disabled: await process_frame
+				print(key, " result ", screen.shortcut_note.text)
+			screen.close()
+			host.queue_free()
+			await process_frame
+			await create_timer(0.2).timeout
+			return quit()
 		"read":
 			assert(not host.speech.qwen.faster_playback)
 			return quit()
@@ -214,7 +234,7 @@ func run() -> void:
 			if screen.tabs.filter(func(tab): return tab.button_pressed) != [screen.tabs[i]]: return fail(24, i)
 			if not window.encloses(screen.cover.get_child(0).get_child(0).get_global_rect()): return fail(8, "%d %s %s" % [i, window, screen.cover.get_child(0).get_child(0).get_global_rect()])
 		# The layout check includes hidden pages. Reopen on a focusable tab
-		# when the last page (Relay) isn't available on this platform.
+		# when the last page isn't available on this platform.
 		if not screen.tabs[-1].visible: screen.show_page(0)
 		press(KEY_ESCAPE)
 		if screen.cover.visible: return fail(9)

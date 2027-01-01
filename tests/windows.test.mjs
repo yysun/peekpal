@@ -25,7 +25,8 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     mkdirSync(project)
     let app = join(home,'installed app')
     install(app)
-    cpSync(join(import.meta.dirname, '../node_modules/godotpal'), join(home, 'node_modules/godotpal'), { recursive: true })
+    for (const name of ['godotpal', 'smol-toml'])
+      cpSync(join(import.meta.dirname, '../node_modules', name), join(home, 'node_modules', name), { recursive: true })
     // Seed the old cache so this test also exercises offline adoption.
     mkdirSync(join(home, 'PeekPal'))
     copyFileSync(godot, join(home, 'PeekPal', basename(godot)))

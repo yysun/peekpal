@@ -97,7 +97,7 @@ function start(app, built, { project, codex, claude, history, dir, log, request 
   const args = ['--path', built, '--log-file', log, '--', '--project=' + slashes(project), '--codex-home=' + slashes(codex),
     '--claude-home=' + slashes(claude), '--view=' + view, '--request=' + slashes(request), '--ollama=' + ollama,
     '--voice-home=' + slashes(join(homedir(), '.local/share/peekpal')), '--history-home=' + slashes(history), '--messages=' + messages,
-    '--window-id=' + basename(dir)]
+    '--window-id=' + basename(dir), '--node=' + slashes(process.execPath)]
   // Windows can refuse this while a window still has its log open.
   try { for (const file of [request, log]) rmSync(file, { force: true }) } catch { fail('Could not replace the last log. Close PeekPal for this project and retry.') }
   if (!windows) {
@@ -132,6 +132,13 @@ async function main() {
   if (parseInt(process.versions.node) < 22) fail(`PeekPal needs Node 22 or later. This is ${process.version}.`)
   if (process.platform !== 'darwin' && !(windows && process.arch === 'x64')) fail('PeekPal runs on macOS and Windows x64.')
   const args = process.argv.slice(2), ollama = args.includes('--ollama') ? 'on' : 'off'
+  const shortcut = /^--add-to-(desktop|codex|claude)$/.exec(args[0])
+  if (shortcut) {
+    if (args.length !== 1) fail('Usage: peekpal ' + args[0], 2)
+    const { addShortcut } = await import('./shortcuts.mjs')
+    console.log(addShortcut(shortcut[1], shortcut[1] === 'codex' ? workspace() : undefined))
+    return
+  }
   const name = args.filter(arg => arg !== '--ollama').join(' ')
   if (!Object.hasOwn(VIEWS, name)) fail('Choose plane, voyage, kart or live-type, and optional --ollama.', 2)
   const view = VIEWS[name]

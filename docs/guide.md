@@ -2,6 +2,20 @@
 
 On macOS or native Windows x64, run `npx "github:yysun/peekpal#semver:*"` in the folder your agent uses, or ask the agent to run it there. See [first launch](#from-a-terminal) for requirements. Keep the window private. Progress messages and final answers from the matching local Claude Code and Codex Desktop chats can appear on screen, and so can the start of your own messages.
 
+## Launch shortcuts
+
+Open **Settings → Shortcuts** and choose where to add PeekPal. Each shortcut runs the latest tagged release through npx. You can also run one of these commands without opening the viewer.
+
+| Destination | Command |
+| --- | --- |
+| Codex toolbar | `npx "github:yysun/peekpal#semver:*" --add-to-codex` |
+| Claude Code | `npx "github:yysun/peekpal#semver:*" --add-to-claude` |
+| Desktop | `npx "github:yysun/peekpal#semver:*" --add-to-desktop` |
+
+- **Codex toolbar** adds **Run → PeekPal** to the selected Git worktree’s `.codex/environments/` or the current folder outside Git. Check the folder in Settings first if PeekPal has switched projects. With multiple environments, add the action manually to the active one. Use `npx --yes "github:yysun/peekpal#semver:*"` as its command. To remove it, delete just the PeekPal action.
+- **Claude Code** adds a personal `/peekpal` skill that opens the viewer in the chat’s working folder. Remove its `skills/peekpal/SKILL.md` from `CLAUDE_CONFIG_DIR` or `~/.claude` to uninstall it. Existing commands and custom skills are left alone.
+- **Desktop** creates `PeekPal.app` on macOS or `PeekPal.lnk` on Windows. It starts in a separate folder and follows new turns across projects. If an older Windows shortcut leaves a terminal open, choose **Desktop** again to update it. To remove it, delete the desktop item. If you move Node.js, delete the old shortcut and add it again.
+
 ## Follow projects
 
 An unlocked desktop window shows active chats across eligible local projects. The window title tells you which project is selected for messages, stories, replay, Git and sharing. Other projects contribute activity and question indicators, plus spoken agent updates when desktop voice is on. In Plane, each chat that is working or has an open question gets its own plane, up to eight. When active chats have different repository names, each plane shows its repository name underneath between event labels. Gold marks the repository whose headline is on screen. Linked worktrees share their repository’s name. Outside Git, the folder name appears instead.
@@ -325,7 +339,7 @@ Only question forms trigger the animation. The mark works without a model and fo
 
 ## Settings
 
-Press **Escape** in live view, or click the gear at the bottom right. Every setting applies to all projects on this computer, including the relay and the iPhone pairing. **Escape** closes the screen. During a replay, **Escape** returns to live first.
+Press **Escape** in live view, or click the gear at the bottom right. All projects on this computer share preferences, Relay and iPhone pairing. The Codex toolbar shortcut applies only to the selected project. **Escape** closes the screen. During a replay, **Escape** returns to live first.
 
 | Page | What it has |
 | --- | --- |
@@ -336,6 +350,7 @@ Press **Escape** in live view, or click the gear at the bottom right. Every sett
 | Messages | **Your messages**: On, Echo or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
 | Relay | [Ask Codex to connect your private Site](../web/relay/SITES.md). **Sites live** confirms sharing, even without viewers. **Stop** keeps the connection paused across restarts until **Start**. **Advanced → Forget** removes saved access and opens an empty field for an optional replacement URL. |
 | Controls | The keys and mouse actions of the current view and of replay. |
+| Shortcuts | [Add PeekPal](#launch-shortcuts) to the Codex toolbar, Claude Code or the desktop. **Reset to defaults** leaves shortcuts in place. |
 
 PeekPal saves what you changed in `~/.peekpal/skills/settings.json`, including the name of a city you picked. It never saves your device's location. **Reset to defaults** clears it all.
 

@@ -1,5 +1,6 @@
 // Run the app on the selected project, from a copy, as Godot writes imported assets beside the sources.
 // It reads the chats itself and opens the view last picked in its menu.
+import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
 import { importAssets } from './dev-imports.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -65,13 +66,14 @@ function prepare() {
     else if (locked) throw new Error('The locked project is unavailable. Start again in a trusted folder.')
   }
   args.length = 0
-  args.push('--path', stage, ...extra, '--', '--project=' + folder, '--view=' + view,
+  args.push('--path', stage, ...extra, '--', '--project=' + folder, '--view=' + view, '--node=' + slashes(process.execPath),
     '--codex-home=' + codex, '--claude-home=' + claude, '--window-id=' + windowId(workspace, codex, claude),
     '--history-home=' + home(null, '.peekpal'), '--voice-home=' + slashes(join(homedir(), '.local/share/peekpal')),
     '--messages=' + ({ 1: 'on', 0: 'off' }[process.env.PEEKPAL_SHOW_MESSAGES] ?? 'auto'))
   if (process.platform === 'win32' && index < 0 && !existsSync(selection)) args.push('--resume-story=on')
   for (const name of readdirSync(stage)) rmSync(join(stage, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   cpSync(source, stage, { recursive: true, filter: from => !/[\\/](\.godot|\.DS_Store)$/.test(from) })
+  cpSync(createRequire(import.meta.url).resolve('smol-toml'), join(run, 'node_modules/smol-toml/index.js'))
   // Use the dev host for the initial scene and subsequent project switches.
   cpSync(join(import.meta.dirname, 'dev-window.gd'), join(stage, 'dev-window.gd'))
   const scene = join(stage, 'main.tscn')
