@@ -36,7 +36,13 @@ var han := RegEx.create_from_string(r"\p{Han}")
 func _ready() -> void:
 	for one in servers.values():
 		add_child(one)
-		one.line_started.connect(func(rate): if live: line_started.emit(rate))
+		one.line_started.connect(func(rate):
+			if not live: return
+			# An earlier desktop finish could send voice.stop before a
+			# paired phone drains the line. Check listeners at first PCM.
+			if one == qwen and not qwen.windows and elsewhere.call(last):
+				qwen.fast_line = false
+			line_started.emit(rate))
 		one.line_sound.connect(func(bytes): if live: line_sound.emit(bytes))
 		one.line_ended.connect(func(): if live: line_ended.emit())
 		one.line_stopped.connect(func(): line_stopped.emit())

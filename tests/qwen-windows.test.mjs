@@ -438,6 +438,8 @@ func check_player(windows: bool, engine: String):
 	var session = preload("res://common/session.gd").new()
 	var voice := Voice.new(engine)
 	voice.windows = windows
+	var first_bytes := 46080 if windows else 38400
+	var deadline := 864 if windows else 720
 	voice.available = true
 	root.add_child(voice)
 	session.narration.connect(func(text): voice.speak(text, "en", "ryan"))
@@ -447,8 +449,8 @@ func check_player(windows: bool, engine: String):
 		session.dispatch({"state":"watching", "count":1, "events":[{"event":"progress", "data":update}]})
 		voice.faster_playback = true
 		for batch in [1, 2]:
-			voice.sound.resize(46080 * batch)
-			voice.play_buffered(voice.submitted_at + 800 * batch)
+			voice.sound.resize(first_bytes * batch)
+			voice.play_buffered(voice.submitted_at + deadline * batch)
 			assert(not voice.started and not voice.relay_ready)
 		voice.cancel()
 		update.text = "Checking both recordings."
@@ -458,13 +460,16 @@ func check_player(windows: bool, engine: String):
 		voice.sound.resize(19200)
 		voice.play_buffered(voice.requested_at + 400)
 		assert(not voice.started)
-		voice.sound.resize(46080)
+		voice.sound.resize(first_bytes - 2)
+		voice.play_buffered(voice.submitted_at + deadline - 1)
+		assert(not voice.started)
+		voice.sound.resize(first_bytes)
 		voice.hold(true)
 		voice._process(0.01)
 		assert(not voice.started)
 		voice.hold(false)
-		voice.play_buffered(voice.submitted_at + 864)
-		assert(voice.started == (windows and engine == "qwen"))
+		voice.play_buffered(voice.submitted_at + deadline)
+		assert(voice.started == (engine == "qwen"))
 		assert(not voice.relay_ready)
 		voice.sound.resize(138240)
 		voice.play_buffered(voice.requested_at + 2200)
@@ -472,8 +477,8 @@ func check_player(windows: bool, engine: String):
 		voice.cancel()
 		voice.faster_playback = true
 		voice.speak("A slower replacement.", "en", "ryan")
-		voice.sound.resize(46080)
-		for elapsed in [865, 900, 901]:
+		voice.sound.resize(first_bytes)
+		for elapsed in [deadline + 1, 900, 901]:
 			voice.play_buffered(voice.submitted_at + elapsed)
 			assert(not voice.started and not voice.relay_ready)
 		voice.sound.resize(92160)
@@ -484,13 +489,13 @@ func check_player(windows: bool, engine: String):
 		voice.sound.resize(92160)
 		voice.play_buffered(voice.submitted_at + 1729)
 		assert(not voice.started and not voice.relay_ready)
-		if windows and engine == "qwen":
+		if engine == "qwen":
 			voice.submitted_at -= 2000
 			end_line(voice)
 			assert(voice.last_line_slow)
 			voice.speak("Cancelled during recovery.", "en", "ryan")
-			voice.sound.resize(46080)
-			voice.play_buffered(voice.submitted_at + 800)
+			voice.sound.resize(first_bytes)
+			voice.play_buffered(voice.submitted_at + deadline)
 			assert(not voice.started)
 			voice.sound.resize(92160)
 			voice.play_buffered(voice.submitted_at + 1600)
@@ -511,16 +516,16 @@ func check_player(windows: bool, engine: String):
 		voice.unpack()
 		assert(voice.submitted_at == submitted)
 		assert(voice.sound.size() == 19200)
-		voice.sound.resize(46080)
-		voice.play_buffered(voice.requested_at + 800)
+		voice.sound.resize(first_bytes)
+		voice.play_buffered(voice.requested_at + deadline)
 		assert(not voice.started)
-		if windows and engine == "qwen":
+		if engine == "qwen":
 			voice.sound.resize(96000)
 			end_line(voice)
 			assert(voice.last_line_slow)
 			voice.speak("This one arrives quickly.", "en", "ryan")
-			voice.sound.resize(46080)
-			voice.play_buffered(voice.submitted_at + 800)
+			voice.sound.resize(first_bytes)
+			voice.play_buffered(voice.submitted_at + deadline)
 			assert(not voice.started)
 			end_line(voice)
 			assert(not voice.last_line_slow)
@@ -532,7 +537,7 @@ func check_player(windows: bool, engine: String):
 			if slow: voice.submitted_at -= 5000
 			voice.sound.resize(2 * voice.rate)
 			voice._process(0.01)
-			assert(voice.started == (windows and engine == "qwen" and not slow))
+			assert(voice.started == (engine == "qwen" and not slow))
 			voice.sound.resize(6 * voice.rate)
 			assert(not voice.can_stream(3000))
 			voice.sound.resize(8 * voice.rate)

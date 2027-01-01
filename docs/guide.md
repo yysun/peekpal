@@ -162,7 +162,7 @@ Each line is requested when its headline appears. Your messages, agent updates, 
 
 **System** is the voice that comes with your computer. It needs no setup and starts at once. **Kokoro**, **Qwen** and [CosyVoice Wu](#cosyvoice-wu) need a separate setup. [Kokoro](#kokoro) uses the CPU. [Windows Qwen](#windows-qwen) can use a compatible NVIDIA GPU. On macOS, Qwen needs Apple silicon and about 2.5 GB of memory while it reads. PeekPal uses Kokoro when it is installed and the system voice when it is not. **Engine** on the Voice page lets you pick another one, and lists the English and Mandarin voices installed on your computer. Picking one reads a short sample. **Automatic** uses the best quality installed. You can download more natural voices in the accessibility settings of macOS. Restart PeekPal to see them. Without a system voice for a language, its headlines stay silent. Kokoro offers 28 English and 100 numbered Mandarin voices. Qwen offers 9 voices that speak both languages. Each engine remembers your choices. If no engine is available, PeekPal hides the Voice page.
 
-On Windows and Mac, local voice servers buffer speech before playback. Faster voices can start sooner. Uneven speech gets a longer buffer. Relay keeps its usual buffer even when Qwen starts early on a Windows desktop. It keeps up to five overlapping half-second chunks to cover network delays. Short completed lines can play immediately.
+On Windows and Mac, local voice servers buffer speech before playback. Faster voices can start sooner. Uneven speech gets a longer buffer. Relay keeps its usual buffer even when Qwen starts early on the desktop. It keeps up to five overlapping half-second chunks to cover network delays. Short completed lines can play immediately.
 
 The first request or voice sample starts a local server. With local playback on, PeekPal can preload Qwen. Mac windows share each engine over a private socket. Windows uses local pipes and shares each engine with Python 3.12.4 or later. Neither needs a network port. Headlines stay out of process arguments, logs and files. On both desktops, the first headline waits for the voice to load. A line queued behind another window waits up to 90 seconds for its turn. If loading stalls for two minutes or synthesis stops producing audio for a minute, the voice server exits so the viewer can restart it. A voice that keeps failing gives way to another one until you restart PeekPal.
 
@@ -241,6 +241,8 @@ On a Mac with Apple silicon, install the voice engine and model locally.
 2. Download all files from the linked revision of [mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit/tree/049ef77fe8816b536193c0c25f9a214d17921282) (about 2 GB) into `~/.local/share/peekpal/qwen/model`. Keep the `speech_tokenizer` folder inside `model`.
 3. Restart PeekPal. In **Settings → Voice**, turn on **Play on this Mac** and set **Engine** to **Qwen**.
 4. Choose a voice under **English** or **Mandarin** to hear a sample. The first sample can take a few seconds while the model loads.
+
+**Faster playback** in **Settings → Voice** is off by default. Turn it on to let the next local Qwen line start with 0.8 seconds of audio if it arrives within 0.72 seconds of the request. A sudden increase in GPU use can still cause pauses. After a slow line, PeekPal waits for a full line to arrive comfortably faster than it plays before trying again. When an iPhone or Relay listener is already receiving the headline, PeekPal keeps the usual timing.
 
 ## Setup
 
