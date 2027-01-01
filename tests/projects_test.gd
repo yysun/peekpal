@@ -172,7 +172,7 @@ func opening_image():
 	watch.inspect(reader,log,next[log.path].offset,next)
 	assert(watch.newest.path == path and watch.newest.offset == 3)
 	file.close()
-	for first in [row.replace("IMAGE","A".repeat(reader.ClaudeLog.LIMIT)), row.replace(path,home + "/project")]:
+	for first in [row.left(-1), row.replace("IMAGE","A".repeat(reader.ClaudeLog.LIMIT)), row.replace(path,home + "/project")]:
 		file = FileAccess.open(log.path, FileAccess.WRITE)
 		file.store_line(first)
 		file.store_line(row)

@@ -246,9 +246,12 @@ func claude_origin(file: FileAccess, reader) -> String:
 			var end := bytes.find(10, search)
 			if end < 0: break
 			if end - pos > Claude.LIMIT: return ""
-			var row = Claude.decode(bytes.slice(pos,end).get_string_from_utf8())
-			if row is Dictionary and not row.get("isSidechain") and row.get("cwd") is String:
-				return reader.physical(row.cwd)
+			var line := bytes.slice(pos,end).get_string_from_utf8()
+			var row = Claude.decode(line)
+			if not row is Dictionary:
+				if not line.strip_edges().is_empty(): return ""
+			elif not row.get("isSidechain") and row.has("cwd"):
+				return reader.physical(row.cwd) if row.cwd is String else ""
 			pos = end + 1
 			search = pos
 		if pos > PREAMBLE or bytes.size() - pos > Claude.LIMIT: break
