@@ -33,11 +33,11 @@ export function storyHome(t) {
     turn_id: turn,
     item: { type: 'AgentMessage', id: randomUUID(), phase, content },
   })
-  function chat(body, cwd = project, owner = 'account') {
+  function chat(body, cwd = project, owner = 'account', fields = {}) {
     const id = randomUUID()
     const file = join(folder, 'rollout-test-' + id + '.jsonl')
     const header = { type: 'session_meta', payload: { id, cwd, source: 'vscode', originator: 'Codex Desktop',
-      thread_source: 'user', creator_user_id: 'user', creator_account_id: owner } }
+      thread_source: 'user', creator_user_id: 'user', creator_account_id: owner, ...fields } }
     // The body was stamped before this call. A later start would put its messages out of order.
     const { timestamp } = JSON.parse(body.split('\n')[0])
     const started = JSON.stringify({ ...JSON.parse(event('task_started')), timestamp }) + '\n'

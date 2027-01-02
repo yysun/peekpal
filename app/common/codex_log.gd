@@ -1,4 +1,4 @@
-# Translates one eligible Codex Desktop log.
+# Translates one eligible Codex log.
 extends "res://common/agent_log.gd"
 
 # The kind of each tool. Commands and edits have their own rules in consume.

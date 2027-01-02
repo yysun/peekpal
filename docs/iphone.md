@@ -138,7 +138,7 @@ A private Site requires the separate desktop publishing key. The phone stores th
 
 1. Check the [desktop requirements](guide.md#from-a-terminal) and [build and sign the iPhone app](#developer-setup) if you haven’t already.
 2. Join the same trusted private Wi-Fi. Keep the computer awake. Each computer pairs with one phone. Windows direct pairing requires the updated iPhone app. Building it still requires a Mac with Xcode. Windows has been tested over loopback. A signed iPhone trial is pending.
-3. On the computer, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex Desktop or Claude Code. The phone shows every project this window follows. To share only this project, close other PeekPal windows and lock this one.
+3. On the computer, run `npx "github:yysun/peekpal#semver:*"` in the folder you use in Codex or Claude Code. The phone shows every project this window follows. To share only this project, close other PeekPal windows and lock this one.
 4. Click **Pair iPhone** at the top of the viewer. The pairing window opens at the bottom right. You can drag it, and the viewer and its settings keep working while it is open. The window shows a code right away. Open PeekPal on the phone and tap the chain icon, **Connect**, at the bottom right. Allow Local Network access on the phone and incoming connections for the viewer if asked. Tap the computer with the matching six-character ID in **Nearby computers**. An older Mac can appear as **Mac · Older viewer**. On Windows, allow Godot and Node.js only on trusted private networks.
 5. Read the three groups of four characters on the **computer**. Compare them left to right with your **phone**. For example, if the computer shows `12AB 34CD 56EF`, every group on the phone must match. This example is made up. There is no permanent correct number.
 6. If even one character differs, do not tap **Codes match** on the phone. Click **Cancel** on the computer and check the devices and network before trying again. The comparison expires after two minutes. The computer shows a new code whenever a phone leaves without confirming.
@@ -149,7 +149,7 @@ A private Site requires the separate desktop publishing key. The phone stores th
 
 ```mermaid
 flowchart LR
-  C[Codex Desktop] --> L[Local session logs]
+  C[Codex Desktop or interactive CLI] --> L[Local session logs]
   A[Claude Code] --> L
   L --> R[PeekPal workspace reader]
   G[Git worktrees] --> R
@@ -361,7 +361,7 @@ Both actions keep your saved pairing. Look for the mint **Wi-Fi** badge and the 
 | Relay refused access | Check that the relay is up to date and **Settings → Relay** shows a live connection on the computer. Reconnect over direct Wi-Fi to refresh the phone’s access. |
 | No music or engine | Check the sliders in the [phone settings](#phone-settings). Check the iPhone media volume and selected output. The engine fades when the camera pulls away. |
 | Looking for PeekPal | Tap the chain icon at the bottom right to restart Wi-Fi discovery. Use the window with **Pair iPhone** at the top. If the button is missing, close the older viewer and run the command again. Check iPhone Local Network permission, shared Wi-Fi, desktop firewall and guest network isolation. |
-| Waiting for activity | Send a message in Codex Desktop or Claude Code on the computer. If the viewer window is locked, use a chat in that project. A nested folder counts as a separate one. |
+| Waiting for activity | Send a message in Codex or Claude Code on the computer. If the viewer window is locked, use a chat in that project. A nested folder counts as a separate one. |
 | Multiple accounts | The desktop reader paused because it found competing Codex accounts. The reader continues eligible Claude Code activity if available. Resolve the Codex account conflict on the computer. |
 | Source unavailable | Check access to local session files on the computer. |
 | Reopen PeekPal | Sharing changed in another window. Close the stale window and run the command again. |

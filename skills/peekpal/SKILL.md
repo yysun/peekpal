@@ -49,7 +49,7 @@ Work on the user's desktop in the exact folder of their agent session. Read link
    npx --yes "github:yysun/peekpal#semver:*"
    ```
 
-4. The command exits after printing `PeekPal watching`, and the window stays open. Check that line against the requested folder. Report the view, eligible session count and any pause warning. PeekPal shows Claude Code chats and Codex Desktop sessions, not Codex CLI sessions. If the user works in Codex CLI, tell them to open this project in Codex Desktop, since a new CLI turn will not appear. Otherwise, with zero sessions, verify the folder and try a new turn there before claiming live activity. If no agent data is found, check CODEX_HOME and CLAUDE_CONFIG_DIR or ask the user to start a local desktop session. For a startup timeout, inspect only launcher diagnostics and retry after fixing the cause. Never bypass account checks or print chat logs.
+4. The command exits after printing `PeekPal watching`, and the window stays open. Check that line against the requested folder. Report the view, eligible session count and any pause warning. PeekPal shows Claude Code and Codex Desktop chats. Builds after 7.0.0 also follow interactive Codex CLI sessions with both account and user IDs. Sessions started by `codex exec` are excluded. For CLI users on 7.0.0 or earlier, explain that they need Codex Desktop for that release. With zero sessions, verify the folder and try a new turn there before claiming live activity. If no agent data is found, check CODEX_HOME and CLAUDE_CONFIG_DIR or ask the user to start a supported local session. For a startup timeout, inspect only launcher diagnostics and retry after fixing the cause. Never bypass account checks or print chat logs.
 
 ## Offer a Codex toolbar action
 

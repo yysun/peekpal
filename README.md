@@ -32,7 +32,7 @@ The agent checks your computer, opens PeekPal and offers to set up summaries, vo
 
 **Prefer the terminal?** Install Node.js 22 or later and Git. Run this command in your project folder to start the latest release. Approve the download when prompted.
 
-For Codex, start tasks in **Codex Desktop**. Codex CLI sessions won’t appear in PeekPal.
+**Using Codex CLI?** PeekPal 7.0.0 only follows Codex chats started in Desktop. The development version also follows interactive CLI sessions that record both account and user IDs. It skips `codex exec`.
 
 ```sh
 npx "github:yysun/peekpal#semver:*"

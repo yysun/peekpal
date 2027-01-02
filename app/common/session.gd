@@ -1,4 +1,4 @@
-# Discover Claude Code chats and eligible Codex Desktop sessions off the render thread, in every worktree of the
+# Discover Claude Code chats and eligible Codex sessions off the render thread, in every worktree of the
 # project. Resolve ownership for all of them together before dispatching activity to the scene.
 extends Node
 signal sources_checked(eligible: Dictionary)
@@ -255,8 +255,8 @@ func show(text: String, again := false) -> void:
 	visible_text = text
 	narration.emit(text)
 
-# Both Auto and the live reader accept the same Desktop sessions.
-func desktop_header(file: FileAccess, path: String) -> Dictionary:
+# Both Auto and the live reader accept the same Codex sessions.
+func codex_header(file: FileAccess, path: String) -> Dictionary:
 	var match_id := filename.search(path.get_file())
 	if not match_id: return {}
 	var bytes := file.get_buffer(mini(65536, file.get_length()))
@@ -265,7 +265,15 @@ func desktop_header(file: FileAccess, path: String) -> Dictionary:
 	var row = CodexLog.decode(bytes.slice(0,end).get_string_from_utf8())
 	if not row is Dictionary or row.get("type") != "session_meta": return {}
 	var m = row.get("payload")
-	if not m is Dictionary or m.get("id") != match_id.get_string(1) or m.get("originator") != "Codex Desktop" or not m.get("source") is String or m.source != "vscode" or not m.get("thread_source") is String or m.thread_source != "user" or m.get("parent_thread_id"): return {}
+	if not m is Dictionary or m.get("id") != match_id.get_string(1) or m.get("parent_thread_id"): return {}
+	if not m.get("source") is String or not m.get("thread_source") is String or m.thread_source != "user": return {}
+	# Codex CLI 0.178.0 uses vscode through its daemon and cli with --no-daemon.
+	match m.get("originator"):
+		"Codex Desktop":
+			if m.get("source") != "vscode": return {}
+		"codex-tui":
+			if m.get("source") not in ["vscode", "cli"]: return {}
+		_: return {}
 	var cwd = m.get("cwd")
 	if not cwd is String: return {}
 	var owners := [m.get("creator_account_id"), m.get("creator_user_id")]
@@ -375,8 +383,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			if not file:
 				if unreadable_log(f.path): return blocked("unavailable")
 				continue
-			var desktop := desktop_header(file,f.path)
-			entry = {"stamp":f.stamp, "meta":desktop}
+			entry = {"stamp":f.stamp, "meta":codex_header(file,f.path)}
 		inventory[f.path] = entry
 		if entry.meta.is_empty() or not checkouts.has(entry.meta.cwd): continue
 		f.meta = entry.meta
@@ -470,7 +477,7 @@ func scan(epoch: int, restore: bool, watch: RefCounted) -> Dictionary:
 			continue
 		var source := FileAccess.open(info.path, FileAccess.READ)
 		if not source and unreadable_log(info.path): return blocked("unavailable")
-		if not source or (not is_claude and desktop_header(source,info.path) != info.meta):
+		if not source or (not is_claude and codex_header(source,info.path) != info.meta):
 			# Moved or replaced since it was listed. Check it afresh in the next scan.
 			cache.erase(info.path)
 			continue

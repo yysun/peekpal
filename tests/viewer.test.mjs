@@ -16,6 +16,9 @@ const shared = storyHome({ after })
 const app = join(shared.home, 'installed peekpal')
 before(() => installForTest(app, shared.env))
 
+// Interactive Codex CLI 0.178.0 with and without its local app server.
+const tui = { originator: 'codex-tui', source: 'vscode' }
+const standalone = { ...tui, source: 'cli' }
 for (const custom of [true, false]) test('project sessions with ' + (custom ? 'CODEX_HOME' : 'default home'), {timeout:60000}, async t => {
   let viewer, closed
   t.after(async () => { viewer?.kill(); await closed })
@@ -26,17 +29,19 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
   mkdirSync(target)
   const alias = join(home,'alias')
   if (process.platform !== 'win32') symlinkSync(target, alias)
-  const first = chat(user('private request'), process.platform === 'win32' ? target.toUpperCase() : alias)
+  const origin = custom ? tui : standalone
+  const prompt = event('item_completed', { item: { type: 'UserMessage', id: 'input', content: [{ type: 'text', text: 'private request' }] } })
+  const first = chat(custom ? user('private request') : prompt, process.platform === 'win32' ? target.toUpperCase() : alias,
+    'account', custom ? {} : origin)
   chat(user('other'), join(home,'my web'))
   chat(user('nested'), join(target,'nested'))
-  for (const fields of [{thread_source:'subagent'}, {source:{subagent:'review'}}, {creator_account_id:null}, {originator:'ChatGPT'}]) {
-    const skipped = chat(user('excluded'), target, 'different')
-    const lines = readFileSync(skipped.file,'utf8').split('\n')
-    const header = JSON.parse(lines[0])
-    Object.assign(header.payload,fields)
-    lines[0] = JSON.stringify(header)
-    writeFileSync(skipped.file,lines.join('\n'))
-  }
+  for (const fields of [
+    {thread_source:'subagent'}, {source:{subagent:'review'}}, {creator_account_id:null}, {originator:'ChatGPT'},
+    { source: 'cli' }, { ...origin, source: 'exec' }, { ...origin, originator: 'unknown' },
+    { ...origin, thread_source: 'automation' }, { ...origin, parent_thread_id: 'parent' },
+    { ...origin, creator_user_id: '' }, { ...origin, creator_account_id: null },
+  ]) chat(user('excluded'), target, 'different', fields)
+  chat(user('outside'), project, 'different', origin)
   viewer = spawn(godot,
     ['--headless','--path',app,'--log-file',join(home,'viewer.log'),'--',...fixtureArgs(env), '--project=' + slashes(target)],{env})
   closed = new Promise(resolve => viewer.on('close',resolve))
@@ -60,7 +65,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
   assert.doesNotMatch(out,/floating headline/)
   first.append(say('Checking the flight path.'))
   await until(/floating headline/)
-  const second = chat(user('other task')+say('Working on the wings.'),target)
+  const second = chat(user('other task')+say('Working on the wings.'),target,'account',custom ? origin : {})
   const newDir = join(dirname(second.file),'new')
   mkdirSync(newDir)
   const newFile = join(newDir,basename(second.file))
@@ -73,7 +78,7 @@ for (const custom of [true, false]) test('project sessions with ' + (custom ? 'C
   assert.equal(out.match(/^tool.finished/gm)?.length,4) // Three commands and one MCP call
   for (let n=0;n<8;n++) chat(user('more'),target)
   await until(/^active 9$/m)
-  const mixed = chat(user('different account')+command('private',0),target,'other-account')
+  const mixed = chat(user('different account')+command('private',0),target,'other-account',custom ? standalone : {})
   await until(/^mixed 0$/m)
   assert.match(out,/headline cleared/)
   assert.equal(out.match(/^tool.finished/gm)?.length,4) // Three commands and one MCP call
@@ -92,7 +97,7 @@ test('packaged replay controls filter time and workspace', {timeout:75000}, asyn
   }})
   const reply = context + usage + usage
   for (const minutes of [5, 90, 1600, 11000]) {
-    const file = chat(agent('A safe update')+reply+event('task_complete')).file
+    const file = chat(agent('A safe update')+reply+event('task_complete'), project, 'account', minutes === 5 ? tui : {}).file
     const timestamp = new Date(Date.now()-minutes*60000).toISOString()
     writeFileSync(file,readFileSync(file,'utf8').replace(/"timestamp":"[^"]+"/g, '"timestamp":"'+timestamp+'"'))
   }

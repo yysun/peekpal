@@ -25,7 +25,7 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
   const alias = join(home, 'alias')
   symlinkSync(shared, alias)
   const opened = chat(user('first'))
-  const other = chat(user('earlier'), alias)
+  const other = chat(user('earlier'), alias, 'account', { originator: 'codex-tui', source: 'vscode' })
   const conflict = chat(user('one'), mixed)
   chat(user('two'), mixed, 'other')
   const old = chat(user('old'), folder('Archived copy'))

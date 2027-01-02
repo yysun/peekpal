@@ -32,7 +32,7 @@
 
 **习惯用终端？** 安装 Node.js 22 或更高版本和 Git，在项目文件夹中运行以下命令，启动最新发布版。看到下载提示时，确认即可。
 
-PeekPal 只显示 Codex Desktop 中的 Codex 会话。Codex CLI 中的任务不会显示。
+**在用 Codex CLI？** PeekPal 7.0.0 只显示在 Codex Desktop 中发起的 Codex 会话。开发版还支持同时记录账号 ID 和用户 ID 的 CLI 交互式会话。`codex exec` 任务不会显示。
 
 ```sh
 npx "github:yysun/peekpal#semver:*"

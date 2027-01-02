@@ -187,7 +187,7 @@ func collect(reader, groups: Dictionary, claude, paused: bool) -> void:
 			source.seek(0)
 			if meta.is_empty():
 				if claude_origin(source,reader) != folder: continue
-			elif reader.desktop_header(source,f.path) != meta: continue
+			elif reader.codex_header(source,f.path) != meta: continue
 			log.chat.forget(INF)
 			while log.initial_end or log.offset < f.size:
 				if Time.get_ticks_msec() >= until:
@@ -315,7 +315,7 @@ func inspect(reader, f: Dictionary, offset: int, next: Dictionary, meta := {}) -
 		# A new Claude file can still be in the middle of its first record.
 		if claude and f.size < ORIGIN_LIMIT: next[f.path].offset = offset
 		return
-	if not claude and reader.desktop_header(file,f.path) != meta: return
+	if not claude and reader.codex_header(file,f.path) != meta: return
 	var log = Claude.new(0,{path:path},0,0) if claude else Codex.new(0,meta.owners,0,0)
 	# A turn marker, a full-sized image and a quick reply can arrive in one scan.
 	# Bound the tail of a copied log, and keep the live reader’s limit on each row.

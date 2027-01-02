@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- PeekPal now follows interactive Codex CLI sessions alongside Codex Desktop and Claude Code. CLI chats with both account and user IDs use the same workspace, voice, replay and sharing settings. Sessions started by `codex exec` stay out.
+
 ## 7.0.0 - 2027-01-01
 
 ### Before upgrading
