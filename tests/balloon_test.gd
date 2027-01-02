@@ -97,7 +97,15 @@ func run() -> void:
 			quit(3)
 			return
 		print("step ", step, " ", scene.view.live.balloons.size())
-		await create_timer(3.4).timeout
+		# Wait for Git on slow runners. Keep a full observation window for
+		# operations that must not generate a balloon.
+		if step in ["start", "advance", "linked", "detached", "sibling", "replay"]:
+			var before: int = scene.view.live.balloons.size()
+			var deadline := Time.get_ticks_msec() + 12000
+			while scene.view.live.balloons.size() == before and Time.get_ticks_msec() < deadline:
+				await process_frame
+		else:
+			await create_timer(3.4).timeout
 	scene.replay.go_live()
 	print("final balloons ", scene.view.live.balloons.size())
 	quit()

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { constants, copyFileSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 export const launch = '--yes "github:yysun/peekpal#semver:*"'
@@ -30,17 +30,20 @@ function windowsShortcut(destination, folder, apps) {
     if (!$destination) { $destination = [Environment]::GetFolderPath($env:PEEKPAL_KNOWN_FOLDER) }
     if (!$destination) { throw "Cannot find the $env:PEEKPAL_KNOWN_FOLDER folder." }
     $file = Join-Path $destination 'PeekPal.lnk'
-    if (Test-Path -LiteralPath $file) {
+    $existing = Test-Path -LiteralPath $file
+    $stage = $env:PEEKPAL_STAGE
+    if ($existing) {
       $item = Get-Item -Force -LiteralPath $file
       if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "A different item already exists at $file"
       }
+      [IO.File]::Copy($file, $stage)
     }
     $shell = New-Object -ComObject WScript.Shell
-    $link = $shell.CreateShortcut($file)
+    $link = $shell.CreateShortcut($stage)
     $result = 'Created'
     $native = ''
-    if (Test-Path -LiteralPath $file) {
+    if ($existing) {
       $sameFolder = $link.WorkingDirectory -eq $env:PEEKPAL_FOLDER
       if ($sameFolder -and $link.TargetPath -eq $env:PEEKPAL_NODE -and $link.Arguments -ceq $env:PEEKPAL_ARGS) {
         "Already installed at $file"
@@ -61,20 +64,26 @@ function windowsShortcut(destination, folder, apps) {
     $link.IconLocation = $env:PEEKPAL_ICON + ',0'
     $link.WindowStyle = 7
     $link.Save()
+    [IO.File]::Copy($stage, $file, $existing)
     if ($native) { Remove-Item -LiteralPath $native -ErrorAction SilentlyContinue }
     "$result $file"
   `
   const powershell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  // WScript can lose characters outside the Windows code page in a link's
+  // filename. Let .NET handle the actual Start menu or desktop path.
+  const stage = mkdtempSync(join(tmpdir(), 'peekpal-link-'))
   try {
     return execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
       windowsHide: true, encoding: 'utf8', stdio: 'pipe', timeout: 30000,
-      env: { ...process.env, PEEKPAL_DESTINATION: destination ?? '',
+      env: { ...process.env, PEEKPAL_STAGE: join(stage, 'PeekPal.lnk'), PEEKPAL_DESTINATION: destination ?? '',
         PEEKPAL_KNOWN_FOLDER: apps ? 'Programs' : 'DesktopDirectory', PEEKPAL_NODE: process.execPath,
         PEEKPAL_ARGS: '"' + npx + '" ' + launch, PEEKPAL_FOLDER: folder, PEEKPAL_ICON: icon }
     }).trim()
   } catch (error) {
     // Keep the embedded PowerShell script out of the viewer's error dialog.
     throw Error(error.stderr?.trim().split(/\r?\n/)[0] || 'Could not create the Windows shortcut.')
+  } finally {
+    rmSync(stage, { recursive: true, force: true })
   }
 }
 

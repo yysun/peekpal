@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parse } from 'smol-toml'
 import { source, godot } from './app.js'
@@ -123,7 +123,9 @@ test('automatic app shortcut is per user, repeatable and independent of the desk
     const link = readFileSync(file)
     assert.equal(link.readUInt32LE(), 76)
     assert.ok(link.includes(Buffer.from(command.slice(4), 'utf16le')))
-    const read = windowsLink(file)
+    const copy = join(home, 'inspect.lnk')
+    copyFileSync(file, copy)
+    const read = windowsLink(copy)
     assert.equal(read('$link.WorkingDirectory').toLowerCase(), desktopFolder(home).toLowerCase())
     assert.equal(read('$link.TargetPath').toLowerCase(), process.execPath.toLowerCase())
   } else {
