@@ -38,6 +38,16 @@ The table in `tests/run.mjs` maps each kind of change to its tests. When a test 
 
 PeekPal uses Godot HDR 2D. For viewport screenshots, wait for `RenderingServer.frame_post_draw`. Convert linear HDR pixels to sRGB with `Color.linear_to_srgb()` before writing 8-bit PNG or JPEG files. Skipping this step makes screenshots too dark. Apply the conversion only once and skip it for captures already in sRGB. Check the exported image against the viewer, especially the sky, settings panels and text.
 
+## Branch lifecycle
+
+- Use one branch per active task. Name it `feature/*`, `fix/*` or `experiment/*`.
+- After merging into `main` and passing CI, remove the task’s temporary worktree and delete the branch. Preserve uncommitted work and active sessions.
+- Within 14 days, adopt or reject each experiment, or extend it with a reason and a new review date. Record the conclusion and evidence before discarding useful findings.
+- Use `backup/*` for temporary recovery. Retire the backup when the replacement is verified or after 7 days, whichever comes first.
+- If Git reports a branch as unmerged after a squash or rebase, verify its changes against `main` before deleting it. Never force-delete unique work without user approval, even after expiry.
+- Reserve version tags for releases. Avoid permanent `archive/*` branches.
+- Review stale branches and worktrees during release preparation.
+
 ## Release 
 
 A version tag immediately updates `npx "github:yysun/peekpal#semver:*"`. Untagged `npx github:yysun/peekpal` still follows `main`. Push only when asked. Approval to push alone does not authorize a release.
