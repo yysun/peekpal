@@ -1,11 +1,11 @@
 ---
 name: peekpal
-description: Set up, launch or troubleshoot the PeekPal desktop viewer for a project, including a Codex toolbar action, Ollama summaries, Qwen TTS, iPhone pairing and private ChatGPT Sites viewing. Use for requests to run or configure PeekPal, not to develop its source code.
+description: Set up, launch or troubleshoot the PeekPal desktop viewer for a project, including launch shortcuts, Ollama summaries, Qwen TTS, iPhone pairing and private ChatGPT Sites viewing. Use for requests to run or configure PeekPal, not to develop its source code.
 ---
 
 # PeekPal
 
-Follow this file directly from GitHub or an installed copy. No skill installation is required. For a specific feature or problem, go straight to the relevant step and reuse the running viewer. For “run”, launch only. For “set up”, launch, then offer the Codex toolbar action where applicable, Ollama and Qwen one at a time.
+Follow this file directly from GitHub or an installed copy. No skill installation is required. For a specific feature or problem, go straight to the relevant step and reuse the running viewer. For “run”, launch only. For “set up”, launch, then offer one launch shortcut, Ollama and Qwen one at a time. For a shortcut alone, go straight to the shortcut section without launching the viewer.
 
 Work on the user's desktop in the exact folder of their agent session. Read linked PeekPal guides from GitHub in `yysun/peekpal`, even when the current project has files with the same names. Keep PeekPal out of the project's dependencies and working tree except for an explicitly requested toolbar action. Use the user's language.
 
@@ -51,13 +51,21 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 
 4. The command exits after printing `PeekPal watching`, and the window stays open. Check that line against the requested folder. Report the view, eligible session count and any pause warning. PeekPal shows Claude Code and Codex Desktop chats. Builds after 7.0.0 also follow interactive Codex CLI sessions with both account and user IDs. Sessions started by `codex exec` are excluded. For CLI users on 7.0.0 or earlier, explain that they need Codex Desktop for that release. With zero sessions, verify the folder and try a new turn there before claiming live activity. If no agent data is found, check CODEX_HOME and CLAUDE_CONFIG_DIR or ask the user to start a supported local session. For a startup timeout, inspect only launcher diagnostics and retry after fixing the cause. Never bypass account checks or print chat logs.
 
-## Offer a Codex toolbar action
+## Offer one launch shortcut
 
-During setup in Codex Desktop, check the project's [local environment](https://learn.chatgpt.com/docs/environments/local-environment) under `.codex/environments/` at the project root. Skip this offer in other clients unless requested. If a PeekPal launcher already exists, point it out and skip the offer.
+Honor an explicit destination. Otherwise choose by the client the user works in. If they use several clients, offer the desktop shortcut once. If the client is unclear, ask where they want to launch PeekPal.
 
-Ask “Add PeekPal to this project's Codex toolbar? This saves a project file that can be shared through Git. Clicking it opens the latest release in a separate window or reuses the running viewer.” Wait for a yes before writing anything. A direct request to add the action counts as yes.
+| Client | Offer | Command |
+| --- | --- | --- |
+| Codex Desktop | **Run → PeekPal** in this project’s toolbar. This changes a Git-shareable file under `.codex/environments/` at the worktree root. | `npx --yes "github:yysun/peekpal#semver:*" --add-to-codex` |
+| Claude Code | A personal **/peekpal** command that opens the viewer in the current chat’s folder. | `npx --yes "github:yysun/peekpal#semver:*" --add-to-claude` |
+| Interactive Codex CLI or multiple clients | **PeekPal.app** on the Mac desktop or **PeekPal.lnk** on Windows. It follows new tasks across projects. | `npx --yes "github:yysun/peekpal#semver:*" --add-to-desktop` |
 
-In the active environment, append only this action. Preserve existing actions, setup scripts and platform overrides. If the active environment is unclear, ask which to use. If the name is taken by a different command, resolve the conflict with the user first.
+Shortcuts launch the latest tagged release. Before recommending one for Codex CLI, check that the release supports interactive CLI sessions. If it is 7.0.0 or earlier, explain the limitation and skip the CLI offer. For mixed use, explain which clients the shortcut can follow.
+
+Explain what the shortcut adds and wait for a yes. A direct request counts as approval. If it is already installed, point it out and skip the offer. Run only the chosen command from the watched folder. Report the returned path and how to launch it. Leave project changes uncommitted.
+
+If the Codex command reports multiple environments, identify the active TOML file with the user if needed. Append only the following action to that regular, unlinked file after checking for duplicates or conflicts. Preserve setup scripts and platform overrides, validate the TOML and confirm the action appears once.
 
 ```toml
 [[actions]]
@@ -66,17 +74,7 @@ icon = "run"
 command = 'npx --yes "github:yysun/peekpal#semver:*"'
 ```
 
-If there is no environment, create `.codex/environments/environment.toml` with the following header followed by the action above. Use the project folder name for `name`.
-
-```toml
-version = 1
-name = "My project"
-
-[setup]
-script = ""
-```
-
-Keep setup empty in a new file so creating a worktree won't launch PeekPal. Check the saved TOML and confirm the action appears once. Leave the file uncommitted. Tell the user to choose **PeekPal** in the Codex top bar and say if toolbar visibility could not be verified.
+For other errors, report the conflict or failure. Never overwrite an existing shortcut or bypass a rejected path.
 
 ## Ask about Ollama, then Qwen
 
