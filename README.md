@@ -28,6 +28,8 @@ In your project, ask your agent to install PeekPal.
 
 > Set up PeekPal using the skill from GitHub yysun/peekpal.
 
+The agent checks your computer, opens PeekPal and offers to set up shortcuts, local summaries and voice. It can also help you watch remotely if you ask.
+
 ### Install from a terminal
 
 With Node.js 22 or later and Git installed, run this in your project folder.
@@ -42,7 +44,12 @@ PeekPal automatically adds `~/Applications/PeekPal.app` on macOS or **PeekPal** 
 
 ## Follow your work
 
-Watch several chats across projects at once. In Plane, a yellow trail means **the agent needs your answer**. A failed command flashes **!!!**. A red trail means an error or usage limit stopped the task.
+In Plane view, each active chat gets its own plane. You can watch up to eight at once across projects. Labels like **read** and **command** appear above the plane as the agent works. The headline shows progress updates and the agent’s final reply.
+
+- **Working** — A solid trail follows the plane. It turns dashed while the agent waits for a helper.
+- **Needs your answer** — The trail turns yellow. Return to the chat to reply.
+- **Something went wrong** — A failed command flashes **!!!** above the plane. If an error or usage limit stops the task, the trail turns red.
+- **Finished** — The trail disappears. The plane keeps cruising.
 
 Replay the last hour, day or week while live monitoring continues. Music follows the pace of work and fades when idle.
 
@@ -54,23 +61,36 @@ PeekPal shows the start of your requests by default. You can hide them, but agen
 
 ## Voice and summaries
 
-Hear updates in different voices for different chats. System voices need no download.
+Hear updates in different voices for different chats. System voices need no download. Ask Codex to set up Qwen TTS on a Mac with Apple silicon or a Windows x64 PC.
 
-A local model can summarize updates in English or Chinese. The configured server receives chat excerpts, including updates from other projects when desktop voice is on and the window is unlocked.
+> Set up Qwen TTS for PeekPal on this computer. Follow “Windows Qwen” on Windows or “Qwen TTS” on Apple silicon in `yysun/peekpal/docs/guide.md` on GitHub. Check my hardware, use the pinned model for it and verify playback.
+
+A local model can summarize updates in English or Chinese. The configured server receives chat excerpts, including updates from other projects when desktop voice is on and the window is unlocked. For local summaries with Ollama, send this request to Codex.
+
+> Set up local summaries for PeekPal on this computer. Reuse an installed Ollama model if available. Follow “Local headlines” in `yysun/peekpal/docs/guide.md` on GitHub.
 
 [Desktop controls](docs/guide.md) · [Voice options](docs/guide.md#spoken-headlines) · [Local summaries](docs/guide.md#local-headlines)
 
 ## Watch on iPhone
 
-Follow a Mac or Windows PC over Wi-Fi. The [iPhone app](docs/iphone.md#developer-setup) requires a Mac with Xcode to install.
+Follow a Mac or Windows PC over Wi-Fi. The [iPhone app](docs/iphone.md#developer-setup) requires a Mac with Xcode to install. Connect your iPhone to the Mac and ask Codex to install PeekPal.
+
+> Build and install PeekPal on my iPhone using Xcode. Follow “Developer setup” in `yysun/peekpal/docs/iphone.md` on GitHub.
 
 Background playback and Apple Watch alerts are on by default. Private headlines can appear on the Lock Screen, Apple Watch or CarPlay even when voice is muted.
 
-## Watch remotely
+## Watch remotely with ChatGPT Sites
 
-A [private ChatGPT Site](web/relay/SITES.md) brings updates to your browser or iPhone. On a shared Site, your phone can play updates from both computers.
+Use a [private ChatGPT Site](web/relay/SITES.md) to follow your work in a browser or on your iPhone away from home.
 
-**Closing the browser leaves sharing on.** Even without viewers, Relay receives filtered updates from every project the window follows, including agent replies and, by default, the start of your requests. Remote speech also passes through Relay. Stop uploads on your computer with **Settings → Relay → Stop**.
+Open PeekPal on your Mac or Windows PC, close Settings, and send this request to Codex on the same computer.
+
+> Install or reuse my private PeekPal Site from GitHub `yysun/peekpal` and connect this computer automatically. Create a service token if needed. Follow `web/relay/SITES.md`.
+
+Once **Settings → Relay** shows **Sites live**, keep your computer awake and PeekPal running.
+
+- **Browser** — Open your private Relay site in a browser to follow your tasks live in Plane view.
+- **iPhone** — Reconnect your paired phone to the computer over Wi-Fi once after setup. On a shared Site, your phone can play updates from both computers even when you select one.
 
 ## License
 
