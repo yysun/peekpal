@@ -84,6 +84,7 @@ func run() -> void:
 	panel.read(p, v.earth.R)
 	check(panel.latitude == "33.87°S" and panel.longitude == "151.21°E", "wrong coordinates over Sydney")
 	# Without an HDR screen the green is as drawn. With one it is brighter than white, over a cap on everything else.
+	check(not v.get_window().hdr_output_requested, "requested HDR on a headless display")
 	check(panel.light == 1.0 and panel.line.is_equal_approx(panel.GREEN) and not v.hdr.visible, "HDR without such a screen")
 	panel.light = v.hdr.MOST
 	check(absf(panel.line.srgb_to_linear().g - 1.75) < 0.01, "the green is not 1.75 times white")

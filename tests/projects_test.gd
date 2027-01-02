@@ -33,7 +33,8 @@ func turn(id):
 	append("CLAUDE",{"type":"user","cwd":home + "/Another project","uuid":id,"message":{"role":"user","content":"Another task"}})
 
 func expect(name):
-	for i in 150:
+	var deadline := Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < deadline:
 		if current_scene and current_scene.client.project == home + "/" + name and current_scene.client.up and current_scene.view.act.turns.size() > 0:
 			print("showing ",name)
 			return
@@ -47,14 +48,16 @@ func flying(id):
 	return ""
 
 func joins(id):
-	for i in 300:
+	var deadline := Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < deadline:
 		if flying(id) != "": return
 		await process_frame
 	print("missing ",id," in ",current_scene.view.act.turns.keys())
 	quit(13)
 
 func leaves(id):
-	for i in 300:
+	var deadline := Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < deadline:
 		if flying(id) == "": return
 		await process_frame
 	print("still there: ",id)
@@ -127,11 +130,11 @@ func saved_files():
 	assert(SavedFile.all("iphone",store).is_empty() and Pairing.new(store,uid).load_pair().is_empty())
 
 func git(args):
-	assert(OS.execute("/usr/bin/git",["-C",home + "/project"] + args) == 0)
+	var exe := OS.get_environment("PEEKPAL_GIT") if OS.get_name() == "Windows" else "/usr/bin/git"
+	assert(preload("res://common/shell.gd").run(exe, ["-C",home + "/project"] + args) == 0)
 
 func names():
 	var reader = load("res://common/session.gd").new()
-	assert(preload("res://common/shell.gd").run("/bin/sh",["-c",'cd "$1" && mkdir -p "Linked worktree/part" && /usr/bin/git clone -q --bare project tools.git && /usr/bin/git clone -q --bare project hidden/.bare && /usr/bin/git -C tools.git worktree add -q --detach ../odd-name && /usr/bin/git -C hidden/.bare worktree add -q --detach ../odd-too',"test",home]) == 0)
 	for pair in [["project","project"],["Linked worktree/part","part"],["Another project","Another project"],["Shared","Shared"],["odd-name","tools"],["hidden/odd-too","hidden"]]:
 		reader.project = home + "/" + pair[0]
 		reader.name_project()
@@ -309,7 +312,8 @@ func run():
 	var relay := "https://relay.example.org " + "b".repeat(32) + " stopped"
 	assert(Choice.new("relay",home + "/project",current_scene.client.store_home,current_scene.client.uid).remember(relay))
 	names()
-	saved_files()
+	# Legacy file ordering and POSIX mode checks use touch and chmod. Windows uses ACLs.
+	if OS.get_name() != "Windows": saved_files()
 	# Photo mode waits before it moves to another project.
 	current_scene.select_view("plane")
 	current_scene.view.set_photo(true)
@@ -369,7 +373,7 @@ func run():
 	await leaves("later")
 	assert(current_scene == host and flying("after") != "" and flying("home again") != "")
 	# A clone in its place is another project.
-	assert(OS.execute("/usr/bin/git",["clone","-q",home + "/project",home + "/Later worktree"]) == 0)
+	git(["clone","-q",home + "/project",home + "/Later worktree"])
 	await create_timer(2.8).timeout
 	message("LATER","Later worktree","replaced")
 	await create_timer(1.3).timeout
@@ -400,7 +404,7 @@ func run():
 	await create_timer(1.5).timeout
 	assert(current_scene.client.project == home + "/Linked worktree")
 	# Reusing the opening path for a clone must not inherit the lock.
-	assert(OS.execute("/usr/bin/git",["clone","-q",home + "/project",home + "/Linked worktree"]) == 0)
+	git(["clone","-q",home + "/project",home + "/Linked worktree"])
 	await create_timer(3.0).timeout
 	start("LINKED","outside")
 	message("AT_ROOT","Linked worktree","outside-too")

@@ -12,7 +12,7 @@ var worked := "" # The agent that started a turn or spoke last.
 const VIEWS := {"plane":"Plane", "voyage":"Voyage", "kart":"Kart", "live-type":"Living Type"}
 const SCRIPTS := {"plane":"plane_view", "voyage":"voyage_view", "kart":"kart_view", "live-type":"type_view"}
 var music := preload("res://plane/music.gd").new()
-var music_fade := preload("res://plane/music_fade.gd").new() if OS.get_name() == "macOS" else null
+var music_fade := preload("res://plane/music_fade.gd").new()
 var speech := preload("res://common/speech.gd").new()
 var client := preload("res://common/session.gd").new()
 var replay := preload("res://common/replay.gd").new()
@@ -463,7 +463,7 @@ func receive(event: String, data: Dictionary) -> void:
 	if sites != null: sites.receive(event,data)
 	if event == "turn.started":
 		# A short task can finish in the same reader batch, before the next frame.
-		if music_fade: music_fade.work(Time.get_ticks_msec())
+		music_fade.work(Time.get_ticks_msec())
 		note_agent(data.app)
 	if event.begins_with("turn."):
 		if not replay.playing and not replay.waiting: message = ""
@@ -739,11 +739,10 @@ func rest_when_minimized(exiting := false) -> void:
 func update_music(now: int, d: float) -> void:
 	if view == null: return
 	var count: int = view.act.live_turns().size()
-	if music_fade:
-		if client.up:
-			if count > 0: music_fade.work(now)
-			else: music_fade.rest(now)
-		music.idle_scale = music_fade.factor(now)
+	if client.up:
+		if count > 0: music_fade.work(now)
+		else: music_fade.rest(now)
+	music.idle_scale = music_fade.factor(now)
 	# Plane drives this same player after updating its formation and Airshow.
 	if selected != "plane":
 		music.follow(music.for_turns(count), 0.0 if view.past.visible else settings.gain("music"), d)

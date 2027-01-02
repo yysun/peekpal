@@ -2,7 +2,7 @@
 # Begin the next set during the outgoing track’s last bar. Only manual shows pause rotation.
 extends AudioStreamPlayer
 
-var idle_scale := 1.0 # The Mac host follows live work even when the track is chosen manually.
+var idle_scale := 1.0 # The desktop host follows live work even when the track is chosen manually.
 const BAR := 4.0 * 60.0 / 128.0
 enum { IDLE, WORKING, AIRSHOW }
 const NAMES := [

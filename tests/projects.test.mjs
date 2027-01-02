@@ -6,24 +6,34 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { godot, install } from './app.js'
+import { configureHome } from './godot.js'
 import { storyHome, fixtureArgs } from './story-home.js'
 
-test('Auto follows only fresh eligible turns across agents, and the window lock holds', { timeout: 150000, skip: process.platform === 'win32' }, t => {
+test('Auto follows only fresh eligible turns across agents, and the window lock holds', { timeout: 240000 }, t => {
   const { home, project, env, chat, user, claudeChat, claudeUser } = storyHome(t)
   const app = join(home, 'app')
   install(app)
+  configureHome(app, env)
+  env.APPDATA = env.LOCALAPPDATA = home
   const folder = name => { const path = join(home, name); mkdirSync(path); return path }
   const second = folder('Another project'), shared = folder('Shared'), mixed = folder('Mixed')
-  const git = (...args) => execFileSync('/usr/bin/git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args],
+  const git = (...args) => execFileSync(env.PEEKPAL_GIT || '/usr/bin/git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args],
     { env, cwd: project, stdio: 'pipe' })
   git('init', '-q')
   git('commit', '--allow-empty', '-qm', 'Start')
   const checkout = join(home, 'Linked worktree')
   git('worktree', 'add', '--detach', checkout)
   git('clone', '--local', project, second)
+  mkdirSync(join(checkout, 'part'))
+  for (const [name, worktree] of [['tools.git', 'odd-name'], ['hidden/.bare', 'hidden/odd-too']]) {
+    const bare = join(home, name)
+    git('clone', '--bare', project, bare)
+    git('-C', bare, 'worktree', 'add', '--detach', join(home, worktree))
+  }
   const linked = chat(user('linked task'), checkout)
-  const alias = join(home, 'alias')
-  symlinkSync(shared, alias)
+  // Windows only supports physical local project folders.
+  const alias = process.platform === 'win32' ? shared : join(home, 'alias')
+  if (alias !== shared) symlinkSync(shared, alias)
   const opened = chat(user('first'))
   const other = chat(user('earlier'), alias, 'account', { originator: 'codex-tui', source: 'vscode' })
   const conflict = chat(user('one'), mixed)
@@ -41,12 +51,13 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
   const wrong = claudeChat(claudeUser('wrong folder', { cwd: folder('Mismatch') }), 'different')
   // Its chat is there before Git creates the folder.
   const later = claude(join(home, 'Later worktree'))
-  Object.assign(env, { LATER: later.file, FIRST: opened.file, OTHER: other.file, MIXED: conflict.file, CLAUDE: claudeFile.file,
-    LINKED: linked.file, AT_ROOT: atRoot.file, FOREIGN: foreign.file, CHILD: sub.file, WRONG: wrong.file, MISSING: missing.file, OLD: old.file, SIDE: side.file })
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const logs = { LATER: later, FIRST: opened, OTHER: other, MIXED: conflict, CLAUDE: claudeFile, LINKED: linked,
+    AT_ROOT: atRoot, FOREIGN: foreign, CHILD: sub, WRONG: wrong, MISSING: missing, OLD: old, SIDE: side }
+  for (const [key, log] of Object.entries(logs)) env[key] = slashes(log.file)
+  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 45000 })
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'projects_test.gd'), '--',
-    ...fixtureArgs(env), '--project=' + project, '--messages=off', '--view=kart', '--ollama=on'],
-  { env, encoding: 'utf8', timeout: 120000 })
+    ...fixtureArgs(env), '--project=' + slashes(project), '--messages=off', '--view=kart', '--ollama=on'],
+  { env, encoding: 'utf8', timeout: 180000 })
   assert.equal(status, 0, stdout + stderr)
   assert.doesNotMatch(stdout + stderr, /SCRIPT ERROR|ERROR:/)
   assert.match(stdout, /project switching passed/)

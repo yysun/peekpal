@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-**不用来回切换聊天窗口，也能知道 Codex Desktop 和 Claude Code 在忙什么。**
+**不用来回切换聊天窗口，也能知道 Codex 和 Claude Code 在忙什么。**
 
 把 PeekPal 放在编辑器旁边或副屏上。每架飞机代表一个任务，飞行动作会随助手的操作实时变化。
 
@@ -10,7 +10,7 @@
 
 ![一架橙色飞机和两架蓝色飞机飞过地中海，旁边飘着一个热气球。](docs/plane.jpg)
 
-*Plane 视图中的蓝色飞机代表 Codex，橙色飞机代表 Claude Code。沿途的热气球代表 Git 提交。对话结束时，桌面版 Plane 会用棕色标题显示未提交的文件数，以及尚未合并到本地 `main` 的本地分支数。开启语音后，还会朗读提醒。同一工作树在接下来的 15 分钟内暂停重复提醒。*
+*蓝色飞机代表 Codex，橙色飞机代表 Claude Code。沿途的热气球代表 Git 提交。*
 
 在桌面版右下角的菜单中，可以随时从 Plane 切换到其他视图。
 
@@ -24,29 +24,40 @@
 
 **已经在使用中继？** 请[先更新中继](docs/remote.zh-CN.md#升级中继)。即使无人观看，电脑也会上传过滤后的动态，包括助手回复，默认还会上传你的请求开头。如需暂停上传，请在升级前选择 **Settings → Relay → Stop**。
 
-在 Codex Desktop 或 Claude Code 中打开想要查看的项目，把下面这句话发给助手。
+**使用 Codex 桌面版或 Claude Code。** 打开项目，把下面这句话发给助手，安装最新发布版。
 
 > 请使用 GitHub 仓库 yysun/peekpal 中的技能为我设置 PeekPal。
 
-助手会检查运行环境，打开 PeekPal，再询问你是否需要摘要、语音或远程观看。
+助手会检查运行环境，打开 PeekPal，再询问你是否要添加适合当前客户端的快捷方式。它也可以帮你设置摘要、语音和远程观看。
 
-**习惯用终端？** 安装 Node.js 22 或更高版本和 Git，在项目文件夹中运行以下命令，启动最新发布版。看到下载提示时，确认即可。
+**从终端启动。** 安装 Node.js 22 或更高版本和 Git。在项目文件夹中选择下面一条命令运行，看到下载提示时确认即可。
 
-**在用 Codex CLI？** PeekPal 7.0.0 只显示在 Codex Desktop 中发起的 Codex 会话。开发版还支持同时记录账号 ID 和用户 ID 的 CLI 交互式会话。`codex exec` 任务不会显示。
+**Codex 桌面版或 Claude Code** — 最新发布版
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
 
+**Codex CLI 交互式会话** — 开发版。请先关闭该项目已打开的 PeekPal 窗口。开发版支持同时记录账号 ID 和用户 ID 的交互式会话，跳过 `codex exec` 任务。
+
+```sh
+npx github:yysun/peekpal
+```
+
 首次启动时，如果没有可复用的 Godot，PeekPal 会下载约 70 MB 的运行文件。下载和初始化可能需要几分钟。看到 `PeekPal watching` 就表示启动成功。
 
-要快速重新打开 PeekPal，在 **Settings → Shortcuts** 中选择 **Codex toolbar**，为当前项目添加工具栏按钮。选择 **Claude Code** 可添加个人命令 `/peekpal`，选择 **Desktop** 可从桌面启动并自动跟随不同项目的新任务。
+在 **Settings → Shortcuts** 中，选择 **Codex toolbar** 为当前项目添加工具栏按钮，选择 **Claude Code** 添加个人命令 `/peekpal`，或选择 **Desktop** 从桌面启动并自动跟随不同项目的新任务。通过设置技能或这三种快捷方式启动的都是最新发布版。在正式发布 CLI 支持之前，每次用 PeekPal 查看 Codex CLI 会话时，请用上面的开发版命令启动。
 
 ## 查看任务进展
 
-启动一个任务，看看飞机的尾迹。与机身同色的实线表示助手正在工作，虚线表示正在等待其他助手。**黄色表示有问题等你回答。** 红色表示出错或达到用量上限。
+与机身同色的实线尾迹表示助手正在工作，虚线表示正在等待其他助手。**黄色表示有问题等你回答。** 命令执行失败时，飞机上方会出现警告，飞机会遇到侧风。如果任务因错误或达到用量上限而停止，尾迹会变红 5 秒。
 
-按 **Q** 开始飞行表演，按 **H** 飞回家。点击 **LIVE** 旁的风格或曲名就能切换音乐。任务全部结束后，音乐会逐渐变轻，有新任务时恢复原来的音量。
+每轮任务成功结束后，如果有文件尚未提交，PeekPal 会提醒你。开发版还会在这条提醒中显示尚未合并到 `main` 的本地分支数（如有）。同一工作树在 15 分钟内不会重复提醒。出现新提交或检测到工作树没有未提交的更改时，计时会重置。
+
+按 **Q** 开始飞行表演，按 **H** 飞回家。点击 **LIVE** 旁的风格或曲名切换音乐。音乐会随任务状态变化。
+
+在 Mac 和 Windows 上，空闲两分钟后，音乐音量会逐渐降到设定值的 50%，空闲五分钟后降到设定值的 5%。有新任务时，音量会恢复到设定值。每次音量变化持续 5 秒，语音和音效不受影响。下个版本发布前，Windows 用户需使用开发版才能体验此功能。
+
 
 ## 控制共享范围
 
@@ -62,15 +73,15 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 想听上海话，先[在本机安装 CosyVoice Wu](docs/guide.md#cosyvoice-wu)，再选 **Engine → CosyVoice Wu** 和 **Chinese dialect → Shanghainese (上海话)**。所有对话共用一种方言。中文标题用上海话朗读，英文仍用英语朗读。选用摘要模型后，PeekPal 也会请模型用上海话写中文标题和 Echo 复述。
 
-**本地语音。** [Kokoro](docs/guide.md#kokoro) 可在 Windows 和 Mac 上使用 CPU 运行。Qwen TTS 支持搭载 Apple 芯片的 Mac，在 Windows 上仍为预览功能。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可安装。
+**本地语音。** [Kokoro](docs/guide.md#kokoro) 可在 Windows 和 Mac 上使用 CPU 运行。Qwen TTS 支持搭载 Apple 芯片的 Mac（模型约 2 GB），在 [Windows 上仍为预览功能](docs/guide.md#windows-qwen)。把下面这段话发给 Codex 即可安装。
 
-> 请在这台 Mac 上为 PeekPal 配置 Qwen TTS。按 GitHub 仓库 `yysun/peekpal` 中 `docs/guide.md` 的 Qwen TTS 一节操作，使用文中链接指定的模型版本，并验证安装结果。
+> 请在这台电脑上为 PeekPal 配置 Qwen TTS。参照 GitHub 仓库 `yysun/peekpal` 中的 `docs/guide.md`，Windows 请看“Windows Qwen”，搭载 Apple 芯片的 Mac 请看“Qwen TTS”。请检查硬件，安装对应的指定模型版本并验证播放效果。
 
 重启 PeekPal，在 **Settings → Voice → Engine** 中选择 **Qwen**，再选一个音色试听。
 
 **精简播报。** 想在本机先生成摘要再朗读，可以请 Codex 设置 Ollama。
 
-> 请帮我在这台 Mac 上设置 Ollama，让 PeekPal 生成摘要。优先使用已安装的模型。按 GitHub 仓库 `yysun/peekpal` 中的 `docs/guide.md` 操作。
+> 请在这台电脑上为 PeekPal 设置本地摘要。优先使用已安装的 Ollama 模型。按 GitHub 仓库 `yysun/peekpal` 中 `docs/guide.md` 的“Local headlines”一节操作。
 
 在 **Settings → Headlines → Headline source** 中选择模型。PeekPal 会把当前项目的聊天片段发送给你配置的服务。开启本机语音且窗口未锁定时，其他活跃项目中经过过滤的助手消息也会逐条发给该服务。回放时，每播到一条经过过滤的助手消息，PeekPal 就用同一个模型生成标题。选择 **Agent messages** 即可停止实时和回放模式下的模型请求。
 

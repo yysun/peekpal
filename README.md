@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**See what Codex Desktop and Claude Code are doing without switching back to chat.**
+**See what Codex and Claude Code are doing without switching back to chat.**
 
 Keep PeekPal beside your editor or on a second screen. Each plane represents one task and reacts in real time to what your agent does.
 
@@ -10,7 +10,7 @@ Keep PeekPal beside your editor or on a second screen. Each plane represents one
 
 ![An orange plane and two blue planes fly past a hot-air balloon over the Mediterranean.](docs/plane.jpg)
 
-*In Plane, blue means Codex, orange means Claude Code, and a passing balloon marks a Git commit. Desktop Plane shows counts of uncommitted files and local branches still unmerged into `main` in an umber headline after a turn and reads it aloud if Voice is on. Repeat reminders pause for 15 minutes per worktree.*
+*Blue planes represent Codex, orange planes represent Claude Code, and a passing balloon marks a Git commit.*
 
 On desktop, use the bottom-right menu to switch from Plane to any of these views.
 
@@ -24,29 +24,40 @@ PeekPal supports macOS and Windows 11 x64. Windows 10 x64 remains in preview. On
 
 **Already using Relay?** [Update your relay first](web/README.md#upgrading-relay). Even when nobody is watching, your computer uploads filtered activity, including agent replies and, by default, the start of your requests. To pause uploads before upgrading, choose **Settings → Relay → Stop**.
 
-Open the project you want to watch in Codex Desktop or Claude Code and ask your agent to set up PeekPal.
+**Codex Desktop or Claude Code.** Open your project and ask your agent to set up the latest release.
 
 > Set up PeekPal using the skill from GitHub yysun/peekpal.
 
-The agent checks your computer, opens PeekPal and offers to set up summaries, voice and remote viewing.
+The agent checks your computer, opens PeekPal and offers a shortcut for your client. It can also help with summaries, voice and remote viewing.
 
-**Prefer the terminal?** Install Node.js 22 or later and Git. Run this command in your project folder to start the latest release. Approve the download when prompted.
+**From a terminal.** Install Node.js 22 or later and Git. Run one of these commands in your project folder and approve the download when prompted.
 
-**Using Codex CLI?** PeekPal 7.0.0 only follows Codex chats started in Desktop. The development version also follows interactive CLI sessions that record both account and user IDs. It skips `codex exec`.
+**Codex Desktop or Claude Code** — latest release
 
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
 
+**Interactive Codex CLI** — development build. Close any PeekPal window for this project first. This build follows interactive sessions with account and user IDs and skips `codex exec`.
+
+```sh
+npx github:yysun/peekpal
+```
+
 On first launch, PeekPal downloads Godot (about 70 MB) if it isn’t already cached. Setup can take a few minutes. Wait for `PeekPal watching`.
 
-To reopen PeekPal, go to **Settings → Shortcuts**. Choose **Codex toolbar** for the current project, **Claude Code** for the personal `/peekpal` command, or **Desktop** to follow new tasks across projects.
+**Settings → Shortcuts** lets you add a **Codex toolbar** button for this project, a personal **Claude Code** command (`/peekpal`), or a **Desktop** shortcut that follows new tasks across projects. The setup skill and all three shortcuts launch the latest release. Until CLI support ships, use the development command each time you start PeekPal for Codex CLI.
 
 ## Follow your work
 
-Start a task and watch its plane. A solid trail in the plane’s color means the agent is working. A dashed trail means it’s waiting for a helper. **Yellow means the agent has a question for you.** Red signals an error or usage limit.
+A solid trail in the plane’s color means the agent is working. A dashed trail means it’s waiting for a helper. **Yellow means the agent has a question for you.** A failed command triggers a warning and a crosswind. A red trail lasts five seconds when an error or usage limit stops the task.
 
-Press **Q** for an airshow or **H** to fly home. Click the genre or track beside **LIVE** to change the music. Music fades when work stops and returns when a task starts.
+After a successful turn, PeekPal shows a reminder if you have uncommitted files. In the development build, that reminder also counts local branches still unmerged into `main`. Repeat reminders pause for 15 minutes per worktree. A new commit or a clean worktree resets the timer.
+
+Press **Q** for an airshow or **H** to fly home. Click the genre or track beside **LIVE** to change the music. The music changes with activity.
+
+On Mac and Windows, music fades to 50% of your chosen volume after two idle minutes and to 5% after five. When work resumes, it returns to your chosen level. Each fade takes five seconds. Voice and effects stay unchanged. On Windows, idle fading requires the development build until the next release.
+
 
 ## Choose what to share
 
@@ -62,15 +73,15 @@ In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** t
 
 For Shanghai dialect, choose **Engine → CosyVoice Wu** and **Chinese dialect → Shanghainese (上海话)** after [local setup](docs/guide.md#cosyvoice-wu). All chats use the same dialect. English stays in English. PeekPal also asks your headline model to write Chinese headlines and Echo in Shanghainese.
 
-**Local speech.** [Kokoro](docs/guide.md#kokoro) runs on the CPU on Windows and Mac. Qwen TTS runs on Apple silicon Macs and is available in preview on Windows. On a Mac, the model download is about 2 GB. To install it, ask Codex.
+**Local speech.** [Kokoro](docs/guide.md#kokoro) runs on the CPU on Windows and Mac. Qwen TTS runs on Apple silicon Macs (about 2 GB for the model) and is available in [preview on Windows](docs/guide.md#windows-qwen). To install it, ask Codex.
 
-> Set up Qwen TTS for PeekPal on this Mac. Follow the Qwen TTS section in `docs/guide.md` in the GitHub repository `yysun/peekpal`. Use the exact model version linked there and verify the installation.
+> Set up Qwen TTS for PeekPal on this computer. Follow “Windows Qwen” on Windows or “Qwen TTS” on Apple silicon in `yysun/peekpal/docs/guide.md` on GitHub. Check my hardware, use the pinned model for it and verify playback.
 
 Restart PeekPal, select **Qwen** under **Settings → Voice → Engine** and choose a voice to hear a sample.
 
 **Shorter updates.** To summarize messages locally before they’re read aloud, ask Codex to set up Ollama.
 
-> Set up local summaries for PeekPal on this Mac. Reuse an installed Ollama model if available. Follow `yysun/peekpal/docs/guide.md` on GitHub.
+> Set up local summaries for PeekPal on this computer. Reuse an installed Ollama model if available. Follow “Local headlines” in `yysun/peekpal/docs/guide.md` on GitHub.
 
 In **Settings → Headlines → Headline source**, choose a model. PeekPal sends chat excerpts from the selected project to the configured server. With desktop voice on and the window unlocked, it also sends filtered agent updates from other active projects individually. During replay, the same model summarizes each filtered agent update as it plays. Choose **Agent messages** to stop model requests for both live updates and replay.
 

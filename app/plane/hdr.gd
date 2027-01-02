@@ -9,9 +9,9 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var s := ShaderMaterial.new(); s.shader = preload("res://plane/hdr.gdshader"); material = s
 
-# Only tried on a Mac. A recording has no use for it.
+# Ask the window about its renderer and display. Recordings stay in SDR.
 func _ready() -> void:
-	able = OS.get_name() == "macOS" and not OS.has_feature("movie") and DisplayServer.window_is_hdr_output_supported()
+	able = not OS.has_feature("movie") and DisplayServer.window_is_hdr_output_supported()
 
 # How much brighter than usual the green may be now. The room above white depends on the screen and its brightness.
 func step(on: bool) -> float:

@@ -29,6 +29,7 @@ func run() -> void:
 	level(520000, 0.4)
 	level(522500, 0.3)
 	level(525000, 0.2)
+	level(699999, 0.2)
 	for key in ["voyage", "kart", "live-type", "plane"]:
 		host.select_view(key)
 		level(700000, 0.2)
@@ -79,5 +80,5 @@ func run() -> void:
 	host.view.act.clock += 901.0
 	level(rise + 400000, 0.4)
 	level(rise + 705000, 0.02)
-	print("Mac idle music passed in all views")
+	print("Desktop idle music passed in all views")
 	quit()

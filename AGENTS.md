@@ -2,6 +2,12 @@
 
 Treat Codex and Claude Code as equal sources of workspace activity. Translate differences in their log formats at the reader boundary. After translation, use one path for display, message settings, privacy, pairing and streaming. Preserve the reader’s existing workspace and account checks. Test the same user-visible behavior with fixtures from both sources.
 
+## Desktop platform parity
+
+- Give macOS and Windows users the same features, defaults, settings, privacy protections and behavior. Share the implementation and keep native integration at the platform boundary.
+- Check both platforms when changing desktop behavior, setup, skills or documentation. Prefer capability checks. When hardware or OS limits require a difference, document the reason and the available fallback.
+- Run the same user scenarios on both platforms in CI. Keep platform-specific assertions separate so one native detail cannot skip an entire scenario. Explain any skips and report what remains unverified.
+
 ## Reviewing the desktop experience
 
 PeekPal is primarily a personal companion. Start with someone glancing back at the window after working elsewhere. Can they tell which project and chat they’re watching, what changed, whether anything needs an answer and what finished?

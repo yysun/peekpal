@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Plane now requests HDR for flight instruments on Windows when the display and renderer support it.
+
+- Windows now fades idle music like macOS. Music drops to 50% of your chosen level after two idle minutes and 5% after five. It returns to your chosen level over five seconds when work resumes. Voice and effects are unchanged.
+
 - Windows 11 x64 is out of preview. Windows 10 x64 and Qwen TTS on Windows remain in preview.
 
 - PeekPal now follows interactive Codex CLI sessions alongside Codex Desktop and Claude Code. CLI chats with both account and user IDs use the same workspace, voice, replay and sharing settings. Sessions started by `codex exec` stay out.
