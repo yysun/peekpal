@@ -34,7 +34,7 @@ test('both platforms must pass the full suite on the same release commit', () =>
 
 test('the release workflow runs app, end-to-end, browser and relay tests together', () => {
   const workflow = readFileSync(new URL('../.github/workflows/release-checks.yml', import.meta.url), 'utf8')
-  assert.match(workflow, /name: Test full release\s+if: env.FULL == 'true'\s+run: npm run test:all/)
+  assert.match(workflow, /name: Test full release\s+if: env.FULL == 'true'\s+shell: bash\s+run: npm run test:all/)
   const list = execFileSync(process.execPath, ['tests/run.mjs', '--all', '--list'], { encoding: 'utf8' })
   assert.match(list, /Running (\d+) of \1 test files/)
   for (const file of ['tests/e2e.mjs', 'tests/headline-parity', 'web/viewer/tests/pages', 'web/relay/tests/phone'])

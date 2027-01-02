@@ -40,6 +40,7 @@ jobs:
       - run: node --input-type=module -e "import { resolveEngine } from 'godotpal'; console.log(await resolveEngine())"
       - name: Test full release
         if: env.FULL == 'true'
+        shell: bash
         run: npm run test:all
       - name: Test changes in this push
         if: env.FULL != 'true'
