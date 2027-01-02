@@ -16,9 +16,14 @@ static func run(action: String, path: String, output := [], extra := "") -> bool
 	return helper.is_absolute_path() and Shell.run(helper,args,output) == 0
 
 static func list_logs(folder: String, flat: bool, projects := false):
-	var output := []
-	if not run("projects" if projects else ("claude" if flat else "codex"),folder,output): return null
-	return decode(folder, output[0])
+	var action := "projects" if projects else ("claude" if flat else "codex")
+	# Moving a log can interrupt the scanner after it has emitted some rows.
+	# Repeat the entire ownership check once, discarding the partial result.
+	for attempt in 2:
+		var output := []
+		if run(action, folder, output): return decode(folder, output[0])
+		if attempt == 0: OS.delay_msec(15)
+	return null
 
 static func decode(folder: String, text: String):
 	var files := []

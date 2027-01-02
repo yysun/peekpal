@@ -12,9 +12,21 @@ test('Windows paths and scanner output in Godot', { skip: process.platform === '
   const { home, env } = storyHome(t)
   const app = join(home, 'app')
   install(app)
+  if (process.platform === 'darwin') {
+    env.PEEKPAL_INVENTORY = join(home, 'scan')
+    writeFileSync(env.PEEKPAL_INVENTORY, `#!/bin/sh
+echo "$1" >> "$HOME/calls"
+if [ "$1" = codex ] && [ -f "$HOME/started" ]; then exit 0; fi
+touch "$HOME/started"
+echo partial
+exit 1
+`, { mode: 0o700 })
+  }
   const out = execFileSync(godot, ['--headless','--path',app,'--script',join(import.meta.dirname,'windows_test.gd')],
     { env, encoding:'utf8', timeout:10000 })
   assert.match(out, /windows protocol passed/)
+  if (process.platform === 'darwin')
+    assert.deepEqual(readFileSync(join(home, 'calls'), 'utf8').trim().split('\n'), ['codex', 'codex', 'claude', 'claude'])
 })
 
 test('Windows app deployment, waiting, live activity, switching and mixed accounts',

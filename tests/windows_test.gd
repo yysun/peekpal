@@ -17,5 +17,8 @@ func _initialize() -> void:
 	assert(rows[0].changed == 1700000000.0)
 	assert(Win.decode(folder,data + "broken") == null)
 	assert(Win.decode(folder + "/other",data) == null)
+	if OS.get_name() == "macOS":
+		assert(Win.list_logs(folder, false) == [])
+		assert(Win.list_logs(folder, true) == null)
 	print("windows protocol passed")
 	quit()
