@@ -15,9 +15,12 @@ const leave = code => { rmSync(path, {force:true}); process.exit(code) }
 // Match voice_server.py's grace period even when a project switch is slow.
 const idle = () => setTimeout(leave, 15000, 0)
 let windows = 0, timer = idle()
-// All windows in a fixture belong to one Godot process. Leave when it exits.
+// The dev watcher replaces Godot on each save. Its run directory survives
+// those restarts and disappears when the watcher exits.
+const selection = process.env.PEEKPAL_DEV_WINDOW
+const run = selection && dirname(dirname(selection))
 const viewer = process.ppid
-setInterval(() => { if (process.ppid !== viewer) leave(0) }, 250).unref()
+setInterval(() => { if (run ? !existsSync(run) : process.ppid !== viewer) leave(0) }, 250).unref()
 mkdirSync(dirname(path), {recursive:true, mode:0o700}); rmSync(path, {force:true}); note('start')
 require('node:net').createServer(link => {
   windows++; clearTimeout(timer)

@@ -137,6 +137,7 @@ func _process(delta: float) -> void:
     await until(() => spoken().includes('Inside the lock.'))
     assert.doesNotMatch(output, /following home|watching 2/)
     assert.doesNotMatch(spoken(), /Outside the lock/)
+    assert.equal(spoken().match(/^start$/gm)?.length, 1, 'one voice server across viewer restarts')
   } finally {
     watcher.kill('SIGINT')
     await closed
