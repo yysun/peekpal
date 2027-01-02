@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, cpSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, unlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { godot, install } from './app.js'
@@ -24,7 +24,18 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     const project = join(home,'my project')
     mkdirSync(project)
     let app = join(home,'installed app')
-    install(app)
+    // A temporary USERPROFILE alone cannot redirect the Windows Start menu.
+    const programs = join(home, 'Programs')
+    mkdirSync(programs)
+    function installForLaunch() {
+      install(app)
+      const script = join(app, 'scripts/desktop.mjs')
+      const code = readFileSync(script, 'utf8')
+      const lookup = '[Environment]::GetFolderPath($env:PEEKPAL_KNOWN_FOLDER)'
+      assert.ok(code.includes(lookup))
+      writeFileSync(script, code.replace(lookup, 'Join-Path $env:USERPROFILE $env:PEEKPAL_KNOWN_FOLDER'))
+    }
+    installForLaunch()
     for (const name of ['godotpal', 'smol-toml'])
       cpSync(join(import.meta.dirname, '../node_modules', name), join(home, 'node_modules', name), { recursive: true })
     // Seed the old cache so this test also exercises offline adoption.
@@ -46,7 +57,10 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
       cleanup.forEach(fn => fn())
     })
     try {
-      assert.match(launch(),/0 eligible sessions · plane/)
+      const firstLaunch = launch()
+      assert.match(firstLaunch,/0 eligible sessions · plane/)
+      assert.match(firstLaunch, /Next time, open PeekPal from Start.*PeekPal watching/s)
+      assert.equal(readFileSync(join(programs, 'PeekPal.lnk')).readUInt32LE(), 76)
     } catch (error) {
       // This first launch has empty, disposable session homes.
       try { t.diagnostic(log()) } catch {}
@@ -78,7 +92,7 @@ test('Windows app deployment, waiting, live activity, switching and mixed accoun
     // The running viewer must load later views even after npm removes this installation.
     rmSync(app, { recursive: true, maxRetries: 5 })
     app = join(home, 'second install')
-    install(app)
+    installForLaunch()
     const until = async pattern => {
       for (let i=0; i<100; i++) {
         if (pattern.test(log())) return

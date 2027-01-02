@@ -44,8 +44,8 @@ function setup(t) {
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   })
   for (const folder of [bundle, join(app, 'MacOS'), project, join(home, '.codex')]) mkdirSync(folder, { recursive: true })
-  for (const file of ['live.mjs', 'runtime.mjs', 'viewer-copy.mjs']) cpSync(join(source, 'scripts', file), join(bundle, 'scripts', file))
-  for (const file of ['project.godot', 'main.tscn', 'kart/kit/race.scn', 'kart/kit/race-future.scn'])
+  for (const file of ['live.mjs', 'runtime.mjs', 'viewer-copy.mjs', 'desktop.mjs']) cpSync(join(source, 'scripts', file), join(bundle, 'scripts', file))
+  for (const file of ['project.godot', 'main.tscn', 'icon-macos.png', 'kart/kit/race.scn', 'kart/kit/race-future.scn'])
     cpSync(join(source, file), join(bundle, file))
   // Exercise the real PeekPal cache with a stand-in engine.
   const runtime = join(home, 'node_modules/godotpal')
@@ -82,7 +82,19 @@ test('one window per project: launched, reused, switched and replaced', { ...mac
   const messages = both.map(result => result.err).filter(Boolean)
   assert.equal(messages.length, 1, 'only a new viewer reports setup')
   assert.match(messages[0], /Checking Godot.*Downloading Godot.*Verifying Godot.*Loading graphics/s)
-  assert.ok(both.some(({ out }) => out === `PeekPal watching ${project} · 2 eligible sessions · live-type · Ollama off\n`), JSON.stringify(both))
+  assert.ok(both.some(({ out }) => out.endsWith(`PeekPal watching ${project} · 2 eligible sessions · live-type · Ollama off\n`)), JSON.stringify(both))
+  assert.equal(both.filter(({ out }) => out.includes('Next time,')).length, 1)
+  const shortcut = join(home, 'Applications/PeekPal.app')
+  assert.match(readFileSync(join(shortcut, 'Contents/MacOS/PeekPal'), 'utf8'), /exec npx --yes/)
+  assert.doesNotMatch((await launch()).out, /Next time/)
+  rmSync(shortcut, { recursive: true })
+  assert.match((await launch()).out, /Created .*Applications.*Next time.*PeekPal watching/s)
+  rmSync(shortcut, { recursive: true })
+  writeFileSync(shortcut, 'mine')
+  const conflict = await launch()
+  assert.equal(conflict.code, 0)
+  assert.match(conflict.err, /shortcut setup failed/)
+  assert.equal(readFileSync(shortcut, 'utf8'), 'mine')
   const copies = join(home, 'Library/Caches/PeekPal/apps')
   const builds = readdirSync(copies)
   assert.equal(builds.length, 1)
@@ -120,7 +132,7 @@ test('another Claude home gets its own window', { ...mac, timeout: 60000 }, asyn
   for (const name of readdirSync(cache)) process.kill(Number(/^viewer (\d+)/m.exec(readFileSync(join(cache, name, 'peekpal.log'), 'utf8'))[1]))
 })
 
-test('problems are reported, and nothing half done is kept', { ...mac, timeout: 60000 }, async t => {
+test('failed viewer setup leaves a retry shortcut and no incomplete viewer copy', { ...mac, timeout: 60000 }, async t => {
   const { home, bundle, dir, pid, launch } = setup(t)
   const scene = join(bundle, 'kart/kit/race.scn')
   rmSync(scene)
@@ -128,6 +140,9 @@ test('problems are reported, and nothing half done is kept', { ...mac, timeout: 
     assert.equal(code, 1)
     assert.match(err, /Incomplete PeekPal installation.*race.scn/)
   }
+  const shortcut = join(home, 'Applications/PeekPal.app/Contents/MacOS/PeekPal')
+  const script = readFileSync(shortcut, 'utf8')
+  assert.match(script, /exec npx --yes "github:yysun\/peekpal#semver:\*"/)
   assert.throws(() => readdirSync(join(home, 'Library/Caches/PeekPal/apps')), { code: 'ENOENT' })
   assert.deepEqual(readdirSync(dir()).sort(), ['launch.lock'])
   cpSync(join(source, 'kart/kit/race.scn'), scene)
@@ -136,6 +151,7 @@ test('problems are reported, and nothing half done is kept', { ...mac, timeout: 
     const result = await launch()
     assert.equal(result.code, code)
     assert.match(result.out + result.err, message)
+    assert.equal(readFileSync(shortcut, 'utf8'), script)
     process.kill(pid())
   }
   assert.equal((await launch(['boat'])).code, 2)

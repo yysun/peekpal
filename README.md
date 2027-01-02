@@ -46,6 +46,8 @@ npx github:yysun/peekpal
 
 On first launch, PeekPal downloads Godot (about 70 MB) if it isn’t already cached. Setup can take a few minutes. Wait for `PeekPal watching`.
 
+On first launch, the development build automatically adds `~/Applications/PeekPal.app` on macOS or **PeekPal** to the Windows Start menu. Reopen it from Spotlight or Start.
+
 **Settings → Shortcuts** lets you add a **Codex toolbar** button for this project, a personal **Claude Code** command (`/peekpal`), or a **Desktop** shortcut that follows new tasks across projects. The setup skill and all three shortcuts launch the latest release. Until CLI support ships, use the development command each time you start PeekPal for Codex CLI.
 
 ## Follow your work

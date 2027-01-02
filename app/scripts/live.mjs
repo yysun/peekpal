@@ -167,6 +167,16 @@ async function main() {
   if (windows && !detached) return launchDetached(args)
   const view = VIEWS[name]
   process.umask(0o077)
+
+  // Leave a shortcut for retrying even if viewer setup fails. A shortcut error is nonfatal.
+  try {
+    const { addToApps } = await import('./desktop.mjs')
+    const result = addToApps()
+    if (result.startsWith('Created')) console.log(result)
+  } catch (error) {
+    console.warn('PeekPal: shortcut setup failed. ' + error.message)
+  }
+
   const at = places(workspace()), release = await lock(at.dir)
   try {
     const pid = running(at.log)

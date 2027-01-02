@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parse } from 'smol-toml'
 import { source, godot } from './app.js'
@@ -9,7 +9,7 @@ import { configureHome } from './godot.js'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 import { viewerCopy } from '../app/scripts/viewer-copy.mjs'
-import { addToDesktop, desktopFolder, macShortcut } from '../app/scripts/desktop.mjs'
+import { addToApps, addToDesktop, desktopFolder, macShortcut } from '../app/scripts/desktop.mjs'
 
 const command = 'npx --yes "github:yysun/peekpal#semver:*"'
 function fixture(t) {
@@ -95,6 +95,34 @@ test('neither installer follows linked config subdirectories', t => {
   for (const target of ['claude', 'codex']) assert.throws(() => run('--add-to-' + target), /without links/)
 })
 
+test('automatic app shortcut is per user, repeatable and independent of the desktop', t => {
+  const { home, desktop, cwd } = fixture(t)
+  const windows = process.platform === 'win32'
+  const apps = join(cwd, windows ? 'Programs' : 'Applications')
+  if (windows) mkdirSync(apps)
+  const file = join(apps, windows ? 'PeekPal.lnk' : 'PeekPal.app')
+  const install = () => addToApps({ apps, base: home })
+  assert.match(install(), /Created.*Next time/s)
+  assert.match(install(), /Already installed/)
+  assert.ok(!existsSync(join(desktop, windows ? 'PeekPal.lnk' : 'PeekPal.app')))
+  if (windows) {
+    const link = readFileSync(file)
+    assert.equal(link.readUInt32LE(), 76)
+    assert.ok(link.includes(Buffer.from(command.slice(4), 'utf16le')))
+    assert.ok(link.includes(Buffer.from(desktopFolder(home), 'utf16le')))
+  } else {
+    const script = readFileSync(join(file, 'Contents/MacOS/PeekPal'), 'utf8')
+    assert.ok(script.includes(desktopFolder(home)))
+    assert.ok(script.includes(command))
+  }
+  rmSync(file, { recursive: true })
+  assert.match(install(), /Created/)
+  rmSync(file, { recursive: true })
+  writeFileSync(file, 'mine')
+  assert.throws(install)
+  assert.equal(readFileSync(file, 'utf8'), 'mine')
+})
+
 test('desktop shortcut uses a stable folder and leaves other desktop items alone', t => {
   const { home, desktop, run } = fixture(t)
   const file = join(desktop, process.platform === 'win32' ? 'PeekPal.lnk' : 'PeekPal.app')
@@ -141,7 +169,7 @@ test('Windows replaces the shortcut that ran a native launcher', { skip: process
   assert.ok(!existsSync(native))
   assert.equal(link('$link.TargetPath').toLowerCase(), process.execPath.toLowerCase())
   link(`$link.Arguments = 'mine'; $link.Save()`)
-  assert.throws(() => addToDesktop({ desktop, base: home }), /different desktop item/)
+  assert.throws(() => addToDesktop({ desktop, base: home }), /different item/)
 })
 
 test('desktop CLI starts outside the project and keeps that folder out of Codex', { skip: process.platform !== 'darwin' }, t => {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PeekPal automatically adds a shortcut to `~/Applications` on macOS or your Start menu on Windows. Reopen it from Spotlight or Start.
+
 - Plane now requests HDR for flight instruments on Windows when the display and renderer support it.
 
 - Windows now fades idle music like macOS. Music drops to 50% of your chosen level after two idle minutes and 5% after five. It returns to your chosen level over five seconds when work resumes. Voice and effects are unchanged.

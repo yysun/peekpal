@@ -46,6 +46,8 @@ npx github:yysun/peekpal
 
 首次启动时，如果没有可复用的 Godot，PeekPal 会下载约 70 MB 的运行文件。下载和初始化可能需要几分钟。看到 `PeekPal watching` 就表示启动成功。
 
+开发版首次启动时会自动创建快捷方式。macOS 上的位置是 `~/Applications/PeekPal.app`，Windows 上则在「开始」菜单中。下次可通过聚焦搜索或「开始」菜单打开 PeekPal。
+
 在 **Settings → Shortcuts** 中，选择 **Codex toolbar** 为当前项目添加工具栏按钮，选择 **Claude Code** 添加个人命令 `/peekpal`，或选择 **Desktop** 从桌面启动并自动跟随不同项目的新任务。通过设置技能或这三种快捷方式启动的都是最新发布版。在正式发布 CLI 支持之前，每次用 PeekPal 查看 Codex CLI 会话时，请用上面的开发版命令启动。
 
 ## 查看任务进展

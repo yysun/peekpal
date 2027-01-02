@@ -4,7 +4,11 @@ On macOS or native Windows x64, run `npx "github:yysun/peekpal#semver:*"` in the
 
 ## Launch shortcuts
 
-Open **Settings → Shortcuts** and choose where to add PeekPal. Each shortcut runs the latest tagged release through npx. You can also run one of these commands without opening the viewer.
+Before opening the viewer, the development build adds `~/Applications/PeekPal.app` on macOS or **PeekPal** to your Windows Start menu. Open it from Spotlight or Start to follow new tasks across projects. Like the Desktop shortcut, it runs the latest tagged release through npx. Keep Node.js and Git installed.
+
+If you delete the shortcut, the next launch of the development build restores it. If another item has the same name, PeekPal leaves it alone and prints a warning. The viewer still runs.
+
+For an additional shortcut, open **Settings → Shortcuts** and choose where to add PeekPal. Each shortcut runs the latest tagged release through npx. You can also run one of these commands without opening the viewer.
 
 | Destination | Command |
 | --- | --- |

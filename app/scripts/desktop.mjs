@@ -10,12 +10,12 @@ function exists(path) {
 }
 
 function conflict(path) {
-  throw Error('A different desktop item already exists at ' + path)
+  throw Error('A different item already exists at ' + path)
 }
 
-// Use the Windows known folder so redirected desktops (including OneDrive) work.
+// Use Windows known folders so redirected Start menus and desktops work.
 // Pass paths as data, never as PowerShell source.
-function windowsShortcut(desktop, folder) {
+function windowsShortcut(destination, folder, apps) {
   const npx = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js')
   if (!exists(npx)) throw Error('Cannot find npx alongside Node.js at ' + npx)
   const icon = join(folder, 'peekpal.ico')
@@ -26,9 +26,16 @@ function windowsShortcut(desktop, folder) {
   const script = `
     $ErrorActionPreference = 'Stop'
     [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-    $desktop = $env:PEEKPAL_DESKTOP
-    if (!$desktop) { $desktop = [Environment]::GetFolderPath('DesktopDirectory') }
-    $file = Join-Path $desktop 'PeekPal.lnk'
+    $destination = $env:PEEKPAL_DESTINATION
+    if (!$destination) { $destination = [Environment]::GetFolderPath($env:PEEKPAL_KNOWN_FOLDER) }
+    if (!$destination) { throw "Cannot find the $env:PEEKPAL_KNOWN_FOLDER folder." }
+    $file = Join-Path $destination 'PeekPal.lnk'
+    if (Test-Path -LiteralPath $file) {
+      $item = Get-Item -Force -LiteralPath $file
+      if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "A different item already exists at $file"
+      }
+    }
     $shell = New-Object -ComObject WScript.Shell
     $link = $shell.CreateShortcut($file)
     $result = 'Created'
@@ -41,9 +48,9 @@ function windowsShortcut(desktop, folder) {
       }
       # Replace only the PeekPal shortcut that ran a launcher built in this folder.
       $native = $link.TargetPath
-      if (!$sameFolder -or (Split-Path $native) -ne $env:PEEKPAL_FOLDER -or $link.Description -cne 'Open PeekPal' -or
+      if ($env:PEEKPAL_KNOWN_FOLDER -ne 'DesktopDirectory' -or !$sameFolder -or (Split-Path $native) -ne $env:PEEKPAL_FOLDER -or $link.Description -cne 'Open PeekPal' -or
           (Split-Path $native -Leaf) -notmatch '^PeekPal-[0-9a-f]{64}\\.exe$') {
-        throw "A different desktop item already exists at $file"
+        throw "A different item already exists at $file"
       }
       $result = 'Updated'
     }
@@ -61,12 +68,13 @@ function windowsShortcut(desktop, folder) {
   try {
     return execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
       windowsHide: true, encoding: 'utf8', stdio: 'pipe', timeout: 30000,
-      env: { ...process.env, PEEKPAL_DESKTOP: desktop ?? '', PEEKPAL_NODE: process.execPath,
+      env: { ...process.env, PEEKPAL_DESTINATION: destination ?? '',
+        PEEKPAL_KNOWN_FOLDER: apps ? 'Programs' : 'DesktopDirectory', PEEKPAL_NODE: process.execPath,
         PEEKPAL_ARGS: '"' + npx + '" ' + launch, PEEKPAL_FOLDER: folder, PEEKPAL_ICON: icon }
     }).trim()
   } catch (error) {
     // Keep the embedded PowerShell script out of the viewer's error dialog.
-    throw Error(error.stderr?.trim().split(/\r?\n/)[0] || 'Could not create the Windows desktop shortcut.')
+    throw Error(error.stderr?.trim().split(/\r?\n/)[0] || 'Could not create the Windows shortcut.')
   }
 }
 
@@ -85,8 +93,8 @@ function quote(value) {
   return "'" + value.replaceAll("'", "'\\''") + "'"
 }
 
-export function macShortcut(desktop, folder, nodeDir) {
-  const app = join(desktop, 'PeekPal.app')
+export function macShortcut(destination, folder, nodeDir) {
+  const app = join(destination, 'PeekPal.app')
   const contents = join(app, 'Contents')
   const executable = join(contents, 'MacOS', 'PeekPal')
   // Finder doesn't inherit the user's interactive shell PATH.
@@ -96,11 +104,13 @@ cd ${quote(folder)} || exit 1
 exec npx ${launch}
 `
   if (exists(app)) {
-    if (exists(app).isDirectory() && exists(executable)?.isFile() && readFileSync(executable, 'utf8') === script) {
+    if ([app, contents, join(contents, 'MacOS')].every(dir => exists(dir)?.isDirectory()) &&
+        exists(executable)?.isFile() && exists(executable).nlink === 1 && readFileSync(executable, 'utf8') === script) {
       return 'Already installed at ' + app
     }
     conflict(app)
   }
+  mkdirSync(destination, { recursive: true })
   mkdirSync(app)
   mkdirSync(join(contents, 'MacOS'), { recursive: true })
   mkdirSync(join(contents, 'Resources'))
@@ -125,11 +135,21 @@ export function desktopFolder(base) {
   return join(data, 'PeekPal', 'Desktop')
 }
 
-export function addToDesktop({ desktop, base } = {}) {
+function installLauncher(destination, base, apps) {
   const folder = desktopFolder(base)
   mkdirSync(folder, { recursive: true })
-  if (windows) return windowsShortcut(desktop, folder)
+  if (windows) return windowsShortcut(destination, folder, apps)
   const nodeDir = dirname(process.execPath)
   if (!exists(join(nodeDir, 'npx'))) throw Error('Cannot find npx alongside Node.js in ' + nodeDir)
-  return macShortcut(desktop ?? join(homedir(), 'Desktop'), folder, nodeDir)
+  return macShortcut(destination ?? join(homedir(), apps ? 'Applications' : 'Desktop'), folder, nodeDir)
+}
+
+export function addToDesktop({ desktop, base } = {}) {
+  return installLauncher(desktop, base, false)
+}
+
+export function addToApps({ apps, base } = {}) {
+  const result = installLauncher(apps, base, true)
+  if (!result.startsWith('Created')) return result
+  return result + (windows ? '\nNext time, open PeekPal from Start.' : '\nNext time, open PeekPal from Spotlight or ~/Applications.')
 }

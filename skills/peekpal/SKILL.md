@@ -40,6 +40,7 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 
    - **PeekPal** runs through npx. It is not a global npm install and adds no `peekpal` command. npm keeps a copy in its own cache, usually `~/.npm` on a Mac.
    - **Godot 4.8**, the free engine that draws the window, is needed. If the shared runtime fails verification, report the error and stop. If a verified cached copy is found, say it will be reused. Otherwise say the launcher will download the official build, about 70 MB, or about 130 MB unpacked on a Mac. It stays in `~/Library/Caches/Pal/runtimes/godot`, or `%LOCALAPPDATA%\Pal\runtimes\godot` on Windows, not in Applications. The launcher verifies it before use.
+   - Builds after 7.0.0 automatically add a per-user shortcut in `~/Applications` on macOS or the Windows Start menu. A shortcut warning does not mean the viewer failed. Report it separately.
    - PeekPal keeps a copy of each desktop build under PeekPal/apps in the local cache and saves settings in `~/.peekpal`.
 
    The terminal shows the current setup step. Say the first run can take several minutes and allow 10 minutes before treating the command as stuck. The window can show their messages and agent replies and follows new tasks across projects. Existing sharing can resume at launch. With Relay on, filtered updates can leave the computer even without viewers. By default this includes the start of user requests. A paired iPhone or relay can show every project the window follows. The padlock covers one window and all linked worktrees. Another authorized window can take over the relay after 15 seconds without an upload. Tell the user how to pause sharing with **Settings → Relay → Stop** before opening sensitive projects.
@@ -53,7 +54,7 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 
 ## Offer one launch shortcut
 
-Honor an explicit destination. Otherwise choose by the client the user works in. If they use several clients, offer the desktop shortcut once. If the client is unclear, ask where they want to launch PeekPal.
+Honor an explicit destination. Otherwise choose by the client the user works in. For multiple clients or interactive Codex CLI, point out the automatic shortcut in Spotlight or Start when available. Offer a separate Desktop shortcut only if the automatic one is unavailable or the user requests it. If the client is unclear, ask where they want to launch PeekPal.
 
 | Client | Offer | Command |
 | --- | --- | --- |
