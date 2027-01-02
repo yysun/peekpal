@@ -208,11 +208,14 @@ test('turn-end headlines check each worktree once per live completion', {timeout
     renew() { other.append(claudeUser('renew',{cwd:b})+claudeSays('done')) },
     partial() {
       git(a,'commit','-m','staged only')
+      git(a,'branch','private-topic')
+      git(a,'branch','merged','main')
+      git(a,'update-ref','refs/remotes/origin/other','HEAD')
       unlinkSync(join(a,'third'))
       old.append(finish)
       other.append(claudeUser('still dirty',{cwd:b})+claudeSays('done'))
     },
-    photo() { unlinkSync(join(b,'new')); other.append(claudeUser('clean',{cwd:b})+claudeSays('done')) },
+    photo() { git(project,'branch','-m','trunk'); unlinkSync(join(b,'new')); other.append(claudeUser('clean',{cwd:b})+claudeSays('done')) },
     removed() { git(project,'worktree','remove','--force',a) },
     restart() {
       writeFileSync(join(b,'new'),'new')

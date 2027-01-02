@@ -135,7 +135,8 @@ func run() -> void:
 	scene.clear_delivery()
 	voice.cancel()
 	advance()
-	if lines[-1][0] != "project has 2 uncommitted files.": return quit(13)
+	if lines[-1][0] != "project has 2 uncommitted files and 1 branch not merged into main.": return quit(13)
+	if not view.live.heads[-1].name.ends_with(" · 1 branch not merged into main"): return quit(48)
 	advance()
 	view.set_photo(true)
 	await fixture("photo")
@@ -193,9 +194,10 @@ func run() -> void:
 	if lines.size() != 3 or lines[-1][0] != "You have 1 uncommitted file." or "secret" in view.live.heads[-1].name: return quit(26)
 	scene.settings.write("headline_language","zh")
 	info.tip = "language"
+	info.unmerged = 2
 	scene.queue_changes(info.duplicate())
 	advance()
-	if lines.size() != 4 or lines[-1] != ["peekpal 有 3 个文件尚未提交。", "lin", 65]: return quit(27)
+	if lines.size() != 4 or lines[-1] != ["peekpal 有 3 个文件尚未提交，2 个分支尚未合并到 main。", "lin", 65]: return quit(27)
 	# A photo must immediately discard even an outgoing notice, without
 	# stopping the unrelated headline that replaced it.
 	view.set_photo(true)

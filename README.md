@@ -10,7 +10,7 @@ Keep PeekPal beside your editor or on a second screen. Each plane represents one
 
 ![An orange plane and two blue planes fly past a hot-air balloon over the Mediterranean.](docs/plane.jpg)
 
-*In Plane, blue means Codex, orange means Claude Code, and a passing balloon marks a Git commit. Desktop Plane shows uncommitted files in an umber headline after a turn and reads it aloud if Voice is on. Repeat reminders pause for 15 minutes per worktree.*
+*In Plane, blue means Codex, orange means Claude Code, and a passing balloon marks a Git commit. Desktop Plane shows counts of uncommitted files and local branches still unmerged into `main` in an umber headline after a turn and reads it aloud if Voice is on. Repeat reminders pause for 15 minutes per worktree.*
 
 ## Quick start
 

@@ -99,7 +99,7 @@ Use **Settings → Sound → Play on this Mac** for music, engine and effects. *
 
 [Your messages](#your-messages-on-screen) use the headline area, leaving the cockpit clear. A quick agent reply waits until the headline has had time to display and the voice has finished.
 
-After a successful turn, PeekPal checks the worktree once. An **umber headline** in Plane shows the uncommitted file count and branch or worktree number after the chat update. It counts staged, unstaged and nonignored new files across the checkout, including edits from other chats. The previous agent headline returns after the reminder unless a new message replaces it.
+After a successful turn, PeekPal checks the worktree once. An **umber headline** in Plane shows the uncommitted file count and branch or worktree number after the chat update. It counts staged, unstaged and nonignored new files across the checkout, including edits from other chats. When files are uncommitted, the reminder also counts local branches with commits outside local `main`. It skips this count if it is zero or there is no local `main`. A squash merge can leave a branch in the count because its original commits are still outside `main`. The previous agent headline returns after the reminder unless a new message replaces it.
 
 Once a reminder appears, PeekPal waits **15 minutes per worktree** before showing another, even if the file count changes. Chats in the same worktree share that wait. The next successful turn after the wait can trigger a reminder. Nothing plays just because time ran out.
 

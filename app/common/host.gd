@@ -835,6 +835,12 @@ func remind() -> void:
 	var count := "%d uncommitted %s" % [info.files, "file" if info.files == 1 else "files"]
 	if chinese: count = "%d 个文件尚未提交" % info.files
 	var title := label + " · " + count if chinese else count + " on " + label
+	var unmerged: int = info.get("unmerged", 0)
+	if unmerged > 0:
+		var extra := "%d %s not merged into main" % [unmerged, "branch" if unmerged == 1 else "branches"]
+		if chinese: extra = "%d 个分支尚未合并到 main" % unmerged
+		title += " · " + extra
+		count += ("，" if chinese else " and ") + extra
 	var spoken := "有 " + count + "。" if chinese else "You have " + count + "."
 	if repo != "":
 		title = repo + " · " + title

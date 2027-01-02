@@ -96,12 +96,21 @@ var checkout_numbers := {}
 
 func reminders(checkouts: Checkouts, readers: Dictionary) -> Array:
 	var results := []
+	var unmerged := -1
 	for entry in readers.values():
 		var reader = entry.reader
 		for folder in reader.completed_in:
 			if not checkouts.has(folder) or not DirAccess.dir_exists_absolute(folder): continue
 			var info := {"reader":reader.number}
-			if read_status(checkouts, folder, info): results.append(info)
+			if not read_status(checkouts, folder, info): continue
+			# Local branches are shared across worktrees. Emit one marker per
+			# branch, never its name. Missing main leaves the file notice intact.
+			if info.files > 0:
+				if unmerged < 0:
+					var markers := git(folder, ["for-each-ref", "--no-merged=refs/heads/main", "--format=1", "refs/heads/"])
+					unmerged = markers.split("\n", false).size()
+				info.unmerged = unmerged
+			results.append(info)
 		reader.completed_in.clear()
 	return results
 
