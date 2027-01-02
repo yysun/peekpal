@@ -40,19 +40,12 @@ PeekPal uses Godot HDR 2D. For viewport screenshots, wait for `RenderingServer.f
 
 ## Release
 
-A version tag is a release. `npx "github:yysun/peekpal#semver:*"`, the command in the docs, runs the newest `X.Y.Z` tag. `main` holds development, and pushing it does not release anything to people who use that command. The older `npx github:yysun/peekpal`, without a tag, still runs `main`, so keep `main` working and its tests passing. Push `main` or a tag only when the user asks. Asking to push is not asking for a release.
+A version tag immediately updates `npx "github:yysun/peekpal#semver:*"`. Untagged `npx github:yysun/peekpal` still follows `main`. Push only when asked. Approval to push alone does not authorize a release.
 
-1. Start on a clean `main` that contains `origin/main`. Read `git log <last tag>..HEAD` and make sure "Unreleased" in `CHANGELOG.md` covers every change users will notice.
-2. Choose the version: major when something users rely on is removed or breaks, minor for new features, patch for fixes only. Confirm it with the user.
-3. Bring the docs in line with those changes:
-   - `README.md` and `README.zh-CN.md`: features, controls, requirements and privacy. Both say the same thing.
-   - `docs/`: the guides the READMEs link to.
-   - `.docs/README.md`: an accurate row, status and link for each area, and removed paths under "Older paths". Leave the dated records as they are.
-4. Run `npm run test:all` and `npm run test:e2e`. Stop if either fails. Report skipped tests and anything not tried on a real device, such as Windows or an iPhone.
-5. Set the version in `package.json` and the pinned example in `docs/guide.md`. Rename "Unreleased" to `## X.Y.Z - YYYY-MM-DD`.
-6. Commit as `chore: release X.Y.Z`. Show the user the version, changelog and local test results. Get approval to push main and release the tag after both GitHub checks pass.
-7. Push `git push origin main` first. Wait for `npm test (macOS)` and `npm test (Windows)` in Release checks to succeed on that exact commit. They cover changes since the previous version tag. Stop if either check fails, is missing or was skipped, or if main has moved. Then run `git tag -a X.Y.Z -m "PeekPal X.Y.Z"` and `git push origin refs/tags/X.Y.Z`. Tags have no `v`.
-8. Create the GitHub release from that changelog section with `gh release create X.Y.Z --verify-tag --title "PeekPal X.Y.Z" --notes-file <file>`.
-9. From a folder outside this repo, run `npx --yes "github:yysun/peekpal#semver:*" nonsense`, and check with `npm view "github:yysun/peekpal#semver:*" version` that it is X.Y.Z. It should install, print "Choose plane, voyage, kart or live-type" and exit with code 2, without opening a window. Check that `gh release list` marks the new version as Latest.
+1. **Prepare.** On clean `main` containing `origin/main`, read `git log <last tag>..HEAD`. Confirm the version with the user (major for breaking changes, minor for features, patch for fixes). Update Unreleased in `CHANGELOG.md`, both READMEs, linked guides and the current rows and older paths in `.docs/README.md` as needed. Leave dated records alone.
+2. **Freeze.** Set `package.json`, the pinned example in `docs/guide.md` and the heading `## X.Y.Z - YYYY-MM-DD`. Run `npm test`. Commit as `chore: release X.Y.Z`. Show the version, changelog and local results. Keep new features for the next release.
+3. **Verify and publish.** With approval for both the push and release, run `git push origin main`, then `npm run release -- X.Y.Z` once Release checks appears. The command waits for the full macOS and Windows suites on that commit, checks that main has not moved, pushes the annotated tag, creates the GitHub release from the changelog and verifies the public npx install and Latest version. Report skipped tests and devices not tried.
 
-Never move or reuse a pushed tag. Fix a bad release with a new patch version. PeekPal is not published on npm, and the iPhone app is not part of a release.
+Ordinary pushes test their changes. Release commits and manual checks run every suite, including end-to-end and web tests. Use `npm run test:all` locally for diagnosis. Stop on failed, skipped or missing checks or a moved main. After fixes, prepare a fresh release commit to trigger both full checks.
+
+Never move or reuse a pushed tag. If publishing fails after the tag push, inspect the tag and GitHub release before completing any missing steps. Fix shipped code in a new patch. No npm publication, native app downloads or iPhone release.

@@ -21,6 +21,7 @@ const RELAY = [...tests('web/relay/tests'), ...LINK]
 
 // The first matching row decides. A file that matches none runs every app test.
 export const rules = [
+  ['release', /^tools\/release\.mjs$|^\.github\/workflows\/release-checks\.yml$/, own('release run')],
   ['Codex toolbar', /^\.codex\/environments\/.*\.toml$/, own('launch')],
   ['app package', /^(package(-lock)?\.json|app\/(icon.*|splash)\.png|app\/LICENSE|app\/common\/local-update\.md)$/, own('package')],
   ['shortcuts', /^app\/scripts\/(shortcuts\.mjs|desktop\.mjs|peekpal\.ico)$/, own('shortcuts settings package')],
@@ -97,14 +98,15 @@ function changed(since) {
 }
 
 function main() {
-  const { values } = parseArgs({ options: { since: { type: 'string' }, list: { type: 'boolean' } } })
-  const [scope, files] = changed(values.since)
-  const rows = choose(files), chosen = [...new Set([...rows.values()].flatMap(set => [...set]))].sort()
-  console.log(`${files.length} changed files ${scope}`)
+  const { values } = parseArgs({ options: { all: { type: 'boolean' }, since: { type: 'string' }, list: { type: 'boolean' } } })
+  const [scope, files] = values.all ? ['full release', []] : changed(values.since)
+  const rows = values.all ? new Map([[scope, new Set(everyTest)]]) : choose(files)
+  const chosen = [...new Set([...rows.values()].flatMap(set => [...set]))].sort()
+  if (!values.all) console.log(`${files.length} changed files ${scope}`)
   for (const [kind, set] of rows) console.log(`  ${kind}: ${[...set].map(name => name.replace(/\.test\.mjs$/, '')).join(', ') || 'no tests'}`)
   if (files.some(file => /minimize/.test(file) || file === 'app/common/host.gd')) console.log('If window drawing changed, also run npm run test:minimize. It opens a window.')
   if (!chosen.length) return console.log('No tests needed.')
-  console.log(`Running ${chosen.length} of ${everyTest.length} test files. npm run test:all runs every app test.`)
+  console.log(`Running ${chosen.length} of ${everyTest.length} test files.`)
   if (values.list) return
 
   const run = (command, args) => {
@@ -119,8 +121,8 @@ function main() {
   if (chosen.some(name => name.startsWith('web/viewer/'))) run(process.execPath, ['web/viewer/build.mjs', '--pages'])
   // Each Windows viewer also starts inventory processes. Leave room for the
   // audio mixer and loopback servers when many Godot imports start together.
-  const workers = process.env.GITHUB_ACTIONS === 'true' ? 2 : 6
-  const limit = process.platform === 'win32' && availableParallelism() > workers + 1 ? ['--test-concurrency=' + workers] : []
+  const workers = process.platform === 'win32' ? (process.env.GITHUB_ACTIONS === 'true' ? 2 : 6) : 4
+  const limit = (values.all || process.platform === 'win32') && availableParallelism() > workers + 1 ? ['--test-concurrency=' + workers] : []
   run(process.execPath, ['--test', ...limit, ...chosen])
 }
 

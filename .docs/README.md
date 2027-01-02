@@ -44,8 +44,8 @@ The HTML viewer and private relay share a flight format. The public demo uses sa
 | Area | Covers | Guide | Status |
 |---|---|---|---|
 | Local development | Edit [app/](../app/) directly. Run the demo, restart on save or record Plane stunts. | [Development](../docs/guide.md#development), [stunt recording](../docs/reference.md#record-the-plane-stunts) | current |
-| Verification | `npm test` runs the tests that the [changed files need](../tests/run.mjs). `npm run test:all` runs every app test, including the [packaged npx command](../tests/package.test.mjs) and [reader fixtures](../tests/reader.test.mjs). `npm run test:e2e` checks [all four views](../tests/e2e.mjs). `npm run test:web` covers the [browser viewer and both relays](../web/README.md#development). | [Test instructions](../docs/guide.md#development) | current |
-| Release | Versioning, approval, tags and installation checks. Pushing a version tag releases the desktop app. | [Release process](../AGENTS.md#release), [changelog](../CHANGELOG.md) | current |
+| Verification | `npm test` runs the tests that the [changed files need](../tests/run.mjs). `npm run test:all` runs all app, web, relay and end-to-end tests, including the [packaged npx command](../tests/package.test.mjs) and [reader fixtures](../tests/reader.test.mjs). `npm run test:e2e` checks [all four views](../tests/e2e.mjs). `npm run test:web` covers the [browser viewer and both relays](../web/README.md#development). | [Test instructions](../docs/guide.md#development) | current |
+| Release | Ordinary pushes test changed files. The [release command](../tools/release.mjs) waits for both full platform checks before tagging, publishing and verifying the npx install. | [Release process](../AGENTS.md#release), [changelog](../CHANGELOG.md) | current |
 
 ## iPhone
 

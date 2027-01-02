@@ -21,6 +21,10 @@ jobs:
             runner: windows-latest
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    env:
+      FULL: >-
+        ${{ github.event_name == 'workflow_dispatch' || github.event.forced || github.event.created ||
+        startsWith(github.event.head_commit.message, 'chore: release ') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -34,10 +38,12 @@ jobs:
       - run: npm ci --prefix web/relay
       # Download and verify Godot once before the parallel tests start.
       - run: node --input-type=module -e "import { resolveEngine } from 'godotpal'; console.log(await resolveEngine())"
-      - name: Test changes since the previous release
+      - name: Test full release
+        if: env.FULL == 'true'
+        run: npm run test:all
+      - name: Test changes in this push
+        if: env.FULL != 'true'
+        env:
+          BASE: ${{ github.event.before }}
         shell: bash
-        run: |
-          # Exclude HEAD so rerunning a tagged commit still tests the release.
-          base=$(git tag --merged HEAD^ --sort=-version:refname | awk '/^[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found=1 }')
-          test -n "$base" || { echo "::error::No previous release tag found"; exit 1; }
-          npm test -- --since "$base"
+        run: npm test -- --since "$BASE"
