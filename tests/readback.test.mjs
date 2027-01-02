@@ -3,19 +3,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { join } from 'node:path'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
-import { installForTest } from './godot.js'
+import { importedApp } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 
 test('live user readbacks precede agent replies and keep raw Echo requests private', async t => {
   const { home, project, env, chat, user, claudeChat, claudeUser } = storyHome(t)
-  const app = join(home, 'app')
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const app = importedApp(home, env)
   const codex = chat(user('Earlier Codex request'))
   const claude = claudeChat(claudeUser('Earlier Claude request'), project.replace(/[^a-zA-Z0-9]/g, '-'))
   const calls = []

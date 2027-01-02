@@ -1,18 +1,16 @@
 // The model and the view picked in their menus survive a restart. They apply in every project.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
-import { assertPrivate, installForTest } from './godot.js'
+import { assertPrivate, importedApp } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 
 test('the last model picked comes back after a restart', { timeout: 90000 }, t => {
-  const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills')
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const { home, project, env } = storyHome(t), app = importedApp(home, env), folder = join(home, '.peekpal/skills')
   const both = 'gemma4:e4b,other:1b'
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
@@ -55,9 +53,7 @@ test('the last model picked comes back after a restart', { timeout: 90000 }, t =
 })
 
 test('the view last picked in the menu opens after a restart', { timeout: 60000 }, t => {
-  const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills')
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const { home, project, env } = storyHome(t), app = importedApp(home, env), folder = join(home, '.peekpal/skills')
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
       ...fixtureArgs(env), '--project=' + slashes(workspace), ...args], { env, encoding: 'utf8', timeout: 15000 })
@@ -82,9 +78,7 @@ test('the view last picked in the menu opens after a restart', { timeout: 60000 
 })
 
 test('the first plane has the color of the agent that worked last', { timeout: 60000 }, t => {
-  const { home, project, env } = storyHome(t), app = join(home, 'app')
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const { home, project, env } = storyHome(t), app = importedApp(home, env)
   const launch = (args, workspace = project) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'choice_test.gd'), '--',
       ...fixtureArgs(env), '--project=' + slashes(workspace), '--view=plane', ...args], { env, encoding: 'utf8', timeout: 15000 })

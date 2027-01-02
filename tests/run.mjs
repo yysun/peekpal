@@ -97,7 +97,7 @@ function changed(since) {
   return open.length ? ['not committed yet', open] : ['in the last commit', diff('HEAD^1')]
 }
 
-function main() {
+async function main() {
   const { values } = parseArgs({ options: { all: { type: 'boolean' }, since: { type: 'string' }, list: { type: 'boolean' } } })
   const [scope, files] = values.all ? ['full release', []] : changed(values.since)
   const rows = values.all ? new Map([[scope, new Set(everyTest)]]) : choose(files)
@@ -123,7 +123,27 @@ function main() {
   // audio mixer and loopback servers when many Godot imports start together.
   const workers = process.platform === 'win32' ? (process.env.GITHUB_ACTIONS === 'true' ? 2 : 6) : 4
   const limit = (values.all || process.platform === 'win32') && availableParallelism() > workers + 1 ? ['--test-concurrency=' + workers] : []
-  run(process.execPath, ['--test', ...limit, ...chosen])
+  const args = ['--test', ...limit, ...chosen]
+  // Import once per invocation. The worker processes still get separate homes,
+  // logs and sessions. Tests that modify assets use their own installs.
+  if (!chosen.some(file => /\b(importedApp|installed)\(/.test(readFileSync(join(root, file), 'utf8'))))
+    return run(process.execPath, args)
+
+  const { prepareApp } = await import('./godot.js')
+  const { storyHome } = await import('./story-home.js')
+  const cleanup = []
+  try {
+    const { home, env } = storyHome({ after: fn => cleanup.push(fn) })
+    const app = prepareApp(home, env)
+    console.log('Sharing one Godot import across compatible tests.')
+    const { status, error } = spawnSync(process.execPath, args, {
+      cwd: root, stdio: 'inherit', env: { ...process.env, PEEKPAL_TEST_IMPORTED_APP: app }
+    })
+    if (error) throw error
+    process.exitCode = status ?? 1
+  } finally {
+    for (const remove of cleanup) remove()
+  }
 }
 
-if (process.argv[1] === import.meta.filename) main()
+if (process.argv[1] === import.meta.filename) await main()

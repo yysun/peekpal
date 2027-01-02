@@ -95,6 +95,20 @@ test('neither installer follows linked config subdirectories', t => {
   for (const target of ['claude', 'codex']) assert.throws(() => run('--add-to-' + target), /without links/)
 })
 
+// Read the launch properties through the same Windows interface that opens a .lnk.
+// Paths in the binary file can be stored with environment substitutions.
+function windowsLink(file, env = {}) {
+  const powershell = join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe')
+  return script => execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', `
+    $ErrorActionPreference = 'Stop'
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_LINK)
+    ${script}
+  `], { windowsHide: true, timeout: 20000, stdio: 'pipe', encoding: 'utf8', env: {
+    ...process.env, TEST_LINK: file, ...env
+  } }).trim()
+}
+
 test('automatic app shortcut is per user, repeatable and independent of the desktop', t => {
   const { home, desktop, cwd } = fixture(t)
   const windows = process.platform === 'win32'
@@ -109,7 +123,9 @@ test('automatic app shortcut is per user, repeatable and independent of the desk
     const link = readFileSync(file)
     assert.equal(link.readUInt32LE(), 76)
     assert.ok(link.includes(Buffer.from(command.slice(4), 'utf16le')))
-    assert.ok(link.includes(Buffer.from(desktopFolder(home), 'utf16le')))
+    const read = windowsLink(file)
+    assert.equal(read('$link.WorkingDirectory').toLowerCase(), desktopFolder(home).toLowerCase())
+    assert.equal(read('$link.TargetPath').toLowerCase(), process.execPath.toLowerCase())
   } else {
     const script = readFileSync(join(file, 'Contents/MacOS/PeekPal'), 'utf8')
     assert.ok(script.includes(desktopFolder(home)))
@@ -149,15 +165,7 @@ test('Windows replaces the shortcut that ran a native launcher', { skip: process
   mkdirSync(folder, { recursive: true })
   const native = join(folder, 'PeekPal-' + 'a'.repeat(64) + '.exe')
   writeFileSync(native, '')
-  const powershell = join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe')
-  const link = script => execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', `
-    $ErrorActionPreference = 'Stop'
-    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_LINK)
-    ${script}
-  `], { windowsHide: true, timeout: 20000, stdio: 'pipe', encoding: 'utf8', env: {
-    ...process.env, TEST_LINK: join(desktop, 'PeekPal.lnk'), TEST_FOLDER: folder, TEST_NATIVE: native
-  } }).trim()
+  const link = windowsLink(join(desktop, 'PeekPal.lnk'), { TEST_FOLDER: folder, TEST_NATIVE: native })
   link(`
     $link.TargetPath = $env:TEST_NATIVE
     $link.WorkingDirectory = $env:TEST_FOLDER

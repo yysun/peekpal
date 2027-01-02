@@ -1,19 +1,17 @@
 // Exercise project selection and desktop scope in disposable homes.
-import { equip, slashes } from '../app/scripts/runtime.mjs'
+import { slashes } from '../app/scripts/runtime.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { godot, install } from './app.js'
-import { configureHome } from './godot.js'
+import { godot } from './app.js'
+import { importedApp } from './godot.js'
 import { storyHome, fixtureArgs } from './story-home.js'
 
 test('Auto follows only fresh eligible turns across agents, and the window lock holds', { timeout: 240000 }, t => {
   const { home, project, env, chat, user, claudeChat, claudeUser } = storyHome(t)
-  const app = join(home, 'app')
-  install(app)
-  configureHome(app, env)
+  const app = importedApp(home, env)
   env.APPDATA = env.LOCALAPPDATA = home
   const folder = name => { const path = join(home, name); mkdirSync(path); return path }
   const second = folder('Another project'), shared = folder('Shared'), mixed = folder('Mixed')
@@ -54,7 +52,6 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
   const logs = { LATER: later, FIRST: opened, OTHER: other, MIXED: conflict, CLAUDE: claudeFile, LINKED: linked,
     AT_ROOT: atRoot, FOREIGN: foreign, CHILD: sub, WRONG: wrong, MISSING: missing, OLD: old, SIDE: side }
   for (const [key, log] of Object.entries(logs)) env[key] = slashes(log.file)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 45000 })
   const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'projects_test.gd'), '--',
     ...fixtureArgs(env), '--project=' + slashes(project), '--messages=off', '--view=kart', '--ollama=on'],
   { env, encoding: 'utf8', timeout: 180000 })
@@ -65,8 +62,7 @@ test('Auto follows only fresh eligible turns across agents, and the window lock 
 
 for (const kind of ['codex', 'claude']) test('Unlocked cross-project planes with ' + kind, { timeout: 120000 }, t => {
   const { home, project, env, chat, user, claudeChat, claudeUser, claudeHome } = storyHome(t)
-  const app = join(home, 'app')
-  install(app)
+  const app = importedApp(home, env)
   const folder = name => { const path = join(home, name); mkdirSync(path); return path }
   const checkout = (cwd, name) => {
     const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args],
@@ -104,9 +100,8 @@ for (const kind of ['codex', 'claude']) test('Unlocked cross-project planes with
   chat(user('foreign'), folder('foreign'), 'different')
   chat(user('missing'), join(home, 'missing'))
   claudeChat(claudeUser('wrong', { cwd: other }), 'mismatch')
-  Object.assign(env, equip(app), { KIND: kind, MIXED: slashes(mixed), THIRD: slashes(third), CHAT: slashes(outside.file), SECOND: slashes(other),
+  Object.assign(env, { KIND: kind, MIXED: slashes(mixed), THIRD: slashes(third), CHAT: slashes(outside.file), SECOND: slashes(other),
     USERPROFILE: home, APPDATA: home, LOCALAPPDATA: home })
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, timeout: 45000 })
   const mode = env.PEEKPAL_FLIGHT_CAPTURE ? ['--resolution', '960x600'] : ['--headless']
   const { status, stdout, stderr } = spawnSync(godot, [...mode, '--path', app, '--script', join(import.meta.dirname, 'cross_project_test.gd'), '--',
     ...fixtureArgs(env), '--project=' + slashes(project), '--messages=off', '--view=plane'],

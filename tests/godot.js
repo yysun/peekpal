@@ -32,10 +32,27 @@ export function assertPrivate(env, path) {
   } else assert.equal(stat.mode & 0o777, stat.isDirectory() ? 0o700 : 0o600)
 }
 
-export function installed(t) {
-  const { home, env } = storyHome(t), app = join(home, 'app')
+// Only tests that leave the app tree unchanged can share this import. Direct
+// node --test runs still work without a parent runner or an existing cache.
+export function prepareApp(home, env) {
+  const app = join(home, 'app')
   installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  execFileSync(godot, ['--headless', '--path', app, '--import'], {
+    env, stdio: 'pipe', timeout: 90000, killSignal: 'SIGKILL'
+  })
+  return app
+}
+
+export function importedApp(home, env) {
+  const app = process.env.PEEKPAL_TEST_IMPORTED_APP
+  if (!app) return prepareApp(home, env)
+  configureHome(app, env)
+  return app
+}
+
+export function installed(t) {
+  const { home, env } = storyHome(t)
+  const app = importedApp(home, env)
   return async (t, options, ...args) => {
     const { project, env } = storyHome(t)
     configureHome(app, env)

@@ -2,20 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
-import { installForTest } from './godot.js'
+import { importedApp } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 
 test('replay generates only the displayed progress, separate from the live story', async t => {
   const { home, project, env, chat, user, agent, event, claudeChat, claudeUser, claudeSays } = storyHome(t)
-  const app = join(home, 'app'), held = join(home, 'held')
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe', timeout: 60000, killSignal: 'SIGKILL' })
+  const app = importedApp(home, env), held = join(home, 'held')
   const stamp = new Date(Date.now() - 60000).toISOString()
   const tool = event('item_completed', { item: { type: 'CommandExecution', id: 'tool', exit_code: 0, aggregated_output: 'Private output' } })
   chat((user('Private prompt') + tool + agent('Private password example') + agent('Checked both\nviews.') +

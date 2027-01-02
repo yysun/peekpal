@@ -1,18 +1,16 @@
 // The settings screen in the packaged viewer, and what comes back after a restart.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
-import { assertPrivate, installForTest } from './godot.js'
+import { assertPrivate, importedApp } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 
 test('settings work in every view, last for all projects and survive a damaged file', { timeout: 90000 }, t => {
-  const { home, project, env } = storyHome(t), app = join(home, 'app'), folder = join(home, '.peekpal/skills'), file = join(folder, 'settings.json')
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const { home, project, env } = storyHome(t), app = importedApp(home, env), folder = join(home, '.peekpal/skills'), file = join(folder, 'settings.json')
   const launch = (step, workspace = project, ...more) => {
     const { status, stdout, stderr } = spawnSync(godot, ['--headless', '--path', app, '--script', join(import.meta.dirname, 'settings_test.gd'), '--',
       ...fixtureArgs(env), '--project=' + slashes(workspace), '--view=plane', '--step=' + step, ...more], { env, encoding: 'utf8', timeout: 30000 })

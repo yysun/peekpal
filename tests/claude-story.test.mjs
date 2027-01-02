@@ -1,20 +1,18 @@
 // What Ollama is told about a Claude Code chat.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { signature, storyHome, fixtureArgs } from './story-home.js'
 import { godot } from './app.js'
-import { assertPrivate, installForTest } from './godot.js'
+import { assertPrivate, importedApp } from './godot.js'
 import { slashes } from '../app/scripts/runtime.mjs'
 import { requests as recorded } from './expected.js'
 
 for (const long of [false, true]) test('a Claude Code chat makes a story by itself' + (long ? ', also when screenshots push its prompt out' : ''), { timeout: 60000 }, async t => {
-  const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
-  installForTest(app, env)
+  const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = importedApp(home, env)
   // After 30 seconds, story evidence reports an active chat as unknown.
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
   writeFileSync(join(project, 'README.md'), 'Private README marker.\n')
   const say = (id, parts, stop_reason = 'tool_use', fields) => parts.map(part => claudeRow('assistant', [part], fields, { id, stop_reason })).join('')
   const text = value => ({ type: 'text', text: value })
@@ -62,9 +60,7 @@ for (const long of [false, true]) test('a Claude Code chat makes a story by itse
 for (const slash of [false, true]) test(slash
   ? 'a Claude Code session starting with a slash command produces progress and answer headlines'
   : 'an answer after a thinking row, and work without a new message, belong to the story', { timeout: 60000 }, async t => {
-  const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = join(home, 'app')
-  installForTest(app, env)
-  execFileSync(godot, ['--headless', '--path', app, '--import'], { env, stdio: 'pipe' })
+  const { home, env, project, claudeChat, claudeRow, claudeUser } = storyHome(t), app = importedApp(home, env)
   const row = (id, part, stop_reason) => claudeRow('assistant', [part], {}, { id, stop_reason })
   const think = id => row(id, { type: 'thinking', thinking: 'Private thought' }, 'end_turn')
   const text = (id, value, stop = 'end_turn') => row(id, { type: 'text', text: value }, stop)
