@@ -38,7 +38,7 @@ The table in `tests/run.mjs` maps each kind of change to its tests. When a test 
 
 PeekPal uses Godot HDR 2D. For viewport screenshots, wait for `RenderingServer.frame_post_draw`. Convert linear HDR pixels to sRGB with `Color.linear_to_srgb()` before writing 8-bit PNG or JPEG files. Skipping this step makes screenshots too dark. Apply the conversion only once and skip it for captures already in sRGB. Check the exported image against the viewer, especially the sky, settings panels and text.
 
-## Release
+## Release 
 
 A version tag immediately updates `npx "github:yysun/peekpal#semver:*"`. Untagged `npx github:yysun/peekpal` still follows `main`. Push only when asked. Approval to push alone does not authorize a release.
 
