@@ -38,13 +38,13 @@ npx "github:yysun/peekpal#semver:*"
 
 First launch may download Godot (about 70 MB) and take a few minutes. Wait for `PeekPal watching`.
 
-On first launch, the development build automatically adds `~/Applications/PeekPal.app` on macOS or **PeekPal** to the Windows Start menu. Reopen it from Spotlight or Start.
+PeekPal automatically adds `~/Applications/PeekPal.app` on macOS or **PeekPal** to the Windows Start menu. Reopen it from Spotlight or Start.
 
 ## Follow your work
 
 Watch several chats across projects at once. In Plane, a yellow trail means **the agent needs your answer**. A failed command flashes **!!!**. A red trail means an error or usage limit stopped the task.
 
-Replay the last hour, day or week while live monitoring continues. Music follows the pace of work and fades when idle. On Windows, idle fading currently requires the development build.
+Replay the last hour, day or week while live monitoring continues. Music follows the pace of work and fades when idle.
 
 ## Choose what to share
 
