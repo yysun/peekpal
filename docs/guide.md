@@ -99,7 +99,7 @@ Click a plane or press **Space** for a cartoon slide whistle when the stunt star
 
 A sparkling chime marks a new commit, a quick rising flourish plays when you start flying home, and a rising double pop signals your message. When a tool fails, you hear a brief rush of wind. Several commits at once sound once. While a headline is read aloud these sounds are quieter. They follow **Sound effects** in Settings.
 
-Use **Settings → Sound → Play on this Mac** for music, engine and effects. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay has no music or sound effects. To hear only spoken headlines over another app, turn **Play on this Mac** off in **Sound** and on in **Voice**. The Mac keeps speaking when minimized.
+In **Settings → Sound**, turn on **Play on this Mac** or **Play on this PC** for music, engine and effects. **−** and **+** change their combined volume in 10% steps. **=** also raises the volume. The viewer starts at 40%. [Settings](#settings) has separate volumes for music and sound effects, and keeps your changes for the next window. Replay has no music or sound effects. To hear only spoken headlines over another app, turn **Play on this Mac** off in **Sound** and on in **Voice**. The Mac keeps speaking when minimized.
 
 [Your messages](#your-messages-on-screen) use the headline area, leaving the cockpit clear. A quick agent reply waits until the headline has had time to display and the voice has finished.
 
@@ -166,7 +166,7 @@ On a Mac, minimize the PeekPal window with **⌘M** when you want more GPU capac
 
 ### Spoken headlines
 
-Turn on **Settings → Voice → Play on this Mac** to hear the next headline. Voice starts off. After updating from 4.2.0 or earlier, turn it on again if you want to hear headlines. PeekPal generates speech only when a viewer requests it. Other people nearby may hear project details.
+In **Settings → Voice**, turn on **Play on this Mac** or **Play on this PC** to hear the next headline. Voice starts off. After updating from 4.2.0 or earlier, turn it on again if you want to hear headlines. PeekPal generates speech only when a viewer requests it. Other people nearby may hear project details.
 
 **Tell chats apart by ear.** With System, Kokoro or Qwen, each new chat gets an unused voice when it first speaks. Once every voice has had a turn, PeekPal chooses the idle speaker you heard least recently. A chat keeps its speaker until another chat takes that voice. After 15 minutes of inactivity, a quiet plane releases its voice unless it still has an open question or a pending headline. Chats share a voice only when all the voices are busy. Live headlines omit session numbers. The rotation continues across automatic project switches and starts over when you restart the viewer.
 
@@ -282,6 +282,8 @@ PeekPal opens one window per workspace. Run the same command again to focus it. 
 
 The part after `#` picks the newest release. Keep the quotes, as shells give `*` and `#` a meaning of their own. Without that part, npx runs the latest development code from `main`, which may be unfinished. To stay on one version, name its tag, as in `npx "github:yysun/peekpal#7.0.0"`. The command is available starting with 2.0.0. PeekPal is not published on npm, so `npx peekpal` does not run it.
 
+**Interactive Codex CLI.** Until CLI support ships, close any PeekPal window for this project and run `npx github:yysun/peekpal` in the project folder each time. The setup skill and shortcuts still launch the latest release.
+
 When you open a new window, the terminal shows progress as PeekPal checks Godot, downloads it if needed and loads graphics. You can use the viewer as soon as it draws. If Ollama or Qwen is still starting, the status bar shows which one.
 
 On a Mac, GodotPal keeps its runtime separate from the editor in Applications. If needed, it downloads the official Mac build into `~/Library/Caches/Pal/runtimes/godot/`, checks the release checksum and validates the signature and Gatekeeper assessment. A failed download can be retried. PeekPal does not redistribute Godot. See [Godot’s license and notices](https://godotengine.org/license/).
@@ -350,9 +352,9 @@ Press **Escape** in live view, or click the gear at the bottom right. All projec
 | Page | What it has |
 | --- | --- |
 | Home | Search the offline city list or filter by region. The default is your system time zone’s main city. To restore it, clear the search, choose **All** and select **Default** at the top. |
-| Sound | Turn off **Play on this Mac** to mute music and effects. **Main**, **Music** and **Sound effects** stay visible but dim until playback is on. **−** and **+** adjust Main. |
+| Sound | Turn off **Play on this Mac** or **Play on this PC** to mute music and effects. **Main**, **Music** and **Sound effects** stay visible but dim until playback is on. **−** and **+** adjust Main. |
 | Headlines | **Headline source** selects **Agent messages** or a [local model](#local-headlines). Set the server URL and optional key here. **Language** applies to summaries. |
-| Voice | **Play on this Mac** turns [narration](#spoken-headlines) on or off here. **Engine** picks Kokoro, System, Qwen or CosyVoice Wu. CosyVoice Wu offers **Chinese dialect** for all chats. **English** and **Mandarin** set the starting voices for [each rotation](#spoken-headlines) and replay. Turning off **Play on this Mac** dims **Volume** and silences samples. You can still change the engine and voices for all projects. |
+| Voice | **Play on this Mac** or **Play on this PC** turns [narration](#spoken-headlines) on or off here. **Engine** picks Kokoro, System, Qwen or CosyVoice Wu. CosyVoice Wu offers **Chinese dialect** for all chats. **English** and **Mandarin** set the starting voices for [each rotation](#spoken-headlines) and replay. Turning off **Play on this Mac** dims **Volume** and silences samples. You can still change the engine and voices for all projects. |
 | Messages | **Your messages**: On, Echo or Off. **Tool labels** and **Event messages**: On or Off. See [Your messages on screen](#your-messages-on-screen). |
 | Relay | [Ask Codex to connect your private Site](../web/relay/SITES.md). **Sites live** confirms sharing, even without viewers. **Stop** keeps the connection paused across restarts until **Start**. **Advanced → Forget** removes saved access and opens an empty field for an optional replacement URL. |
 | Controls | The keys and mouse actions of the current view and of replay. |
@@ -380,7 +382,7 @@ Replay follows **Settings → Headlines**. With **Agent messages**, you see the 
 
 Playback waits for each headline. If the model fails or returns an unsafe headline, replay marks it unavailable and continues. Seeking skips intervening updates. Switching views or going back to a line reuses its headline during the same replay. Returning to **Live** cancels the pending replay request and discards the replay headlines. The saved story and topics stay with Live.
 
-With speech enabled, replay reads the displayed headline and waits for the voice to finish. Space pauses the voice too. Turn off **Voice → Play on this Mac** to skip the wait for speech.
+With speech enabled, replay reads the displayed headline and waits for the voice to finish. Space pauses the voice too. To skip the wait, turn off local playback under **Settings → Voice**.
 
 Replay uses local event timestamps, up to 5,000 recent events per session and up to 900 per playback. A partial replay is marked. No previous-visit tracking or automatic playback.
 

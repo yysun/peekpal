@@ -288,6 +288,12 @@ For **voice only**, set **Music** to zero and keep **Voice** above zero. Switch 
 
 While sharing is on, the updated computer sends filtered changes to the updated relay even without viewers. It sends no periodic heartbeat. A voice request expires within 12 seconds. On both Windows and Mac, local voice servers buffer more audio when speech arrives unevenly. Short lines can play as soon as they finish generating. The relay keeps only the current line’s short audio window. Speech from before listening started, interruptions, replaced lines and long network delays cannot be recovered. Use the current Site or Node relay with the updated app.
 
+### CarPlay
+
+With PeekPal music playing in the background, open **Now Playing** in CarPlay or check the dashboard media card. The latest headline appears below the PeekPal name. Passengers can see it even when **Voice** is muted.
+
+Tested in CarPlay Simulator with a connected iPhone. In-car testing is still pending.
+
 ## What the code protects
 
 ```mermaid
