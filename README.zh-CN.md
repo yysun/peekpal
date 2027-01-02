@@ -20,7 +20,7 @@
 
 ## 快速上手
 
-支持 macOS 和 64 位 Windows 10 或 11（预览版）。在 Windows 上，请使用本地文件夹，暂不支持 WSL。
+支持 macOS 和 Windows 11 x64。Windows 10 x64 仍处于预览阶段。在 Windows 上，请使用本地文件夹，暂不支持 WSL。
 
 **已经在使用中继？** 请[先更新中继](docs/remote.zh-CN.md#升级中继)。即使无人观看，电脑也会上传过滤后的动态，包括助手回复，默认还会上传你的请求开头。如需暂停上传，请在升级前选择 **Settings → Relay → Stop**。
 
@@ -62,7 +62,7 @@ PeekPal 将设置、故事和配对信息保存在当前系统用户的 `~/.peek
 
 想听上海话，先[在本机安装 CosyVoice Wu](docs/guide.md#cosyvoice-wu)，再选 **Engine → CosyVoice Wu** 和 **Chinese dialect → Shanghainese (上海话)**。所有对话共用一种方言。中文标题用上海话朗读，英文仍用英语朗读。选用摘要模型后，PeekPal 也会请模型用上海话写中文标题和 Echo 复述。
 
-**本地语音。** [Kokoro](docs/guide.md#kokoro) 可在 Windows 和 Mac 上使用 CPU 运行。Qwen TTS 可在搭载 Apple 芯片的 Mac 和 Windows 预览版上运行。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可安装。
+**本地语音。** [Kokoro](docs/guide.md#kokoro) 可在 Windows 和 Mac 上使用 CPU 运行。Qwen TTS 支持搭载 Apple 芯片的 Mac，在 Windows 上仍为预览功能。Mac 版需下载约 2 GB 的模型。把下面这段话发给 Codex 即可安装。
 
 > 请在这台 Mac 上为 PeekPal 配置 Qwen TTS。按 GitHub 仓库 `yysun/peekpal` 中 `docs/guide.md` 的 Qwen TTS 一节操作，使用文中链接指定的模型版本，并验证安装结果。
 

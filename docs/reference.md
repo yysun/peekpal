@@ -10,9 +10,9 @@ Use `--add-to-codex`, `--add-to-claude` or `--add-to-desktop` alone to [install 
 
 PeekPal defaults to direct progress. A fresh `npx "github:yysun/peekpal#semver:*" --ollama` launch requests local `gemma4:e4b`. The [model dropdown](guide.md#local-headlines) can change or stop local narration in the current window. Godot sends recent project requests, assistant progress and answers, session state, activity counts and the current story directly to local Ollama on port 11434. Stories read this workspace’s Codex and Claude Code chats. When enabled, PeekPal saves the latest story for this project and Codex account in a private JSON file under `~/.peekpal/skills/`. The command requires Node.js 22 or later and Git.
 
-### Windows x64 preview
+### Windows x64
 
-The Windows preview includes all four views, replay, commit effects, narration, iPhone pairing and Relay. Direct pairing has been tested on Windows over loopback. A physical iPhone on the same Wi-Fi network still needs verification.
+Windows 11 x64 supports all four views, replay, commit effects, narration, iPhone pairing and Relay. Windows 10 x64 remains in preview.
 
 - **Requirements:** 64-bit Windows 10 or 11 and [Node.js](https://nodejs.org/) 22 or later, with the project and agent folders on a local drive. Install [Git for Windows](https://git-scm.com/download/win). WSL and network drives are not supported.
 - **Godot:** GodotPal reuses a verified engine or downloads about 70 MB. It stores the shared engine in `%LOCALAPPDATA%\Pal\runtimes\godot`, outside the project. All projects share it.

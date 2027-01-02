@@ -20,7 +20,7 @@ On desktop, use the bottom-right menu to switch from Plane to any of these views
 
 ## Quick start
 
-PeekPal runs on macOS and 64-bit Windows 10 and 11 (preview). On Windows, use a local folder outside WSL.
+PeekPal supports macOS and Windows 11 x64. Windows 10 x64 remains in preview. On Windows, use a local folder outside WSL.
 
 **Already using Relay?** [Update your relay first](web/README.md#upgrading-relay). Even when nobody is watching, your computer uploads filtered activity, including agent replies and, by default, the start of your requests. To pause uploads before upgrading, choose **Settings → Relay → Stop**.
 
@@ -62,7 +62,7 @@ In **Settings → Voice**, turn on **Play on this PC** or **Play on this Mac** t
 
 For Shanghai dialect, choose **Engine → CosyVoice Wu** and **Chinese dialect → Shanghainese (上海话)** after [local setup](docs/guide.md#cosyvoice-wu). All chats use the same dialect. English stays in English. PeekPal also asks your headline model to write Chinese headlines and Echo in Shanghainese.
 
-**Local speech.** [Kokoro](docs/guide.md#kokoro) runs on the CPU on Windows and Mac. Qwen TTS runs on Apple silicon Macs and in the Windows preview. On a Mac, the model download is about 2 GB. To install it, ask Codex.
+**Local speech.** [Kokoro](docs/guide.md#kokoro) runs on the CPU on Windows and Mac. Qwen TTS runs on Apple silicon Macs and is available in preview on Windows. On a Mac, the model download is about 2 GB. To install it, ask Codex.
 
 > Set up Qwen TTS for PeekPal on this Mac. Follow the Qwen TTS section in `docs/guide.md` in the GitHub repository `yysun/peekpal`. Use the exact model version linked there and verify the installation.
 

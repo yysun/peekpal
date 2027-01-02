@@ -206,7 +206,7 @@ Check that `english/model.int8.onnx` and `model/model.int8.onnx` sit directly un
 
 #### Windows Qwen
 
-Windows prefers **Qwen 1.7B CustomVoice on CUDA** when installed. Use an NVIDIA GPU with BF16 support and a CUDA 12.8 compatible driver. Allow roughly 5 GB of free GPU memory for the model, plus headroom for other apps. Choose **System** for Windows voices.
+Qwen TTS on Windows is in preview. Windows prefers **Qwen 1.7B CustomVoice on CUDA** when installed. Use an NVIDIA GPU with BF16 support and a CUDA 12.8 compatible driver. Allow roughly 5 GB of free GPU memory for the model, plus headroom for other apps. Choose **System** for Windows voices.
 
 With Python 3.12.4 or later, windows using the same Qwen installation share one local voice server. It stays loaded across project switches and exits about 15 seconds after the last window disconnects. Earlier Python versions load a separate model per window.
 
@@ -292,9 +292,9 @@ All projects share one copy of each PeekPal build (about 38 MB per build). Old c
 
 ### Windows x64
 
-Windows support is in preview. Run the [same command](#from-a-terminal) in the selected project. No separate Godot installation is needed.
+PeekPal supports Windows 11 x64. Windows 10 x64 remains in preview. Run the [same command](#from-a-terminal) in the selected project. No separate Godot installation is needed.
 
-Use 64-bit Windows 10 or 11. Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are outside this preview. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
+Use physical local folders for your project, agent homes and history. WSL, network shares and junctions are unsupported. Use the standard system or per-user Git for Windows install for commit effects. The usual view arguments and --ollama work with either agent.
 
 When a download is needed, GodotPal fetches the official Windows Godot 4.8 archive, checks SHA-512 and verifies the executable with SHA-256 for each new window. The engine lives under %LOCALAPPDATA%\Pal\runtimes\godot. PeekPal builds the file helper with the Windows .NET Framework compiler under %LOCALAPPDATA%\PeekPal. No separate SDK is needed. If a policy blocks local executables, contact your administrator. Close all apps using GodotPal before clearing shared caches. Saved settings and stories stay in the separate history folder.
 

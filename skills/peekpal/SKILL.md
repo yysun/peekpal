@@ -11,7 +11,7 @@ Work on the user's desktop in the exact folder of their agent session. Read link
 
 ## Get the viewer running first
 
-1. Check the physical folder, OS, Node.js (22+), npx and Git. Support macOS and [native Windows x64 preview](https://github.com/yysun/peekpal/blob/main/docs/guide.md#windows-x64). A remote shell without access to the user's desktop can't open the viewer there. If prerequisites are missing, offer to install just those with the user's usual package manager. Respect system permission prompts.
+1. Check the physical folder, OS, Node.js (22+), npx and Git. Support macOS and [native Windows 11 x64](https://github.com/yysun/peekpal/blob/main/docs/guide.md#windows-x64). Windows 10 x64 remains in preview. A remote shell without access to the user's desktop can't open the viewer there. If prerequisites are missing, offer to install just those with the user's usual package manager. Respect system permission prompts.
 
    On Windows, also run this read-only PowerShell check, since the launcher doesn't check the Windows version. Continue only if the version starts with `10.0` (Windows 10 and 11 both do), Node reports `x64` and all three files are `True`. Otherwise tell the user what is missing and don't launch.
 
