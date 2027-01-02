@@ -32,6 +32,8 @@ test('only an inert sample feed and the Watch live handoff ship to Pages', () =>
     'index.html', 'manifest.webmanifest', 'plane-180.png', 'plane-192.png', 'plane-512.png', 'sw.js',
   ])
   assert.match(html, />DEMO</)
+  assert.ok(html.includes('href="https://github.com/yysun/peekpal#quick-start">Get PeekPal</a>'))
+  assert.ok(html.includes('href="https://github.com/yysun/peekpal#watch-remotely-with-chatgpt-sites">No relay yet?</a>'))
   assert.match(html, />Watch live<\/button>/)
   assert.match(html, /default-src 'none'/)
   assert.match(html, /referrer" content="no-referrer"/)

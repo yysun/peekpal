@@ -76,6 +76,7 @@ if (!hosted) {
     .replace(
       '<div class="tools">',
       `<div class="tools">
+      <a id="get" href="https://github.com/yysun/peekpal#quick-start">Get PeekPal</a>
       <button id="watch"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16"/></svg>Watch live</button>`,
     )
     .replace('</dialog>', () => '</dialog>' + read('src/destination.html'))

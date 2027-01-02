@@ -1,4 +1,8 @@
 /* The live handoff stays reachable on narrow screens and short landscapes. */
+#get,#destination a{color:white;text-underline-offset:3px}
+#get{pointer-events:auto;white-space:nowrap;line-height:44px;text-shadow:0 1px 3px #063665;padding:0 6px}
+@media(max-width:420px){.brand svg{display:none}#get{font-size:14px;padding:0}}
+@media(max-width:360px){.tools>button:not(#watch){width:34px}#get{font-size:13px}.tools #watch{padding:0 6px;font-size:13px}}
 #watch{background:#eafff6;width:auto;color:#063665;padding:0 18px;font-size:16px;font-weight:900;gap:7px}
 #watch svg{width:18px;height:18px}
 #watch:hover{background:white}

@@ -6,11 +6,17 @@
 
 Keep PeekPal beside your editor or on a second screen. Each plane represents one task and reacts in real time to what your agent does.
 
-[Try the browser demo with sample data](https://yysun.github.io/peekpal/).
+[Try Plane in your browser with sample data](https://yysun.github.io/peekpal/).
 
 ![An orange plane and two blue planes fly past a hot-air balloon over the Mediterranean.](docs/plane.jpg)
 
 *In Plane, blue means Codex, orange means Claude Code, and a passing balloon marks a Git commit. Desktop Plane shows counts of uncommitted files and local branches still unmerged into `main` in an umber headline after a turn and reads it aloud if Voice is on. Repeat reminders pause for 15 minutes per worktree.*
+
+On desktop, use the bottom-right menu to switch from Plane to any of these views.
+
+| Kart | Voyage | Living Type |
+| --- | --- | --- |
+| ![A kart rounds a bend on the track](docs/kart.jpg) | ![A spaceship flies through a nebula](docs/voyage.jpg) | ![A large headline above columns of task updates](docs/living-type.jpg) |
 
 ## Quick start
 
@@ -26,9 +32,13 @@ The agent checks your computer, opens PeekPal and offers to set up summaries, vo
 
 **Prefer the terminal?** Install Node.js 22 or later and Git. Run this command in your project folder to start the latest release. Approve the download when prompted.
 
+For Codex, start tasks in **Codex Desktop**. Codex CLI sessions won’t appear in PeekPal.
+
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
+
+On first launch, PeekPal downloads Godot (about 70 MB) if it isn’t already cached. Setup can take a few minutes. Wait for `PeekPal watching`.
 
 To reopen PeekPal, go to **Settings → Shortcuts**. Choose **Codex toolbar** for the current project, **Claude Code** for the personal `/peekpal` command, or **Desktop** to follow new tasks across projects.
 
@@ -37,8 +47,6 @@ To reopen PeekPal, go to **Settings → Shortcuts**. Choose **Codex toolbar** fo
 Start a task and watch its plane. A solid trail in the plane’s color means the agent is working. A dashed trail means it’s waiting for a helper. **Yellow means the agent has a question for you.** Red signals an error or usage limit.
 
 Press **Q** for an airshow or **H** to fly home. Click the genre or track beside **LIVE** to change the music. Music fades when work stops and returns when a task starts.
-
-Use the bottom-right menu to switch between Plane, Voyage, Kart and Living Type without leaving your project.
 
 ## Choose what to share
 

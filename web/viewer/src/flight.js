@@ -567,7 +567,7 @@ function start() {
       if (slot === 0) wind(plane, dt, busy, inShow, stunt)
       const move = HOSTED ? stunt.move : craft.roll >= 0 && craft.roll < 2.34 ? 'barrel' : ''
       const age = move && move !== 'waggle' ? (HOSTED ? stunt.age : craft.roll) : null
-      craft.update(dt, mode, HOSTED ? stunt.status : state.active ? 'working' : '', inShow || !!move, age)
+      craft.update(dt, mode, HOSTED ? stunt.status : slot === 0 ? state.trail : state.active ? 'working' : '', inShow || !!move, age)
     })
     balloonAge += dt
     if (!HOSTED && balloonAge > 20 && !commit.group.visible) {

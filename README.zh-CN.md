@@ -12,6 +12,12 @@
 
 *Plane 视图中的蓝色飞机代表 Codex，橙色飞机代表 Claude Code。沿途的热气球代表 Git 提交。对话结束时，桌面版 Plane 会用棕色标题显示未提交的文件数，以及尚未合并到本地 `main` 的本地分支数。开启语音后，还会朗读提醒。同一工作树在接下来的 15 分钟内暂停重复提醒。*
 
+在桌面版右下角的菜单中，可以随时从 Plane 切换到其他视图。
+
+| Kart | Voyage | Living Type |
+| --- | --- | --- |
+| ![卡丁车在赛道上行驶](docs/kart.jpg) | ![飞船穿过星云](docs/voyage.jpg) | ![任务更新以大字和分栏文字呈现](docs/living-type.jpg) |
+
 ## 快速上手
 
 支持 macOS 和 64 位 Windows 10 或 11（预览版）。在 Windows 上，请使用本地文件夹，暂不支持 WSL。
@@ -26,9 +32,13 @@
 
 **习惯用终端？** 安装 Node.js 22 或更高版本和 Git，在项目文件夹中运行以下命令，启动最新发布版。看到下载提示时，确认即可。
 
+PeekPal 只显示 Codex Desktop 中的 Codex 会话。Codex CLI 中的任务不会显示。
+
 ```sh
 npx "github:yysun/peekpal#semver:*"
 ```
+
+首次启动时，如果没有可复用的 Godot，PeekPal 会下载约 70 MB 的运行文件。下载和初始化可能需要几分钟。看到 `PeekPal watching` 就表示启动成功。
 
 要快速重新打开 PeekPal，在 **Settings → Shortcuts** 中选择 **Codex toolbar**，为当前项目添加工具栏按钮。选择 **Claude Code** 可添加个人命令 `/peekpal`，选择 **Desktop** 可从桌面启动并自动跟随不同项目的新任务。
 
@@ -37,8 +47,6 @@ npx "github:yysun/peekpal#semver:*"
 启动一个任务，看看飞机的尾迹。与机身同色的实线表示助手正在工作，虚线表示正在等待其他助手。**黄色表示有问题等你回答。** 红色表示出错或达到用量上限。
 
 按 **Q** 开始飞行表演，按 **H** 飞回家。点击 **LIVE** 旁的风格或曲名就能切换音乐。任务全部结束后，音乐会逐渐变轻，有新任务时恢复原来的音量。
-
-在右下角菜单中可以切换 Plane、Voyage、Kart 和 Living Type 视图，当前项目保持不变。
 
 ## 控制共享范围
 

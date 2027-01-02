@@ -20,7 +20,7 @@ test('sample updates hand the lead to both sources and loop after a commit', () 
 
 test('sample activity uses the live labels, ticking elapsed time and final tool counts', () => {
   const fleet = formation()
-  const labels = ['Codex is working', 'Claude is editing', 'Codex is reading', 'Codex finished', 'Claude finished', 'Codex finished']
+  const labels = ['Codex is working', 'Claude is editing', 'Codex is reading', 'Codex stopped early', 'Claude is waiting for you', 'Codex finished', 'Claude finished', 'Codex finished']
   for (const label of labels) {
     const event = fleet.current()
     assert.equal(event.badge, 'DEMO')
@@ -29,7 +29,10 @@ test('sample activity uses the live labels, ticking elapsed time and final tool 
     assert.equal(agent, label)
     assert.match(text, /tokens · .+ thinking · ≈ \$/)
     assert.deepEqual(statusText({ ...event, badge: 'LIVE' }), [label, text])
-    if (event.activity.doing === 'completed') {
+    assert.equal(event.asking, label === 'Claude is waiting for you')
+    if (event.asking) assert.equal(event.trail, 'asking')
+    if (label === 'Codex stopped early') assert.equal(event.trail, 'stopped')
+    if (['completed', 'stopped'].includes(event.activity.doing)) {
       assert.match(text, / tools · /)
       assert.equal(statusText(event, 3)[1], text)
     } else {

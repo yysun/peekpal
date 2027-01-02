@@ -7,7 +7,7 @@ One Three.js viewer powers the GitHub Pages demo and the private live viewer. Us
 | Try or share Plane | [GitHub Pages demo](https://yysun.github.io/peekpal/) | A sample flight runs without the desktop app. **Watch live** opens a private relay you choose. |
 | Watch a workspace | Your private relay’s HTTPS address | The relay authenticates viewers and serves `public/plane.html` with current activity, 3D headlines and optional audio. |
 
-A six-step demo loops every 48 seconds over the Mediterranean. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it.
+The eight-step demo loops every 64 seconds over the Mediterranean. A red trail marks a failed command and a yellow trail marks a question. **Get PeekPal** opens the desktop setup instructions. Blue planes represent Codex and orange represents Claude Code. Tap any plane to bring it to the front and roll it. Tap the striped balloon to pop it.
 
 Country names follow the terrain. Up to seven cities show a name and a white dot, with large ones first. Large cities have a ringed dot and a bolder name. The lower left shows the city nearest the flight. The map and names come from the same local data as the desktop viewer.
 
