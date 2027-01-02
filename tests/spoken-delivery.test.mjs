@@ -42,6 +42,61 @@ func watch(limit := 10.0):
 	await until(func():
 		look()
 		return host.showing.is_empty() and host.headlines.is_empty(), limit)
+# Deliver one server frame without launching a worker.
+func audio(q, ms):
+	q.bytes.resize(8 + ms * 48)
+	q.bytes.encode_u32(0, q.saying)
+	q.bytes.encode_u32(4, ms * 48)
+	q.unpack()
+	q.play_buffered(Time.get_ticks_msec())
+
+func shared_qwen(s):
+	var mac = preload("res://common/iphone/mac.gd").new()
+	mac.state = "watching"
+	mac.snapshot = {"text":"Shared."}
+	s.elsewhere = mac.wants_voice
+	s.qwen.set_process(false)
+	host.settings.write("speaker", "qwen")
+	for fast in [false, true]:
+		host.settings.write("qwen_fast", fast)
+		host.settings.write("play_voice", false)
+		mac.listening = true
+		say("Shared."); say("Next.")
+		assert(s.last == "Shared." and s.reading())
+		var first = Time.get_ticks_msec()
+		audio(s.qwen, 800)
+		audio(s.qwen, 400)
+		assert(not s.qwen.started)
+		await create_timer(0.55).timeout
+		audio(s.qwen, 800)
+		audio(s.qwen, 0)
+		assert(s.qwen.started)
+		# A phone starting a second late needs three seconds before voice.stop.
+		await until(func():
+			look()
+			if s.qwen.saying: s.qwen.play_buffered(Time.get_ticks_msec())
+			return host.showing.get("text") == "Next.")
+		assert(Time.get_ticks_msec() - first >= 3000)
+		await watch()
+	host.settings.write("play_voice", true)
+	mac.listening = false
+	say("Shared.")
+	mac.listening = true # Joined after submission but before the first PCM.
+	audio(s.qwen, 800)
+	audio(s.qwen, 400)
+	assert(not s.qwen.started)
+	host.clear_delivery()
+	s.cancel()
+	say("Local.")
+	audio(s.qwen, 800)
+	audio(s.qwen, 400)
+	assert(s.qwen.started and not s.qwen.relay_ready)
+	host.settings.write("speaker", "kokoro")
+	assert(not s.qwen.saying and not s.qwen.opened)
+	host.clear_delivery()
+	s.elsewhere = func(_text): return false
+	mac.free()
+
 func run():
 	host = preload("res://common/host.gd").new()
 	root.add_child(host)
@@ -51,6 +106,8 @@ func run():
 	host.narrator.model = "test"
 	host.narrator.asked_at = 1
 	var s = host.speech
+	await shared_qwen(s)
+	shown = []
 	# Every line plays once, with a gap after playback.
 	say("One.")
 	assert(host.showing.text == "One." and s.last == "One." and s.reading())

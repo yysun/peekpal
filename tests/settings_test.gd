@@ -126,13 +126,9 @@ func run() -> void:
 			var player = host.speech.qwen
 			player.available = true
 			host.speech.kokoro.available = true
-			player.windows = false
 			screen.open()
 			screen.show_page(screen.PAGES.find("Voice"))
 			var buttons = screen.qwen_fast
-			assert(not buttons[true].is_visible_in_tree())
-			player.windows = true
-			screen.sync()
 			await process_frame
 			assert(buttons[true].is_visible_in_tree() and not host.speech.listening())
 			assert(buttons[false].get_parent().get_child(-1).text.contains("pause"))

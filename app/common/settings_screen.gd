@@ -674,7 +674,7 @@ func sync() -> void:
 	languages_text.text = "Choose a model in Headlines to set the language for Echo and agent headlines." if model == "" else "Applies to your Echo and agent headlines. Automatic follows your messages. Agent questions stay in the original language."
 	tabs[PAGES.find("Voice")].visible = host.speech.engine() != ""
 	mark(speakers, host.speech.engine()); no_kokoro.visible = not host.speech.kokoro.available and host.speech.engine() == "system"
-	qwen_fast[false].get_parent().visible = host.speech.qwen.windows and host.speech.engine() == "qwen"
+	qwen_fast[false].get_parent().visible = host.speech.engine() == "qwen"
 	mark(qwen_fast, host.settings.read("qwen_fast"))
 	var cosy: bool = host.speech.engine() == "cosyvoice"
 	chinese_label.text = "Chinese dialect" if cosy else "Mandarin"

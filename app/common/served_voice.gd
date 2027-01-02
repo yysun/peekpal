@@ -144,7 +144,7 @@ func speak(text: String, language: String, voice: String) -> void:
 	# A delayed SYNTHESIZING notification can arrive with the first audio.
 	# Only a new request opens this window, never a status update or retry.
 	submitted_at = requested_at
-	fast_line = windows and engine == "qwen" and faster_playback
+	fast_line = engine == "qwen" and faster_playback
 	spent = 0.0
 	job = {"id":line, "language":language, "voice":voice, "text":text, "status":true}
 	send(job)
@@ -187,11 +187,16 @@ func play_buffered(now: int) -> void:
 	if not complete and not relay_ready:
 		relay_ready = can_stream(now - requested_at)
 		if not relay_ready and not started:
-			# Windows Qwen sends 400 ms, then 560 ms, then 960 ms batches.
-			# Allow one more batch to catch up if the first pair was late.
 			if not fast_line or last_line_slow: return
 			var elapsed := now - submitted_at
-			var reserve := 960 if elapsed <= 864 else 1920
+			var reserve := 1200
+			if windows:
+				# 400 + 560 ms, with a second chance one batch later.
+				reserve = 960 if elapsed <= 864 else 1920
+			# MLX sends 400 ms batches. A fast first pair can hide a
+			# slowdown. Require the third batch within its own 90% budget.
+			elif pace_audio_ms != 800 or now - requested_at - pace_at > 360:
+				return
 			if elapsed > reserve * 0.9 or sound.size() * 1000 < reserve * 2 * rate: return
 	play_on()
 
@@ -343,7 +348,7 @@ func unpack() -> void:
 			if count == 0:
 				# A fast prefix can hide a stalled tail. Only a whole line
 				# delivered with 10% to spare can restore early starts.
-				if windows and engine == "qwen" and not sound.is_empty():
+				if engine == "qwen" and not sound.is_empty():
 					last_line_slow = Time.get_ticks_msec() - submitted_at > 900.0 * sound.size() / (2 * rate)
 				complete = true
 				troubles = 0
